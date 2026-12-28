@@ -45,18 +45,23 @@
 	const days = computed(() => (issue.value?.days ?? []).map((entry) => ({ day: format.day(entry.day, { day: 'numeric', month: 'short' }), occurrences: entry.occurrences })))
 	const recent = computed(() => days.value.some((entry) => entry.occurrences > 0))
 	const prompt = computed(() => (issue.value ? issuePrompt(issue.value, i18n, format.date) : ''))
+	const totals = computed(() => [
+		{ key: 'occurrences', label: t('monitoring.detail.occurrences'), value: format.number(issue.value?.occurrences ?? 0) },
+		{ key: 'firstSeen', label: t('monitoring.detail.firstSeen'), value: format.date(issue.value?.firstSeen) },
+		{ key: 'lastSeen', label: t('monitoring.detail.lastSeen'), value: format.date(issue.value?.lastSeen) },
+	])
 	const facts = computed(() => {
 		const current = issue.value
 		if (!current) return []
 		return [
-			{ label: t('monitoring.detail.kind'), value: t(`monitoring.kind.${current.kind}`) },
-			{ label: t('monitoring.detail.environment'), value: current.environment },
-			{ label: t('monitoring.detail.release'), value: current.lastRelease ?? t('monitoring.detail.noRelease'), code: current.lastRelease !== null },
-			...(current.lastPlatform ? [{ label: t('monitoring.detail.platform'), value: current.lastPlatform }] : []),
-			...(current.lastPath ? [{ label: t('monitoring.detail.path'), value: current.lastPath, code: true }] : []),
-			...(current.lastRequestId ? [{ label: t('monitoring.detail.requestId'), value: current.lastRequestId, code: true }] : []),
-			{ label: t('monitoring.detail.fingerprint'), value: current.fingerprint, code: true },
-			...(current.resolvedAt ? [{ label: t('monitoring.detail.resolvedAt'), value: format.date(current.resolvedAt) }] : []),
+			{ key: 'kind', label: t('monitoring.detail.kind'), value: t(`monitoring.kind.${current.kind}`) },
+			{ key: 'environment', label: t('monitoring.detail.environment'), value: current.environment },
+			{ key: 'release', label: t('monitoring.detail.release'), value: current.lastRelease ?? t('monitoring.detail.noRelease') },
+			...(current.lastPlatform ? [{ key: 'platform', label: t('monitoring.detail.platform'), value: current.lastPlatform }] : []),
+			...(current.lastPath ? [{ key: 'path', label: t('monitoring.detail.path'), value: current.lastPath }] : []),
+			...(current.lastRequestId ? [{ key: 'requestId', label: t('monitoring.detail.requestId'), value: current.lastRequestId }] : []),
+			{ key: 'fingerprint', label: t('monitoring.detail.fingerprint'), value: current.fingerprint },
+			...(current.resolvedAt ? [{ key: 'resolvedAt', label: t('monitoring.detail.resolvedAt'), value: format.date(current.resolvedAt) }] : []),
 		]
 	})
 
@@ -91,70 +96,44 @@
 		bind:description="description.value"
 	>
 		<snippet name="actions">
-			<UILink
+			<UIButton
+				border="none"
 				variant="ghost"
-				color="neutral"
 				bind:href="localePath('/errors')"
 			>
 				{t('monitoring.detail.all')}
-			</UILink>
+			</UIButton>
 		</snippet>
 		<DashFailure
 			if="!initial.ok"
 			bind:failure="initial.failure"
 		/>
-		<div
-			if="issue.value"
-			class="dash-stack"
-		>
-			<UICard>
-				<div class="dash-stats">
-					<UIStat
-						bind:label="t('monitoring.detail.occurrences')"
-						bind:value="format.number(issue.value?.occurrences ?? 0)"
-					/>
-					<UIStat
-						bind:label="t('monitoring.detail.firstSeen')"
-						bind:value="format.date(issue.value?.firstSeen)"
-					/>
-					<UIStat
-						bind:label="t('monitoring.detail.lastSeen')"
-						bind:value="format.date(issue.value?.lastSeen)"
-					/>
-				</div>
+		<template if="issue.value">
+			<UICard border="all">
+				<UIDescriptionList
+					bind:columns="3"
+					bind:items="totals.value"
+				/>
 			</UICard>
 
-			<UICard bind:title="t('monitoring.detail.statusTitle')">
-				<div class="dash-form">
-					<div class="dash-badges">
-						<UIBadge
-							bind:dot="true"
-							bind:color="issue.value ? issueTones[issue.value.status] : 'neutral'"
-						>
-							{issue.value ? t(`monitoring.state.${issue.value.status}`) : ''}
-						</UIBadge>
-					</div>
-					<UIField
-						id="issue-note"
-						bind:label="t('monitoring.detail.note')"
-						bind:hint="t('monitoring.detail.noteHint')"
+			<UICard
+				border="all"
+				bind:title="t('monitoring.detail.statusTitle')"
+			>
+				<snippet name="actions">
+					<UIBadge bind:status="issue.value ? issueTones[issue.value.status] : undefined">
+						{issue.value ? t(`monitoring.state.${issue.value.status}`) : ''}
+					</UIBadge>
+				</snippet>
+				<div class="dash-tight">
+					<UITextarea
+						model="form.fields.note"
+						bind:description="t('monitoring.detail.noteHint')"
 						bind:error="issueText(i18n, form.errors.value.note)"
-					>
-						<snippet
-							name="default"
-							params="id, describedBy"
-						>
-							<UITextarea
-								rows="2"
-								autoGrow
-								model="form.fields.note"
-								bind:maxlength="maxStatusNoteLength"
-								bind:id="id"
-								bind:describedBy="describedBy"
-								bind:invalid="Boolean(form.errors.value.note)"
-							/>
-						</snippet>
-					</UIField>
+						bind:label="t('monitoring.detail.note')"
+						bind:maxlength="maxStatusNoteLength"
+						bind:rows="2"
+					/>
 					<DashFailure
 						if="actionFailure.value"
 						bind:failure="actionFailure.value!"
@@ -162,6 +141,7 @@
 					<div class="dash-actions">
 						<UIButton
 							if="issue.value?.status === 'open'"
+							variant="inverted"
 							bind:loading="form.pending.value"
 							on:click="() => setStatus('resolved')"
 						>
@@ -169,8 +149,6 @@
 						</UIButton>
 						<UIButton
 							if="issue.value?.status === 'open'"
-							variant="outline"
-							color="neutral"
 							bind:loading="form.pending.value"
 							on:click="() => setStatus('ignored')"
 						>
@@ -178,8 +156,6 @@
 						</UIButton>
 						<UIButton
 							if="issue.value && issue.value.status !== 'open'"
-							variant="outline"
-							color="neutral"
 							bind:loading="form.pending.value"
 							on:click="() => setStatus('open')"
 						>
@@ -195,66 +171,83 @@
 				</div>
 			</UICard>
 
-			<UICard
-				bind:title="t('monitoring.detail.fix')"
-				bind:description="t('monitoring.detail.fixLead')"
-			>
-				<div class="issue-prompt">
-					<UICodeBlock
-						lang="md"
-						bind:label="t('monitoring.detail.fixLabel')"
-						bind:code="prompt.value"
-						bind:copy="true"
-					/>
-				</div>
-			</UICard>
+			<div class="issue-prompt">
+				<UICodeBlock
+					wrap
+					bind:code="prompt.value"
+					bind:description="t('monitoring.detail.fixLead')"
+					bind:headingLevel="2"
+					bind:title="t('monitoring.detail.fix')"
+				/>
+			</div>
 
 			<UICard
-				bind:title="t('monitoring.detail.byDay')"
+				border="all"
 				bind:description="t('monitoring.detail.byDayLead')"
+				bind:title="t('monitoring.detail.byDay')"
 			>
 				<UIEmpty
 					if="!recent.value"
 					bind:title="t('monitoring.detail.noRecent')"
 				/>
 				<UIChart
-					if="recent.value"
+					else
+					height="12rem"
 					type="bar"
 					x="day"
-					bind:data="days.value"
-					bind:series="[{ key: 'occurrences', label: t('monitoring.detail.occurrences'), color: 'danger' }]"
 					bind:label="t('monitoring.detail.chartLabel')"
+					bind:rows="days.value"
+					bind:series="[{ key: 'occurrences', label: t('monitoring.detail.occurrences') }]"
 				/>
 			</UICard>
 
 			<div class="dash-columns">
-				<UICard bind:title="t('monitoring.detail.stack')">
-					<UICodeBlock
-						if="issue.value?.stack"
-						mode="log"
-						bind:label="t('monitoring.detail.stackLabel')"
-						bind:code="issue.value?.stack ?? ''"
-						bind:copy="true"
-					/>
-					<p
-						if="!issue.value?.stack"
-						class="dash-soft"
-					>
-						{t('monitoring.detail.noStack')}
-					</p>
+				<UICodeBlock
+					if="issue.value?.stack"
+					bind:code="issue.value?.stack ?? ''"
+					bind:headingLevel="2"
+					bind:title="t('monitoring.detail.stack')"
+				/>
+				<UICard
+					else
+					border="all"
+					bind:title="t('monitoring.detail.stack')"
+				>
+					<p class="dash-soft">{t('monitoring.detail.noStack')}</p>
 				</UICard>
-				<UICard bind:title="t('monitoring.detail.facts')">
-					<UIDescriptionList bind:items="facts.value" />
+				<UICard
+					border="all"
+					bind:title="t('monitoring.detail.facts')"
+				>
+					<UIDescriptionList bind:items="facts.value">
+						<snippet
+							name="value-release"
+							params="item"
+						>
+							<code if="issue.value?.lastRelease">{item.value}</code>
+							<span else>{item.value}</span>
+						</snippet>
+						<snippet
+							name="value-path"
+							params="item"
+						>
+							<code>{item.value}</code>
+						</snippet>
+						<snippet
+							name="value-requestId"
+							params="item"
+						>
+							<code>{item.value}</code>
+						</snippet>
+						<snippet
+							name="value-fingerprint"
+							params="item"
+						>
+							<code>{item.value}</code>
+						</snippet>
+					</UIDescriptionList>
 				</UICard>
 			</div>
-		</div>
+		</template>
 	</DashPage>
 </template>
-
-<style scoped>
-	/* The task is prose to read before copying: its lines wrap instead of scrolling sideways. */
-	.issue-prompt :global(pre) {
-		white-space: pre-wrap;
-		overflow-wrap: anywhere;
-	}
-</style>

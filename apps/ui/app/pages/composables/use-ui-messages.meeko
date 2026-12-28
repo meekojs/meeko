@@ -1,0 +1,68 @@
+<script lang="ts">
+	// Imported explicitly (not by auto-import) so meeko-docs highlights them while building.
+	import { useUiMessagesCode } from '../../utils/examples/use-ui-messages'
+	import { englishUseUiMessagesCode } from '../../utils/examples/use-ui-messages.en'
+
+	const { locale, t } = useI18n()
+
+	const code = locale === 'en' ? englishUseUiMessagesCode : useUiMessagesCode
+
+	const portuguese = {
+		locale: 'pt',
+		messages: {
+			pt: {
+				common: { close: 'Fechar', loading: 'Carregando…' },
+				composer: { attach: 'Anexar arquivos', placeholder: 'Escreva uma mensagem', send: 'Enviar' },
+				dateInput: { open: 'Escolher no calendário' },
+				fileInput: { chooseSeveral: 'Escolha arquivos', dropSeveral: 'ou solte-os aqui' },
+				loadMore: { more: 'Carregar mais', part: '{count} de {total}' },
+				select: { chosen: { one: '{count} escolhido', other: '{count} escolhidos' } },
+			},
+		},
+	} as const
+</script>
+
+<template>
+	<ComponentPage
+		bind:description="t('useUiMessages.description')"
+		bind:related="['/components/locale-switcher', '/components/date-input', '/components/table']"
+		bind:title="t('useUiMessages.title')"
+	>
+		<DocsExample
+			id="two-languages"
+			open
+			bind:description="t('useUiMessages.examples.twoLanguages.description')"
+			bind:title="t('useUiMessages.examples.twoLanguages.title')"
+		>
+			<div class="docs-columns">
+				<DemoLocale bind:config="{ locale: 'es' }"><DemoTexts /></DemoLocale>
+				<DemoLocale bind:config="{ locale: 'en' }"><DemoTexts /></DemoLocale>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="other-language"
+			bind:description="t('useUiMessages.examples.otherLanguage.description')"
+			bind:title="t('useUiMessages.examples.otherLanguage.title')"
+		>
+			<div class="docs-form">
+				<DemoLocale bind:config="portuguese"><DemoTexts /></DemoLocale>
+			</div>
+		</DocsExample>
+
+		<UISection
+			id="code"
+			bind:description="t('useUiMessages.examples.code.description')"
+			bind:title="t('useUiMessages.examples.code.title')"
+		>
+			<DocsCode
+				label="meeko.config.ts"
+				bind:code="code.config"
+			/>
+			<DocsCode
+				bind:label="t('useUiMessages.demo.yourPiece')"
+				bind:code="code.own"
+			/>
+		</UISection>
+	</ComponentPage>
+</template>

@@ -1,0 +1,85 @@
+<script lang="ts">
+	// Importados de forma explícita (no por autoimport) para que meeko-docs los resalte al compilar.
+	import { useLocalZoneExamples } from '../../utils/examples/use-local-zone'
+	import { englishUseLocalZoneExamples } from '../../utils/examples/use-local-zone.en'
+
+	const { locale, t } = useI18n()
+	const code = locale === 'en' ? englishUseLocalZoneExamples : useLocalZoneExamples
+
+	const zone = useLocalZone()
+
+	const at = (time: string, timeZone: string) => new Intl.DateTimeFormat(locale, { day: 'numeric', hour: '2-digit', hourCycle: 'h23', minute: '2-digit', month: 'short', timeZone }).format(new Date(time))
+
+	const orders = [
+		{ id: '1042', client: 'Ana Rojas', time: '2026-12-28T15:30:00Z' },
+		{ id: '1041', client: 'Luis Medina', time: '2026-12-28T02:15:00Z' },
+		{ id: '1040', client: 'Marta Vidal', time: '2026-12-27T23:50:00Z' },
+	]
+
+	const TIME = '2026-12-28T02:15:00Z'
+
+	const places = computed(() => [
+		{ key: 'here', label: t('useLocalZone.demo.whereYouAre'), value: at(TIME, zone.value) },
+		{ key: 'server', label: t('useLocalZone.demo.onServer'), value: at(TIME, 'UTC') },
+		{ key: 'bolivia', label: t('useLocalZone.demo.inLaPaz'), value: at(TIME, 'America/La_Paz') },
+		{ key: 'spain', label: t('useLocalZone.demo.inMadrid'), value: at(TIME, 'Europe/Madrid') },
+	])
+</script>
+
+<template>
+	<ComponentPage
+		bind:description="t('useLocalZone.description')"
+		bind:related="['/components/date-input', '/components/time-input', '/composables/use-field-value']"
+		bind:title="t('useLocalZone.title')"
+	>
+		<DocsExample
+			id="list"
+			open
+			bind:title="t('useLocalZone.examples.list.title')"
+			bind:description="t('useLocalZone.demo.yourZone', { zone: zone.value })"
+		>
+			<UIItemList
+				class="docs-form"
+				rowKey="id"
+				bind:rows="orders"
+				bind:label="t('useLocalZone.demo.orders')"
+			>
+				<snippet
+					name="row"
+					params="order"
+				>
+					<UIItem
+						bind:description="t('useLocalZone.demo.order', { id: order.id })"
+						bind:title="order.client"
+					>
+						<snippet name="meta">{at(order.time, zone.value)}</snippet>
+					</UIItem>
+				</snippet>
+			</UIItemList>
+		</DocsExample>
+
+		<DocsExample
+			id="elsewhere"
+			bind:description="t('useLocalZone.examples.elsewhere.description')"
+			bind:title="t('useLocalZone.examples.elsewhere.title')"
+		>
+			<UIDescriptionList
+				class="docs-form"
+				divide
+				bind:items="places.value"
+			/>
+		</DocsExample>
+
+		<UISection
+			id="how"
+			bind:description="t('useLocalZone.examples.how.description')"
+			bind:title="t('useLocalZone.examples.how.title')"
+		>
+			<DocsCode
+				label="useLocalZone"
+				bind:code="code.usage"
+			/>
+			<p class="docs-note">{t('useLocalZone.demo.notNeeded')}</p>
+		</UISection>
+	</ComponentPage>
+</template>

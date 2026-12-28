@@ -1,34 +1,77 @@
 {
 	"splitView": {
 		"title": "SplitView",
-		"description": "A list and the detail of what is chosen in it: side by side on a wide screen and one at a time on a narrow one.",
-		"intro": "The view of an inbox: the list on one side and the detail of the chosen row on the other, on a <card>Card</card>. From the <code>lg</code> breakpoint the two panes sit side by side; below it only one is shown, and the detail has a button that goes back to the list. Each pane has its fixed header and a body that scrolls.",
-		"types": "The types <code>UISplitViewProps</code>, <code>UISplitViewSnippets</code>, <code>UISplitViewColumns</code> and <code>UISplitViewPadding</code> are exported from <code>@meekojs/ui/runtime</code>.",
-		"usage": {
-			"title": "Usage",
-			"text": "The snippets <code>listHeader</code> and <code>list</code> are the list; <code>detailHeader</code>, <code>detail</code> and <code>detailFooter</code>, what is chosen, painted while <code>selected</code> is <code>true</code>; <code>empty</code>, the detail with nothing chosen. The <code>detail</code> model says which pane a narrow screen shows: set it to <code>true</code> when a row is chosen, and the button of the detail sets it back to <code>false</code>. With <code>loading</code> the detail shows the <code>loading</code> snippet or some <skeleton>Skeleton</skeleton> placeholders. Give it a height with <code>class</code>: the bodies scroll inside it.",
-			"list": "Conversations",
-			"detail": "Chosen conversation",
-			"back": "Back to the conversations",
-			"inbox": "Inbox",
-			"clear": "Clear selection",
-			"reply": "Reply",
-			"empty": "Choose a conversation",
-			"emptyText": "Its detail will show here.",
-			"ana": "Ana Pérez",
-			"anaText": "Can we move Thursday's meeting to ten?",
-			"luis": "Luis Gómez",
-			"luisText": "I will send you the revised quote this afternoon.",
-			"marta": "Marta Ruiz",
-			"martaText": "Thanks for the demo, the team wants to try it."
+		"description": "Two panels, each as wide as you like.",
+		"examples": {
+			"listDetail": {
+				"title": "List and detail",
+				"description": "Drag the line, or reach it with Tab and use the arrows (with Shift they go faster), Home and End. A double click puts it back as it was. Without room for both you see one, with a button to go back."
+			},
+			"phone": {
+				"title": "On a phone",
+				"description": "Its own width decides, not the screen's. Here these buttons change which panel you see."
+			},
+			"vertical": {
+				"title": "One above the other",
+				"description": "With orientation=\"vertical\". Each panel scrolls on its own."
+			},
+			"nested": {
+				"title": "One inside another",
+				"description": "With tables inside. Each bar moves only its own."
+			},
+			"remembered": {
+				"title": "Remembered",
+				"description": "Move it and reload the page: it comes out as you left it. Each one has its storageKey."
+			},
+			"fixed": {
+				"title": "Fixed",
+				"description": "With fixed, a line that does not move."
+			}
 		},
-		"columns": {
-			"title": "Columns and spacing",
-			"text": "<code>columns</code> shares the width from <code>lg</code>: <code>list-narrow</code> (default), <code>balanced</code> or <code>list-wide</code>. No pane goes below its minimum, <code>--ui-split-view-list-min-width</code> and <code>--ui-split-view-detail-min-width</code>; for another share, pass your own columns in <code>ui.body</code>, which win over those of the component. <code>padding</code> (<code>sm</code>, <code>md</code> or <code>lg</code>) is the one of the card and sets <code>--card-padding</code>, the space of the headers, the body of the detail and the footer; the rows of the list reach the edges. With <code>ui.detailBody</code> set to <code>p-0</code> the detail paints its own padding."
-		},
-		"a11y": {
-			"title": "Accessibility",
-			"text": "Each pane is a named <code>section</code> (<code>listLabel</code> and <code>detailLabel</code>). When only one is shown, the focus moves to the pane that appears when the <code>detail</code> model changes, instead of being lost on the one that left; with both in view it stays where it was. The button that goes back has <code>aria-controls</code> set to the list, and the detail has <code>aria-busy</code> while it loads."
+		"demo": {
+			"listWidth": "Width of the message list",
+			"messages": "Messages",
+			"backToMessages": "Back to the messages",
+			"chooseOne": "Choose one from the list to read it here.",
+			"noMessageOpen": "No message open",
+			"firstTakes": "The first one takes {size}%, between 25% and 60%.",
+			"theList": "The list.",
+			"openDetail": "Open the detail",
+			"theDetail": "The detail.",
+			"backToList": "Back to the list",
+			"termsHeight": "Height of the terms",
+			"internalNotes": "Internal notes: review the terms before January.",
+			"notesWidth": "Width of the notes",
+			"seeOrders": "See the orders",
+			"tableHeight": "Height of the table",
+			"backToNotes": "Back to the notes",
+			"orders": "Orders",
+			"chooseOrder": "Choose an order to see its notes.",
+			"folders": "Folders",
+			"seeFiles": "See the files",
+			"files": "Files",
+			"backToFolders": "Back to the folders",
+			"daySummary": "Summary of the day",
+			"threeToDeliver": "Three orders to deliver.",
+			"seePayments": "See the payments",
+			"twoPending": "Two pending payments.",
+			"backToOrders": "Back to the orders",
+			"oakTable": "Can you have the oak table ready for Friday? My parents are coming and I want to use it for the first time.",
+			"deliveryDate": "Delivery date",
+			"shelfQuestion": "I am interested in the shelf, but 2.40 m wide. How much does the price change?",
+			"shelfQuote": "Shelf quote",
+			"chairArrived": "It arrived perfect. The chair matches the others as if it were from the same batch.",
+			"thanks": "Thank you",
+			"longStart": "I am writing at length because there are several things at once and I would rather leave them noted in one place.",
+			"hallChanges": "Changes to the order of the hall cabinet, with the drawers, the handles and the color of the varnish",
+			"solved": "It is solved already.",
+			"orderPlace": "Order {place}",
+			"price1250": "Bs 1,250",
+			"price2300": "Bs 2,300",
+			"order": "Order",
+			"customer": "Customer",
+			"total": "Total",
+			"halfPayment": "The order is confirmed with half of the price. The other half is paid when picking it up or receiving it at home."
 		}
 	}
 }

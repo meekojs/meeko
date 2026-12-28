@@ -1,0 +1,87 @@
+{
+	"messageList": {
+		"title": "MessageList",
+		"description": "A conversation, which follows the latest without taking you away from where you read.",
+		"examples": {
+			"conversation": {
+				"title": "A conversation",
+				"description": "It starts at the end. Type, and Ana answers little by little. Scroll up to read and press “Make a message arrive”: you are not moved, and at the bottom it says how many are new. At the very top the older ones arrive without moving what you read."
+			},
+			"assistant": {
+				"title": "With an assistant, on a phone",
+				"description": "The answers have no bubble. While one is coming, the send button stops it. Here at 375 px."
+			},
+			"panel": {
+				"title": "In a side panel",
+				"description": "The same conversation as above. The panel gives it its height."
+			},
+			"waiting": {
+				"title": "Loading and empty",
+				"description": "It takes the same height while waiting, without messages and with them."
+			},
+			"surfaces": {
+				"title": "On each background",
+				"description": "It takes the colors of the card."
+			}
+		},
+		"demo": {
+			"arrive": "Make a message arrive",
+			"loadOlder": "Load older",
+			"restart": "Start again",
+			"failNext": "The next send fails",
+			"order": "Order 1042",
+			"withAna": "Conversation with Ana Rojas",
+			"messageFiles": "Files of the message",
+			"copyMessage": "Copy the message",
+			"toAna": "Message for Ana",
+			"withAssistant": "Conversation with the assistant",
+			"assistant": "Assistant",
+			"copyAnswer": "Copy the answer",
+			"forExample": "For example:",
+			"whatToKnow": "What do you want to know?",
+			"yourQuestion": "Your question",
+			"askFurniture": "Ask something about your furniture",
+			"ask": "Ask",
+			"open": "Open the conversation",
+			"withAnaPanel": "Conversation with Ana Rojas in the panel",
+			"toAnaPanel": "Message for Ana from the panel",
+			"load": "Load the conversation",
+			"nothing": "Leave it empty",
+			"useButtons": "Try it with the buttons",
+			"loadingConversation": "Conversation that is loading",
+			"waiting": "Waiting",
+			"waitingConversation": "Conversation that is waiting",
+			"noMessages": "No messages",
+			"writeFirst": "Write the first message.",
+			"emptyConversation": "Conversation without messages",
+			"conversationOf": "Conversation: {title}",
+			"inCard": "In a card",
+			"pageColor": "With the color of the page",
+			"transparent": "Transparent",
+			"inverted": "Inverted",
+			"haveTable": "Good afternoon. Do you have the oak dining table?",
+			"sixSeats": "The one that seats six people.",
+			"weHaveIt": "Hi, Ana. Yes, we have it in 180 and 220 cm.",
+			"prices": "The 180 one costs Bs 2,400 and the 220 one, Bs 2,750.",
+			"photo": "Can you send me a photo?",
+			"sure": "Sure.",
+			"takeIt": "I will take the 180 one.\nCan you bring it on Thursday?",
+			"thursdayFine": "Thursday afternoon, no problem.",
+			"freeShipping": "Delivery within the city is free.",
+			"payOnArrival": "Great. Can I pay when it arrives?",
+			"saturdays": "Are you still open on Saturdays?",
+			"nineToOne": "Yes, from nine to one.",
+			"comeThen": "Thanks, I will drop by then.",
+			"seeYou": "See you there.",
+			"custom": "Do you make furniture to measure?",
+			"sizes": "Yes. Tell us the measurements and we will give you a price.",
+			"deal": "Great, thank you. It is settled then.",
+			"assembled": "One more question: does the table come assembled or do I have to assemble it at home? I live on a third floor without a lift.",
+			"great": "Great.",
+			"chairsAnswer": "For a 180 cm table I recommend six chairs: three on each side.\n\nIf you want to seat someone at the ends, leave at least 75 cm free behind each chair so they can get up without bumping into the wall.",
+			"chairsQuestion": "How many chairs fit at my table?",
+			"careQuestion": "How do I take care of oak?",
+			"stopped": "Answer stopped."
+		}
+	}
+}

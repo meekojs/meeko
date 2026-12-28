@@ -1,0 +1,59 @@
+{
+	"timeInput": {
+		"title": "TimeInput",
+		"description": "A time, typed or from a list.",
+		"examples": {
+			"time": {
+				"title": "A time",
+				"description": "Type 930 and it becomes 09:30. 9.30, 9h30 or 9:30 pm also work. The down arrow opens the list."
+			},
+			"limits": {
+				"title": "With limits and other steps",
+				"description": "The list is a shortcut: any other time can be typed."
+			},
+			"clearable": {
+				"title": "Can be removed",
+				"description": "With clearable, for a time that is not required."
+			},
+			"states": {
+				"title": "States"
+			},
+			"form": {
+				"title": "In a form"
+			},
+			"dateModal": {
+				"title": "Next to a date and in a modal"
+			},
+			"surfaces": {
+				"title": "Variants on each surface"
+			}
+		},
+		"demo": {
+			"startTime": "Start time",
+			"savedAs": "It is saved as {o}",
+			"officeHours": "Within office hours",
+			"quarterHour": "Every quarter of an hour",
+			"everyHour": "Every hour",
+			"remindAt": "Remind me at",
+			"empty": "Empty",
+			"doesNotExist": "Does not exist",
+			"outOfLimits": "Outside the limits",
+			"withError": "With an error",
+			"taken": "There is already another appointment at that time.",
+			"readonly": "Read only",
+			"disabled": "Disabled",
+			"save": "Save",
+			"schedule": "Opening hours",
+			"opens": "Opens",
+			"closes": "Closes",
+			"day": "Day",
+			"hour": "Time",
+			"modal": "Modal",
+			"scheduleSend": "Schedule the sending",
+			"onSurface": "On {surface}",
+			"scheduleSaved": "Opening hours saved",
+			"writeTime": "Write a time like 09:30.",
+			"nothing": "empty"
+		}
+	}
+}

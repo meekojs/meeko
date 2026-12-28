@@ -1,0 +1,198 @@
+{
+	"border": {
+		"es": "Cuáles de sus bordes llevan línea.",
+		"en": "Which of its edges have a line."
+	},
+	"class": {
+		"es": "Tus propias clases, en su raíz.",
+		"en": "Your own classes, on its root."
+	},
+	"description": {
+		"es": "Una línea que lo explica, debajo del título o de la etiqueta.",
+		"en": "A line that explains it, below its title or its label."
+	},
+	"descriptionId": {
+		"es": "El `id` de su descripción, para nombrarla desde otro elemento.",
+		"en": "The `id` of its description, to name it from another element."
+	},
+	"disabled": {
+		"es": "Se ve, pero no se puede usar.",
+		"en": "It is seen, but it cannot be used."
+	},
+	"divide": {
+		"es": "Con líneas entre su título, su contenido y sus acciones.",
+		"en": "With lines between its title, its content and its actions."
+	},
+	"download": {
+		"es": "Como en `<a>`: el destino se guarda en lugar de abrirse.",
+		"en": "As in `<a>`: the destination is saved instead of opened."
+	},
+	"headingLevel": {
+		"es": "El nivel de su título entre los de la página.",
+		"en": "The level of its title among those of the page."
+	},
+	"hreflang": {
+		"es": "Como en `<a>`: el idioma del destino.",
+		"en": "As in `<a>`: the language of the destination."
+	},
+	"id": {
+		"es": "El `id` de su elemento. Sin él, tiene uno propio.",
+		"en": "The `id` of its element. Without it, it has one of its own."
+	},
+	"label": {
+		"es": "Su nombre, para quien lo ve y para un lector de pantalla.",
+		"en": "Its name, for who sees it and for a screen reader."
+	},
+	"max": {
+		"es": "El último valor que admite.",
+		"en": "The last value it admits."
+	},
+	"min": {
+		"es": "El primer valor que admite.",
+		"en": "The first value it admits."
+	},
+	"name": {
+		"es": "El nombre con el que se envía su valor.",
+		"en": "The name its value is sent with."
+	},
+	"options": {
+		"es": "Lo que se puede elegir.",
+		"en": "What there is to choose from."
+	},
+	"rel": {
+		"es": "Como en `<a>`: qué es el destino para esta página.",
+		"en": "As in `<a>`: what the destination is to this page."
+	},
+	"size": {
+		"es": "Qué tamaño tiene.",
+		"en": "How big it is."
+	},
+	"target": {
+		"es": "Como en `<a>`: dónde se abre el destino.",
+		"en": "As in `<a>`: where the destination opens."
+	},
+	"title": {
+		"es": "Su título.",
+		"en": "Its title."
+	},
+	"titleId": {
+		"es": "El `id` de su título, para nombrar con él otra cosa.",
+		"en": "The `id` of its title, to name something else with it."
+	},
+	"type": {
+		"es": "Como en su elemento de HTML.",
+		"en": "As in its HTML element."
+	},
+	"variant": {
+		"es": "Su superficie: la normal, la de la página, ninguna o la del color contrario.",
+		"en": "Its surface: the usual one, that of the page, none, or the opposite color."
+	},
+	"on:change": {
+		"es": "Se cambia, con lo elegido.",
+		"en": "It is changed, with what is chosen."
+	},
+	"on:click": {
+		"es": "Se pulsa.",
+		"en": "It is pressed."
+	},
+	"on:close": {
+		"es": "Se pulsa su botón de cerrar: lo quita quien lo muestra.",
+		"en": "Its button to close is pressed: who shows it takes it away."
+	},
+	"on:closed": {
+		"es": "Ya no se ve, con su animación acabada.",
+		"en": "It has gone away, with its animation finished."
+	},
+	"on:complete": {
+		"es": "Se escribe su última cifra.",
+		"en": "Its last digit is written."
+	},
+	"on:copy": {
+		"es": "Se copia, con su texto.",
+		"en": "It is copied, with its text."
+	},
+	"on:keydown": {
+		"es": "Se pulsa una tecla dentro.",
+		"en": "A key is pressed in it."
+	},
+	"on:more": {
+		"es": "Se acerca el final: es el momento de pedir más.",
+		"en": "The end is near: it is the time to ask for more."
+	},
+	"on:move": {
+		"es": "Se mueve a otro puesto, contando desde cero.",
+		"en": "It is moved to another place, from zero."
+	},
+	"on:navigate": {
+		"es": "Se elige un enlace, para cerrar lo que contiene la lista.",
+		"en": "A link is chosen, to close what holds the list."
+	},
+	"on:opening": {
+		"es": "Está a punto de verse: es el momento de cargar lo que necesita.",
+		"en": "It is about to be seen: it is the time to load what it needs."
+	},
+	"on:remove": {
+		"es": "Se quita uno, que llega con el evento.",
+		"en": "One is taken away, with it."
+	},
+	"on:reorder": {
+		"es": "Cambia el orden, con la lista entera en el nuevo.",
+		"en": "The order changes, with the whole list in the new one."
+	},
+	"on:retry": {
+		"es": "Se vuelve a pedir lo que falló.",
+		"en": "What failed is asked for again."
+	},
+	"on:stop": {
+		"es": "Se detiene la respuesta que se está escribiendo.",
+		"en": "The answer that is being written is stopped."
+	},
+	"on:submit": {
+		"es": "Se envía, cuando es un `<form>`.",
+		"en": "It is sent, when it is a `<form>`."
+	},
+	"snippet:actions": {
+		"es": "Sus botones, al final del título.",
+		"en": "Its buttons, at the end of its title."
+	},
+	"snippet:breadcrumb": {
+		"es": "Dónde está la página, encima del título.",
+		"en": "Where the page is, over its title."
+	},
+	"snippet:default": {
+		"es": "Su contenido.",
+		"en": "Its content."
+	},
+	"snippet:end": {
+		"es": "El segundo panel.",
+		"en": "The second pane."
+	},
+	"snippet:footer": {
+		"es": "Lo que lo cierra: sus botones o una nota.",
+		"en": "What closes it: its buttons or a note."
+	},
+	"snippet:header": {
+		"es": "Una cabecera propia, en lugar del título y la descripción.",
+		"en": "Its own header, in place of the title and the description."
+	},
+	"snippet:icon": {
+		"es": "Su icono, antes del texto.",
+		"en": "Its icon, before the text."
+	},
+	"snippet:mark": {
+		"es": "Lo que va junto al título, como un UIBadge.",
+		"en": "What goes beside the title, such as a UIBadge."
+	},
+	"snippet:panel": {
+		"es": "Lo que enseña cada opción.",
+		"en": "What each option shows."
+	},
+	"snippet:start": {
+		"es": "El primer panel.",
+		"en": "The first pane."
+	},
+	"snippet:tabs": {
+		"es": "Las pestañas de la página, debajo del título.",
+		"en": "The tabs of the page, below its title."
+	}
+}

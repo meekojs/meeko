@@ -1,0 +1,34 @@
+{
+	"theme": {
+		"title": "Theme",
+		"description": "Switches between light and dark.",
+		"examples": {
+			"button": {
+				"title": "Theme button",
+				"description": "The icon is the theme you are going to. Until you press it, the page follows the system."
+			},
+			"variants": {
+				"title": "Variants",
+				"description": "The same as UIButton. Without saying anything it is the ghost one."
+			},
+			"shape": {
+				"title": "Shape and size",
+				"description": "Without saying anything it is round and without a line, for a bar or the foot of a menu. Also with a line, square and small."
+			},
+			"text": {
+				"title": "With its text",
+				"description": "For settings or a menu, where there is room to say what it does."
+			},
+			"surfaces": {
+				"title": "States and surfaces"
+			}
+		},
+		"demo": {
+			"change": "Change theme",
+			"card": "Card",
+			"page": "Page",
+			"transparent": "Transparent",
+			"inverted": "Inverted"
+		}
+	}
+}

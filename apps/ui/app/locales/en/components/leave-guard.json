@@ -1,0 +1,23 @@
+{
+	"leaveGuard": {
+		"title": "LeaveGuard",
+		"description": "Asks before leaving a page with something unsaved.",
+		"examples": {
+			"form": {
+				"title": "With a form",
+				"description": "Change the name and go to another page of the menu, or go back. If you save it or leave it as it was, it does not ask."
+			},
+			"tab": {
+				"title": "When closing the tab",
+				"description": "There the browser asks, in its own words. A modal or a panel with a form already does this: they do not need this piece."
+			}
+		},
+		"demo": {
+			"project": "Project",
+			"name": "Name",
+			"webStore": "Web store",
+			"projectSaved": "Project saved",
+			"writeName": "Write a name."
+		}
+	}
+}

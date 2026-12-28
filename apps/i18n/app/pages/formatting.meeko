@@ -35,6 +35,8 @@
 			La moneda se elige con
 			<code>currency</code>; el idioma define su presentación, no una conversión de divisas.
 		</p>
-		<UILink href="/playground">Comparar formatos</UILink>
+		<UIButton href="/playground">
+			Comparar formatos
+		</UIButton>
 	</DocsPage>
 </template>

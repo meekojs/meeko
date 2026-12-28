@@ -1,0 +1,50 @@
+<script lang="ts">
+	import { formatNumber } from '@meekojs/ui/runtime'
+
+	// A control made for the example with others: an amount to write, or to choose among some.
+	const { amounts, field, label } = defineProps<{
+		amounts: readonly number[]
+		/** A field of `useForm`: it brings the value and the error. Without it, use `model`. */
+		field?: FormField<null | number>
+		label: string
+	}>()
+
+	const model = defineModel<null | number>({ default: null })
+
+	const value = useFieldValue(() => field, model)
+
+	const { locale, t } = useI18n()
+</script>
+
+<template>
+	<div class="demo-amount">
+		<UINumberInput
+			unit="€"
+			model="model"
+			bind:description="value.value ? t('useFieldValue.demo.youGet', { balance: formatNumber(value.value * 1.1, 2, 2, locale) }) : t('useFieldValue.demo.bonus')"
+			bind:field="field"
+			bind:label="label"
+			bind:min="5"
+		/>
+		<div class="docs-row">
+			<UIButton
+				each:of="amounts"
+				each:as="amount"
+				each:key="amount"
+				bind:aria-pressed="value.value === amount ? 'true' : 'false'"
+				bind:variant="value.value === amount ? 'inverted' : 'default'"
+				on:click="() => (value.value = amount)"
+			>
+				{amount} €
+			</UIButton>
+		</div>
+	</div>
+</template>
+
+<style scoped>
+	.demo-amount {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 0.75rem;
+	}
+</style>

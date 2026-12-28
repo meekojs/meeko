@@ -78,6 +78,22 @@
 		suggestion.value = undefined
 	}
 
+	// The blocks of code of the snapshot bring their copy button, which nothing else listens to.
+	onMounted(() => listenCodeCopy({ copied: t('actions.copied'), failed: t('actions.copyFailed') }))
+
+	/** The links of the site: those of the bar of a landing page are only the ones that fit in it; the footer has all. */
+	function links(): { label: string; href: string }[] {
+		const guide = { label: t('nav.guide'), href: localePath(href('/docs')) }
+		const api = { label: t('nav.api'), href: localePath(href('/docs/reference')) }
+		const github = { label: 'GitHub', href: repository }
+		if (props.layout === 'landing') return [guide, api]
+		const suffix = i18n.locale === 'en' ? '/en' : ''
+		return [guide, api, { label: 'Meeko UI', href: `https://ui.meekojs.com${suffix}` }, { label: 'Meeko i18n', href: `https://i18n.meekojs.com${suffix}` }, { label: t('nav.changes'), href: doc('changelog') }, github]
+	}
+
+	// An entry that only scrolls the page it is on would be marked as the current one: the index of the page has it.
+	const anchorOfThisPage = (link: string): boolean => link.includes('#') && link.split('#')[0] === (props.current ?? route.path.value)
+
 	const view = computed<DocsShellView>(() => {
 		const page = props.i18n
 		const fallback = page?.fallback === true
@@ -89,26 +105,19 @@
 				brandName: 'Meeko',
 				repository,
 				homeHref: localePath(href('/')),
-				logo: { src: '/brand/meeko-logo.svg', width: 24, height: 24 },
-				linksLabel: t('a11y.primaryNav'),
-				links: [
-					{ label: t('nav.guide'), href: localePath(href('/docs')) },
-					{ label: t('nav.api'), href: localePath(href('/docs/reference')) },
-					{ label: 'Meeko UI', href: `https://ui.meekojs.com${i18n.locale === 'en' ? '/en' : ''}` },
-					{ label: 'Meeko i18n', href: `https://i18n.meekojs.com${i18n.locale === 'en' ? '/en' : ''}` },
-					{ label: t('nav.changes'), href: doc('changelog') },
-					{ label: 'GitHub', href: repository, rel: 'noopener', title: t('a11y.github') },
-				],
+				// Only the bar of a landing page takes this name: the sidebar of a guide adds these links as «Ecosistema».
+				...(props.layout === 'landing' ? { linksLabel: t('a11y.primaryNav') } : {}),
+				links: links(),
 			},
 			current: props.current ?? route.path.value,
-			navigation: (props.nav ?? []).map((section) => ({ title: section.title, ...(section.icon ? { icon: section.icon } : {}), items: section.links.map((link) => ({ label: link.label, href: link.href, ...(link.code ? { code: true } : {}), ...(link.featured ? { featured: true } : {}) })) })),
+			// The icon of a group is a path of the snapshot, not a name of @meekojs/icon: the sidebar goes without.
+			navigation: (props.nav ?? []).map((section) => ({ title: section.title, items: section.links.filter((link) => !anchorOfThisPage(link.href)).map(({ featured, href, label }) => ({ label, href, ...(featured ? { featured: true } : {}) })) })).filter((section) => section.items.length > 0),
 			...(props.toc?.length ? { toc: props.toc } : {}),
 			...(props.pager ? { pager: { ...(props.pager.previous ? { previous: props.pager.previous } : {}), ...(props.pager.next ? { next: props.pager.next } : {}) } } : {}),
 			...(props.editUrl ? { edit: { href: props.editUrl, source: props.source ?? '' } } : {}),
 			locale: { requested: i18n.locale, content: fallback ? 'es' : i18n.locale, fallback, outdated, original: 'es', originalHref: fallback || outdated ? i18n.switchLocalePath('es') : undefined, suggested: suggestion.value },
 			locales: i18n.pageLocales().map((code) => ({ code, label: i18n.localeName(code), href: i18n.switchLocalePath(code), current: code === i18n.locale })),
 			announcements: announcements.value,
-			search: { mode: 'dialog', query: '' },
 		}
 	})
 
@@ -131,16 +140,17 @@
 				bind:path="path"
 			/>
 		</snippet>
-		<snippet name="searchResults">
+		<snippet name="search">
 			<SiteSearch />
 		</snippet>
+		<!-- A landing page has its own way to start. -->
 		<snippet name="headerActions">
-			<UILink
-				size="sm"
+			<UIButton
+				if="props.layout === 'docs'"
 				bind:href="start"
 			>
 				{t('nav.start')}
-			</UILink>
+			</UIButton>
 		</snippet>
 		<snippet name="footer">
 			<SiteFooter />

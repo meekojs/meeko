@@ -1,52 +1,58 @@
+import type { TestContext } from 'node:test'
+
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
+import type { SearchOptions } from '../app/utils/search.ts'
+
 import { searchDocs } from '../app/utils/search.ts'
 
-test('search highlights accents safely and keeps the requested locale', async () => {
+const groups = { guides: 'Guías', reference: 'Referencia' }
+const spanish: SearchOptions = { locale: 'es', groups }
+
+/** Answers every request with `rows`, and keeps the addresses asked. */
+function serve(context: TestContext, rows: readonly object[]): string[] {
 	const original = globalThis.fetch
-	let requested: Parameters<typeof fetch>[0] | undefined
+	const requested: string[] = []
 	globalThis.fetch = async (url) => {
-		requested = url
-		return Response.json([
-			{ url: '/en/docs/hydrate', title: 'Hydrate', excerpt: 'Para hidratación usa <script> y señales.', sections: [] },
-		])
+		requested.push(String(url))
+		return Response.json(rows)
 	}
-	try {
-		const [result] = await searchDocs('hidratacion', 'en')
-		assert.equal(requested, '/api/docs/search?q=hidratacion&locale=en')
-		assert.ok(result)
-		assert.equal(result.excerpt, 'Para <mark>hidratación</mark> usa &lt;script&gt; y señales.')
-	} finally {
+	context.after(() => {
 		globalThis.fetch = original
-	}
+	})
+	return requested
+}
+
+const row = (url: string, title: string, excerpt: string, sections: readonly { url: string; title: string; excerpt: string }[] = []) => ({ url, title, excerpt, sections })
+
+test('search asks the server in the locale of the page', async (context) => {
+	const requested = serve(context, [])
+	await searchDocs(' hidratacion ', { locale: 'en', groups })
+	await searchDocs('hidratacion', spanish)
+	assert.deepEqual(requested, ['/api/docs/search?q=hidratacion&locale=en', '/api/docs/search?q=hidratacion'])
 })
 
-test('search returns no rows for an empty response', async () => {
-	const original = globalThis.fetch
-	globalThis.fetch = async () => Response.json([])
-	try {
-		assert.deepEqual(await searchDocs('sin coincidencias'), [])
-	} finally {
-		globalThis.fetch = original
-	}
+test('search gives each page and then its sections as commands, grouped by guides and reference', async (context) => {
+	serve(context, [
+		row('/docs/framework', 'Framework', 'Las rutas.', [{ url: '/docs/framework#rutas', title: 'Rutas', excerpt: 'Rutas' }]),
+		row('/en/docs/reference/signal', 'signal · Referencia de Meeko · Meeko', 'Una señal.'),
+	])
+	assert.deepEqual(await searchDocs('rutas', spanish), [
+		{ label: 'Framework', description: 'Las rutas.', group: 'Guías', href: '/docs/framework' },
+		{ label: 'Framework › Rutas', group: 'Guías', href: '/docs/framework#rutas' },
+		{ label: 'signal', description: 'Una señal.', group: 'Referencia', href: '/en/docs/reference/signal' },
+	])
 })
 
-test('search marks hydrate and tareas without changing the result URLs', async () => {
-	const original = globalThis.fetch
-	globalThis.fetch = async () =>
-		Response.json([
-			{ url: '/docs/hydrate', title: 'Hydrate', excerpt: 'Use hydrate en el cliente.', sections: [] },
-			{ url: '/docs/tareas', title: 'Tareas', excerpt: 'Las tareas se ejecutan al cargar.', sections: [] },
-		])
-	try {
-		const hydrate = await searchDocs('hydrate')
-		assert.equal(hydrate[0]?.excerpt, 'Use <mark>hydrate</mark> en el cliente.')
-		assert.equal(hydrate[0]?.url, '/docs/hydrate')
-		const tasks = await searchDocs('tareas')
-		assert.equal(tasks[1]?.excerpt, 'Las <mark>tareas</mark> se ejecutan al cargar.')
-		assert.equal(tasks[1]?.url, '/docs/tareas')
-	} finally {
-		globalThis.fetch = original
-	}
+test('search starts a long excerpt just before the word, with or without accents', async (context) => {
+	const excerpt = 'Un texto largo que habla de muchas cosas antes de llegar a la hidratación del <script> de la página.'
+	serve(context, [row('/docs/hydrate', 'Hydrate', excerpt)])
+	const [result] = await searchDocs('hidratacion', spanish)
+	assert.equal(result?.description, '…antes de llegar a la hidratación del <script> de la página.')
+})
+
+test('search returns no commands for an empty response', async (context) => {
+	serve(context, [])
+	assert.deepEqual(await searchDocs('sin coincidencias', spanish), [])
 })

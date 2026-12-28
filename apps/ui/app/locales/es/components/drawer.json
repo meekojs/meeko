@@ -1,17 +1,56 @@
 {
 	"drawer": {
 		"title": "Drawer",
-		"description": "Panel lateral modal para filtros, navegación o formularios breves, sobre el dialog nativo.",
-		"intro": "Un panel lateral que se abre desde el borde de la pantalla. Es útil para filtros, la navegación de una página en móvil o un formulario corto, cuando <modal>Modal</modal> sería demasiado central y un <popover>Popover</popover>, demasiado pequeño. Con <code>side</code> se elige el borde.",
-		"native": "Es un <code>dialog</code> modal con <code>command</code>, <code>commandfor</code> y <code>closedby</code>: abre, cierra y devuelve el foco sin JavaScript en los navegadores que los admiten; donde no, lo hace al hidratar. Al seguir un enlace de dentro se cierra al instante, porque la navegación ya es la transición.",
-		"snippets": "Admite los snippets <code>default(ready)</code>, <code>footer(ready)</code>, <code>loading</code>, <code>error(error, retry)</code> y <code>trigger(id)</code>, y los eventos <code>close</code> y <code>ready</code>. Con <code>lazy</code>, el contenido se monta la primera vez que se abre y el panel espera a lo que carga. Como raíz de un componente de <code>app/components/Modal/</code>, se abre con <code>useModal().open()</code> y devuelve su resultado, igual que un <modal>Modal</modal>. El tipo <code>UIDrawerProps</code> se exporta desde <code>@meekojs/ui/runtime</code>.",
-		"demoTitle": "Filtros",
-		"trigger": "Abrir filtros",
-		"drafts": "Incluir borradores",
-		"apply": "Aplicar",
-		"a11y": {
-			"title": "Foco, teclado y accesibilidad",
-			"intro": "Como todo diálogo modal, el panel deja inerte el resto de la página, mantiene el foco dentro y lo devuelve al botón que lo abrió. <kbd>Esc</kbd> y un clic fuera lo cierran, y también arrastrarlo hacia su borde con el dedo o el lápiz. El título es su nombre accesible, y el botón que lo abre se nombra con <code>triggerLabel</code>: sin un nombre visible, deja siempre uno accesible."
+		"description": "Un panel en un lado de la pantalla.",
+		"examples": {
+			"right": {
+				"title": "A la derecha",
+				"description": "Para el detalle de algo o unos filtros, sin perder de vista la página."
+			},
+			"left": {
+				"title": "A la izquierda, del color de la página",
+				"description": "Para un menú en el móvil. El contenido largo se desplaza; la cabecera y el pie se quedan."
+			},
+			"sizes": {
+				"title": "Tamaños",
+				"description": "Pequeño para un menú, normal para el detalle de algo y grande para una tabla o dos columnas. En un móvil siempre queda un poco de página a la vista."
+			},
+			"slow": {
+				"title": "Con datos que tardan",
+				"description": "El círculo sale en el centro, y se abre en el panel cuando ya los tiene."
+			},
+			"modal": {
+				"title": "Con un modal encima",
+				"description": "Escape cierra primero el modal y luego el panel."
+			}
+		},
+		"demo": {
+			"editFilters": "Editar los filtros",
+			"filters": "Filtros",
+			"appliedOnSave": "Se aplican al guardar.",
+			"nestedCard": "Tarjeta anidada",
+			"keepsRadius": "Conserva su radio aunque el panel no tenga.",
+			"save": "Guardar",
+			"cancel": "Cancelar",
+			"openMenu": "Abrir el menú",
+			"diagnostics": "Diagnósticos",
+			"diagnostic": "Diagnóstico {row}",
+			"total": "24 en total",
+			"seeSummary": "Ver el resumen",
+			"monthSummary": "Resumen del mes",
+			"counts": "{total} diagnósticos, {open} sin contactar.",
+			"seeProject": "Ver el proyecto",
+			"store": "Tienda",
+			"notContacted": "12 diagnósticos sin contactar.",
+			"archiveQuestion": "¿Archivar el proyecto?",
+			"backToPanel": "Al cerrarlo, vuelves al panel.",
+			"archive": "Archivar…",
+			"small": "Pequeño",
+			"smallHelp": "Para un menú o unos pocos filtros.",
+			"normal": "Normal",
+			"normalHelp": "El que sale sin decir nada: el detalle de un pedido.",
+			"large": "Grande",
+			"largeHelp": "Para una tabla, o un formulario largo."
 		}
 	}
 }

@@ -1,21 +1,79 @@
 {
 	"empty": {
 		"title": "Empty",
-		"description": "Estado vacío con acción.",
-		"intro": "Lo que se muestra cuando no hay nada. <code>inline</code> para una lista, <code>panel</code> para una vista entera.",
-		"usage": {
-			"title": "Uso"
+		"description": "Lo que se ve cuando no hay nada, y qué hacer.",
+		"examples": {
+			"nothingYet": {
+				"title": "Todavía no hay nada",
+				"description": "Dice qué falta, para qué sirve y cómo empezar. Una sola acción principal."
+			},
+			"parts": {
+				"title": "Sus partes",
+				"description": "Todas son opcionales: lo pequeño lleva solo una línea."
+			},
+			"noMatch": {
+				"title": "Nada coincide",
+				"description": "No es lo mismo que no tener nada: repite lo que se buscó y deja quitarlo."
+			},
+			"afterLoading": {
+				"title": "Tras una carga",
+				"description": "UITable lo usa por dentro: al terminar de cargar mantiene el alto, y nada salta."
+			},
+			"longText": {
+				"title": "Textos largos"
+			},
+			"surfaces": {
+				"title": "Sobre cada superficie"
+			},
+			"overlays": {
+				"title": "En la página, un popover y un modal",
+				"description": "No tiene fondo ni borde: sin tarjeta queda sobre la página."
+			}
 		},
 		"demo": {
-			"title": "Sin proyectos",
-			"description": "Crea el primero para empezar.",
-			"create": "Crear proyecto",
-			"noMatch": "Ningún filtro coincide."
-		},
-		"snippets": "Admite los snippets <code>default</code> y <code>actions</code>. El tipo <code>UIEmptyProps</code> se exporta desde <code>@meekojs/ui/runtime</code>, y los textos por defecto están en <code>feedback</code> de <code>ui.messages</code>, por idioma (véase <theming>Temas</theming>).",
-		"a11y": {
-			"title": "Accesibilidad",
-			"text": "Un estado vacío es contenido normal de la página, no una alerta: no se anuncia. Si aparece tras filtrar o buscar, anuncia el resultado en una región viva propia. Ofrece siempre la acción que saca al usuario del vacío, con <code>actions</code>."
+			"projectDescription": "Un proyecto junta las tareas, los archivos y las personas de un trabajo.",
+			"noProjects": "Todavía no hay proyectos",
+			"formHere": "Aquí se abriría el formulario",
+			"newProject": "Nuevo proyecto",
+			"import": "Importar",
+			"noComments": "Sin comentarios.",
+			"noNotices": "Sin avisos",
+			"assignedHere": "Aquí saldrá lo que te asignen.",
+			"nothingPending": "Nada pendiente",
+			"noFiles": "Sin archivos",
+			"searchPeople": "Buscar personas",
+			"noResults": "Sin resultados",
+			"nobodyMatches": "Nadie coincide con «{search}».",
+			"clearSearch": "Quitar la búsqueda",
+			"loadEmpty": "Carga y no hay nada",
+			"loadFails": "Falla la carga",
+			"invoices": "Facturas",
+			"number": "Número",
+			"date": "Fecha",
+			"connectionLost": "Se ha perdido la conexión.",
+			"invoicesFailed": "No se han podido cargar las facturas",
+			"retry": "Reintentar",
+			"appearAfterPayment": "Salen aquí al confirmar el primer pago.",
+			"noInvoices": "Todavía no hay facturas",
+			"reportsDescription": "Los informes se preparan cada noche con los datos del día anterior. Si acabas de crear la cuenta, el primero estará listo mañana por la mañana y te avisaremos por correo.",
+			"reportPreparing": "El primer informe de esta tienda todavía se está preparando",
+			"exampleReport": "Ver un informe de ejemplo",
+			"changeTime": "Cambiar la hora del aviso",
+			"savedHere": "Lo que guardes sale aquí.",
+			"explore": "Explorar",
+			"comeLater": "Vuelve más tarde o mira lo archivado.",
+			"nothingToReview": "No queda nada por revisar",
+			"notices": "Avisos",
+			"noticesDescription": "Te avisamos aquí de lo que cambie.",
+			"upToDate": "Estás al día",
+			"modal": "Modal",
+			"chooseTemplate": "Elegir plantilla",
+			"templateDescription": "Guarda un proyecto como plantilla para empezar desde él.",
+			"noTemplates": "Todavía no hay plantillas",
+			"inCard": "En una tarjeta",
+			"pageColor": "Del color de la página",
+			"transparent": "Transparente",
+			"inverted": "Invertida"
 		}
 	}
 }

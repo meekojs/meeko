@@ -1,141 +1,181 @@
 /*
  * Only the layout of the guides, on UI's tokens: the structure, the surfaces and every control come from
- * @meekojs/ui. The exception is .docs-scale, the swatches of the palette, which are the example itself.
+ * @meekojs/ui.
  */
-.docs-page[data-landing] {
-	--ui-prose-width: none;
-
-	padding-block-start: var(--ui-space-16);
-}
-/* The room above what goes before the page: the announcements under the header and the notice of the language. */
-.docs-shell-announcements {
-	padding-block-start: var(--ui-space-3);
-}
-.docs-shell-notice {
-	padding-block-start: var(--ui-space-6);
-}
-.docs-preview-content {
-	display: flex;
-	flex-wrap: wrap;
-	justify-content: center;
-	align-items: center;
-	gap: var(--ui-space-4);
-	min-height: var(--ui-space-16);
-}
-.docs-preview-content[data-layout='stack'] {
-	flex-direction: column;
-	align-items: stretch;
-}
-.docs-actions {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: flex-end;
-	gap: var(--ui-space-3);
-	margin-block: var(--ui-space-5);
-}
-.docs-preview-content .docs-actions {
-	margin-block: 0;
-}
-/* The showcase of a landing page: the live example beside its code, between two lines. */
-.docs-showcase {
-	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--ui-floating-panel-width)), 1fr));
-	align-items: start;
-	gap: var(--ui-space-10);
-	margin-block: var(--ui-space-12);
-	border-block: var(--ui-border-width) solid var(--ui-color-border);
-	padding-block: var(--ui-space-8);
-}
-.docs-showcase > div {
-	display: grid;
-	gap: var(--ui-space-5);
-	min-width: 0;
-}
-.docs-showcase > div > :is(h2, p) {
-	margin-block: 0;
-}
-/* A name of the API tables, such as a prop or a CSS variable, that a narrow column must not cut at its hyphens. */
-.docs-api-name {
-	white-space: nowrap;
-}
-.docs-stack {
-	display: grid;
-	gap: var(--ui-space-5);
-	width: 100%;
-	max-width: var(--ui-container-sm);
-}
-.docs-stack > p,
-.docs-preview-content > p {
-	margin: 0;
-}
-.docs-stack[data-dense] {
-	gap: var(--ui-space-2);
-}
-.docs-grid {
-	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--ui-floating-panel-width)), 1fr));
-	gap: var(--ui-space-4);
-	margin-block: var(--ui-space-5) var(--ui-space-8);
-}
-/* Four cards: two rows of two or one column, never three and one alone. */
-.docs-grid:has(> :nth-child(4):last-child) {
-	grid-template-columns: repeat(auto-fit, minmax(min(100%, max(var(--ui-floating-panel-width), calc(50% - var(--ui-space-4)))), 1fr));
-}
-.docs-status {
-	margin: 0;
-	min-height: var(--ui-space-5);
-	color: var(--ui-color-text-soft);
-	font-size: var(--ui-font-size-sm);
-}
-.docs-scale {
-	display: grid;
-	grid-template-columns: repeat(12, minmax(0, 1fr));
-	gap: var(--ui-space-0-5);
-	margin-block: var(--ui-space-2) var(--ui-space-4);
-}
-.docs-scale > span {
-	border-radius: var(--ui-radius-xs);
-	height: var(--ui-space-8);
-}
-/* The cookie notice (DocsConsent): it floats at the start of the screen, since the language suggestion
-   takes the end, and spans the width on a phone, where it waits for the suggestion to close. */
-.docs-consent {
-	position: fixed;
-	z-index: var(--ui-z-floating);
-	inset-block-end: var(--ui-space-5);
-	inset-inline-start: var(--ui-space-5);
-	width: min(var(--ui-floating-panel-width), calc(100vw - var(--ui-space-8)));
-}
-.docs-consent-message {
-	margin: 0;
-	font-size: var(--ui-font-size-sm);
-	line-height: var(--ui-line-height-normal);
-	text-wrap: pretty;
-}
-.docs-consent-actions {
-	display: flex;
-	justify-content: flex-end;
-	gap: var(--ui-space-2);
-	margin-block-start: var(--ui-space-3);
-}
-/* DocsConsentLink: a button that reads as a link of the footer. */
-.docs-consent-link {
-	cursor: pointer;
-	border: 0;
-	background: none;
-	padding: 0;
-	font: inherit;
-}
-@media (max-width: 40rem) {
-	.docs-consent {
-		inset-block-end: var(--ui-space-4);
-		inset-inline: var(--ui-space-4);
-		width: auto;
+@layer components {
+	/* The sidebar, and beside it the bar, the page and the footer, which goes at the end of a short page too. */
+	.docs-shell {
+		display: flex;
+		align-items: start;
 	}
-	.docs-consent[data-waiting] {
-		display: none;
-	}
-	.docs-consent-actions > * {
+	.docs-shell-main {
+		display: flex;
 		flex: 1;
+		flex-direction: column;
+		min-width: 0;
+		min-height: 100svh;
+	}
+	.docs-shell-main > .ui-page {
+		flex: 1;
+		width: 100%;
+	}
+	.docs-article {
+		min-width: 0;
+	}
+	.docs-page {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 2.5rem;
+	}
+	/* What does not fit in the bar of a phone. */
+	@media (width < 48rem) {
+		.docs-wide {
+			display: none;
+		}
+	}
+	/* On the front page the bar has the links too: until all of it fits, the search is only its icon, as on a phone. */
+	@container navbar (44rem <= width < 60rem) {
+		.ui-navbar[data-width='page'] .ui-command-trigger {
+			min-width: 0;
+		}
+		.ui-navbar[data-width='page'] .ui-command-trigger-label {
+			position: absolute;
+			clip-path: inset(50%);
+		}
+		.ui-navbar[data-width='page'] .ui-command-key {
+			display: none;
+		}
+	}
+	.docs-pager {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+	}
+	.docs-pager-next {
+		margin-inline-start: auto;
+	}
+	/* A link with a path of the repository, which wraps on a narrow screen. */
+	.docs-edit {
+		color: var(--color-text-muted);
+		font-size: var(--text-md);
+		overflow-wrap: anywhere;
+	}
+	.docs-edit a {
+		color: inherit;
+	}
+	.docs-feedback {
+		border-block-start: 1px solid var(--color-border);
+		padding-block-start: 1.5rem;
+	}
+	.docs-feedback-form {
+		display: grid;
+		gap: 0.75rem;
+	}
+	.docs-feedback-question {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.75rem 1.25rem;
+	}
+	.docs-feedback h2 {
+		font-weight: 500;
+		font-size: var(--text-lg);
+	}
+	/* The frame of a live example. */
+	/* The layouts of the examples, which their code leaves out. */
+	.docs-row {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.5rem;
+
+		/* Two labels in a row need more space than two buttons. */
+		&:has(> .ui-field) {
+			column-gap: 1rem;
+		}
+	}
+	.docs-actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-end;
+		gap: 0.5rem;
+	}
+	/* The showcase of a landing page: the live example beside its code, between two lines. */
+	.docs-showcase {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+		align-items: start;
+		gap: 2.5rem;
+		margin-block: 3rem;
+		border-block: 1px solid var(--color-border);
+		padding-block: 2rem;
+	}
+	.docs-showcase > div {
+		display: grid;
+		gap: 1.25rem;
+		min-width: 0;
+	}
+	.docs-showcase > div > * {
+		margin-block: 0;
+	}
+	.docs-showcase h2 {
+		font-weight: 600;
+		font-size: var(--text-section);
+	}
+	.docs-stack {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 1.25rem;
+		width: 100%;
+		max-width: 40rem;
+
+		> .ui-badge {
+			justify-self: start;
+		}
+	}
+	.docs-stack[data-dense] {
+		gap: 0.5rem;
+		max-width: none;
+	}
+	.docs-grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+		gap: 1rem;
+	}
+	/* Four cards: two rows of two or one column, never three and one alone. */
+	.docs-grid:has(> :nth-child(4):last-child) {
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, max(20rem, calc(50% - 1rem))), 1fr));
+	}
+	/* A name of the API tables, such as a prop or a CSS variable, that a narrow column must not cut at its hyphens. */
+	.docs-api-name {
+		white-space: nowrap;
+	}
+	.docs-api-type {
+		display: grid;
+		justify-items: start;
+		gap: 0.25rem;
+	}
+	/* Shiki writes both themes as variables of each piece. */
+	[style*='--shiki-light'] {
+		color: light-dark(var(--shiki-light), var(--shiki-dark));
+	}
+	/* A question in a corner: the cookies at the start and the language at the end. On a phone both span the width. */
+	.docs-floating {
+		position: fixed;
+		z-index: 2;
+		inset-block-end: calc(1rem + env(safe-area-inset-bottom));
+		inset-inline-start: 1rem;
+		box-shadow: var(--shadow-floating);
+		width: min(24rem, calc(100vw - 2rem));
+		font-size: var(--text-md);
+		text-wrap: pretty;
+	}
+	.docs-floating[data-side='end'] {
+		inset-inline: auto 1rem;
+	}
+	@media (width < 48rem) {
+		.docs-floating[data-waiting] {
+			display: none;
+		}
 	}
 }

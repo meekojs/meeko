@@ -1,0 +1,76 @@
+{
+	"useToast": {
+		"title": "useToast",
+		"description": "Un aviso breve de lo que acaba de pasar.",
+		"examples": {
+			"types": {
+				"title": "Tipos",
+				"description": "Dura 5 segundos, o 10 si es un error o tiene una acción. No corre el tiempo con el ratón o el foco encima, ni en otra pestaña."
+			},
+			"action": {
+				"title": "Con una acción",
+				"description": "Mejor que preguntar antes: se hace al momento y se puede deshacer."
+			},
+			"many": {
+				"title": "Varios, largos y sin tiempo",
+				"description": "Como mucho hay tres a la vez: el nuevo quita al más antiguo, menos a los que se quedan hasta que los cierras."
+			},
+			"overlays": {
+				"title": "Desde un modal o un panel",
+				"description": "Con el modal abierto también se puede pulsar. Si el modal se cierra, el aviso sigue en la página."
+			},
+			"usage": {
+				"title": "Cómo se escribe",
+				"description": "Vale desde cualquier sitio, también fuera de un componente. Salen en UIApp, que va una sola vez, en app.meeko."
+			}
+		},
+		"demo": {
+			"linkCopied": "Enlace copiado",
+			"notice": "Aviso",
+			"save": "Guardar",
+			"tryAgain": "Inténtalo otra vez.",
+			"saveFailed": "No se ha podido guardar",
+			"error": "Error",
+			"teamSees": "Lo verá todo el equipo en unos minutos.",
+			"published": "Cambios publicados",
+			"withDescription": "Con descripción",
+			"archived": "Has archivado {name}",
+			"archiveProject": "Archivar {project}",
+			"noneLeft": "No queda ninguno.",
+			"addAnother": "Añadir otro",
+			"retry": "Reintentar",
+			"retrying": "Reintentando…",
+			"longDetail": "El servidor no ha respondido a tiempo y dos de los doce archivos no se han llegado a analizar.",
+			"longTitle": "El análisis de la tienda se ha quedado a medias",
+			"longText": "Texto largo",
+			"newVersion": "Hay una versión nueva",
+			"untilClosed": "Hasta que lo cierres",
+			"untilDone": "Hasta que termine",
+			"share": "Compartir",
+			"newProject": "Nuevo proyecto",
+			"settings": "Ajustes",
+			"anyoneWithLink": "Quien tenga el enlace podrá verlo.",
+			"again": "Otra vez",
+			"linkCopiedAgain": "Enlace copiado otra vez",
+			"copyLink": "Copiar el enlace",
+			"create": "Crear",
+			"name": "Nombre",
+			"plan": "Plan",
+			"choosePlan": "Elige un plan",
+			"settingsSaved": "Ajustes guardados",
+			"store": "Tienda",
+			"blog": "Blog",
+			"dashboard": "Panel",
+			"undo": "Deshacer",
+			"saved": "Guardado",
+			"noticeCount": "Aviso {count}",
+			"uploading": "Subiendo…",
+			"uploaded": "Subido",
+			"free": "Gratis",
+			"team": "Equipo",
+			"company": "Empresa",
+			"writeName": "Escribe un nombre.",
+			"projectCreated": "{name} creado"
+		}
+	}
+}

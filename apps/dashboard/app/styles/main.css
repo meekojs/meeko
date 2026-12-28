@@ -2,180 +2,134 @@
  * What @meekojs/ui cannot know: how this app arranges its screens. Layout only, on the tokens of UI: the
  * look of everything is in its components, and a page keeps the drawing of its own data in its scoped styles.
  */
-:where(code) {
-	font-size: var(--ui-prose-code-size);
-}
-
-/* The logout is in the menu of the account; without JavaScript, which that menu needs, its form shows a button. */
-.dash-logout {
-	display: none;
-	margin: 0;
-}
-@media (scripting: none) {
-	.dash-logout {
-		display: block;
+@layer components {
+	/* A live region stays in the document, out of the flow, until it has something to say. */
+	.dash-status:not(:has(*)) {
+		position: absolute;
 	}
-}
 
-/* The bar: the section at its start, and the language and the theme at its end. */
-.dash-section-name {
-	min-width: 0;
-	overflow: hidden;
-	font-weight: var(--ui-font-weight-medium);
-	font-size: var(--ui-font-size-md);
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-.dash-preferences {
-	display: flex;
-	align-items: center;
-	gap: var(--ui-space-2);
-	margin-inline-start: auto;
-}
+	/* What belongs together, closer than the sections of a page. */
+	.dash-stack {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 1.5rem;
+	}
+	.dash-tight {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		align-content: start;
+		gap: 0.75rem;
+	}
+	/* Sections side by side where each one still has room. */
+	.dash-columns {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--dash-column, 24rem)), 1fr));
+		align-items: start;
+		gap: 1.5rem;
+	}
+	.dash-stats {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+		gap: 1rem;
+	}
+	.dash-row {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		align-items: center;
+		gap: 0.5rem 1rem;
+	}
+	.dash-actions,
+	.dash-badges {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.5rem;
+	}
+	.dash-badges {
+		gap: 0.375rem;
+	}
 
-/* The rhythm of a page: its sections, and what belongs together inside one. */
-.dash-stack {
-	display: grid;
-	grid-template-columns: minmax(0, 1fr);
-	gap: var(--ui-space-6);
-}
-/* The screens of one section, above the content of the current one. */
-.dash-section-tabs {
-	margin-bottom: var(--ui-space-6);
-}
-.dash-tight {
-	display: grid;
-	grid-template-columns: minmax(0, 1fr);
-	gap: var(--ui-space-3);
-}
-.dash-form {
-	display: grid;
-	grid-template-columns: minmax(0, 1fr);
-	gap: var(--ui-space-4);
-}
-.dash-columns {
-	--dash-column: var(--ui-container-sm);
-	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--dash-column)), 1fr));
-	gap: var(--ui-space-4);
-}
-.dash-stats {
-	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--ui-floating-panel-width)), 1fr));
-	gap: var(--ui-space-6);
-}
-.dash-row {
-	display: flex;
-	flex-wrap: wrap;
-	justify-content: space-between;
-	align-items: center;
-	gap: var(--ui-space-2) var(--ui-space-4);
-}
-.dash-actions,
-.dash-badges {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: var(--ui-space-2);
-}
-.dash-badges {
-	gap: var(--ui-space-1-5);
-}
-.dash-row-actions {
-	display: flex;
-	justify-content: flex-end;
-	gap: var(--ui-space-1);
-}
+	/* Filters: the fields share a row, and what does not fit goes to the next one. */
+	.dash-filters {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-end;
+		gap: 0.75rem 1rem;
 
-/* Filters: the fields share a row, and what does not fit goes to the next one. A <UIField> is the only <div> of the row. */
-.dash-filters {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: flex-end;
-	gap: var(--ui-space-3) var(--ui-space-4);
-}
-.dash-filters > div {
-	flex: 1 1 var(--ui-table-column-min);
-	min-width: 0;
-}
-.dash-filters > div:not(.dash-grow) {
-	max-width: var(--ui-floating-panel-width);
-}
-.dash-filters > .dash-grow {
-	flex-grow: 3;
-}
+		> * {
+			flex: 1 1 10rem;
+			min-width: 0;
+			max-width: 16rem;
+		}
+		> .dash-grow {
+			flex-grow: 3;
+			max-width: none;
+		}
+		> .ui-button {
+			flex: 0 0 auto;
+		}
+	}
 
-/* Text of a screen, on the scale of UI. */
-.dash-heading {
-	margin: 0;
-	font-weight: var(--ui-font-weight-semibold);
-	font-size: var(--ui-font-size-lg);
-	line-height: var(--ui-line-height-snug);
-}
-.dash-text {
-	margin: 0;
-	font-size: var(--ui-font-size-md);
-}
-.dash-meta {
-	margin: 0;
-	color: var(--ui-color-text-soft);
-	font-size: var(--ui-font-size-sm);
-	font-variant-numeric: tabular-nums;
-}
-/* A live region stays in the document, out of the flow, until it has something to say. */
-.dash-status:not(:has(*)) {
-	position: absolute;
-}
-.dash-code {
-	font-family: var(--ui-font-mono);
-}
-.dash-soft {
-	color: var(--ui-color-text-soft);
-}
-.dash-danger {
-	color: var(--ui-color-danger-text);
-	font-weight: var(--ui-font-weight-semibold);
-}
-.dash-nowrap {
-	white-space: nowrap;
-}
-.dash-locale-tag {
-	text-decoration: none;
-}
-/* A cell of a table with two lines: a title and its path. */
-.dash-cell {
-	display: grid;
-	justify-items: start;
-	gap: var(--ui-space-0-5);
-	min-width: var(--ui-table-column-min);
-}
-/* The same two lines in a numeric column. */
-.dash-cell-end {
-	display: grid;
-	gap: var(--ui-space-0-5);
-}
-.dash-cell-end > * {
-	justify-self: end;
-}
-.dash-list {
-	display: grid;
-	margin: 0;
-	padding: 0;
-	font-size: var(--ui-font-size-md);
-	list-style: none;
-}
-.dash-list li {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: baseline;
-	gap: var(--ui-space-1) var(--ui-space-3);
-	border-bottom: var(--ui-border-width) solid var(--ui-color-border);
-	padding-block: var(--ui-space-2);
-}
-.dash-list li:last-child {
-	border-bottom: 0;
-}
-/* A detail inside an alert, under its description. */
-.dash-failure-line {
-	margin: var(--ui-space-1) 0 0;
+	/* The buttons of a row, at the end of their cell. */
+	.dash-actions-end {
+		flex-wrap: nowrap;
+		justify-content: flex-end;
+	}
+
+	/* A cell of a table with two lines: a title and what tells it apart. */
+	.dash-cell {
+		display: grid;
+		justify-items: start;
+		gap: 0.125rem;
+		min-width: 12rem;
+		overflow-wrap: anywhere;
+	}
+	/* Of short texts, without the room a title takes. */
+	.dash-cell-short {
+		min-width: 0;
+		white-space: nowrap;
+	}
+
+	/* The same two lines in a numeric column. */
+	.dash-cell-end {
+		display: grid;
+		justify-items: end;
+		gap: 0.125rem;
+	}
+
+	.dash-meta,
+	.dash-soft {
+		color: var(--color-text-muted);
+	}
+	.dash-meta {
+		font-size: var(--text-md);
+		font-variant-numeric: tabular-nums;
+	}
+	/* The text that is typed, not the label nor the help of its field. */
+	.dash-code :is(input, textarea) {
+		font-family: var(--font-mono);
+	}
+	/* A long address in a cell: it wraps, but its column does not shrink to a letter. */
+	.dash-url {
+		display: block;
+		min-width: 12rem;
+		overflow-wrap: anywhere;
+	}
+	.dash-nowrap {
+		white-space: nowrap;
+	}
+	.dash-locale-tag {
+		text-decoration: none;
+	}
+
+	:where(code) {
+		font-size: 0.875em;
+		font-family: var(--font-mono);
+		overflow-wrap: anywhere;
+	}
+	/* In a table a column is not squeezed until a route breaks letter by letter: the table scrolls. */
+	:where(table) code {
+		overflow-wrap: normal;
+	}
 }

@@ -1,0 +1,31 @@
+{
+	"useReorder": {
+		"title": "useReorder",
+		"description": "Sorting the rows of a list of yours by hand: dragging, with a menu or with the arrows.",
+		"examples": {
+			"list": {
+				"title": "On a list of yours",
+				"description": "It is dragged by the handle, moved with the arrows or with the menu that opens when you press it. A button of yours can move it too."
+			},
+			"partial": {
+				"title": "With only a part in sight",
+				"description": "With before it knows how many there are before the ones in sight. If one moves to another page with the menu or the arrows, you go with it."
+			},
+			"code": {
+				"title": "How it is written",
+				"description": "UIItemList, UITable and UIFileInput already have it with reorderable. This is for a list that is none of them."
+			}
+		},
+		"demo": {
+			"firstLight": "The first light",
+			"namelessStreet": "Street without a name",
+			"longSunday": "A long Sunday",
+			"deepSea": "Ground swell",
+			"opensRecord": "Opens the record",
+			"songs": "Songs",
+			"putFirst": "Put {song} first",
+			"countries": "Countries",
+			"countryPages": "Country pages"
+		}
+	}
+}

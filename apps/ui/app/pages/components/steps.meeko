@@ -1,217 +1,217 @@
 <script lang="ts">
-	import type { UIStepsItem } from '@meekojs/ui/runtime'
+	import { type UIStep, type UIVariant } from '@meekojs/ui/runtime'
 
-	import { stepsEnglishExamples, stepsExamples } from '../../utils/examples/steps'
+	const { t } = useI18n()
 
-	const i18n = useI18n()
-	const { t } = i18n
-	const locale = i18n.locale === 'en' ? 'en' : 'es'
-	const code = locale === 'en' ? stepsEnglishExamples : stepsExamples
-	const related = [
-		{ href: '/components/trace', label: 'Trace' },
-		{ href: '/components/progress', label: 'Progress' },
-		{ href: '/components/navigation-tabs', label: 'NavigationTabs' },
-		{ href: '/components/questionnaire', label: 'Questionnaire' },
-	] as const
-	const colors = ['primary', 'secondary', 'neutral', 'success', 'info', 'warning', 'danger'] as const
-	const sizes = ['sm', 'md'] as const
-	const combinations = (['numbered', 'dots'] as const).flatMap((variant) => sizes.map((size) => ({ key: `${variant}-${size}`, size, variant })))
+	const setup: UIStep[] = [{ label: t('steps.demo.shop') }, { label: t('steps.demo.shipping') }, { label: t('steps.demo.review') }]
 
-	const steps: readonly UIStepsItem[] = [
-		{ title: t('steps.demo.account'), description: t('steps.demo.accountText') },
-		{ title: t('steps.demo.team'), description: t('steps.demo.teamText') },
-		{ title: t('steps.demo.billing'), description: t('steps.demo.billingText') },
-		{ title: t('steps.demo.launch'), description: t('steps.demo.launchText') },
-	]
-	// The icons of a step are the name of one of the package or the path of its own.
-	const icons: readonly UIStepsItem[] = [
-		{ title: t('steps.demo.account'), icon: 'person' },
-		{ title: t('steps.demo.team'), icon: 'M3 8h10M8 3v10' },
-		{ title: t('steps.demo.web'), icon: 'globe' },
-	]
-	const timeline: readonly UIStepsItem[] = [
-		{ title: t('steps.demo.kickoff'), date: t('steps.demo.januaryDate'), description: t('steps.demo.kickoffText') },
-		{ title: t('steps.demo.beta'), date: t('steps.demo.marchDate'), description: t('steps.demo.betaText') },
-		{ title: t('steps.demo.release'), date: t('steps.demo.juneDate') },
-	]
-	const process: readonly UIStepsItem[] = [
-		{ title: t('steps.demo.discovery'), description: t('steps.demo.discoveryText') },
-		{ title: t('steps.demo.build'), description: t('steps.demo.buildText') },
-		{ title: t('steps.demo.support'), description: t('steps.demo.supportText') },
-	]
-	const explicit: readonly UIStepsItem[] = [
-		{ title: t('steps.demo.account'), status: 'complete' },
-		{ title: t('steps.demo.team'), status: 'complete' },
-		{ title: t('steps.demo.billing'), status: 'current' },
-		{ title: t('steps.demo.launch') },
+	const checkout: UIStep[] = [
+		{ description: t('steps.demo.whereTo'), label: t('steps.demo.address') },
+		{ description: t('steps.demo.whenArrives'), label: t('steps.demo.delivery') },
+		{ description: t('steps.demo.howPay'), label: t('steps.demo.payment') },
+		{ description: t('steps.demo.beforeBuying'), label: t('steps.demo.summary') },
 	]
 
-	const position = signal(1)
+	const order: UIStep[] = [
+		{ description: t('steps.demo.receivedAt'), label: t('steps.demo.orderReceived') },
+		{ description: t('steps.demo.preparedAt'), label: t('steps.demo.prepared') },
+		{ description: t('steps.demo.arrivesBetween'), label: t('steps.demo.onItsWay') },
+		{ label: t('steps.demo.delivered') },
+	]
 
-	function move(delta: number): void {
-		position.value = Math.min(Math.max(position.value + delta, 0), steps.length)
+	const release: UIStep[] = [{ label: t('steps.demo.build') }, { label: t('steps.demo.test') }, { label: t('steps.demo.publish') }]
+
+	const failed: UIStep[] = [{ label: t('steps.demo.build') }, { description: t('steps.demo.testsFailed'), label: t('steps.demo.test') }, { label: t('steps.demo.publish') }]
+
+	const long: UIStep[] = [{ label: t('steps.demo.companyData') }, { label: t('steps.demo.documents') }, { label: t('steps.demo.signature') }]
+
+	const surfaces: UIVariant[] = ['default', 'page', 'inverted', 'ghost']
+
+	const places = [0, 1, 2, 3]
+
+	const step = signal(0)
+
+	const reached = signal(0)
+
+	const go = (place: number) => {
+		step.value = place
+		reached.value = Math.max(reached.value, place)
 	}
 </script>
 
 <template>
 	<ComponentPage
-		component="UISteps"
-		bind:title="t('steps.title')"
+		bind:components="['UISteps']"
 		bind:description="t('steps.description')"
-		bind:related="related"
+		bind:related="['/components/progress', '/components/tabs', '/components/form']"
+		bind:title="t('steps.title')"
 	>
-		<p>
-			<DocsText
-				key="steps.intro"
-				bind:links="{ trace: '/components/trace', progress: '/components/progress' }"
+		<DocsExample
+			id="current"
+			open
+			bind:description="t('steps.examples.current.description')"
+			bind:title="t('steps.examples.current.title')"
+		>
+			<UISteps
+				each:of="places"
+				each:as="place"
+				each:key="place"
+				bind:items="setup"
+				bind:label="t('steps.demo.example', { place: place + 1 })"
+				bind:modelValue="place"
 			/>
-		</p>
-		<h2 id="usage">{t('steps.usage.title')}</h2>
-		<p>
-			<DocsText key="steps.usage.text" />
-		</p>
-		<DocsPreview layout="stack">
-			<div class="docs-actions">
-				<UIButton
-					size="sm"
-					variant="outline"
-					bind:disabled="position.value === 0"
-					on:click="() => move(-1)"
+		</DocsExample>
+
+		<DocsExample
+			id="description"
+			bind:title="t('steps.examples.description.title')"
+		>
+			<UISteps
+				bind:items="checkout"
+				bind:modelValue="1"
+				bind:label="t('steps.demo.purchase')"
+			/>
+		</DocsExample>
+
+		<DocsExample
+			id="pressable"
+			bind:description="t('steps.examples.pressable.description')"
+			bind:title="t('steps.examples.pressable.title')"
+		>
+			<UICard border="all">
+				<snippet name="default">
+					<UISteps
+						pressable
+						model="step"
+						bind:done="reached.value"
+						bind:items="setup"
+						bind:label="t('steps.demo.signup')"
+					/>
+				</snippet>
+				<snippet name="footer">
+					<UIButton
+						bind:unavailable="step.value === 0"
+						on:click="() => go(step.value - 1)"
+					>
+						{t('steps.demo.back')}
+					</UIButton>
+					<UIButton
+						variant="inverted"
+						bind:unavailable="step.value === setup.length"
+						on:click="() => go(step.value + 1)"
+					>
+						{step.value >= setup.length - 1 ? t('steps.demo.finish') : t('steps.demo.continue')}
+					</UIButton>
+				</snippet>
+			</UICard>
+		</DocsExample>
+
+		<DocsExample
+			id="vertical"
+			bind:description="t('steps.examples.vertical.description')"
+			bind:title="t('steps.examples.vertical.title')"
+		>
+			<div class="docs-columns">
+				<UICard
+					border="all"
+					bind:headingLevel="3"
+					bind:title="t('steps.demo.orderNumber')"
 				>
-					{t('steps.usage.previous')}
-				</UIButton>
-				<UIButton
-					size="sm"
-					variant="outline"
-					bind:disabled="position.value === steps.length"
-					on:click="() => move(1)"
+					<UISteps
+						orientation="vertical"
+						bind:items="order"
+						bind:modelValue="2"
+						bind:label="t('steps.demo.orderStatus')"
+					/>
+				</UICard>
+				<UICard
+					border="all"
+					bind:headingLevel="3"
+					bind:title="t('steps.demo.withContent')"
 				>
-					{t('steps.usage.next')}
-				</UIButton>
+					<UISteps
+						orientation="vertical"
+						bind:items="[{ label: t('steps.demo.copyRecord') }, { label: t('steps.demo.pasteProvider') }, { label: t('steps.demo.verify') }]"
+						bind:modelValue="0"
+						bind:label="t('steps.demo.connectDomain')"
+					>
+						<snippet
+							name="content"
+							params="_item, place"
+						>
+							<div
+								if="place === 0"
+								class="docs-row"
+							>
+								<code>meeko-verify=7f3a</code>
+								<UICopyButton value="meeko-verify=7f3a" />
+							</div>
+						</snippet>
+					</UISteps>
+				</UICard>
 			</div>
-			<p class="docs-status">current = {position.value}</p>
+		</DocsExample>
+
+		<DocsExample
+			id="running"
+			bind:description="t('steps.examples.running.description')"
+			bind:title="t('steps.examples.running.title')"
+		>
 			<UISteps
-				bind:aria-label="t('steps.usage.label')"
-				bind:current="position.value"
-				bind:items="steps"
+				loading
+				bind:items="release"
+				bind:modelValue="1"
+				bind:label="t('steps.demo.publishing')"
 			/>
-		</DocsPreview>
-		<DocsCode bind:code="code.steps" />
-		<h2 id="appearance">{t('steps.appearance.title')}</h2>
-		<p>
-			<DocsText key="steps.appearance.intro" />
-		</p>
-		<DocsPreview layout="stack">
 			<UISteps
-				each:of="combinations"
-				each:as="combination"
-				each:key="combination.key"
-				bind:aria-label="combination.key"
-				bind:current="2"
-				bind:items="steps"
-				bind:size="combination.size"
-				bind:variant="combination.variant"
+				status="danger"
+				bind:items="failed"
+				bind:modelValue="1"
+				bind:label="t('steps.demo.publishFailed')"
 			/>
-		</DocsPreview>
-		<DocsPreview layout="stack">
+		</DocsExample>
+
+		<DocsExample
+			id="narrow"
+			bind:description="t('steps.examples.narrow.description')"
+			bind:title="t('steps.examples.narrow.title')"
+		>
+			<div class="docs-bar-phone">
+				<UISteps
+					pressable
+					bind:items="checkout"
+					bind:modelValue="2"
+					bind:label="t('steps.demo.narrowPurchase')"
+				/>
+			</div>
 			<UISteps
-				each:of="colors"
-				each:as="color"
-				each:key="color"
-				variant="dots"
-				size="sm"
-				bind:aria-label="color"
-				bind:color="color"
-				bind:current="2"
-				bind:items="steps"
+				bind:items="long"
+				bind:modelValue="1"
+				bind:label="t('steps.demo.longNames')"
 			/>
-		</DocsPreview>
-		<DocsCode bind:code="code.appearance" />
-		<h2 id="icons">{t('steps.icons.title')}</h2>
-		<p>
-			<DocsText key="steps.icons.text" />
-		</p>
-		<DocsPreview layout="stack">
-			<UISteps
-				bind:aria-label="t('steps.icons.label')"
-				bind:current="1"
-				bind:items="icons"
-			/>
-		</DocsPreview>
-		<DocsCode bind:code="code.icons" />
-		<h2 id="status">{t('steps.status.title')}</h2>
-		<p>
-			<DocsText key="steps.status.text" />
-		</p>
-		<DocsPreview layout="stack">
-			<UISteps
-				bind:aria-label="t('steps.status.label')"
-				bind:items="explicit"
-			/>
-		</DocsPreview>
-		<DocsCode bind:code="code.status" />
-		<h2 id="timeline">{t('steps.timeline.title')}</h2>
-		<p>
-			<DocsText key="steps.timeline.text" />
-		</p>
-		<DocsPreview layout="stack">
-			<UISteps
-				variant="timeline"
-				bind:aria-label="t('steps.timeline.label')"
-				bind:current="1"
-				bind:items="timeline"
-			/>
-		</DocsPreview>
-		<DocsCode bind:code="code.timeline" />
-		<h2 id="content">{t('steps.content.title')}</h2>
-		<p>
-			<DocsText key="steps.content.text" />
-		</p>
-		<DocsPreview layout="stack">
-			<UISteps
-				variant="timeline"
-				bind:aria-label="t('steps.content.label')"
-				bind:current="1"
-				bind:items="timeline"
-			>
-				<snippet
-					name="content"
-					params="_step, index"
+		</DocsExample>
+
+		<DocsExample
+			id="surfaces"
+			bind:title="t('steps.examples.surfaces.title')"
+		>
+			<div class="docs-columns">
+				<UICard
+					each:of="surfaces"
+					each:as="surface"
+					each:key="surface"
+					border="all"
+					bind:description="t('steps.demo.onSurface', { surface })"
+					bind:variant="surface"
 				>
-					<span class="block"
-						><UIBadge>{t('steps.content.badge')} {index + 1}</UIBadge></span
-					>
-				</snippet>
-			</UISteps>
-		</DocsPreview>
-		<DocsCode bind:code="code.content" />
-		<h2 id="list">{t('steps.list.title')}</h2>
-		<p>
-			<DocsText key="steps.list.text" />
-		</p>
-		<DocsPreview layout="stack">
-			<UISteps
-				variant="list"
-				bind:aria-label="t('steps.list.label')"
-				bind:items="process"
-			>
-				<snippet
-					name="aside"
-					params="_item, index"
-				>
-					<UIBadge
-						color="success"
-						radius="sm"
-					>
-						{t('steps.list.phase', { number: index + 1 })}
-					</UIBadge>
-				</snippet>
-			</UISteps>
-		</DocsPreview>
-		<DocsCode bind:code="code.list" />
-		<h2 id="accessibility">{t('steps.a11y.title')}</h2>
-		<p>
-			<DocsText key="steps.a11y.text" />
-		</p>
+					<UISteps
+						orientation="vertical"
+						bind:items="setup"
+						bind:label="t('steps.demo.onSurface', { surface })"
+						bind:modelValue="1"
+					/>
+				</UICard>
+			</div>
+		</DocsExample>
 	</ComponentPage>
 </template>

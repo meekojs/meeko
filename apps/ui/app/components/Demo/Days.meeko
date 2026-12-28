@@ -1,0 +1,70 @@
+<script lang="ts">
+	import { toggleItem } from '@meekojs/ui/runtime'
+
+	// A control made for the example, with nothing of its own: UIField around some buttons.
+	const { field, ...rest } = defineProps<
+		Omit<UIFieldProps, 'field' | 'group'> & {
+			/** A field of `useForm`: it brings the value and the error. Without it, use `model`. */
+			field?: FormField<readonly string[]>
+		}
+	>()
+
+	const model = defineModel<readonly string[]>({ default: [] })
+
+	const value = useFieldValue(() => field, model)
+
+	const { locale, t } = useI18n()
+
+	/** The name of a day of the week, starting on a Monday (1 January 2024). */
+	const weekday = (place: number, width: 'long' | 'narrow') => new Intl.DateTimeFormat(locale, { timeZone: 'UTC', weekday: width }).format(Date.UTC(2024, 0, place + 1))
+
+	const days = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'].map((value, place) => {
+		const name = weekday(place, 'long')
+		return { label: name.charAt(0).toLocaleUpperCase(locale) + name.slice(1), short: weekday(place, 'narrow'), value }
+	})
+</script>
+
+<template>
+	<UIField
+		group
+		bind:field="field"
+		bind="rest"
+	>
+		<snippet name="aside">
+			<span class="field-value">{t('field.demo.chosenDays', { chosen: value.value.length, total: days.length })}</span>
+		</snippet>
+		<snippet
+			name="default"
+			params="control"
+		>
+			<div
+				class="demo-days"
+				role="group"
+				bind:id="control.id"
+				bind:aria-describedby="control['aria-describedby']"
+				bind:aria-label="control['aria-label']"
+				bind:aria-labelledby="control['aria-labelledby']"
+			>
+				<UIButton
+					each:of="days"
+					each:as="day"
+					each:key="day.value"
+					bind:aria-pressed="value.value.includes(day.value) ? 'true' : 'false'"
+					bind:label="day.label"
+					bind:variant="value.value.includes(day.value) ? 'inverted' : 'default'"
+					on:click="() => (value.value = toggleItem(value.value, day.value))"
+				>
+					{day.short}
+				</UIButton>
+			</div>
+		</snippet>
+	</UIField>
+</template>
+
+<style scoped>
+	.demo-days {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.25rem;
+	}
+</style>

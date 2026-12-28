@@ -1,0 +1,379 @@
+<script lang="ts">
+	import { type UIVariant } from '@meekojs/ui/runtime'
+	import * as v from 'valibot'
+
+	const { t } = useI18n()
+
+	const surfaces: { title: string; variant: UIVariant }[] = [
+		{ title: t('checkboxGroup.demo.inCard'), variant: 'default' },
+		{ title: t('checkboxGroup.demo.pageColor'), variant: 'page' },
+		{ title: t('checkboxGroup.demo.transparent'), variant: 'ghost' },
+		{ title: t('checkboxGroup.demo.inverted'), variant: 'inverted' },
+	]
+
+	const areas = [
+		{ label: t('checkboxGroup.demo.design'), value: 'design' },
+		{ label: t('checkboxGroup.demo.development'), value: 'code' },
+		{ label: t('checkboxGroup.demo.sales'), value: 'sales' },
+	] as const
+
+	const states = [
+		{ label: t('checkboxGroup.demo.inProgress'), value: 'doing' },
+		{ disabled: true, label: t('checkboxGroup.demo.inReview'), value: 'review' },
+		{ label: t('checkboxGroup.demo.done'), value: 'done' },
+	] as const
+
+	const notices = [
+		{ description: t('checkboxGroup.demo.mentionsHelp'), label: t('checkboxGroup.demo.mentions'), value: 'mentions' },
+		{ description: t('checkboxGroup.demo.tasksHelp'), label: t('checkboxGroup.demo.tasks'), value: 'tasks' },
+		{ description: t('checkboxGroup.demo.summaryHelp'), disabled: true, label: t('checkboxGroup.demo.summary'), value: 'summary' },
+	] as const
+
+	const longOptions = [
+		{ label: t('checkboxGroup.demo.onlyMentions'), value: 'mentions' },
+		{
+			description: t('checkboxGroup.demo.everythingHelp'),
+			label: t('checkboxGroup.demo.everything'),
+			value: 'all',
+		},
+	]
+
+	const days = [t('checkboxGroup.demo.monday'), t('checkboxGroup.demo.tuesday'), t('checkboxGroup.demo.wednesday'), t('checkboxGroup.demo.thursday'), t('checkboxGroup.demo.friday'), t('checkboxGroup.demo.saturday'), t('checkboxGroup.demo.sunday')].map((label, index) => ({ label, value: String(index + 1) }))
+
+	const shown = signal<readonly (typeof areas)[number]['value'][]>(['design'])
+
+	const shownText = computed(() =>
+		areas
+			.filter(({ value }) => shown.value.includes(value))
+			.map(({ label }) => label)
+			.join(', '),
+	)
+
+	const formOptions = {
+		focusInvalid: true,
+		initial: { areas: [] as string[], name: '' },
+		schema: v.object({
+			areas: v.pipe(v.array(v.string()), v.nonEmpty(t('checkboxGroup.demo.chooseArea'))),
+			name: v.pipe(v.string(), v.trim(), v.nonEmpty(t('checkboxGroup.demo.writeName'))),
+		}),
+		submit: () => new Promise((resolve) => setTimeout(resolve, 1500)),
+	}
+
+	const pageForm = useForm(formOptions)
+
+	const modalForm = useForm(formOptions)
+
+	const projectPlans = [
+		{ label: t('checkboxGroup.demo.free'), value: 'free' },
+		{ label: t('checkboxGroup.demo.team'), value: 'team' },
+		{ label: t('checkboxGroup.demo.company'), value: 'company' },
+	]
+
+	const projectAreas = [...areas, { label: t('checkboxGroup.demo.support'), value: 'support' }]
+
+	const projectSchema = v.object({
+		areas: v.array(v.string()),
+		name: v.pipe(v.string(), v.trim(), v.nonEmpty(t('checkboxGroup.demo.writeName'))),
+		notify: v.boolean(),
+		plan: v.pipe(v.string(), v.nonEmpty(t('checkboxGroup.demo.choosePlan'))),
+	})
+
+	const serverForm = useForm({
+		action: '/api/projects',
+		errorMessage: () => t('checkboxGroup.demo.saveFailed'),
+		focusInvalid: true,
+		initial: { areas: [] as string[], name: '', notify: false, plan: '' },
+		schema: projectSchema,
+	})
+</script>
+
+<template>
+	<ComponentPage
+		bind:components="['UICheckboxGroup']"
+		bind:description="t('checkboxGroup.description')"
+		bind:related="['/components/checkbox', '/components/radio-group', '/components/select']"
+		bind:title="t('checkboxGroup.title')"
+	>
+		<DocsExample
+			id="states"
+			open
+			bind:description="t('checkboxGroup.examples.states.description')"
+			bind:title="t('checkboxGroup.examples.states.title')"
+		>
+			<div class="docs-columns">
+				<UICheckboxGroup
+					bind:options="areas"
+					bind:label="t('checkboxGroup.demo.notChosen')"
+				/>
+				<UICheckboxGroup
+					bind:modelValue="['design', 'sales']"
+					bind:options="areas"
+					bind:label="t('checkboxGroup.demo.twoChosen')"
+				/>
+				<UICheckboxGroup
+					required
+					bind:options="areas"
+					bind:label="t('checkboxGroup.demo.requiredWithHelp')"
+					bind:description="t('checkboxGroup.demo.canChangeLater')"
+				/>
+				<UICheckboxGroup
+					bind:options="areas"
+					bind:label="t('checkboxGroup.demo.withError')"
+					bind:error="t('checkboxGroup.demo.chooseArea')"
+				/>
+				<UICheckboxGroup
+					bind:modelValue="['sales']"
+					bind:options="areas"
+					bind:label="t('checkboxGroup.demo.chosenWithError')"
+					bind:error="t('checkboxGroup.demo.areaFull')"
+				/>
+				<UICheckboxGroup
+					bind:modelValue="['doing']"
+					bind:options="states"
+					bind:label="t('checkboxGroup.demo.withDisabledOption')"
+				/>
+				<UICheckboxGroup
+					disabled
+					bind:modelValue="['code']"
+					bind:options="areas"
+					bind:label="t('checkboxGroup.demo.disabled')"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="all"
+			bind:description="t('checkboxGroup.examples.all.description')"
+			bind:title="t('checkboxGroup.examples.all.title')"
+		>
+			<div class="docs-columns">
+				<UICheckboxGroup
+					model="shown"
+					bind:options="areas"
+					bind:label="t('checkboxGroup.demo.areas')"
+					bind:allLabel="t('checkboxGroup.demo.allAreas')"
+				/>
+				<UICheckboxGroup
+					bind:modelValue="['review']"
+					bind:options="states"
+					bind:label="t('checkboxGroup.demo.oneFixed')"
+					bind:allLabel="t('checkboxGroup.demo.allStates')"
+				/>
+				<UICheckboxGroup
+					bind:modelValue="['design', 'code', 'sales']"
+					bind:options="areas"
+					bind:label="t('checkboxGroup.demo.allChosen')"
+					bind:allLabel="t('checkboxGroup.demo.allAreas')"
+				/>
+			</div>
+			<p>{t('checkboxGroup.demo.chosenList', { ninguna: shownText.value || 'ninguna' })}</p>
+		</DocsExample>
+
+		<DocsExample
+			id="help"
+			bind:title="t('checkboxGroup.examples.help.title')"
+		>
+			<div class="docs-columns">
+				<UICheckboxGroup
+					bind:modelValue="['mentions']"
+					bind:options="notices"
+					bind:label="t('checkboxGroup.demo.notices')"
+				/>
+				<UICheckboxGroup
+					bind:modelValue="['mentions']"
+					bind:options="longOptions"
+					bind:label="t('checkboxGroup.demo.longTexts')"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="row"
+			bind:description="t('checkboxGroup.examples.row.description')"
+			bind:title="t('checkboxGroup.examples.row.title')"
+		>
+			<div class="docs-columns">
+				<UICheckboxGroup
+					row
+					model="shown"
+					bind:options="areas"
+					bind:label="t('checkboxGroup.demo.areas')"
+				/>
+				<UICheckboxGroup
+					hideLabel
+					row
+					model="shown"
+					bind:options="areas"
+					bind:label="t('checkboxGroup.demo.areasWithoutTitle')"
+				/>
+				<UICheckboxGroup
+					row
+					bind:modelValue="['1', '3', '5']"
+					bind:options="days"
+					bind:label="t('checkboxGroup.demo.deliveryDays')"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="surfaces"
+			bind:title="t('checkboxGroup.examples.surfaces.title')"
+		>
+			<div class="docs-columns">
+				<UICard
+					each:of="surfaces"
+					each:as="surface"
+					each:key="surface.variant"
+					border="all"
+					bind:headingLevel="3"
+					bind:title="surface.title"
+					bind:variant="surface.variant"
+				>
+					<UICheckboxGroup
+						bind:modelValue="['doing']"
+						bind:options="states"
+						bind:label="t('checkboxGroup.demo.statuses')"
+						bind:allLabel="t('checkboxGroup.demo.allStates')"
+					/>
+					<UICheckboxGroup
+						row
+						bind:modelValue="['sales']"
+						bind:options="areas"
+						bind:label="t('checkboxGroup.demo.areas')"
+						bind:error="t('checkboxGroup.demo.areaFull')"
+					/>
+				</UICard>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="overlays"
+			bind:description="t('checkboxGroup.examples.overlays.description')"
+			bind:title="t('checkboxGroup.examples.overlays.title')"
+		>
+			<div class="docs-row">
+				<UIButton popovertarget="areas">
+					<UIIcon name="lucide:list-filter" />
+					{t('checkboxGroup.demo.areas')}
+				</UIButton>
+				<UIButton
+					command="show-modal"
+					commandfor="team"
+				>
+					{t('checkboxGroup.demo.newTeam')}
+				</UIButton>
+				<UIButton
+					command="show-modal"
+					commandfor="filters"
+				>
+					{t('checkboxGroup.demo.filters')}
+				</UIButton>
+			</div>
+			<UIPopover id="areas">
+				<snippet name="default">
+					<UICheckboxGroup
+						model="shown"
+						bind:options="areas"
+						bind:label="t('checkboxGroup.demo.areas')"
+						bind:allLabel="t('checkboxGroup.demo.allAreas')"
+					/>
+				</snippet>
+			</UIPopover>
+			<UIModal
+				id="team"
+				bind:form="modalForm"
+				bind:title="t('checkboxGroup.demo.newTeam')"
+				bind:submitLabel="t('checkboxGroup.demo.create')"
+			>
+				<UIInput
+					required
+					bind:field="modalForm.field('name')"
+					bind:label="t('checkboxGroup.demo.name')"
+				/>
+				<UICheckboxGroup
+					required
+					bind:field="modalForm.field('areas')"
+					bind:options="areas"
+					bind:label="t('checkboxGroup.demo.areas')"
+				/>
+			</UIModal>
+			<UIDrawer
+				id="filters"
+				bind:title="t('checkboxGroup.demo.filters')"
+			>
+				<UICheckboxGroup
+					model="shown"
+					bind:options="areas"
+					bind:label="t('checkboxGroup.demo.areas')"
+				/>
+				<UICheckboxGroup
+					bind:options="notices"
+					bind:label="t('checkboxGroup.demo.notices')"
+				/>
+			</UIDrawer>
+		</DocsExample>
+
+		<DocsExample
+			id="form"
+			bind:description="t('checkboxGroup.examples.form.description')"
+			bind:title="t('checkboxGroup.examples.form.title')"
+		>
+			<UIForm
+				class="docs-form"
+				bind:form="pageForm"
+				bind:headingLevel="3"
+				bind:title="t('checkboxGroup.demo.newTeam')"
+				bind:submitLabel="t('checkboxGroup.demo.create')"
+			>
+				<UIInput
+					required
+					bind:field="pageForm.field('name')"
+					bind:label="t('checkboxGroup.demo.name')"
+				/>
+				<UICheckboxGroup
+					required
+					bind:field="pageForm.field('areas')"
+					bind:options="areas"
+					bind:label="t('checkboxGroup.demo.areas')"
+					bind:allLabel="t('checkboxGroup.demo.allAreas')"
+					bind:description="t('checkboxGroup.demo.canChangeThem')"
+				/>
+			</UIForm>
+			<p role="status">{pageForm.submitted.value ? t('checkboxGroup.demo.teamCreated') : ''}</p>
+		</DocsExample>
+
+		<DocsExample
+			id="server"
+			bind:description="t('checkboxGroup.examples.server.description')"
+			bind:title="t('checkboxGroup.examples.server.title')"
+		>
+			<UIForm
+				class="docs-form"
+				bind:form="serverForm"
+				bind:headingLevel="3"
+				bind:title="t('checkboxGroup.demo.newProject')"
+				bind:submitLabel="t('checkboxGroup.demo.create')"
+			>
+				<UIInput
+					required
+					bind:field="serverForm.field('name')"
+					bind:label="t('checkboxGroup.demo.name')"
+				/>
+				<UIRadioGroup
+					required
+					row
+					bind:field="serverForm.field('plan')"
+					bind:options="projectPlans"
+					bind:label="t('checkboxGroup.demo.plan')"
+				/>
+				<UICheckboxGroup
+					bind:field="serverForm.field('areas')"
+					bind:options="projectAreas"
+					bind:label="t('checkboxGroup.demo.areas')"
+					bind:allLabel="t('checkboxGroup.demo.allAreas')"
+				/>
+			</UIForm>
+			<p role="status">{serverForm.submitted.value ? t('checkboxGroup.demo.projectCreated') : ''}</p>
+		</DocsExample>
+	</ComponentPage>
+</template>

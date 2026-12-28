@@ -123,13 +123,13 @@ test('edit a source with its preview, save the draft and publish it; rejections,
 	// The two faces of UIMarkdownEditor: Crepe, and the text area of the code mode.
 	const crepe = page.locator('.ui-markdown-editor .ProseMirror')
 	const editor = page.locator('#draft-markdown')
-	const modes = page.getByRole('group', { name: 'Modo de edición' })
+	const modes = page.getByRole('radiogroup', { name: 'Modo de edición' })
 	const codeMode = async () => {
-		await modes.getByRole('button', { name: 'Código' }).click()
+		await modes.getByText('Código', { exact: true }).click()
 		await editor.waitFor()
 	}
 	const visualMode = async () => {
-		await modes.getByRole('button', { name: 'Visual' }).click()
+		await modes.getByText('Visual', { exact: true }).click()
 		await crepe.waitFor({ timeout: 60_000 })
 	}
 	/** Puts the caret at the end of the first element of a kind, with a real click and a real key. */
@@ -190,7 +190,8 @@ test('edit a source with its preview, save the draft and publish it; rejections,
 			probe.style.setProperty(property, value)
 			return globalThis.getComputedStyle(probe).getPropertyValue(property)
 		}
-		const values = { text: read('color', 'var(--ui-color-text-soft)'), heading: read('color', 'var(--ui-color-text)'), background: read('background-color', 'var(--ui-color-bg)'), weight: read('font-weight', 'var(--ui-font-weight-semibold)') }
+		// The weight of the titles of the prose is not a variable.
+		const values = { text: read('color', 'var(--color-text)'), heading: read('color', 'var(--color-text)'), background: read('background-color', 'var(--color-bg-level-0)'), weight: '600' }
 		probe.remove()
 		return values
 	})
@@ -287,7 +288,7 @@ test('edit a source with its preview, save the draft and publish it; rejections,
 
 	// Unsaved changes: leaving through the app asks first; dismissing keeps the editor.
 	const asked = page.waitForEvent('dialog')
-	const nav = page.getByRole('navigation', { name: 'Secciones' }).getByRole('link', { name: 'Fuentes' }).click()
+	const nav = page.getByRole('navigation', { name: 'Meeko' }).getByRole('link', { name: 'Fuentes' }).click()
 	const dialog = await asked
 	assert.match(dialog.message(), /cambios sin guardar/)
 	await dialog.dismiss()
@@ -316,7 +317,7 @@ test('edit a source with its preview, save the draft and publish it; rejections,
 		await status(/sin guardar/)
 		assert.equal(await editor.inputValue(), edited, 'the text of the failed save is kept')
 		const leaving = page.waitForEvent('dialog')
-		const away = page.getByRole('navigation', { name: 'Secciones' }).getByRole('link', { name: 'Fuentes' }).click()
+		const away = page.getByRole('navigation', { name: 'Meeko' }).getByRole('link', { name: 'Fuentes' }).click()
 		const ask = await leaving
 		assert.match(ask.message(), /cambios sin guardar/)
 		await ask.dismiss()
@@ -547,7 +548,7 @@ test('edit a source with its preview, save the draft and publish it; rejections,
 	await hydrated()
 	await crepe.waitFor({ timeout: 60_000 })
 	// The surface is the last box of the editor, under its bar and its notice.
-	const box = async (target: Page) => target.locator('.ui-markdown-editor > div:last-child').boundingBox()
+	const box = async (target: Page) => target.locator('.ui-markdown-editor-surface').boundingBox()
 	const hydratedBox = await box(page)
 	const noScript = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 1440, height: 900 }, storageState: await page.context().storageState() })
 	const firstPaint = await noScript.newPage()
@@ -559,12 +560,15 @@ test('edit a source with its preview, save the draft and publish it; rejections,
 
 	// In the light theme too it follows the tokens, without a rule per theme or a second instance.
 	const dark = await crepe.evaluate((element) => globalThis.getComputedStyle(element).color)
-	await page.evaluate(() => (globalThis.document.documentElement.dataset.theme = 'light'))
+	const themeButton = page.getByRole('button', { name: 'Cambiar entre tema claro y oscuro' })
+	await themeButton.click()
+	await page.waitForFunction(() => globalThis.document.documentElement.dataset.theme === 'light')
 	assert.notEqual(await crepe.evaluate((element) => globalThis.getComputedStyle(element).color), dark)
-	await page.evaluate(() => (globalThis.document.documentElement.dataset.theme = 'dark'))
+	await themeButton.click()
+	await page.waitForFunction(() => globalThis.document.documentElement.dataset.theme === 'dark')
 
 	// Leaving the page releases Crepe.
-	await page.getByRole('navigation', { name: 'Secciones' }).getByRole('link', { name: 'Fuentes' }).click()
+	await page.getByRole('navigation', { name: 'Meeko' }).getByRole('link', { name: 'Fuentes' }).click()
 	await page.waitForURL(/\/sources$/)
 	await page.locator('.milkdown').waitFor({ state: 'detached' })
 
@@ -572,7 +576,13 @@ test('edit a source with its preview, save the draft and publish it; rejections,
 	await page.setViewportSize({ width: 390, height: 844 })
 	for (const path of [`/sources/${ids.doctor}/edit?revision=${draft}`, `/sources/${ids.changelog}`]) {
 		await page.goto(origin + path, { waitUntil: 'networkidle' })
-		if (path.includes('/edit')) await crepe.waitFor({ timeout: 60_000 })
+		if (path.includes('/edit')) {
+			await crepe.waitFor({ timeout: 60_000 })
+			// The preview is under the editor, and as wide as it.
+			await previewFrame.scrollIntoViewIfNeeded()
+			await preview.getByRole('heading', { level: 1 }).waitFor()
+			await page.screenshot({ path: join(app, '.meeko/screenshots/editor-mobile.png') })
+		}
 		assert.equal(await page.evaluate(() => globalThis.document.documentElement.scrollWidth <= globalThis.document.documentElement.clientWidth), true, `${path} overflows at 390 px`)
 	}
 
@@ -628,7 +638,7 @@ test('edit a source with its preview, save the draft and publish it; rejections,
 		element.value = value
 		element.dispatchEvent(new Event('input', { bubbles: true }))
 	}, over)
-	await page.locator('span.ui-tone-danger').filter({ hasText: 'kB' }).waitFor()
+	await page.locator('.ui-markdown-editor-tools [data-status="danger"]').filter({ hasText: 'kB' }).waitFor()
 	assert.equal(await page.getByRole('button', { name: /^(Crear|Guardar) borrador$/ }).isDisabled(), true)
 
 	// Expected in the console: the refused publication of the reference page (422) and the failed save (409).

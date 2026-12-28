@@ -1,32 +1,137 @@
 {
 	"alert": {
 		"title": "Alert",
-		"description": "Aviso destacado en la página.",
-		"intro": "Un aviso dentro de la página: <code>variant</code> elige el tratamiento y <code>color</code>, su significado. <code>danger</code> usa <code>role=\"alert\"</code>; los demás, <code>note</code>. Elige <code>status</code> para anunciar un cambio, o <code>none</code> si ya está dentro de una región viva.",
-		"usage": {
-			"title": "Uso"
+		"description": "Un aviso que se queda en la página.",
+		"examples": {
+			"states": {
+				"title": "Estados",
+				"description": "Se queda en la página. El color va solo en el icono y el texto dice lo mismo: así se entiende sin distinguir los colores. Sin estado no hay icono."
+			},
+			"parts": {
+				"title": "Partes y textos largos",
+				"description": "El icono se queda en la primera línea, también cuando el texto ocupa varias."
+			},
+			"action": {
+				"title": "Con una acción",
+				"description": "Junto a un título solo, y debajo cuando hay más texto. Con botones propios van siempre debajo."
+			},
+			"close": {
+				"title": "Con cerrar",
+				"description": "Emite close y quien lo muestra lo quita. Al cerrarlo, el foco pasa al botón que los vuelve a mostrar."
+			},
+			"errorList": {
+				"title": "Con una lista de errores",
+				"description": "Lo que va dentro sale debajo del título y la descripción."
+			},
+			"failure": {
+				"title": "Cuando algo falla",
+				"description": "Lo que aparece después de cargar la página hay que anunciarlo: role=\"alert\" para un error, que interrumpe, y role=\"status\" para lo que puede esperar, dentro de un sitio que ya estaba. Lo que venía con la página no lleva ninguno."
+			},
+			"borders": {
+				"title": "Bordes"
+			},
+			"surfaces": {
+				"title": "Variantes sobre cada superficie"
+			},
+			"cardForm": {
+				"title": "Dentro de una tarjeta y de un formulario"
+			},
+			"overlays": {
+				"title": "En un modal, un panel lateral y un popover"
+			},
+			"floating": {
+				"title": "El mismo aviso, flotando",
+				"description": "useToast enseña un UIAlert en una esquina, con su sombra y su tiempo."
+			}
 		},
-		"infoTitle": "Versión nueva",
-		"infoText": "UI 1.8 usa los tokens --ui-*.",
-		"successTitle": "Cambios guardados",
-		"successText": "Ya están publicados.",
-		"warningTitle": "Traducción pendiente",
-		"warningText": "Esta página aún no está en inglés.",
-		"dangerTitle": "No se pudo publicar",
-		"dangerText": "La base de datos no responde.",
-		"retry": "Reintentar",
-		"show": "Volver a mostrar el aviso",
-		"snippets": "Admite los snippets <code>default</code>, <code>icon</code> y <code>actions</code>, y el evento <code>dismiss</code>.",
-		"messages": "Los textos por defecto están en <code>feedback</code> de <code>ui.messages</code>, por idioma (véase <theming>Temas</theming>). El tipo <code>UIAlertProps</code> se exporta desde <code>@meekojs/ui/runtime</code>.",
-		"a11y": {
-			"title": "Accesibilidad",
-			"text": "Un aviso <code>danger</code> se anuncia al aparecer con <code>role=\"alert\"</code>; el resto se lee como una nota. Usa <code>status</code> cuando el aviso aparece tras una acción y <code>none</code> cuando ya está dentro de una región viva, para que no se anuncie dos veces. El botón de cierre tiene nombre accesible en el idioma del documento."
-		},
-		"banner": {
-			"title": "Franja de página",
-			"text": "Con <code>layout=\"banner\"</code> el aviso es una franja de lado a lado, con sólo el borde inferior, y su contenido (icono, texto y cierre) queda alineado con el ancho de la página en un contenedor propio, la parte <code>container</code>. Sirve para los avisos fijos de un panel: entorno de pruebas, cuenta en pausa o un pago pendiente.",
-			"bannerTitle": "Servidor de pruebas",
-			"bannerText": "Lo que cambies aquí no llega a producción."
+		"demo": {
+			"noStatus": "Sin estado",
+			"noStatusNote": "Una nota sin icono, para cuando el color no aporta nada.",
+			"titleOnly": "Solo título",
+			"descriptionOnly": "Solo descripción, para cuando el título repetiría lo mismo.",
+			"descriptionNoStatus": "Solo descripción y sin estado.",
+			"longTitle": "La copia de seguridad de esta noche no ha podido incluir los archivos que se subieron mientras se hacía",
+			"longDescription": "Descripción larga",
+			"longDetail": "El servidor no ha respondido a tiempo y dos de los doce archivos no se han llegado a analizar. Los otros diez están guardados, así que no tienes que volver a subirlos. Puedes ver cuáles faltan en https://ejemplo.com/proyectos/tienda-de-ceramica/analisis/2026-12-27/archivos-pendientes",
+			"newVersion": "Hay una versión nueva",
+			"reload": "Recargar",
+			"reloading": "Recargando…",
+			"saveFailed": "No se ha podido guardar",
+			"connectionLost": "Se ha perdido la conexión.",
+			"retry": "Reintentar",
+			"retrying": "Reintentando…",
+			"unpublished": "Tienes cambios sin publicar",
+			"onlyYou": "Solo los ves tú.",
+			"published": "Cambios publicados",
+			"publish": "Publicar",
+			"discarded": "Cambios descartados",
+			"discard": "Descartar",
+			"guideImport": "La guía explica cómo importar tus clientes",
+			"openGuide": "Abrir la guía",
+			"importFailed": "No se ha podido importar clientes.csv",
+			"row3": "Fila 3: falta el correo.",
+			"row8": "Fila 8: la fecha 31/02 no existe.",
+			"row12": "Fila 12: el importe tiene que ser un número, y pone «ciento veinte euros con cincuenta céntimos».",
+			"billingMissing": "Faltan datos para facturar",
+			"completeBefore": "Complétalos antes de fin de mes:",
+			"complete": "Completar",
+			"openingData": "Abriendo tus datos…",
+			"taxId": "Número de identificación fiscal.",
+			"address": "Dirección.",
+			"borderName": "Borde: {border}",
+			"withDescription": "Con su descripción.",
+			"domain": "Dominio",
+			"certificateExpires": "El certificado caduca mañana",
+			"renew": "Renovar",
+			"certificateRenewed": "Certificado renovado",
+			"shopDomain": "tienda.ejemplo.com",
+			"newProject": "Nuevo proyecto",
+			"freeLimit": "El plan Gratis permite un solo proyecto.",
+			"name": "Nombre",
+			"plan": "Plan",
+			"choosePlan": "Elige un plan",
+			"modal": "Modal",
+			"drawer": "Panel lateral",
+			"popover": "Popover",
+			"share": "Compartir",
+			"publicLink": "El enlace es público",
+			"anyoneSees": "Cualquiera que lo tenga podrá verlo.",
+			"link": "Enlace",
+			"backups": "Copias de seguridad",
+			"backupFailed": "La última copia ha fallado",
+			"repeat": "Repetir",
+			"copying": "Copiando…",
+			"sync": "Sincronización",
+			"upToDate": "Todo al día",
+			"twoMinutes": "Hace 2 minutos.",
+			"teamSees": "Lo verá todo el equipo en unos minutos.",
+			"showToast": "Enseñar un aviso flotante",
+			"notSent": "Aún no se ha enviado a nadie.",
+			"draft": "Es un borrador",
+			"reloadToUse": "Recarga la página para usarla.",
+			"renewBefore": "Renueva el plan antes del viernes para no perder nada.",
+			"planExpires": "El plan caduca en 3 días",
+			"checkCard": "Revisa la tarjeta e inténtalo otra vez.",
+			"paymentRejected": "El pago se ha rechazado",
+			"inCard": "En una tarjeta",
+			"pageColor": "Del color de la página",
+			"transparent": "Transparente",
+			"inverted": "Invertida",
+			"free": "Gratis",
+			"team": "Equipo",
+			"company": "Empresa",
+			"writeName": "Escribe un nombre.",
+			"projectCreated": "{name} creado",
+			"pdfExport": "Ahora puedes exportar a PDF",
+			"undo": "Deshacer",
+			"archived": "Proyecto archivado",
+			"seeInvoice": "Ver la factura",
+			"invoiceReady": "La factura de diciembre está lista para descargar.",
+			"invoiceAvailable": "Factura disponible",
+			"showAgain": "Mostrar de nuevo",
+			"publishFailed": "No se ha podido publicar",
+			"serverSilent": "El servidor no ha respondido. Tus cambios siguen guardados.",
+			"projectUrl": "https://ejemplo.com/proyectos/tienda"
 		}
 	}
 }

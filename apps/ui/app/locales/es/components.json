@@ -1,8 +1,7 @@
 {
 	"components": {
 		"title": "Componentes",
-		"description": "Encuentra cada componente por su tarea. Cada uno tiene su página con ejemplos, código y referencia de API.",
-		"featured": "Destacado",
-		"deprecated": "Las etiquetas del núcleo <code>MeekoSelect</code>, <code>MeekoPopover</code> y <code>MeekoThemeToggle</code> se retiraron en Meeko 2.0. Sustitúyelas por <code>UISelect</code> o <code>UICombobox</code>, <code>UIPopover</code> y <code>UIThemeToggle</code>."
+		"description": "Cada pieza, por lo que resuelve. Todas tienen una página con sus ejemplos, su código y su API.",
+		"featured": "Destacado"
 	}
 }

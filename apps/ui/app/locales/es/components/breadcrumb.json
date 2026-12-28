@@ -1,29 +1,98 @@
 {
 	"breadcrumb": {
 		"title": "Breadcrumb",
-		"description": "Migas de pan: la ruta hasta la página actual, del paso más general al último.",
-		"intro": "<code>UIBreadcrumb</code> es una lista ordenada dentro de un <code>nav</code>, de lo más general a la página actual. Los pasos son enlaces reales que funcionan sin hidratar.",
-		"usage": {
-			"title": "Uso",
-			"text": "El último elemento es la página actual, y sin destino es texto. Un paso intermedio lleva <code>href</code> (cualquier URL) o <code>to</code> (una ruta con <code>params</code> y <code>search</code> tipados), además de <code>target</code>, <code>rel</code>, <code>download</code>, <code>hreflang</code>, <code>lang</code> y <code>title</code>."
+		"description": "Dónde está esta página, y cómo volver arriba.",
+		"examples": {
+			"levels": {
+				"title": "Según los niveles",
+				"description": "La página actual es texto, aunque tenga dirección, y las anteriores son enlaces. Con más de cuatro, las de en medio van siempre al botón de los puntos."
+			},
+			"unlinked": {
+				"title": "Un nivel sin dirección",
+				"description": "Se ve atenuado y no se pulsa. En el menú de los puntos sale deshabilitado."
+			},
+			"icon": {
+				"title": "Con icono en el primero"
+			},
+			"longNames": {
+				"title": "Nombres largos",
+				"description": "Se cortan primero los anteriores, y el actual el último. Al pasar el ratón se lee entero."
+			},
+			"narrow": {
+				"title": "Ancho y estrecho",
+				"description": "Se mide a sí mismo y no a la pantalla. Sin sitio, los niveles de en medio pasan al menú: quedan el primero y el actual."
+			},
+			"cardHeader": {
+				"title": "En la cabecera de una tarjeta",
+				"description": "Ocupa el sitio del título sin hacerla más alta. Si no queda sitio, las acciones bajan de línea."
+			},
+			"pageHeader": {
+				"title": "En la cabecera de la página",
+				"description": "En una fila toma lo que queda, y el resto va al final."
+			},
+			"surfaces": {
+				"title": "En cada fondo"
+			},
+			"overlays": {
+				"title": "En un modal y un panel lateral"
+			}
 		},
 		"demo": {
-			"label": "Migas de ejemplo",
+			"alignedNote": "El texto queda alineado con este párrafo: lo que sobresale es el fondo al pasar el ratón.",
+			"unlinkedPath": "Ruta con un nivel sin dirección",
+			"unlinkedLongPath": "Ruta larga sin direcciones intermedias",
+			"posters": "Carteles",
+			"draft": "Borrador",
+			"iconPath": "Ruta con icono",
+			"iconSinglePath": "Ruta de un nivel con icono",
 			"home": "Inicio",
-			"components": "Componentes",
-			"current": "Breadcrumb"
-		},
-		"routes": {
-			"title": "Rutas tipadas",
-			"text": "Con <code>to</code> navega sin recargar, se localiza con <code>@meekojs/i18n</code> y <code>aria-current</code> lo decide la ruta activa."
-		},
-		"current": {
-			"title": "Página actual",
-			"text": "Por defecto lo es el último paso. <code>current</code> en un paso lo marca como la página actual aunque no sea el último, y un paso sin destino se pinta como texto."
-		},
-		"a11y": {
-			"title": "Accesibilidad",
-			"text": "Es un <code>nav</code> con <code>aria-label</code> (por defecto, uno traducido; cámbialo con <code>label</code>) y una lista <code>ol</code>, así que un lector de pantalla anuncia cuántos niveles tiene. La página actual lleva <code>aria-current=\"page\"</code>. El tipo <code>UIBreadcrumbProps</code> se exporta desde <code>@meekojs/ui/runtime</code>."
+			"wide": "Ancho",
+			"narrow": "Estrecho",
+			"threeLevels": "Tres niveles, {width}",
+			"fourLevels": "Cuatro niveles, {width}",
+			"sixLevels": "Seis niveles, {width}",
+			"orderPath": "Ruta del pedido",
+			"inProgress": "En curso",
+			"saving": "Guardando…",
+			"addFavorite": "Añadir a favoritos",
+			"newSite": "La web nueva de la tienda, que sale en marzo.",
+			"returnPath": "Ruta de la devolución",
+			"share": "Compartir",
+			"pendingPickup": "Pendiente de recoger el paquete.",
+			"pagePath": "Ruta de la página",
+			"published": "Publicada",
+			"moreActions": "Más acciones",
+			"narrowTitle": "{title}, estrecha",
+			"modal": "Modal",
+			"drawer": "Panel lateral",
+			"moveToFolder": "Mover a otra carpeta",
+			"currentFolder": "Carpeta actual",
+			"chooseWhere": "Elige dónde guardar la devolución.",
+			"returnNumber": "Devolución 1024",
+			"drawerPath": "Ruta en el panel",
+			"inCard": "En una tarjeta",
+			"pageColor": "Del color de la página",
+			"transparent": "Transparente",
+			"inverted": "Invertida",
+			"projects": "Proyectos",
+			"webStore": "Tienda web",
+			"orders": "Pedidos",
+			"returns": "Devoluciones",
+			"oneLevel": "Un nivel",
+			"twoLevels": "Dos niveles",
+			"threeLevelsTitle": "Tres niveles",
+			"fourLevelsTitle": "Cuatro niveles",
+			"sixLevelsTitle": "Seis niveles",
+			"archived": "Archivados",
+			"summerCampaign": "Campaña de verano",
+			"longRedesign": "Rediseño completo de la tienda en línea para la temporada de primavera",
+			"longCurrent": "El actual es largo",
+			"association": "Asociación de vecinos del barrio antiguo",
+			"minutes": "Actas de las reuniones extraordinarias",
+			"april": "Abril",
+			"longPrevious": "Los anteriores son largos",
+			"budget": "Presupuesto para arreglar la fachada y el tejado del local social",
+			"allLong": "Todos son largos"
 		}
 	}
 }

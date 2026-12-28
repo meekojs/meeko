@@ -1,0 +1,53 @@
+<script lang="ts">
+	// The menu of the account. The logout is a native POST with the session's CSRF token: the item of the menu
+	// submits it, so it works the same without JavaScript.
+	import { emptyInput } from '../../../shared/schemas/dashboard'
+
+	const props = defineProps<{ user: string }>()
+
+	const { t } = useI18n()
+
+	const logout = useForm({ schema: emptyInput, initial: {}, action: '/api/auth/logout', submit: () => api.auth.logout.post() })
+</script>
+
+<template>
+	<UIButton
+		aria-haspopup="menu"
+		border="none"
+		popovertarget="dash-account"
+		rounded
+		variant="ghost"
+		bind:label="`${props.user}. ${t('account.menu')}`"
+	>
+		<UIAvatar
+			aria-hidden="true"
+			size="sm"
+			bind:name="props.user"
+		/>
+	</UIButton>
+	<UIMenu
+		id="dash-account"
+		align="end"
+		bind:label="t('account.menu')"
+	>
+		<UIMenuItem
+			form="dash-logout"
+			type="submit"
+		>
+			<UIIcon name="lucide:log-out" />
+			{t('account.logout')}
+		</UIMenuItem>
+	</UIMenu>
+	<form
+		id="dash-logout"
+		method="post"
+		action="/api/auth/logout"
+		hidden
+	>
+		<input
+			type="hidden"
+			name="_csrf"
+			bind:value="logout.csrfToken"
+		/>
+	</form>
+</template>

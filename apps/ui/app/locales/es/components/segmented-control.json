@@ -1,28 +1,106 @@
 {
 	"segmentedControl": {
 		"title": "SegmentedControl",
-		"description": "Selección única compacta, como el periodo de un gráfico, sobre radios nativos.",
-		"intro": "Una selección única compacta, como el periodo de un gráfico: los mismos radios nativos de <code>UIRadioGroup</code> con el aspecto de un control segmentado, así que las flechas, el envío del formulario y <code>required</code> funcionan también sin JavaScript. Su altura total es la de un control de su tamaño, <code>sm</code> o <code>md</code>, y se alinea con un <code>UIButton</code> a su lado.",
-		"name": "Necesita un nombre: <code>legend</code>, que <code>hideLegend</code> deja sólo para los lectores de pantalla, o <code>label</code>. Si las opciones no caben, el control se desplaza en horizontal dentro de su ancho: ninguna opción se parte y la página no se ensancha.",
-		"options": {
-			"days7": "7 días",
-			"days30": "30 días",
-			"days90": "90 días",
-			"today": "Hoy",
-			"week": "Esta semana",
-			"month": "Este mes",
-			"quarter": "Este trimestre",
-			"year": "Este año",
-			"all": "Todo el histórico"
+		"description": "Una opción entre pocas y cortas, en una sola caja: un periodo, una vista, una moneda.",
+		"examples": {
+			"states": {
+				"title": "Estados",
+				"description": "Para elegir una entre dos y cinco opciones de una o dos palabras. Con textos más largos, mejor UIRadioGroup, y con más, UISelect."
+			},
+			"otherControls": {
+				"title": "Junto a otros controles",
+				"description": "Mide lo mismo que un botón o un campo. Sin la etiqueta a la vista, un lector de pantalla la sigue leyendo."
+			},
+			"icons": {
+				"title": "Con iconos y contadores",
+				"description": "Cada opción puede mostrar algo más que su texto. Solo con iconos, el nombre sale al pasar por encima; en el móvil no se ve, así que tienen que entenderse solos."
+			},
+			"numbers": {
+				"title": "Con números",
+				"description": "El valor es un número, sin pasarlo a texto."
+			},
+			"many": {
+				"title": "Muchas opciones",
+				"description": "Las que no caben bajan a la línea siguiente, así están siempre todas a la vista."
+			},
+			"card": {
+				"title": "En una tarjeta",
+				"description": "Filtra lo que tiene debajo. Si cada opción fuera una parte distinta de la página, serían UITabs."
+			},
+			"surfaces": {
+				"title": "En cada fondo",
+				"description": "Toma los colores de la tarjeta en la que está."
+			},
+			"overlays": {
+				"title": "En un popover, un modal y un panel lateral",
+				"description": "Mide lo que miden sus opciones, también donde sobra sitio."
+			},
+			"form": {
+				"title": "En un formulario",
+				"description": "Con useForm, el campo trae su valor, su nombre y su error. Mientras guarda, se bloquea."
+			}
 		},
-		"chartLegend": "Periodo del gráfico",
-		"rangeLegend": "Intervalo",
-		"status": "Mostrando los últimos {days} días.",
-		"a11y": {
-			"title": "Accesibilidad",
-			"text": "Es un grupo de radios nativos dentro de un <code>fieldset</code>: las flechas mueven la selección y <code>Tab</code> entra y sale del grupo. Con <code>hideLegend</code> la leyenda queda sólo para los lectores de pantalla; si no hay leyenda, <code>label</code> da el nombre al grupo y es una u otra, nunca ambas."
-		},
-		"radioGroup": "<radioGroup>UIRadioGroup</radioGroup> con <code>layout=\"segmented\"</code> sigue disponible y se parte en varias líneas cuando no cabe; para un conmutador compacto, usa <code>UISegmentedControl</code>. Su <code>size</code> admite un valor por aplicación en <code>ui.defaults.segmentedControl</code>.",
-		"types": "El tipo <code>UISegmentedControlProps</code> se exporta desde <code>@meekojs/ui/runtime</code>."
+		"demo": {
+			"chosen": "Elegida",
+			"notChosen": "Sin elegir",
+			"requiredWithHelp": "Obligatorio, con ayuda",
+			"changeLater": "Se puede cambiar después.",
+			"withError": "Con error",
+			"choosePeriod": "Elige un periodo.",
+			"withDisabledOption": "Con una opción deshabilitada",
+			"disabled": "Deshabilitado",
+			"period": "Periodo",
+			"search": "Buscar",
+			"export": "Exportar",
+			"moreOptions": "Más opciones",
+			"iconView": "Vista con iconos",
+			"counterView": "Vista con contadores",
+			"onlyIconView": "Vista solo con iconos",
+			"youChose": "Has elegido: {label}. Los tres comparten el valor.",
+			"rowsPerPage": "Filas por página",
+			"storedAs": "Se guarda como {perPage}",
+			"status": "Estado",
+			"doing": "En curso",
+			"tasks": "Tareas",
+			"whichTasks": "Qué tareas se ven",
+			"currency": "Moneda",
+			"notAvailable": "Ya no está disponible.",
+			"view": "Vista",
+			"newExpense": "Nuevo gasto",
+			"drawer": "Panel lateral",
+			"popoverView": "Vista en un popover",
+			"save": "Guardar",
+			"onWhat": "En qué",
+			"whoPaid": "¿Quién lo pagó?",
+			"drawerView": "Vista en un panel lateral",
+			"expenseSaved": "Gasto guardado.",
+			"inCard": "En una tarjeta",
+			"pageColor": "Del color de la página",
+			"transparent": "Transparente",
+			"inverted": "Invertida",
+			"sevenDays": "7 días",
+			"thirtyDays": "30 días",
+			"ninetyDays": "90 días",
+			"review": "En revisión",
+			"done": "Terminado",
+			"all": "Todas",
+			"todo": "Sin empezar",
+			"finished": "Terminadas",
+			"cancelled": "Canceladas",
+			"archived": "Archivadas",
+			"list": "Lista",
+			"board": "Tablero",
+			"calendar": "Calendario",
+			"productPhotos": "Fotos de los productos",
+			"homePage": "Página de inicio",
+			"paymentGateway": "Pasarela de pago",
+			"legalTexts": "Textos legales",
+			"open": "Abiertas",
+			"closed": "Cerradas",
+			"chooseCurrency": "Elige una moneda.",
+			"writeExpense": "Escribe en qué se gastó.",
+			"choosePayer": "Elige quién lo pagó.",
+			"split": "A medias"
+		}
 	}
 }

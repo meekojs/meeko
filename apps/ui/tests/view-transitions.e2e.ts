@@ -1,15 +1,21 @@
+import { launchBrowser, startApp } from '@meekojs/meeko/testing'
 import assert from 'node:assert/strict'
+import { mkdir } from 'node:fs/promises'
 import test from 'node:test'
+import { fileURLToPath } from 'node:url'
 
-import { startDemo } from './helpers/demo.ts'
+const root = fileURLToPath(new URL('../', import.meta.url))
+const output = fileURLToPath(new URL('../.meeko/screenshots/', import.meta.url))
 
 declare global {
 	var meekoLarge: { started: { skipped: boolean | string; done: boolean }[]; growInUpdate: boolean; grow: () => void }
 	var meekoViewTransitions: (ViewTransition & { namesAtReady?: Promise<string[]> })[]
 }
 
-test('a page above the element limit does not animate, as the source or as the destination, and a normal one does', { timeout: 150_000 }, async (context) => {
-	const { browser, origin } = await startDemo(context)
+test('a page above the element limit does not animate, as the source or as the destination, and a normal one does', { timeout: 90_000 }, async () => {
+	await using app = await startApp({ root })
+	await using browser = await launchBrowser()
+	const { origin } = app
 	const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, colorScheme: 'light' })
 	const errors: string[] = []
 	page.on('pageerror', (error) => errors.push(error.message))
@@ -41,16 +47,10 @@ test('a page above the element limit does not animate, as the source or as the d
 	})
 	const started = () => page.evaluate(() => globalThis.meekoLarge.started.length)
 	const settled = () => page.waitForFunction(() => globalThis.meekoLarge.started.every((record) => record.done))
-	const themeButton = page.locator('[data-meeko-theme-toggle] button').first()
-	// The label names what the button does next, so it changes with the theme.
 	const changeTheme = async () => {
-		const before = await themeButton.getAttribute('aria-label')
-		await themeButton.click()
-		await page.waitForFunction((before) => {
-			const button = globalThis.document.querySelector('[data-meeko-theme-toggle] button')
-			if (!button) throw new Error('no theme button')
-			return button.getAttribute('aria-label') !== before
-		}, before)
+		const before = await page.locator('html').getAttribute('data-theme')
+		await page.getByRole('button', { name: 'Cambiar entre tema claro y oscuro', exact: true }).click()
+		await page.locator(`html[data-theme="${before === 'dark' ? 'light' : 'dark'}"]`).waitFor()
 	}
 	await page.goto(origin + '/transitions', { waitUntil: 'networkidle' })
 
@@ -68,8 +68,8 @@ test('a page above the element limit does not animate, as the source or as the d
 	await page.evaluate(() => globalThis.meekoLarge.grow())
 	await changeTheme()
 	assert.equal(await started(), 2, 'the theme does not animate on a large page')
-	await page.getByRole('link', { name: 'Volver a proyectos', exact: true }).click()
-	await page.getByRole('heading', { name: 'View Transitions', exact: true }).waitFor()
+	await page.getByRole('link', { name: 'Ver todos los proyectos', exact: true }).click()
+	await page.getByRole('heading', { name: 'Transiciones', exact: true }).waitFor()
 	assert.equal(await started(), 2, 'a navigation from a large page does not animate')
 	await page.evaluate(() => {
 		const block = globalThis.document.getElementById('large-page')
@@ -89,8 +89,11 @@ test('a page above the element limit does not animate, as the source or as the d
 	assert.deepEqual(errors, [])
 })
 
-test('native view transitions wrap client commits, history and shared elements with opt-out and reduced-motion fallbacks', { timeout: 150_000 }, async (context) => {
-	const { browser, origin, output } = await startDemo(context)
+test('native view transitions wrap client commits, history and shared elements with opt-out and reduced-motion fallbacks', { timeout: 90_000 }, async () => {
+	await mkdir(output, { recursive: true })
+	await using app = await startApp({ root })
+	await using browser = await launchBrowser()
+	const { origin } = app
 	const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, colorScheme: 'light' })
 	const errors: string[] = []
 	page.on('pageerror', (error) => errors.push(error.message))
@@ -124,8 +127,8 @@ test('native view transitions wrap client commits, history and shared elements w
 	await page.screenshot({ path: output + '/view-transition-native.png', fullPage: true })
 	await finished()
 	assert.equal(await transitionName(), 'none', 'and only during it: no other transition of the page repeats it')
-	await page.getByRole('link', { name: 'Volver a proyectos', exact: true }).click()
-	await page.getByRole('heading', { name: 'View Transitions', exact: true }).waitFor()
+	await page.getByRole('link', { name: 'Ver todos los proyectos', exact: true }).click()
+	await page.getByRole('heading', { name: 'Transiciones', exact: true }).waitFor()
 	await finished()
 	assert.equal(await count(), 2)
 	await page.goBack()
@@ -133,7 +136,7 @@ test('native view transitions wrap client commits, history and shared elements w
 	await finished()
 	assert.equal(await count(), 3, 'popstate uses a native transition')
 	await page.getByRole('link', { name: 'Volver sin transición', exact: true }).click()
-	await page.getByRole('heading', { name: 'View Transitions', exact: true }).waitFor()
+	await page.getByRole('heading', { name: 'Transiciones', exact: true }).waitFor()
 	assert.equal(await count(), 3, 'per-link opt-out skips the native API')
 	await page.emulateMedia({ reducedMotion: 'reduce' })
 	await page.getByRole('link', { name: 'Ver proyecto', exact: true }).click()

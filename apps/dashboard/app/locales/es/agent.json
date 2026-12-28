@@ -9,7 +9,6 @@
 		"cannotStart": "No se pudo iniciar el agente",
 		"notConfigured": "Ejecución bajo petición",
 		"notConfiguredText": "Este dashboard no tiene la clave de la API de Claude (ANTHROPIC_API_KEY), así que no ejecuta el agente: «Solicitar ejecución» se lo pide al trabajo programado del servidor, que sí la tiene y lo ejecuta en unos minutos.",
-		"notConfiguredReason": "Falta ANTHROPIC_API_KEY en el entorno del dashboard.",
 		"request": {
 			"button": "Solicitar ejecución",
 			"requesting": "Solicitando…",
@@ -41,7 +40,6 @@
 		"empty": "Aún no hay ejecuciones",
 		"emptyHelp": "Pulsa «Ejecutar ahora» para la primera, o «Probar sin guardar» para ver qué propondría sin tocar nada.",
 		"columns": {
-			"run": "Ejecución",
 			"started": "Inicio",
 			"trigger": "Origen",
 			"status": "Estado",
@@ -53,13 +51,6 @@
 		"noSummary": "Sin resumen",
 		"notEnded": "En curso",
 		"tokensValue": "{input} / {output}",
-		"counts": {
-			"plural": "count",
-			"forms": {
-				"one": "{count} propuesta",
-				"other": "{count} propuestas"
-			}
-		},
 		"noProposals": "Sin propuestas",
 		"outcomeBadge": "{count} {label}",
 		"detail": {
@@ -93,7 +84,6 @@
 			"problems": "Problemas",
 			"seeSource": "Ver la fuente",
 			"seeRevision": "Abrir la revisión #{id}",
-			"sourceGone": "La fuente ya no existe",
 			"suggestions": "Sugerencias para una persona",
 			"suggestionsLead": "Lo que el agente vio pero no puede hacer él.",
 			"noSuggestions": "Ninguna sugerencia.",

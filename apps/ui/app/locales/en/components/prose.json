@@ -1,22 +1,112 @@
 {
 	"prose": {
 		"title": "Prose",
-		"description": "Reading styles for rendered Markdown or your own HTML.",
-		"intro": "It dresses rendered Markdown or your own HTML. Text keeps a reading measure, while code and tables may take the whole column. A UI component inside the text keeps its look. All these guides are inside a <code>UIProse</code>.",
-		"types": "The <code>UIProseProps</code> type is exported from <code>@meekojs/ui/runtime</code>.",
-		"usage": {
-			"title": "Usage",
-			"html": "<code>html</code> receives trusted HTML, such as that of already rendered Markdown, whose <code>.code-block</code>, <code>.callout</code>, <code>.table-wrap</code> and <code>.heading-anchor</code> are also dressed; without it, the <code>default</code> snippet receives your own markup. <code>as</code> chooses the root tag (<code>div</code>, <code>article</code> or <code>section</code>) and the public class <code>ui-prose</code> works on any other element. It dresses headings, lists, links, code, tables, callouts and anchors; for a code block with a copy button, use <codeBlock>CodeBlock</codeBlock>, and as the content column of a page, <docs>LayoutDocs</docs>."
-		},
-		"accessibility": {
-			"title": "Accessibility",
-			"intro": "<code>UIProse</code> only provides style: the structure of headings, lists and links is that of the HTML you pass, so use heading levels in order and descriptive link text."
+		"description": "A long text: an article, some terms, the answer of an assistant.",
+		"examples": {
+			"article": {
+				"title": "A whole article",
+				"description": "It goes as ordinary HTML, without classes. Tables and wide code scroll inside themselves."
+			},
+			"small": {
+				"title": "Small, for a chat or a panel"
+			},
+			"components": {
+				"title": "With components inside",
+				"description": "They look as they do outside: the text changes nothing in them."
+			},
+			"wide": {
+				"title": "Full width",
+				"description": "By default it stays at about 65 characters per line, which read comfortably. With wide it takes whatever there is."
+			},
+			"surfaces": {
+				"title": "On each background"
+			},
+			"overlays": {
+				"title": "In a modal and in a panel"
+			}
 		},
 		"demo": {
-			"sectionTitle": "A section title",
-			"paragraph": "A paragraph with <link>a link</link>, <strong>emphasis</strong> and <code>code</code>.",
-			"listA": "A list",
-			"listB": "with two items"
+			"prepareOrder": "How to prepare an order",
+			"eachOrder": "Each order goes through",
+			"threeSteps": "three steps",
+			"beforeLeaving": "before it leaves. If something fails,",
+			"seeReturns": "check the returns",
+			"orWrite": "or write to the team:",
+			"sameDay": "we answer the same day",
+			"beforeStart": "Before you start",
+			"findOrder": "Find the order with",
+			"checkStatus": "and check that the status is",
+			"paid": "paid",
+			"longLink": ". A very long link does not widen the page either:",
+			"exampleUrl": "https://example.com/orders/2026/december/casa-rojas/order-number-000001042-with-all-its-details",
+			"checkProducts": "Check the products.",
+			"packBySize": "Pack according to size:",
+			"padded": "A padded envelope for small things.",
+			"box": "A box for the rest.",
+			"heavyFirst": "The heavy things first.",
+			"fragileLast": "Then the fragile ones.",
+			"stickLabel": "Stick on the label.",
+			"dayList": "List of the day",
+			"done": "Done",
+			"printLabels": "Print the labels",
+			"pending": "Pending",
+			"callCarrier": "Call the carrier",
+			"wellClosed": "A well-closed parcel is one return less.",
+			"quoteAuthor": "Marta, in charge of the warehouse",
+			"shippingPrices": "Shipping prices",
+			"perParcel": "Per parcel of up to 5 kilos",
+			"destination": "Destination",
+			"time": "Time",
+			"carrier": "Carrier",
+			"price": "Price",
+			"oneDay": "1 day",
+			"ownCourier": "Own courier",
+			"laPaz": "La Paz and El Alto",
+			"twoDays": "2 days",
+			"shopSettings": "Shop settings",
+			"theFile": "The file",
+			"fileName": "shop.yml",
+			"freeFrom": "says from how much shipping is free.",
+			"bench": "Wooden bench",
+			"benchBox": "The bench always goes in a box, with the legs apart.",
+			"returns": "Returns",
+			"thirtyDays": "They are accepted for 30 days",
+			"sales": "(sale items, 7)",
+			"shippedYesterday": "Order 1042 left yesterday. This is what is missing:",
+			"confirmAddress": "Confirm the address.",
+			"chargeRest": "Charge the rest:",
+			"searchBy": "You can search for it by",
+			"yourPlan": "Your plan",
+			"accountSummary": "This is the summary of your account. Below are the settings to copy.",
+			"renews": "It renews on January 1.",
+			"businessPlan": "Business plan",
+			"planLimits": "Up to 5 users and 1,000 orders a month.",
+			"changePlan": "Change plan",
+			"seeInvoices": "See the invoices",
+			"andTag": "And a tag:",
+			"active": "Active",
+			"salesTerms": "The terms of sale apply to all orders made in the shop, by phone or by message, from the moment they are confirmed until they are delivered to the address given by the buyer.",
+			"withA": "With a",
+			"link": "link",
+			"aCode": ", some",
+			"code": "code",
+			"andKey": "and a key",
+			"andQuote": "And a quote.",
+			"openTerms": "Open the terms",
+			"openHelp": "Open the help",
+			"shippingTerms": "Shipping terms",
+			"freeShipping": "Shipping is free from Bs 250. Below that it is charged according to the destination.",
+			"weDeliver": "We deliver Monday to Saturday.",
+			"nobodyThere": "If nobody is there, we come back the next day.",
+			"help": "Help",
+			"changeAddress": "Changing an address",
+			"whileNotShipped": "It can be done while the order has not left.",
+			"longAddress": "PED-1042 · Av. Cristo Redentor, number 1500, floor 3, apartment B, Santa Cruz de la Sierra",
+			"inCard": "In a card",
+			"pageColor": "With the color of the page",
+			"transparent": "Transparent",
+			"inverted": "Inverted",
+			"config": "shop:\n  name: Casa Rojas\n  free_shipping_from: 250"
 		}
 	}
 }

@@ -1,0 +1,70 @@
+<script lang="ts">
+	import { type CountryCode, countryName } from '@meekojs/ui/runtime'
+
+	// The same as <DemoSongs>, with only a part of the list in sight.
+	const PAGE_SIZE = 4
+
+	const { locale, t } = useI18n()
+
+	const countries = signal<CountryCode[]>(['BO', 'CL', 'PE', 'AR', 'UY', 'PY', 'BR', 'EC', 'CO', 'MX'])
+
+	const page = signal(1)
+
+	const skipped = computed(() => (page.value - 1) * PAGE_SIZE)
+
+	const shown = computed(() => countries.value.slice(skipped.value, skipped.value + PAGE_SIZE))
+
+	const pageList = useElementRef('pageList')
+
+	const pageOrder = useReorder(() => pageList.value, {
+		before: () => skipped.value,
+		items: () => countries.value,
+		nameOf: (country) => countryName(country, locale),
+		onReorder: (next, to) =>
+			batch(() => {
+				countries.value = next
+				page.value = Math.floor(to / PAGE_SIZE) + 1
+			}),
+	})
+</script>
+
+<template>
+	<ol
+		ref:pageList
+		class="docs-rows"
+		data-border="all"
+		data-divide="y"
+		role="list"
+		bind:aria-label="t('useReorder.demo.countries')"
+		on:keydown="pageOrder.keydown"
+		on:pointerdown="pageOrder.press"
+	>
+		<li
+			each:of="shown.value"
+			each:as="country"
+			each:index="place"
+			each:key="country"
+		>
+			<UIReorderGrip
+				bind:count="countries.value.length"
+				bind:name="countryName(country, locale)"
+				bind:place="skipped.value + place"
+				on:move="(to) => pageOrder.move(skipped.value + place, to)"
+			/>
+			<p>{skipped.value + place + 1}. {countryName(country, locale)}</p>
+		</li>
+	</ol>
+	<p
+		class="ui-visually-hidden"
+		role="status"
+	>
+		{pageOrder.news.value}
+	</p>
+	<UIPagination
+		class="docs-form"
+		model="page"
+		bind:label="t('useReorder.demo.countryPages')"
+		bind:pageSize="PAGE_SIZE"
+		bind:total="countries.value.length"
+	/>
+</template>

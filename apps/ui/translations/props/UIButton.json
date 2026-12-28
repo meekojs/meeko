@@ -1,90 +1,34 @@
 {
+	"danger": {
+		"es": "Lo que hace no se puede deshacer. Relleno con `inverted`, para el botón que lo hace. Sin él, para el que lo pide.",
+		"en": "What it does cannot be undone. Filled in with `inverted`, for the one that does it; without it, for the one that asks."
+	},
 	"href": {
-		"es": "URL de destino; pinta un `<a>`.",
-		"en": "Destination URL; renders an `<a>`."
-	},
-	"to": {
-		"es": "Ruta de la aplicación a la que navega con `<MeekoLink>`, tipada con las rutas del proyecto; sin `to`, `href`.",
-		"en": "Route of the application it navigates to with `<MeekoLink>`, typed with the routes of the project; without `to`, `href`."
-	},
-	"params": {
-		"es": "Parámetros de la ruta dinámica (`/users/[id]`); obligatorios cuando los tiene.",
-		"en": "Params of the dynamic route (`/users/[id]`); required when it has them."
-	},
-	"search": {
-		"es": "Parámetros de búsqueda de la ruta (`?tab=actividad`), tipados con los que declara.",
-		"en": "Search params of the route (`?tab=activity`), typed with the ones it declares."
-	},
-	"resolve": {
-		"es": "Si el `href` pasa por los resolvedores de enlaces de la aplicación, como el prefijo de idioma de `@meekojs/i18n`. `true` por defecto; `bind:resolve=\"false\"` deja el `href` de la ruta tal cual, como `<MeekoLink bind:resolve=\"false\">`.",
-		"en": "Whether the `href` goes through the link resolvers of the application, such as the language prefix of `@meekojs/i18n`. `true` by default; `bind:resolve=\"false\"` leaves the `href` of the route as it is, as in `<MeekoLink bind:resolve=\"false\">`."
-	},
-	"type": {
-		"es": "Comportamiento en un formulario; `\"button\"` por defecto, así que nunca envía sin pedirlo.",
-		"en": "Behavior in a form; `\"button\"` by default, so it never submits unless asked."
-	},
-	"disabled": {
-		"es": "Desactiva el botón nativo: no recibe foco ni clics.",
-		"en": "Disables the native button: it receives neither focus nor clicks."
-	},
-	"target": {
-		"es": "Dónde se abre el enlace. Con `\"_blank\"` y sin `rel`, añade `rel=\"noopener noreferrer\"`.",
-		"en": "Where the link opens. With `\"_blank\"` and no `rel`, it adds `rel=\"noopener noreferrer\"`."
-	},
-	"rel": {
-		"es": "Relación con el destino; gana sobre el valor por defecto de `target=\"_blank\"`.",
-		"en": "Relationship with the destination; wins over the default value of `target=\"_blank\"`."
-	},
-	"download": {
-		"es": "Descarga el destino, con el nombre de archivo indicado o el del servidor con `true`.",
-		"en": "Downloads the destination, with the given file name or the server's with `true`."
-	},
-	"pressed": {
-		"es": "Estado de un conmutador: pinta `aria-pressed` (`\"true\"` o `\"false\"`) y el aspecto de activo. Sin ella, el botón no es un conmutador y no lleva `aria-pressed`.",
-		"en": "State of a toggle: renders `aria-pressed` (`\"true\"` or `\"false\"`) and the active look. Without it, the button is not a toggle and has no `aria-pressed`."
-	},
-	"variant": {
-		"es": "Tratamiento visual: `solid`, `soft`, `surface`, `outline`, `subtle`, `ghost` o `link`; `\"solid\"` por defecto.",
-		"en": "Visual treatment: `solid`, `soft`, `surface`, `outline`, `subtle`, `ghost` or `link`; `\"solid\"` by default."
-	},
-	"color": {
-		"es": "Color: `primary`, `secondary`, `neutral`, `success`, `info`, `warning`, `danger` o `auto`; `\"primary\"` por defecto. `auto` es el acento de la superficie en la que está: el primario en la página y en una card neutra, el color de contraste sobre una card sólida (un botón claro sobre una card violeta) y la escala de una card suave.",
-		"en": "Color: `primary`, `secondary`, `neutral`, `success`, `info`, `warning`, `danger` or `auto`; `\"primary\"` by default. `auto` is the accent of the surface it is on: the primary on the page and on a neutral card, the contrast color on a solid card (a light button on a violet card) and the scale of a soft card."
-	},
-	"size": {
-		"es": "Tamaño del control, de `xs` a `xl`; `\"md\"` por defecto.",
-		"en": "Size of the control, from `xs` to `xl`; `\"md\"` by default."
-	},
-	"radius": {
-		"es": "Radio del contorno, de `none` a `full`; `\"md\"` por defecto.",
-		"en": "Radius of the outline, from `none` to `full`; `\"md\"` by default."
-	},
-	"width": {
-		"es": "Ancho: `auto` (el de su contenido) o `full` (el de su contenedor).",
-		"en": "Width: `auto` (that of its content) or `full` (that of its container)."
-	},
-	"elevation": {
-		"es": "Sombra, de `none` a `2xl`.",
-		"en": "Shadow, from `none` to `2xl`."
-	},
-	"class": {
-		"es": "Clases adicionales del elemento: ganan a las del componente, que van en capas de CSS.",
-		"en": "Additional classes of the element: they win over those of the component, which are in CSS layers."
-	},
-	"loading": {
-		"es": "Ocupado: muestra un indicador de carga delante del texto, lo anuncia (`aria-busy`) y bloquea la activación sin perder el foco.",
-		"en": "Busy: shows a loading indicator before the text, announces it (`aria-busy`) and blocks the activation without losing the focus."
-	},
-	"iconOnly": {
-		"es": "Contenido sólo de icono: requiere un nombre accesible; `false` por defecto.",
-		"en": "Icon-only content: requires an accessible name; `false` by default."
+		"es": "Lleva a alguna parte: entonces es un enlace, que se puede abrir en otra pestaña.",
+		"en": "It goes somewhere: it is then a link, which can be opened in another tab."
 	},
 	"label": {
-		"es": "Nombre accesible, necesario para `iconOnly`; sin él, el texto del botón. Es el mismo nombre que en `<UIIconButton>`.",
-		"en": "Accessible name, required for `iconOnly`; without it, the text of the button. It is the same name as in `<UIIconButton>`."
+		"es": "El nombre de un botón que solo muestra un icono, y que enseña UITooltip. Además lo hace cuadrado.",
+		"en": "The name of a button that only shows an icon, which UITooltip shows; it also makes it square."
 	},
-	"aria-label": {
-		"es": "Nombre accesible, alternativa a `label`.",
-		"en": "Accessible name, alternative to `label`."
+	"loading": {
+		"es": "Ocupado: conserva el foco, a diferencia de `disabled`, pero ignora los clics.",
+		"en": "Busy: it keeps the focus, unlike with `disabled`, but it ignores the clicks."
+	},
+	"rounded": {
+		"es": "Un círculo cuando solo muestra un icono, y una píldora si tiene texto.",
+		"en": "A circle when it only shows an icon, and with a text a pill."
+	},
+	"size": {
+		"es": "`sm` para una superficie pequeña, como un aviso: se dibuja más pequeño, pero se pulsa igual de bien que cualquier otro.",
+		"en": "`sm` for a small surface, such as a notice: drawn smaller, but as big to press as any other."
+	},
+	"tooltip": {
+		"es": "Lo que hace, cuando su texto o su icono no bastan. No puede ser el único sitio donde se diga.",
+		"en": "What it does, when its text or its icon is not enough. It cannot be the only place that says it."
+	},
+	"unavailable": {
+		"es": "Como `disabled`, pero conserva el foco: para lo que deja de funcionar mientras se pulsa.",
+		"en": "As `disabled`, but it keeps the focus: for what stops working while it is being pressed."
 	}
 }

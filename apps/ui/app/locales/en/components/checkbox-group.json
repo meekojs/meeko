@@ -1,0 +1,103 @@
+{
+	"checkboxGroup": {
+		"title": "CheckboxGroup",
+		"description": "Several options out of a few, all of them in sight.",
+		"examples": {
+			"states": {
+				"title": "States",
+				"description": "To choose several among a few, with all of them in sight. With more than six or seven, UISelect with multiple is better."
+			},
+			"all": {
+				"title": "With one for all of them",
+				"description": "With allLabel there is one more, which checks or unchecks them all. With only some, it shows a dash. Disabled ones stay as they are."
+			},
+			"help": {
+				"title": "With help in each option"
+			},
+			"row": {
+				"title": "In a line",
+				"description": "For a few short ones. If they do not fit, they go down to the next one."
+			},
+			"surfaces": {
+				"title": "On each background"
+			},
+			"overlays": {
+				"title": "In a popover, a modal and a side panel",
+				"description": "The filter changes right away; the modal waits until you save it."
+			},
+			"form": {
+				"title": "In a form",
+				"description": "The error shows once, under the group, and the focus goes to the first box."
+			},
+			"server": {
+				"title": "With a real server",
+				"description": "It also works without JavaScript, and if something fails it comes back with what you had checked. The name “Web” already exists."
+			}
+		},
+		"demo": {
+			"notChosen": "Nothing chosen",
+			"twoChosen": "With two chosen",
+			"requiredWithHelp": "Required, with help",
+			"canChangeLater": "It can be changed later.",
+			"withError": "With an error",
+			"chooseArea": "Choose at least one area.",
+			"chosenWithError": "Chosen, with an error",
+			"areaFull": "That area is already full.",
+			"withDisabledOption": "With a disabled option",
+			"disabled": "Disabled",
+			"areas": "Areas",
+			"allAreas": "All areas",
+			"oneFixed": "With one that cannot be removed",
+			"allStates": "All statuses",
+			"allChosen": "All chosen",
+			"chosenList": "You have chosen: {ninguna}.",
+			"notices": "Notifications",
+			"longTexts": "Long texts",
+			"areasWithoutTitle": "Areas, without a title",
+			"deliveryDays": "Delivery days",
+			"statuses": "Statuses",
+			"newTeam": "New team",
+			"filters": "Filters",
+			"create": "Create",
+			"name": "Name",
+			"canChangeThem": "They can be changed later.",
+			"teamCreated": "Team created.",
+			"newProject": "New project",
+			"plan": "Plan",
+			"projectCreated": "Project created.",
+			"inCard": "In a card",
+			"pageColor": "With the color of the page",
+			"transparent": "Transparent",
+			"inverted": "Inverted",
+			"design": "Design",
+			"development": "Development",
+			"sales": "Sales",
+			"inProgress": "In progress",
+			"inReview": "In review",
+			"done": "Done",
+			"mentionsHelp": "When someone writes your name.",
+			"mentions": "Mentions",
+			"tasksHelp": "When something becomes yours or stops being so.",
+			"tasks": "Assigned tasks",
+			"summaryHelp": "Only with the Team plan.",
+			"summary": "Weekly summary",
+			"onlyMentions": "Tell me when someone mentions me or assigns something to me",
+			"everythingHelp": "It can be a lot in a project with many people, and it can always be changed later.",
+			"everything": "Tell me everything that happens in the projects I take part in",
+			"monday": "M",
+			"tuesday": "T",
+			"wednesday": "W",
+			"thursday": "T",
+			"friday": "F",
+			"saturday": "S",
+			"sunday": "S",
+			"writeName": "Write a name.",
+			"saveFailed": "It could not be saved. Try again.",
+			"free": "Free",
+			"team": "Team",
+			"company": "Company",
+			"support": "Support",
+			"choosePlan": "Choose a plan."
+		}
+	}
+}

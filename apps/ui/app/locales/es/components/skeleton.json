@@ -1,23 +1,56 @@
 {
 	"skeleton": {
 		"title": "Skeleton",
-		"description": "Marcador de carga.",
-		"intro": "La forma del contenido mientras llega. Anuncia la carga una sola vez y respeta el movimiento reducido.",
-		"usage": {
-			"title": "Uso"
+		"description": "El hueco de lo que está por llegar, para que nada se mueva.",
+		"examples": {
+			"text": {
+				"title": "Un texto",
+				"description": "Va dentro del elemento que tendrá el texto, así que mide lo mismo que su línea. Con width se acerca a lo que va a salir."
+			},
+			"lines": {
+				"title": "Varias líneas",
+				"description": "Con lines es un párrafo, y la última línea queda más corta."
+			},
+			"shapes": {
+				"title": "Lo que no es texto",
+				"description": "Con width y height: la foto de una persona, una etiqueta, un botón y una imagen. Con rounded, redondo."
+			},
+			"noShift": {
+				"title": "Nada se mueve al llegar",
+				"description": "Lo que ya se sabe, como los títulos y los botones, sale desde el principio. Solo se espera lo que falta."
+			},
+			"surfaces": {
+				"title": "Sobre cada superficie"
+			},
+			"overlays": {
+				"title": "En un formulario, un popover, un modal y un panel lateral",
+				"description": "En un formulario, las etiquetas son las de verdad y solo se espera lo que va dentro de cada campo."
+			}
 		},
-		"loading": "Cargando",
-		"arrived": "Ya ha llegado el contenido.",
-		"height": {
-			"before": "Estado del pedido",
-			"after": "Gracias por tu compra.",
-			"title": "Misma altura que el texto",
-			"text": "Con <code>shape=\"line\"</code>, cada línea mide lo que una línea del texto que la rodea (<code>1lh</code>) y la barra queda centrada dentro: al llegar el dato no se mueve nada de lo que hay debajo. Con <code>lines</code>, las líneas se tocan, como las de un párrafo. Si pones una altura en <code>class</code> (<code>h-6</code>), sin <code>lines</code> se dibuja una sola barra que la llena, en lugar de tres líneas que la desbordan."
-		},
-		"messages": "El texto de la carga está en <code>feedback</code> de <code>ui.messages</code>, por idioma (véase <theming>Temas</theming>). El tipo <code>UISkeletonProps</code> se exporta desde <code>@meekojs/ui/runtime</code>.",
-		"a11y": {
-			"title": "Accesibilidad",
-			"text": "Los bloques son decorativos y el componente anuncia «Cargando» una sola vez en una región de estado, aunque pintes varias líneas. Retíralo en cuanto llegue el contenido y respeta <code>prefers-reduced-motion</code>: sin animación, el marcador queda quieto."
+		"demo": {
+			"reload": "Volver a cargar",
+			"loading": "Cargando…",
+			"project": "Proyecto",
+			"projectText": "Una tienda para vender por internet los panes de cada día y recogerlos en el local.",
+			"inReview": "En revisión",
+			"open": "Abrir",
+			"team": "Equipo",
+			"tableNote": "UITable ya lo trae: con loading y sin filas, las pinta en su sitio. Con width en sus columnas, tampoco se mueven ellas.",
+			"invoices": "Facturas",
+			"profile": "Perfil",
+			"name": "Nombre",
+			"email": "Correo",
+			"popover": "Popover",
+			"modal": "Modal",
+			"sidePanel": "Panel lateral",
+			"summary": "Resumen",
+			"inCard": "En una tarjeta",
+			"pageColor": "Del color de la página",
+			"inverted": "Invertida",
+			"noBackground": "Sin fondo",
+			"invoice": "Factura",
+			"client": "Cliente",
+			"total": "Total"
 		}
 	}
 }

@@ -1,0 +1,45 @@
+{
+	"navTabs": {
+		"title": "NavTabs",
+		"description": "Tabs that are pages, each with its own address.",
+		"examples": {
+			"settings": {
+				"title": "In some settings",
+				"description": "Each one has its address: it can be sent, opened in another tab and gone back to. Only the one you see loads, and the title and the tabs do not move."
+			},
+			"usage": {
+				"title": "How it is written",
+				"description": "They go in the +layout.meeko of their folder. A page below a tab, like that of an order, leaves it marked."
+			},
+			"iconsCounters": {
+				"title": "With icons and counters",
+				"description": "With the tab snippet. These lead to other pages of this site."
+			},
+			"many": {
+				"title": "Many",
+				"description": "Those that do not fit go to the next line, as in UITabs."
+			},
+			"surfaces": {
+				"title": "On each background"
+			}
+		},
+		"demo": {
+			"routeParams": "On a route with parameters",
+			"withCounters": "Tabs with counters",
+			"manyTabs": "Many tabs",
+			"inCard": "In a card",
+			"pageColor": "With the color of the page",
+			"transparent": "Transparent",
+			"inverted": "Inverted",
+			"pages": "Pages",
+			"parts": "Parts",
+			"breadcrumb": "Breadcrumb",
+			"tabs": "Tabs",
+			"pagination": "Pagination",
+			"topBar": "Top bar",
+			"sideMenu": "Side menu",
+			"footer": "Footer",
+			"onThisPage": "On this page"
+		}
+	}
+}

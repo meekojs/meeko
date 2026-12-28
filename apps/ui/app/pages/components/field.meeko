@@ -1,168 +1,250 @@
 <script lang="ts">
-	import { fieldEnglishExamples as englishExamples, fieldExamples as examples } from '../../utils/examples/field'
+	import { formatNumber } from '@meekojs/ui/runtime'
+	import * as v from 'valibot'
 
-	const i18n = useI18n()
-	const { t } = i18n
-	const locale = i18n.locale === 'en' ? 'en' : 'es'
-	const code = locale === 'en' ? englishExamples : examples
+	import { fieldExamples } from '../../utils/examples/field'
+	import { fieldEnglishExamples } from '../../utils/examples/field.en'
 
-	const name = signal('')
-	const error = signal<string | undefined>(undefined)
-	const saved = signal(false)
-	function save(event: SubmitEvent) {
-		event.preventDefault()
-		error.value = name.value.trim() ? undefined : t('field.demo.nameRequired')
-		saved.value = !error.value
-	}
-	function reset() {
-		name.value = ''
-		error.value = undefined
-		saved.value = false
-	}
+	const { locale, t } = useI18n()
 
-	const bio = signal('')
+	const code = locale === 'en' ? fieldEnglishExamples : fieldExamples
+
+	const { add } = useToast()
+
+	const PRICE = 50
+
+	const from = signal('09:00')
+
+	const until = signal('14:00')
+
+	const hoursError = computed(() => (from.value && until.value && until.value <= from.value ? t('field.demo.closeAfterOpen') : undefined))
+
+	const discount = signal<null | number>(10)
+
+	const discountUnit = signal<'amount' | 'percent'>('percent')
+
+	const discountUnits = [
+		{ label: '%', value: 'percent' },
+		{ label: '€', value: 'amount' },
+	] as const
+
+	const total = computed(() => Math.max(PRICE - (discountUnit.value === 'percent' ? (PRICE * (discount.value ?? 0)) / 100 : (discount.value ?? 0)), 0))
+
+	const days = signal<readonly string[]>(['mon', 'wed', 'fri'])
+
+	const noDays = signal<readonly string[]>([])
+
+	const tagColors = [
+		{ color: '#3d63dd', name: t('field.demo.blue') },
+		{ color: '#4f46e5', name: t('field.demo.indigo') },
+		{ color: '#dc2a2e', name: t('field.demo.red') },
+		{ color: '#0f766e', name: t('field.demo.turquoise') },
+		{ color: '#14806a', name: t('field.demo.green') },
+		{ color: '#1f5a7a', name: t('field.demo.petrol') },
+	]
+
+	const tagColor = signal('#3d63dd')
+
+	const form = useForm({
+		focusInvalid: true,
+		initial: { days: [] as string[], street: '' },
+		onSuccess: (_, current) => {
+			add({ status: 'success', title: t('field.demo.deliverySaved') })
+			current.reset()
+		},
+		schema: v.object({
+			days: v.pipe(v.array(v.string()), v.nonEmpty(t('field.demo.chooseDay'))),
+			street: v.pipe(v.string(), v.trim(), v.nonEmpty(t('field.demo.writeAddress'))),
+		}),
+		submit: () => new Promise((resolve) => setTimeout(resolve, 1000)),
+	})
 </script>
 
 <template>
 	<ComponentPage
-		component="UIField"
-		bind:title="t('field.title')"
+		bind:components="['UIField']"
 		bind:description="t('field.description')"
-		bind:related="[
-			{ href: '/components/input', label: 'Input' },
-			{ href: '/components/textarea', label: 'Textarea' },
-			{ href: '/components/select', label: 'Select' },
-			{ href: '/components/date-range', label: 'DateRange' },
-		]"
+		bind:related="['/components/input', '/components/form', '/components/time-input']"
+		bind:title="t('field.title')"
 	>
-		<p>
-			<DocsText key="field.intro" />
-		</p>
-		<h2 id="usage">{t('field.usage.title')}</h2>
-		<p>{t('field.usage.intro')}</p>
-		<DocsPreview layout="stack">
-			<form
-				class="docs-stack"
-				novalidate
-				on:submit="save"
-			>
+		<DocsExample
+			id="several-controls"
+			open
+			bind:description="t('field.examples.severalControls.description')"
+			bind:title="t('field.examples.severalControls.title')"
+		>
+			<div class="docs-columns docs-fields">
 				<UIField
-					id="name"
-					required
-					bind:label="t('field.demo.name')"
-					bind:description="t('field.demo.nameHint')"
-					bind:error="error.value"
+					group
+					bind:error="hoursError.value"
+					bind:description="t('field.demo.weekdays')"
+					bind:label="t('field.demo.openingHours')"
 				>
 					<snippet
 						name="default"
-						params="id, describedBy"
+						params="control"
 					>
-						<UIInput
-							required
-							model="name"
-							bind:placeholder="t('field.demo.namePlaceholder')"
-							bind:id="id"
-							bind:describedBy="describedBy"
-							bind:invalid="Boolean(error.value)"
-						/>
+						<div
+							class="docs-pair"
+							role="group"
+							bind:id="control.id"
+							bind:aria-describedby="control['aria-describedby']"
+							bind:aria-labelledby="control['aria-labelledby']"
+						>
+							<UITimeInput
+								hideLabel
+								model="from"
+								bind:label="t('field.demo.opens')"
+							/>
+							<UITimeInput
+								hideLabel
+								model="until"
+								bind:label="t('field.demo.closes')"
+							/>
+						</div>
 					</snippet>
 				</UIField>
-				<div class="docs-actions">
-					<UIButton type="submit">{t('field.demo.save')}</UIButton>
-					<UIButton
-						variant="outline"
-						color="neutral"
-						on:click="reset"
+				<UIField
+					group
+					bind:description="t('field.demo.fromTo', { PRICE: formatNumber(PRICE, 2, 2, locale), total: formatNumber(total.value, 2, 2, locale) })"
+					bind:label="t('field.demo.discount')"
+				>
+					<snippet
+						name="default"
+						params="control"
 					>
-						{t('field.demo.reset')}
-					</UIButton>
-				</div>
-				<p
-					class="docs-status"
-					role="status"
+						<div
+							class="docs-pair"
+							role="group"
+							bind:id="control.id"
+							bind:aria-describedby="control['aria-describedby']"
+							bind:aria-labelledby="control['aria-labelledby']"
+						>
+							<UINumberInput
+								hideLabel
+								model="discount"
+								bind:max="discountUnit.value === 'percent' ? 100 : PRICE"
+								bind:min="0"
+								bind:label="t('field.demo.howMuch')"
+							/>
+							<UISegmentedControl
+								hideLabel
+								model="discountUnit"
+								bind:options="discountUnits"
+								bind:label="t('field.demo.inWhat')"
+							/>
+						</div>
+					</snippet>
+				</UIField>
+				<UIField
+					group
+					bind:label="t('field.demo.tagColor')"
 				>
-					{saved.value ? t('field.demo.valid') : t('field.demo.pending')}
-				</p>
-			</form>
-		</DocsPreview>
-		<DocsCode bind:code="code.form" />
-		<UIAlert color="info">
-			<DocsText key="field.usage.alert" />
-		</UIAlert>
-		<h2 id="meta">{t('field.meta.title')}</h2>
-		<p>
-			<DocsText key="field.meta.text" />
-		</p>
-		<DocsPreview layout="stack">
-			<UIField
-				id="bio"
-				bind:label="t('field.meta.label')"
-				bind:description="t('field.meta.description')"
-				bind:hint="t('field.meta.hint')"
-				bind:counter="bio.value.length + '/160'"
+					<snippet name="aside">
+						<span class="field-value">{tagColors.find((item) => item.color === tagColor.value)?.name}</span>
+					</snippet>
+					<snippet
+						name="default"
+						params="control"
+					>
+						<div
+							class="docs-row"
+							role="group"
+							bind:id="control.id"
+							bind:aria-labelledby="control['aria-labelledby']"
+						>
+							<UIButton
+								each:of="tagColors"
+								each:as="item"
+								each:key="item.color"
+								bind:aria-pressed="item.color === tagColor.value ? 'true' : 'false'"
+								bind:label="item.name"
+								on:click="() => (tagColor.value = item.color)"
+							>
+								<span
+									class="docs-dot"
+									bind:style="{ backgroundColor: item.color }"
+								/>
+							</UIButton>
+						</div>
+					</snippet>
+				</UIField>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="help-error"
+			bind:description="t('field.examples.helpError.description')"
+			bind:title="t('field.examples.helpError.title')"
+		>
+			<div class="docs-columns docs-fields">
+				<DemoDays
+					model="days"
+					bind:description="t('field.demo.sundayCost')"
+					bind:label="t('field.demo.deliveryDays')"
+				/>
+				<DemoDays
+					model="noDays"
+					bind:error="noDays.value.length > 0 ? undefined : t('field.demo.chooseDay')"
+					bind:description="t('field.demo.changeAnytime')"
+					bind:label="t('field.demo.pickupDays')"
+				/>
+				<DemoDays
+					hideLabel
+					bind:modelValue="['sat', 'sun']"
+					bind:label="t('field.demo.holidays')"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="form"
+			bind:description="t('field.examples.form.description')"
+			bind:title="t('field.examples.form.title')"
+		>
+			<UIForm
+				class="docs-form"
+				bind:form="form"
+				bind:headingLevel="3"
+				bind:submitLabel="t('field.demo.save')"
+				bind:title="t('field.demo.homeDelivery')"
 			>
-				<snippet
-					name="default"
-					params="id, describedBy"
-				>
-					<UITextarea
-						model="bio"
-						bind:id="id"
-						bind:describedBy="describedBy"
-						bind:maxlength="160"
-					/>
-				</snippet>
-			</UIField>
-		</DocsPreview>
-		<DocsCode bind:code="code.meta" />
-		<h2 id="width">{t('field.width.title')}</h2>
-		<p>
-			<DocsText key="field.width.text" />
-		</p>
-		<DocsPreview layout="stack">
-			<UIField
-				id="postal-code"
-				width="xs"
-				bind:label="t('field.width.label')"
-			>
-				<snippet
-					name="default"
-					params="id"
-				>
-					<UIInput
-						inputmode="numeric"
-						bind:id="id"
-					/>
-				</snippet>
-			</UIField>
-			<UIField
-				id="width-auto"
-				width="auto"
-				bind:label="t('field.width.auto')"
-			>
-				<snippet
-					name="default"
-					params="id"
-				>
-					<UINumberInput bind:id="id" />
-				</snippet>
-			</UIField>
-		</DocsPreview>
-		<DocsCode bind:code="code.width" />
-		<h2 id="use-form">{t('field.useForm.title')}</h2>
-		<p>
-			<DocsText key="field.useForm.text" />
-		</p>
-		<DocsCode bind:code="code.useForm" />
-		<h2 id="accessibility">{t('field.a11y.title')}</h2>
-		<p>
-			<DocsText key="field.a11y.text" />
-		</p>
-		<p>
-			<DocsText
-				key="field.others"
-				bind:links="{ inputLink: '/components/input', textareaLink: '/components/textarea', selectLink: '/components/select', dateRangeLink: '/components/date-range' }"
+				<UIInput
+					autocomplete="street-address"
+					required
+					bind:field="form.field('street')"
+					bind:label="t('field.demo.address')"
+				/>
+				<DemoDays
+					bind:field="form.field('days')"
+					bind:label="t('field.demo.deliveryDays')"
+				/>
+			</UIForm>
+		</DocsExample>
+
+		<UISection
+			id="usage"
+			bind:description="t('field.examples.usage.description')"
+			bind:title="t('field.examples.usage.title')"
+		>
+			<DocsCode
+				label="app/pages/shop.meeko"
+				bind:code="code.usage"
 			/>
-		</p>
+		</UISection>
 	</ComponentPage>
 </template>
+
+<style scoped>
+	.docs-fields {
+		--docs-column: 18rem;
+
+		gap: 1.5rem 2rem;
+	}
+
+	.docs-pair {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 0.5rem;
+	}
+</style>

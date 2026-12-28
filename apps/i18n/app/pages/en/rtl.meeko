@@ -29,11 +29,11 @@
 			already uses logical margins and padding.
 		</p>
 		<p>On this site the documentation shell speaks the language of the page in LTR (Spanish in the Arabic playground), while the playground result declares the language and direction of its catalog. That way you can read the instructions and check the Arabic block in RTL.</p>
-		<UILink
-			to="/playground"
+		<UIButton
+			href="/ar/playground"
 			hreflang="ar"
 		>
 			See the playground in Arabic
-		</UILink>
+		</UIButton>
 	</DocsPage>
 </template>

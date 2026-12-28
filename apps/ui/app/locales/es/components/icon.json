@@ -38,7 +38,7 @@
 		},
 		"accessibility": {
 			"title": "Accesibilidad, tamaño y color",
-			"label": "Sin <code>label</code>, el icono es decorativo: <code>aria-hidden=\"true\"</code> y <code>focusable=\"false\"</code>. Con <code>label</code>, el <code>&lt;svg&gt;</code> lleva <code>role=\"img\"</code> y <code>aria-label</code>; úsalo cuando el icono sea el único contenido de un botón o un enlace. Para un botón que es sólo un icono, <iconButton>IconButton</iconButton> ya pide su nombre accesible.",
+			"label": "Sin <code>label</code>, el icono es decorativo: <code>aria-hidden=\"true\"</code> y <code>focusable=\"false\"</code>. Con <code>label</code>, el <code>&lt;svg&gt;</code> lleva <code>role=\"img\"</code> y <code>aria-label</code>; úsalo cuando el icono sea el único contenido de un botón o un enlace. Para un botón que es sólo un icono, <iconButton>Button</iconButton> toma su nombre de <code>label</code> y lo enseña al pasar por encima.",
 			"size": "Mide <code>1em</code> de alto por defecto, así que sigue al texto que lo rodea, y toma el color con <code>currentColor</code>. Ancho, alto, <code>viewBox</code> y relleno son atributos, nunca estilos en línea: funciona con una Content Security Policy estricta. La hoja del módulo sólo alinea el icono con la línea base (<code>.meeko-icon</code>)."
 		},
 		"api": {
@@ -53,7 +53,8 @@
 			"include": "Iconos para nombres dinámicos, o colección:* para una entera.",
 			"local": "Carpeta de SVG propios.",
 			"localDefault": "app/icons si existe",
-			"optionSize": "Alto por defecto de los iconos."
+			"optionSize": "Alto por defecto de los iconos.",
+			"sizes": "Tamaños"
 		}
 	}
 }

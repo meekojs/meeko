@@ -1,53 +1,342 @@
 <script lang="ts">
-	import { breadcrumbEnglishExamples, breadcrumbExamples } from '../../utils/examples/breadcrumb'
+	import { type UIBreadcrumbItem, type UIVariant } from '@meekojs/ui/runtime'
 
-	const i18n = useI18n()
-	const { t } = i18n
-	const code = i18n.locale === 'en' ? breadcrumbEnglishExamples : breadcrumbExamples
+	const { localePath, t } = useI18n()
+
+	interface Trail {
+		items: UIBreadcrumbItem[]
+		label: string
+	}
+
+	const surfaces: { title: string; variant: UIVariant }[] = [
+		{ title: t('breadcrumb.demo.inCard'), variant: 'default' },
+		{ title: t('breadcrumb.demo.pageColor'), variant: 'page' },
+		{ title: t('breadcrumb.demo.transparent'), variant: 'ghost' },
+		{ title: t('breadcrumb.demo.inverted'), variant: 'inverted' },
+	]
+
+	// The addresses are pages of this site, to see that they are followed without loading the whole page again.
+	const task: UIBreadcrumbItem[] = [{ href: localePath('/components'), label: t('breadcrumb.demo.home') }, { href: localePath('/components/table'), label: t('breadcrumb.demo.projects') }, { label: t('breadcrumb.demo.webStore') }]
+
+	const deep: UIBreadcrumbItem[] = [
+		{ href: localePath('/components'), label: t('breadcrumb.demo.home') },
+		{ href: localePath('/components/table'), label: t('breadcrumb.demo.projects') },
+		{ href: localePath('/components/card'), label: t('breadcrumb.demo.webStore') },
+		{ href: localePath('/components/tabs'), label: t('breadcrumb.demo.orders') },
+		{ href: localePath('/components/menu'), label: t('breadcrumb.demo.returns') },
+		{ label: t('breadcrumb.demo.returnNumber') },
+	]
+
+	const levels: Trail[] = [
+		{ items: [{ label: t('breadcrumb.demo.home') }], label: t('breadcrumb.demo.oneLevel') },
+		{
+			items: [
+				{ href: localePath('/components'), label: t('breadcrumb.demo.home') },
+				{ href: localePath('/components/table'), label: t('breadcrumb.demo.projects') },
+			],
+			label: t('breadcrumb.demo.twoLevels'),
+		},
+		{ items: task, label: t('breadcrumb.demo.threeLevelsTitle') },
+		{ items: [...deep.slice(0, 3), { label: t('breadcrumb.demo.orders') }], label: t('breadcrumb.demo.fourLevelsTitle') },
+		{ items: deep, label: t('breadcrumb.demo.sixLevelsTitle') },
+	]
+
+	const unlinked: UIBreadcrumbItem[] = [{ href: localePath('/components'), label: t('breadcrumb.demo.home') }, { label: t('breadcrumb.demo.archived') }, { label: t('breadcrumb.demo.summerCampaign') }]
+
+	const long: Trail[] = [
+		{
+			items: [{ href: localePath('/components'), label: t('breadcrumb.demo.home') }, { label: t('breadcrumb.demo.longRedesign') }],
+			label: t('breadcrumb.demo.longCurrent'),
+		},
+		{
+			items: [{ href: localePath('/components'), label: t('breadcrumb.demo.association') }, { href: localePath('/components/table'), label: t('breadcrumb.demo.minutes') }, { label: t('breadcrumb.demo.april') }],
+			label: t('breadcrumb.demo.longPrevious'),
+		},
+		{
+			items: [{ href: localePath('/components'), label: t('breadcrumb.demo.association') }, { href: localePath('/components/table'), label: t('breadcrumb.demo.minutes') }, { label: t('breadcrumb.demo.budget') }],
+			label: t('breadcrumb.demo.allLong'),
+		},
+	]
 </script>
 
 <template>
 	<ComponentPage
-		component="UIBreadcrumb"
-		bind:title="t('breadcrumb.title')"
+		bind:components="['UIBreadcrumb']"
 		bind:description="t('breadcrumb.description')"
-		bind:related="[
-			{ href: '/components/page-navigation', label: 'PageNavigation' },
-			{ href: '/components/navigation-tree', label: 'NavigationTree' },
-			{ href: '/components/table-of-contents', label: 'TableOfContents' },
-		]"
+		bind:related="['/components/page-header', '/components/navbar', '/components/nav-tabs']"
+		bind:title="t('breadcrumb.title')"
 	>
-		<p>
-			<DocsText key="breadcrumb.intro" />
-		</p>
-		<h2 id="usage">{t('breadcrumb.usage.title')}</h2>
-		<p>
-			<DocsText key="breadcrumb.usage.text" />
-		</p>
-		<DocsPreview layout="stack">
+		<DocsExample
+			id="levels"
+			open
+			bind:description="t('breadcrumb.examples.levels.description')"
+			bind:title="t('breadcrumb.examples.levels.title')"
+		>
 			<UIBreadcrumb
-				bind:label="t('breadcrumb.demo.label')"
-				bind:items="[
-					{ label: t('breadcrumb.demo.home'), to: '/' },
-					{ label: t('breadcrumb.demo.components'), to: '/components' },
-					{ label: t('breadcrumb.demo.current') },
-				]"
+				each:of="levels"
+				each:as="trail"
+				each:key="trail.label"
+				bind:items="trail.items"
+				bind:label="trail.label"
 			/>
-		</DocsPreview>
-		<DocsCode bind:code="code.basic" />
-		<h2 id="routes">{t('breadcrumb.routes.title')}</h2>
-		<p>
-			<DocsText key="breadcrumb.routes.text" />
-		</p>
-		<DocsCode bind:code="code.routes" />
-		<h2 id="current">{t('breadcrumb.current.title')}</h2>
-		<p>
-			<DocsText key="breadcrumb.current.text" />
-		</p>
-		<DocsCode bind:code="code.current" />
-		<h2 id="accessibility">{t('breadcrumb.a11y.title')}</h2>
-		<p>
-			<DocsText key="breadcrumb.a11y.text" />
-		</p>
+			<p class="docs-note">{t('breadcrumb.demo.alignedNote')}</p>
+		</DocsExample>
+
+		<DocsExample
+			id="unlinked"
+			bind:description="t('breadcrumb.examples.unlinked.description')"
+			bind:title="t('breadcrumb.examples.unlinked.title')"
+		>
+			<UIBreadcrumb
+				bind:items="unlinked"
+				bind:label="t('breadcrumb.demo.unlinkedPath')"
+			/>
+			<UIBreadcrumb
+				bind:items="[...unlinked.slice(0, 2), { label: '2025' }, { label: t('breadcrumb.demo.posters') }, { label: t('breadcrumb.demo.draft') }]"
+				bind:label="t('breadcrumb.demo.unlinkedLongPath')"
+			/>
+		</DocsExample>
+
+		<DocsExample
+			id="icon"
+			bind:title="t('breadcrumb.examples.icon.title')"
+		>
+			<UIBreadcrumb
+				bind:items="task"
+				bind:label="t('breadcrumb.demo.iconPath')"
+			>
+				<snippet name="icon"><UIIcon name="lucide:house" /></snippet>
+			</UIBreadcrumb>
+			<UIBreadcrumb
+				bind:items="[{ label: t('breadcrumb.demo.home') }]"
+				bind:label="t('breadcrumb.demo.iconSinglePath')"
+			>
+				<snippet name="icon"><UIIcon name="lucide:house" /></snippet>
+			</UIBreadcrumb>
+		</DocsExample>
+
+		<DocsExample
+			id="long-names"
+			bind:description="t('breadcrumb.examples.longNames.description')"
+			bind:title="t('breadcrumb.examples.longNames.title')"
+		>
+			<UIBreadcrumb
+				each:of="long"
+				each:as="trail"
+				each:key="trail.label"
+				bind:items="trail.items"
+				bind:label="trail.label"
+			/>
+		</DocsExample>
+
+		<DocsExample
+			id="narrow"
+			bind:description="t('breadcrumb.examples.narrow.description')"
+			bind:title="t('breadcrumb.examples.narrow.title')"
+		>
+			<div class="docs-compare">
+				<UICard
+					each:of="[t('breadcrumb.demo.wide'), t('breadcrumb.demo.narrow')]"
+					each:as="width"
+					each:key="width"
+					border="all"
+					bind:headingLevel="3"
+					bind:title="width"
+				>
+					<UIBreadcrumb
+						bind:items="task"
+						bind:label="t('breadcrumb.demo.threeLevels', { width: width.toLowerCase() })"
+					/>
+					<UIBreadcrumb
+						bind:items="deep.slice(0, 4)"
+						bind:label="t('breadcrumb.demo.fourLevels', { width: width.toLowerCase() })"
+					/>
+					<UIBreadcrumb
+						bind:items="deep"
+						bind:label="t('breadcrumb.demo.sixLevels', { width: width.toLowerCase() })"
+					/>
+				</UICard>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="card-header"
+			bind:description="t('breadcrumb.examples.cardHeader.description')"
+			bind:title="t('breadcrumb.examples.cardHeader.title')"
+		>
+			<UICard border="all">
+				<snippet name="header">
+					<UIBreadcrumb
+						bind:items="task"
+						bind:label="t('breadcrumb.demo.orderPath')"
+					/>
+				</snippet>
+				<snippet name="actions">
+					<UIBadge status="info">{t('breadcrumb.demo.inProgress')}</UIBadge>
+					<UISpinner
+						size="sm"
+						bind:label="t('breadcrumb.demo.saving')"
+					/>
+					<UIButton
+						border="none"
+						variant="ghost"
+						bind:label="t('breadcrumb.demo.addFavorite')"
+					>
+						<UIIcon name="lucide:star" />
+					</UIButton>
+				</snippet>
+				<p>{t('breadcrumb.demo.newSite')}</p>
+			</UICard>
+			<UICard border="all">
+				<snippet name="header">
+					<UIBreadcrumb
+						bind:items="deep"
+						bind:label="t('breadcrumb.demo.returnPath')"
+					/>
+				</snippet>
+				<snippet name="actions">
+					<UIButton>{t('breadcrumb.demo.share')}</UIButton>
+				</snippet>
+				<p>{t('breadcrumb.demo.pendingPickup')}</p>
+			</UICard>
+		</DocsExample>
+
+		<DocsExample
+			id="page-header"
+			bind:description="t('breadcrumb.examples.pageHeader.description')"
+			bind:title="t('breadcrumb.examples.pageHeader.title')"
+		>
+			<div
+				class="docs-row docs-header"
+				data-border="bottom"
+			>
+				<UIBreadcrumb
+					bind:items="task"
+					bind:label="t('breadcrumb.demo.pagePath')"
+				/>
+				<UIBadge status="success">{t('breadcrumb.demo.published')}</UIBadge>
+				<UISpinner
+					size="sm"
+					bind:label="t('breadcrumb.demo.saving')"
+				/>
+				<UIButton
+					border="none"
+					variant="ghost"
+					bind:label="t('breadcrumb.demo.moreActions')"
+				>
+					<UIIcon name="lucide:ellipsis" />
+				</UIButton>
+				<UIButton>
+					<UIIcon name="lucide:share-2" />
+					{t('breadcrumb.demo.share')}
+				</UIButton>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="surfaces"
+			bind:title="t('breadcrumb.examples.surfaces.title')"
+		>
+			<div class="docs-surfaces">
+				<UICard
+					each:of="surfaces"
+					each:as="surface"
+					each:key="surface.variant"
+					border="all"
+					bind:headingLevel="3"
+					bind:title="surface.title"
+					bind:variant="surface.variant"
+				>
+					<UIBreadcrumb
+						bind:items="task"
+						bind:label="surface.title"
+					>
+						<snippet name="icon"><UIIcon name="lucide:house" /></snippet>
+					</UIBreadcrumb>
+				</UICard>
+			</div>
+			<div class="docs-columns">
+				<UICard
+					each:of="surfaces"
+					each:as="surface"
+					each:key="surface.variant"
+					border="all"
+					bind:headingLevel="3"
+					bind:title="surface.title"
+					bind:variant="surface.variant"
+				>
+					<UIBreadcrumb
+						bind:items="deep"
+						bind:label="t('breadcrumb.demo.narrowTitle', { title: surface.title })"
+					/>
+				</UICard>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="overlays"
+			bind:title="t('breadcrumb.examples.overlays.title')"
+		>
+			<div class="docs-row">
+				<UIButton
+					command="show-modal"
+					commandfor="breadcrumb-modal"
+				>
+					{t('breadcrumb.demo.modal')}
+				</UIButton>
+				<UIButton
+					command="show-modal"
+					commandfor="breadcrumb-drawer"
+				>
+					{t('breadcrumb.demo.drawer')}
+				</UIButton>
+			</div>
+			<UIModal
+				id="breadcrumb-modal"
+				bind:title="t('breadcrumb.demo.moveToFolder')"
+			>
+				<UIBreadcrumb
+					bind:items="deep"
+					bind:label="t('breadcrumb.demo.currentFolder')"
+				/>
+				<p>{t('breadcrumb.demo.chooseWhere')}</p>
+			</UIModal>
+			<UIDrawer
+				id="breadcrumb-drawer"
+				bind:title="t('breadcrumb.demo.returnNumber')"
+			>
+				<UIBreadcrumb
+					bind:items="deep"
+					bind:label="t('breadcrumb.demo.drawerPath')"
+				/>
+				<p>{t('breadcrumb.demo.pendingPickup')}</p>
+			</UIDrawer>
+		</DocsExample>
 	</ComponentPage>
 </template>
+
+<style scoped>
+	.docs-compare {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: start;
+		gap: 1rem;
+
+		> :global(.ui-card) {
+			flex: 1 1 34rem;
+		}
+
+		> :global(.ui-card:last-child) {
+			flex: 0 1 16rem;
+		}
+	}
+
+	.docs-surfaces {
+		display: grid;
+		gap: 1rem;
+	}
+
+	.docs-header {
+		padding-block-end: 0.5rem;
+	}
+</style>

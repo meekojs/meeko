@@ -1,50 +1,34 @@
 {
-	"title": {
-		"es": "Título visible y nombre accesible del panel.",
-		"en": "Visible title and accessible name of the panel."
+	"busy": {
+		"es": "Está haciendo algo que nadie podría seguir si se cerrara: espera a que termine. Con un `form` ya es así.",
+		"en": "It is doing something that nobody could follow if it closed: it waits until it ends. With a `form` it is already so."
+	},
+	"danger": {
+		"es": "Con un `form` que hace algo que no se puede deshacer: su botón es rojo.",
+		"en": "With a `form` that does what cannot be undone: its button is red."
+	},
+	"form": {
+		"es": "Uno de `useForm`. La card es entonces un formulario: se cierra al guardar y la próxima vez está vacío.",
+		"en": "Of `useForm`. The card is then a form: it closes when it is saved, and is empty the next time."
 	},
 	"id": {
-		"es": "`id` del `<dialog>`; por defecto, uno generado.",
-		"en": "`id` of the `<dialog>`; a generated one by default."
+		"es": "Para abrirlo y cerrarlo desde un botón: `command=\"show-modal\"` y `commandfor`.",
+		"en": "To open and close it from a button: `command=\"show-modal\"` and `commandfor`."
+	},
+	"load": {
+		"es": "Lo que necesita antes de abrirse. La página queda bloqueada mientras tanto y el contenido entra con todo dentro. Rellena el `form`, y el contenido también lo recibe. La señal indica que se cerró antes de terminar.",
+		"en": "What it needs before it opens. The page is blocked meanwhile, and the content comes in with everything in it. It fills in the `form`, and the content gets it too. The signal says that it was closed before the end."
 	},
 	"side": {
-		"es": "Lado por el que entra; `\"start\"` por defecto.",
-		"en": "Side it enters from; `\"start\"` by default."
+		"es": "El borde de la pantalla en el que está y desde el que entra.",
+		"en": "The edge of the screen it is on, and it comes from."
 	},
-	"triggerLabel": {
-		"es": "Texto del botón que abre el panel. Sin él ni el snippet `trigger`, no hay botón.",
-		"en": "Text of the button that opens the panel. Without it or the `trigger` snippet, there is no button."
+	"size": {
+		"es": "Su anchura: `sm` para una pregunta o una lista de enlaces y `lg` para una tabla o dos columnas. En un teléfono siempre es más estrecho.",
+		"en": "How wide it is: `sm` for a question or a list of links, and `lg` for a table or two columns. A phone is always narrower."
 	},
-	"closeLabel": {
-		"es": "Nombre accesible del botón de cierre; por defecto, `drawer.close` de `ui.messages`.",
-		"en": "Accessible name of the close button; by default, `drawer.close` of `ui.messages`."
-	},
-	"closedBy": {
-		"es": "Cómo se cierra el panel; `\"any\"` por defecto.",
-		"en": "How the panel closes; `\"any\"` by default."
-	},
-	"closeOnNavigate": {
-		"es": "Seguir un enlace del panel lo cierra; `true` por defecto.",
-		"en": "Following a link of the panel closes it; `true` by default."
-	},
-	"class": {
-		"es": "Clases adicionales del `<dialog>`; equivale a `ui.base`.",
-		"en": "Additional classes of the `<dialog>`; the same as `ui.base`."
-	},
-	"surface": {
-		"es": "Superficie de un color cualquiera (un color CSS: `#7c3aed`, `oklch(…)`, `var(--marca)`): el panel es un sólido de ese color, con el texto que más contraste le da, y lo que lleva dentro toma colores derivados de él, en lugar de los de la superficie elevada. Va en `--ui-surface-source`, con la clase `ui-surface`.",
-		"en": "Surface of any color (a CSS color: `#7c3aed`, `oklch(…)`, `var(--brand)`): the panel is a solid of that color, with the text that contrasts with it most, and what it holds takes colors derived from it, instead of those of the raised surface. It goes in `--ui-surface-source`, with the `ui-surface` class."
-	},
-	"beforeDismiss": {
-		"es": "Se consulta antes de cerrar el panel con Escape, un clic fuera o el botón de cierre; si devuelve `false` (o una promesa que resuelve `false`) el panel sigue abierto. Recibe el motivo (`escape`, `backdrop` o `button`; nunca `native`). Cambiar `model` desde fuera, seguir un enlace con `closeOnNavigate` o un cierre nativo no pasan por aquí.",
-		"en": "Checked before closing the panel with Escape, a click outside or the close button; if it returns `false` (or a promise that resolves to `false`) the panel stays open. It receives the reason (`escape`, `backdrop` or `button`; never `native`). Changing `model` from outside, following a link with `closeOnNavigate` or a native close do not go through here."
-	},
-	"lazy": {
-		"es": "Monta el contenido la primera vez que se abre, en lugar de con la página, y lo conserva al cerrar. Lo que carga (`await useApi(…)` en un componente del contenido) se pide entonces, con el snippet `loading` mientras llega. Sin ella, el contenido va en el HTML del servidor.",
-		"en": "Mounts the content the first time it opens, instead of with the page, and keeps it when it closes. What it loads (`await useApi(…)` in a component of the content) is requested then, with the `loading` snippet until it arrives. Without it, the content is in the server HTML."
-	},
-	"loadingDelay": {
-		"es": "Milisegundos que espera antes de pintar `loading`, para que una carga rápida no parpadee; 0 por defecto.",
-		"en": "Milliseconds to wait before rendering `loading`, so that a fast load does not flash; 0 by default."
+	"submitLabel": {
+		"es": "Lo que dice su botón de enviar: con `form`, el diálogo lleva las acciones del formulario.",
+		"en": "What its button to send says: with `form`, the dialog has the actions of the form."
 	}
 }

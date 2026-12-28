@@ -1,78 +1,347 @@
 <script lang="ts">
-	import { autoFieldEnglishExamples, autoFieldExamples } from '../../utils/examples/auto-field'
+	import { isDateValue, type UIVariant } from '@meekojs/ui/runtime'
+	import * as v from 'valibot'
 
-	const i18n = useI18n()
-	const { t } = i18n
-	const locale = i18n.locale === 'en' ? 'en' : 'es'
-	const code = locale === 'en' ? autoFieldEnglishExamples : autoFieldExamples
+	const { t } = useI18n()
 
-	const form = useForm({ initial: { email: '', age: 30, news: true }, submit: () => undefined })
+	const plans = [
+		{ label: t('autoField.demo.free'), value: 'free' },
+		{ label: t('autoField.demo.team'), value: 'team' },
+		{ label: t('autoField.demo.company'), value: 'company' },
+	]
 
-	const related = [
-		{ href: '/components/field', label: 'Field' },
-		{ href: '/components/input', label: 'Input' },
-		{ href: '/components/select', label: 'Select' },
-		{ href: '/components/checkbox', label: 'Checkbox' },
-	] as const
+	const areas = [
+		{ label: t('autoField.demo.design'), value: 'design' },
+		{ label: t('autoField.demo.development'), value: 'code' },
+		{ label: t('autoField.demo.sales'), value: 'sales' },
+		{ label: t('autoField.demo.support'), value: 'support' },
+	]
+
+	const variants: UIVariant[] = ['default', 'page', 'inverted', 'ghost']
+
+	const save = () => new Promise((resolve) => setTimeout(resolve, 1500))
+
+	const byValue = useForm({ initial: { areas: ['design'], email: '', name: 'Ana Rojas', news: true, seats: 3, stock: null }, submit: save })
+
+	const byControl = useForm({
+		initial: { active: true, client: '', day: '2026-12-28', hour: '09:30', notes: '', password: '', phone: '', plan: 'team', tags: ['code'], terms: false },
+		submit: save,
+	})
+
+	const form = useForm({
+		focusInvalid: true,
+		initial: { areas: [], email: '', name: '', notes: '', notify: true, plan: '', seats: null, start: '', terms: false },
+		schema: v.object({
+			areas: v.pipe(v.array(v.string()), v.nonEmpty(t('autoField.demo.chooseArea'))),
+			email: v.pipe(v.string(), v.trim(), v.email(t('autoField.demo.writeEmail'))),
+			name: v.pipe(v.string(), v.trim(), v.nonEmpty(t('autoField.demo.writeName'))),
+			notes: v.string(),
+			notify: v.boolean(),
+			plan: v.pipe(v.string(), v.nonEmpty(t('autoField.demo.choosePlanError'))),
+			seats: v.pipe(
+				v.nullable(v.number()),
+				v.check((seats) => seats !== null && seats >= 1, t('autoField.demo.writeSeats')),
+			),
+			start: v.pipe(
+				v.string(),
+				v.check((day) => isDateValue(day, 'date'), t('autoField.demo.chooseStart')),
+			),
+			terms: v.pipe(v.boolean(), v.value(true, t('autoField.demo.acceptTerms'))),
+		}),
+		submit: save,
+	})
+
+	/** The whole form, painted from this list: each one says its field and what its control needs. */
+	const fields: readonly UIAutoFieldProps[] = [
+		{ autocomplete: 'organization', field: form.field('name'), label: t('autoField.demo.teamName'), required: true },
+		{ autocomplete: 'email', field: form.field('email'), label: t('autoField.demo.mail'), required: true, type: 'email' },
+		{ control: 'select', field: form.field('plan'), label: t('autoField.demo.plan'), options: plans, placeholder: t('autoField.demo.choosePlan'), required: true },
+		{ field: form.field('seats'), label: t('autoField.demo.people'), min: 1, required: true },
+		{ field: form.field('areas'), label: t('autoField.demo.areas'), options: areas, placeholder: t('autoField.demo.chooseAreas'), required: true },
+		{ control: 'date', field: form.field('start'), label: t('autoField.demo.startDate'), required: true },
+		{ control: 'textarea', description: t('autoField.demo.notesHelp'), field: form.field('notes'), label: t('autoField.demo.notes') },
+		{ control: 'switch', field: form.field('notify'), label: t('autoField.demo.notifyMe') },
+		{ field: form.field('terms'), label: t('autoField.demo.acceptConditions') },
+	]
+
+	const locked = useForm({ initial: { areas: ['design', 'sales'], day: '2026-12-28', name: 'Ana Rojas', news: true, notes: t('autoField.demo.startWeb'), plan: 'team', seats: 8 }, submit: save })
+
+	const lockedFields: readonly UIAutoFieldProps[] = [
+		{ disabled: true, field: locked.field('name'), label: t('autoField.demo.name') },
+		{ disabled: true, field: locked.field('seats'), label: t('autoField.demo.people') },
+		{ control: 'select', disabled: true, field: locked.field('plan'), label: t('autoField.demo.plan'), options: plans },
+		{ disabled: true, field: locked.field('areas'), label: t('autoField.demo.areas'), options: areas },
+		{ control: 'date', disabled: true, field: locked.field('day'), label: t('autoField.demo.startDate') },
+		{ control: 'textarea', disabled: true, field: locked.field('notes'), label: t('autoField.demo.notes') },
+		{ control: 'switch', disabled: true, field: locked.field('news'), label: t('autoField.demo.notifyMe') },
+	]
+
+	const long = useForm({ initial: { accept: false, name: 'María de los Ángeles Fernández de Córdoba y Gutiérrez de la Torre', plan: 'long' }, submit: save })
+
+	const longPlans = [{ label: t('autoField.demo.companyLong'), value: 'long' }]
+
+	const inModal = useForm({
+		initial: { name: '', news: false, plan: '' },
+		schema: v.object({
+			name: v.pipe(v.string(), v.trim(), v.nonEmpty(t('autoField.demo.writeName'))),
+			news: v.boolean(),
+			plan: v.pipe(v.string(), v.nonEmpty(t('autoField.demo.choosePlanError'))),
+		}),
+		submit: save,
+	})
+
+	const sample = { day: '2026-12-28', name: 'Ana Rojas', plan: 'team' }
+
+	const surfaces = useForm({ initial: { default: sample, ghost: sample, inverted: sample, page: sample }, submit: save })
 </script>
 
 <template>
 	<ComponentPage
-		component="UIAutoField"
-		bind:title="t('autoField.title')"
+		bind:components="['UIAutoField']"
 		bind:description="t('autoField.description')"
-		bind:related="related"
+		bind:related="['/components/form', '/components/input', '/components/select', '/components/combobox']"
+		bind:title="t('autoField.title')"
 	>
-		<p>
-			<DocsText
-				key="autoField.intro"
-				bind:links="{ fieldLink: '/components/field' }"
-			/>
-		</p>
-		<h2 id="usage">{t('autoField.usage.title')}</h2>
-		<p>
-			<DocsText key="autoField.usage.text" />
-		</p>
-		<DocsPreview layout="stack">
-			<form
-				class="docs-stack"
-				novalidate
-			>
+		<DocsExample
+			id="by-value"
+			open
+			bind:description="t('autoField.examples.byValue.description')"
+			bind:title="t('autoField.examples.byValue.title')"
+		>
+			<div class="docs-columns">
+				<UIAutoField
+					bind:field="byValue.field('name')"
+					bind:label="t('autoField.demo.text')"
+				/>
 				<UIAutoField
 					type="email"
-					bind:field="form.field('email')"
+					bind:placeholder="t('autoField.demo.emailExample')"
+					bind:field="byValue.field('email')"
 					bind:label="t('autoField.demo.email')"
 				/>
 				<UIAutoField
-					bind:field="form.field('age')"
-					bind:label="t('autoField.demo.age')"
+					bind:unit="t('autoField.demo.peopleUnit')"
+					bind:field="byValue.field('seats')"
+					bind:label="t('autoField.demo.number')"
 				/>
 				<UIAutoField
-					bind:field="form.field('news')"
-					bind:label="t('autoField.demo.news')"
+					unit="kg"
+					bind:field="byValue.field('stock')"
+					bind:label="t('autoField.demo.emptyNumber')"
 				/>
-			</form>
-		</DocsPreview>
-		<DocsCode bind:code="code.usage" />
-		<UIAlert color="info">
-			<DocsText key="autoField.usage.alert" />
-		</UIAlert>
-		<h2 id="controls">{t('autoField.controls.title')}</h2>
-		<p>
-			<DocsText key="autoField.controls.text" />
-		</p>
-		<DocsCode bind:code="code.controls" />
-		<h2 id="bundle">{t('autoField.bundle.title')}</h2>
-		<p>
-			<DocsText key="autoField.bundle.text" />
-		</p>
-		<h2 id="theme">{t('autoField.theme.title')}</h2>
-		<p>
-			<DocsText key="autoField.theme.intro" />
-		</p>
-		<h2 id="accessibility">{t('autoField.a11y.title')}</h2>
-		<p>
-			<DocsText key="autoField.a11y.intro" />
-		</p>
+				<UIAutoField
+					bind:field="byValue.field('news')"
+					bind:label="t('autoField.demo.yesNo')"
+				/>
+				<UIAutoField
+					bind:field="byValue.field('areas')"
+					bind:options="areas"
+					bind:label="t('autoField.demo.list')"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="by-control"
+			bind:description="t('autoField.examples.byControl.description')"
+			bind:title="t('autoField.examples.byControl.title')"
+		>
+			<div class="docs-columns">
+				<UIAutoField
+					control="input"
+					label="input"
+					type="password"
+					bind:field="byControl.field('password')"
+					bind:description="t('autoField.demo.password')"
+				/>
+				<UIAutoField
+					control="textarea"
+					label="textarea"
+					bind:field="byControl.field('notes')"
+					bind:placeholder="t('autoField.demo.writeHere')"
+				/>
+				<UIAutoField
+					control="select"
+					label="select"
+					bind:field="byControl.field('plan')"
+					bind:options="plans"
+				/>
+				<UIAutoField
+					control="select"
+					bind:field="byControl.field('tags')"
+					bind:options="areas"
+					bind:label="t('autoField.demo.selectField')"
+				/>
+				<UIAutoField
+					control="combobox"
+					bind:field="byControl.field('client')"
+					bind:search="findDemoClients"
+					bind:label="t('autoField.demo.combobox')"
+					bind:placeholder="t('autoField.demo.findClient')"
+				/>
+				<UIAutoField
+					control="date"
+					label="date"
+					bind:field="byControl.field('day')"
+				/>
+				<UIAutoField
+					control="time"
+					label="time"
+					bind:field="byControl.field('hour')"
+				/>
+				<UIAutoField
+					control="phone"
+					country="BO"
+					label="phone"
+					bind:field="byControl.field('phone')"
+				/>
+				<UIAutoField
+					control="switch"
+					label="switch"
+					bind:field="byControl.field('active')"
+					bind:description="t('autoField.demo.rightAway')"
+				/>
+				<UIAutoField
+					control="checkbox"
+					label="checkbox"
+					bind:field="byControl.field('terms')"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="from-list"
+			bind:description="t('autoField.examples.fromList.description')"
+			bind:title="t('autoField.examples.fromList.title')"
+		>
+			<UIForm
+				class="docs-form"
+				bind:form="form"
+				bind:headingLevel="3"
+				bind:title="t('autoField.demo.newTeam')"
+				bind:submitLabel="t('autoField.demo.createTeam')"
+			>
+				<UIAutoField
+					each:of="fields"
+					each:as="entry"
+					each:key="entry.field.name"
+					bind="entry"
+				/>
+			</UIForm>
+			<p role="status">{form.submitted.value ? t('autoField.demo.teamCreated') : ''}</p>
+		</DocsExample>
+
+		<DocsExample
+			id="modal"
+			bind:title="t('autoField.examples.modal.title')"
+		>
+			<div class="docs-row">
+				<UIButton
+					command="show-modal"
+					commandfor="member"
+				>
+					{t('autoField.demo.invite')}
+				</UIButton>
+			</div>
+			<UIModal
+				id="member"
+				bind:form="inModal"
+				bind:title="t('autoField.demo.inviteSomeone')"
+				bind:submitLabel="t('autoField.demo.invite')"
+			>
+				<UIAutoField
+					required
+					bind:field="inModal.field('name')"
+					bind:label="t('autoField.demo.name')"
+				/>
+				<UIAutoField
+					control="select"
+					required
+					bind:field="inModal.field('plan')"
+					bind:options="plans"
+					bind:label="t('autoField.demo.plan')"
+					bind:placeholder="t('autoField.demo.choosePlan')"
+				/>
+				<UIAutoField
+					control="switch"
+					bind:field="inModal.field('news')"
+					bind:label="t('autoField.demo.sendNews')"
+				/>
+			</UIModal>
+		</DocsExample>
+
+		<DocsExample
+			id="disabled"
+			bind:title="t('autoField.examples.disabled.title')"
+		>
+			<div class="docs-columns">
+				<UIAutoField
+					each:of="lockedFields"
+					each:as="entry"
+					each:key="entry.field.name"
+					bind="entry"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="long-texts"
+			bind:title="t('autoField.examples.longTexts.title')"
+		>
+			<div class="docs-columns">
+				<UIAutoField
+					bind:field="long.field('name')"
+					bind:description="t('autoField.demo.fullNameHelp')"
+					bind:label="t('autoField.demo.fullName')"
+				/>
+				<UIAutoField
+					control="select"
+					bind:field="long.field('plan')"
+					bind:options="longPlans"
+					bind:error="t('autoField.demo.planUnavailable')"
+					bind:label="t('autoField.demo.plan')"
+				/>
+				<UIAutoField
+					bind:field="long.field('accept')"
+					bind:label="t('autoField.demo.acceptLong')"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="surfaces"
+			bind:description="t('autoField.examples.surfaces.description')"
+			bind:title="t('autoField.examples.surfaces.title')"
+		>
+			<div class="docs-columns">
+				<UICard
+					each:of="variants"
+					each:as="surface"
+					each:key="surface"
+					border="all"
+					bind:description="t('autoField.demo.onSurface', { surface })"
+					bind:variant="surface"
+				>
+					<UIAutoField
+						bind:field="surfaces.field(`${surface}.name`)"
+						bind:variant="surface"
+						bind:label="t('autoField.demo.name')"
+					/>
+					<UIAutoField
+						control="select"
+						bind:field="surfaces.field(`${surface}.plan`)"
+						bind:options="plans"
+						bind:variant="surface"
+						bind:label="t('autoField.demo.plan')"
+					/>
+					<UIAutoField
+						control="date"
+						bind:field="surfaces.field(`${surface}.day`)"
+						bind:variant="surface"
+						bind:label="t('autoField.demo.date')"
+					/>
+				</UICard>
+			</div>
+		</DocsExample>
 	</ComponentPage>
 </template>

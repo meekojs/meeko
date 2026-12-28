@@ -1,28 +1,101 @@
 {
 	"progress": {
 		"title": "Progress",
-		"description": "Barra de progreso determinada o indeterminada.",
-		"intro": "Una barra que muestra cuánto se ha avanzado en una tarea de duración conocida (una subida, una importación) o, sin valor, que algo está en marcha sin saber cuánto falta. Para un indicador de carga sin barra, usa <spinner>Spinner</spinner>.",
-		"usage": {
-			"title": "Uso",
-			"label": "Archivos subidos",
-			"less": "Menos",
-			"more": "Más",
-			"valuetext": "{done} de {total} archivos",
-			"text": "<code>value</code> va de 0 a <code>max</code> (100 por defecto) y se acota a ese rango; la barra crece con una transición. <code>aria-valuetext</code> dice el progreso en palabras, y es lo que lee un lector de pantalla en lugar del número."
+		"description": "Cuánto lleva algo que tarda, si se sabe cuánto falta.",
+		"examples": {
+			"value": {
+				"title": "Cuánto lleva",
+				"description": "La cifra va a la derecha y guarda el sitio de la más larga: la etiqueta no se mueve."
+			},
+			"indeterminate": {
+				"title": "Sin saber cuánto falta",
+				"description": "Sin value se mueve un tramo. Al llegar el primer valor no cambia de alto ni de sitio."
+			},
+			"upload": {
+				"title": "Una subida",
+				"description": "Empieza sin valor, avanza y termina. Un lector de pantalla solo dice cómo acaba, no cada paso."
+			},
+			"format": {
+				"title": "Por pasos y por tamaño",
+				"description": "Con format se cambia lo que dice a la derecha."
+			},
+			"states": {
+				"title": "Estados",
+				"description": "El color acompaña, y el texto de debajo dice lo mismo."
+			},
+			"hiddenLabel": {
+				"title": "Sin etiqueta visible",
+				"description": "Solo la lee un lector de pantalla: para donde ya se ve de qué es."
+			},
+			"longLabel": {
+				"title": "Etiqueta larga",
+				"description": "Baja de línea, y se parte igual con 9 % que con 100 %."
+			},
+			"surfaces": {
+				"title": "Sobre cada superficie"
+			},
+			"table": {
+				"title": "En una tabla",
+				"description": "La fila ya dice de qué es, así que la etiqueta no se ve."
+			},
+			"overlays": {
+				"title": "En un popover y un modal"
+			}
 		},
-		"indeterminate": {
-			"title": "Indeterminada",
-			"intro": "Sin <code>value</code> (o con uno que no es un número), la barra no sabe cuánto falta: una barra corta cruza la pista y el elemento lleva <code>aria-busy=\"true\"</code> y no lleva <code>aria-valuenow</code>. Si el progreso se conoce más tarde, pasa <code>value</code> y la misma barra pasa a ser determinada.",
-			"label": "Preparando la exportación"
-		},
-		"appearance": {
-			"title": "Color, tamaño y tratamiento",
-			"intro": "<code>color</code> es <code>primary</code> (por defecto), <code>secondary</code>, <code>neutral</code>, <code>success</code>, <code>info</code>, <code>warning</code>, <code>danger</code> o <code>auto</code>, el acento de la superficie en la que está. <code>size</code> es <code>sm</code>, <code>md</code> o <code>lg</code>, de la mitad a una vez y media de <code>--ui-progress-height</code>, el alto del <code>&lt;progress&gt;</code> nativo. <code>variant</code> es <code>solid</code> (pista y barra de los pasos 4 y 9 del tono) o <code>soft</code> (3 y 8). <code>ui</code> añade clases a sus partes <code>base</code> (la pista) e <code>indicator</code> (la barra). La barra indeterminada tarda <code>--ui-progress-duration</code> en cruzar la pista y mide <code>--ui-progress-indeterminate-width</code>."
-		},
-		"a11y": {
-			"title": "Accesibilidad",
-			"text": "Es un <code>role=\"progressbar\"</code> con <code>aria-valuemin</code>, <code>aria-valuemax</code> y, si es determinada, <code>aria-valuenow</code>. Necesita un nombre: pasa <code>aria-label</code> o <code>aria-labelledby</code> con el id de la etiqueta visible. Respeta <code>prefers-reduced-motion</code>: la barra determinada cambia sin transición y la indeterminada no se desplaza, sino que ocupa toda la pista, atenuada. Los demás atributos, como <code>id</code>, llegan a la raíz."
+		"demo": {
+			"photoUpload": "Subida de fotos",
+			"searchingFiles": "Buscando archivos…",
+			"import": "Importación",
+			"shopSetup": "Configuración de la tienda",
+			"videoDownload": "Descarga del vídeo",
+			"nextStep": "Siguiente paso",
+			"oldOrdersImport": "Importación de los pedidos antiguos de la tienda de Valencia",
+			"noStatus": "Sin estado",
+			"finished": "Terminada",
+			"withError": "Con error",
+			"noValue": "Sin valor",
+			"files": "Archivos",
+			"uploadOf": "Subida de {name}",
+			"space": "Espacio",
+			"modal": "Modal",
+			"storage": "Almacenamiento",
+			"used": "Usado",
+			"exporting": "Exportando los pedidos",
+			"fewMinutes": "Puede tardar unos minutos.",
+			"orders": "Pedidos",
+			"invoices": "Facturas",
+			"uploadAgain": "Subir otra vez",
+			"uploadFinished": "Subida terminada.",
+			"retry": "Reintentar",
+			"connectionLost": "Se ha cortado la conexión.",
+			"upload": "Subir",
+			"readyToUpload": "Listo para subir.",
+			"uploading": "Subiendo…",
+			"preparing": "Preparando la subida…",
+			"doNotClose": "No cierres la página.",
+			"endsWell": "Termina bien",
+			"cutsHalfway": "Se corta a medias",
+			"megabytes": "{value} de {max} MB",
+			"noStatusColor": "Sin estado: el color del texto.",
+			"monthlyReport": "Informe mensual",
+			"queued": "En la cola.",
+			"backup": "Copia de seguridad",
+			"running": "En curso.",
+			"contactImport": "Importación de contactos",
+			"done": "Terminada.",
+			"newsletter": "Envío del boletín",
+			"littleSpace": "Queda poco espacio.",
+			"missingColumn": "Falta la columna del correo.",
+			"orderImport": "Importación de pedidos",
+			"inCard": "En una tarjeta",
+			"pageColor": "Del color de la página",
+			"transparent": "Transparente",
+			"inverted": "Invertida",
+			"file": "Archivo",
+			"sent": "Enviado",
+			"stepOf": "{value} de {max}",
+			"catalogFile": "catalogo.pdf",
+			"photosFile": "fotos.zip"
 		}
 	}
 }

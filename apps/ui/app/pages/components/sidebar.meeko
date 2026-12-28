@@ -1,278 +1,208 @@
-<script server lang="ts">
-	import { definePage } from '@meekojs/meeko/framework'
-
-	// The page reads the cookie that `persist` writes, so that its HTML already has the bar folded or not.
-	export const route = definePage({ render: 'ssr' })
-	const { request } = usePage()
-	const stored = /(?:^|; )ui-sidebar-demo=([^;]*)/.exec(request.headers.get('cookie') ?? '')?.[1]
-	export const saved = { collapsed: stored === 'collapsed' }
-</script>
-
 <script lang="ts">
-	import type { UISidebarGroup } from '@meekojs/ui/runtime'
-
-	import { sidebarEnglishExamples as englishExamples, sidebarExamples as examples } from '../../utils/examples/sidebar'
+	import { type UILinkItem, type UINavGroup } from '@meekojs/ui/runtime'
 
 	const i18n = useI18n()
-	const { t } = i18n
+	const { localePath, t } = i18n
 	const locale = i18n.locale === 'en' ? 'en' : 'es'
-	const code = locale === 'en' ? englishExamples : examples
-	const related = [
-		{ href: '/components/layout-default', label: 'LayoutDefault' },
-		{ href: '/components/drawer', label: 'Drawer' },
-		{ href: '/components/navigation-tree', label: 'NavigationTree' },
-		{ href: '/components/tooltip', label: 'Tooltip' },
-	] as const
 
-	const icons = {
-		home: 'M2.5 7.5 8 2.5l5.5 5M4 6.5v7h3v-4h2v4h3v-7',
-		projects: 'M2 4.5A1.5 1.5 0 0 1 3.5 3h2.8l1.4 1.5h4.8A1.5 1.5 0 0 1 14 6v5.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 11.5z',
-		team: 'M5.5 7a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM1.5 13c0-2 1.8-3.5 4-3.5s4 1.5 4 3.5M11 7a1.7 1.7 0 1 0 0-3.4M11.5 9.6c1.7.2 3 1.5 3 3.4',
-		inbox: 'M2 9h3l1 2h4l1-2h3M2 9l1.5-5.5h9L14 9v3.5a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z',
-		add: 'M8 3v10M3 8h10',
-	}
-	const announcement = signal('')
-	const groups: UISidebarGroup[] = [
+	const here = [{ href: localePath('/'), label: 'Meeko' }, { label: t('sidebar.demo.thisExample') }]
+
+	const addresses: UINavGroup<UILinkItem>[] = [
+		{ items: [{ label: t('sidebar.demo.panel'), to: '/components/page' }] },
 		{
-			title: t('sidebar.demo.workspace'),
 			items: [
-				{ label: t('sidebar.demo.home'), href: '#home', icon: icons.home },
-				{ label: t('sidebar.demo.projects'), href: '#projects', icon: icons.projects, badge: 12, current: true, action: { label: t('sidebar.demo.newProject'), icon: icons.add, onSelect: () => (announcement.value = t('sidebar.demo.newProject')) } },
-				{ label: t('sidebar.demo.team'), href: '#team', icon: icons.team },
-				{ label: t('sidebar.demo.inbox'), href: '#inbox', icon: icons.inbox, badge: 3 },
+				{ href: `${localePath('/components/sidebar')}?client=ana`, label: 'Ana Ruiz' },
+				{ href: `${localePath('/components/sidebar')}?client=luis`, label: 'Luis Soto' },
 			],
+			title: t('sidebar.demo.clients'),
 		},
+		{ items: [{ href: 'https://example.com', label: t('sidebar.demo.help') }], title: t('sidebar.demo.elsewhere') },
+	]
+
+	const badges: UINavGroup[] = [
 		{
-			title: t('sidebar.demo.account'),
 			items: [
-				{ label: t('sidebar.demo.settings'), href: '#settings' },
-				{ label: t('sidebar.demo.signOut'), onSelect: () => (announcement.value = t('sidebar.demo.signOut')) },
+				{ label: t('sidebar.demo.panel'), to: '/components/page' },
+				{ badge: '12', label: t('sidebar.demo.orders'), to: '/components/sidebar' },
+				{ badge: t('sidebar.demo.new'), label: t('sidebar.demo.salesReports'), to: '/components/navbar' },
 			],
 		},
 	]
-	const nested: UISidebarGroup[] = [
+
+	const groups: UINavGroup[] = [
 		{
 			items: [
-				{ label: t('sidebar.demo.home'), href: '#submenu-home', icon: icons.home },
-				{
-					label: t('sidebar.demo.projects'),
-					icon: icons.projects,
-					badge: 2,
-					open: true,
-					children: [
-						{ label: t('sidebar.demo.website'), href: '#submenu-website' },
-						{ label: t('sidebar.demo.app'), href: '#submenu-app' },
-					],
-				},
-				{
-					label: t('sidebar.demo.team'),
-					icon: icons.team,
-					children: [
-						{ label: t('sidebar.demo.members'), href: '#submenu-members' },
-						{ label: t('sidebar.demo.invite'), onSelect: () => (announcement.value = t('sidebar.demo.invite')) },
-					],
-				},
+				{ icon: 'lucide:layout-dashboard', label: t('sidebar.demo.panel'), to: '/components/page' },
+				{ icon: 'lucide:store', label: t('sidebar.demo.thisExample'), to: '/components/sidebar' },
 			],
 		},
+		{ items: [{ icon: 'lucide:user', label: t('sidebar.demo.access'), to: '/components/navbar' }], title: t('sidebar.demo.account') },
 	]
-	const collapsed = signal(saved.collapsed)
-	const hidden = signal(true)
-	const railed = signal(false)
-	const yesNo = (value: boolean) => (value ? t('sidebar.usage.yes') : t('sidebar.usage.no'))
+
+	// A menu that does not fit: that of this site.
+	const siteGroups: UINavGroup[] = navigation.map(({ en, items, title }) => ({
+		items: items.map((item) => ({ label: locale === 'en' ? item.en.label : item.label, to: item.href })),
+		title: locale === 'en' ? en.title : title,
+	}))
 </script>
 
 <template>
 	<ComponentPage
-		component="UISidebar"
-		bind:title="t('sidebar.title')"
+		bind:components="['UISidebar', 'UINavList']"
 		bind:description="t('sidebar.description')"
-		bind:related="related"
+		bind:related="['/components/navbar', '/components/nav-tabs', '/components/drawer']"
+		bind:title="t('sidebar.title')"
 	>
-		<p>
-			<DocsText
-				key="sidebar.intro"
-				bind:links="{ tooltip: '/components/tooltip', drawer: '/components/drawer' }"
-			/>
-		</p>
-		<h2 id="usage">{t('sidebar.usage.title')}</h2>
-		<p>
-			<DocsText key="sidebar.usage.text" />
-		</p>
-		<DocsPreview layout="stack">
-			<div
-				id="sidebar-demo-frame"
-				class="flex h-96 w-full overflow-hidden rounded-lg border-(length:--ui-border-width) border-solid border-ui-border max-sidebar:h-auto max-sidebar:flex-col"
-			>
+		<UISection
+			id="this-site"
+			bind:description="t('sidebar.examples.thisSite.description')"
+			bind:title="t('sidebar.examples.thisSite.title')"
+		/>
+
+		<DocsExample
+			id="icons-only"
+			open
+			bind:description="t('sidebar.examples.iconsOnly.description')"
+			bind:title="t('sidebar.examples.iconsOnly.title')"
+		>
+			<div class="docs-frame">
 				<UISidebar
-					id="sidebar-demo"
-					class="h-full"
-					persist="ui-sidebar-demo"
-					shortcut
-					model:collapsed="collapsed"
-					bind:label="t('sidebar.usage.label')"
+					class="docs-frame-sidebar"
+					collapsible
+					title="Meeko"
 					bind:groups="groups"
 				>
-					<snippet
-						name="header"
-						params="folded"
-					>
-						<strong if="!folded">{t('sidebar.usage.brand')}</strong>
-						<strong
-							if="folded"
-							aria-hidden="true">M</strong>
-					</snippet>
-					<snippet
-						name="footer"
-						params="folded"
-					>
-						<UIAvatar
-							if="folded"
-							size="sm"
-							bind:name="t('sidebar.usage.user')"
-						/>
-						<div
-							if="!folded"
-							class="flex items-center gap-2"
-						>
-							<UIAvatar
-								size="sm"
-								bind:name="t('sidebar.usage.user')"
-							/>
-							<div class="grid min-w-0 text-sm">
-								<strong class="truncate">{t('sidebar.usage.user')}</strong>
-								<span class="truncate text-ui-muted">{t('sidebar.usage.role')}</span>
-							</div>
-						</div>
-					</snippet>
+					<snippet name="icon"><UIIcon name="lucide:hexagon" /></snippet>
+					<snippet name="footer"><UITheme /></snippet>
 				</UISidebar>
-				<div class="grid min-w-0 flex-1 content-start gap-3 p-4">
-					<strong>{t('sidebar.usage.content')}</strong>
-					<p
-						id="sidebar-demo-status"
-						class="docs-status"
-						role="status"
-					>
-						{t('sidebar.usage.folded', { value: yesNo(collapsed.value) })} {announcement.value}
-					</p>
-					<div>
-						<UIButton
-							id="sidebar-demo-toggle"
-							size="sm"
-							on:click="() => (collapsed.value = !collapsed.value)"
-							>{t('sidebar.usage.toggle')}</UIButton
-						>
-					</div>
-					<p class="text-sm text-ui-muted">
-						<DocsText key="sidebar.usage.shortcut" />
-					</p>
-				</div>
+				<p class="docs-frame-content">{t('sidebar.demo.content')}</p>
 			</div>
-		</DocsPreview>
-		<DocsCode bind:code="code.sidebar" />
-		<h2 id="identity">{t('sidebar.identity.title')}</h2>
-		<p>
-			<DocsText
-				key="sidebar.identity.text"
-				bind:links="{ layout: '/components/layout-dashboard' }"
-			/>
-		</p>
-		<DocsCode bind:code="code.identity" />
-		<h2 id="collapsible">{t('sidebar.collapsible.title')}</h2>
-		<p>
-			<DocsText key="sidebar.collapsible.text" />
-		</p>
-		<DocsPreview layout="stack">
-			<div
-				id="sidebar-offcanvas-frame"
-				class="flex h-72 w-full overflow-hidden rounded-lg border-(length:--ui-border-width) border-solid border-ui-border max-sidebar:h-auto max-sidebar:flex-col"
-			>
-				<div class="grid min-w-0 flex-1 content-start gap-3 p-4">
-					<strong>{t('sidebar.collapsible.content')}</strong>
-					<div>
-						<UIButton
-							id="sidebar-offcanvas-toggle"
-							size="sm"
-							on:click="() => (hidden.value = !hidden.value)"
-							>{t('sidebar.collapsible.toggle')}</UIButton
-						>
-					</div>
-				</div>
+		</DocsExample>
+
+		<DocsExample
+			id="other-addresses"
+			bind:description="t('sidebar.examples.otherAddresses.description')"
+			bind:title="t('sidebar.examples.otherAddresses.title')"
+		>
+			<div class="docs-frame">
 				<UISidebar
-					id="sidebar-offcanvas"
-					class="h-full"
-					side="end"
-					collapsible="offcanvas"
-					model:collapsed="hidden"
-					bind:label="t('sidebar.usage.label')"
+					class="docs-frame-sidebar"
+					title="Meeko"
+					bind:groups="addresses"
+				/>
+				<p class="docs-frame-content">{t('sidebar.demo.content')}</p>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="badge"
+			bind:description="t('sidebar.examples.badge.description')"
+			bind:title="t('sidebar.examples.badge.title')"
+		>
+			<div class="docs-frame">
+				<UISidebar
+					class="docs-frame-sidebar"
+					title="Meeko"
+					bind:groups="badges"
+				/>
+				<p class="docs-frame-content">{t('sidebar.demo.content')}</p>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="bar-button"
+			bind:description="t('sidebar.examples.barButton.description')"
+			bind:title="t('sidebar.examples.barButton.title')"
+		>
+			<div class="docs-frame">
+				<UISidebar
+					class="docs-frame-sidebar"
+					collapsible
+					title="Meeko"
+					bind:bar="false"
 					bind:groups="groups"
-				/>
-			</div>
-		</DocsPreview>
-		<h2 id="submenus">{t('sidebar.submenus.title')}</h2>
-		<p>
-			<DocsText
-				key="sidebar.submenus.text"
-				bind:links="{ popover: '/components/popover' }"
-			/>
-		</p>
-		<DocsPreview layout="stack">
-			<div
-				id="sidebar-submenu-frame"
-				class="flex h-80 w-full overflow-hidden rounded-lg border-(length:--ui-border-width) border-solid border-ui-border max-sidebar:h-auto max-sidebar:flex-col"
-			>
-				<UISidebar
-					id="sidebar-submenu"
-					class="h-full"
-					model:collapsed="railed"
-					bind:label="t('sidebar.usage.label')"
-					bind:groups="nested"
-				/>
-				<div class="grid min-w-0 flex-1 content-start gap-3 p-4">
-					<strong>{t('sidebar.submenus.content')}</strong>
-					<div>
-						<UIButton
-							id="sidebar-submenu-toggle"
-							size="sm"
-							on:click="() => (railed.value = !railed.value)"
-							>{t('sidebar.usage.toggle')}</UIButton
-						>
-					</div>
+				>
+					<snippet name="icon"><UIIcon name="lucide:hexagon" /></snippet>
+				</UISidebar>
+				<div class="docs-frame-page">
+					<UINavbar
+						collapsible
+						compact
+						sidebar
+						title="Meeko"
+						bind:items="groups"
+					>
+						<snippet name="icon"><UIIcon name="lucide:hexagon" /></snippet>
+						<snippet name="default"><UIBreadcrumb bind:items="here" /></snippet>
+						<snippet name="actions">
+							<UITheme />
+						</snippet>
+					</UINavbar>
+					<p class="docs-frame-content">{t('sidebar.demo.content')}</p>
 				</div>
 			</div>
-		</DocsPreview>
-		<DocsCode bind:code="code.submenus" />
-		<h2 id="icons">{t('sidebar.icons.title')}</h2>
-		<p>
-			<DocsText
-				key="sidebar.icons.text"
-				bind:links="{ icon: '/components/icon' }"
-			/>
-		</p>
-		<DocsCode bind:code="code.icons" />
-		<h2 id="bar">{t('sidebar.bar.title')}</h2>
-		<p>
-			<DocsText key="sidebar.bar.text" />
-		</p>
-		<DocsCode bind:code="code.bar" />
-		<h2 id="layout">{t('sidebar.layout.title')}</h2>
-		<p>
-			<DocsText
-				key="sidebar.layout.text"
-				bind:links="{ layout: '/components/layout-default' }"
-			/>
-		</p>
-		<DocsCode bind:code="code.layout" />
-		<h2 id="persist">{t('sidebar.persist.title')}</h2>
-		<p>
-			<DocsText key="sidebar.persist.text" />
-		</p>
-		<DocsCode bind:code="code.persist" />
-		<h2 id="accessibility">{t('sidebar.a11y.title')}</h2>
-		<p>
-			<DocsText key="sidebar.a11y.text" />
-		</p>
-		<p>
-			<DocsText key="sidebar.types" />
-		</p>
+		</DocsExample>
+
+		<DocsExample
+			id="variant-default"
+			bind:description="t('sidebar.examples.variant.description')"
+			bind:title="t('sidebar.examples.variant.title', { variant: 'default' })"
+		>
+			<div class="docs-frame">
+				<UISidebar
+					class="docs-frame-sidebar"
+					title="Meeko"
+					variant="default"
+					bind:groups="siteGroups"
+				>
+					<snippet name="footer">{t('sidebar.demo.version')}</snippet>
+				</UISidebar>
+				<p class="docs-frame-content">{t('sidebar.demo.content')}</p>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="variant-inverted"
+			bind:description="t('sidebar.examples.variant.description')"
+			bind:title="t('sidebar.examples.variant.title', { variant: 'inverted' })"
+		>
+			<div class="docs-frame">
+				<UISidebar
+					class="docs-frame-sidebar"
+					title="Meeko"
+					variant="inverted"
+					bind:groups="siteGroups"
+				>
+					<snippet name="footer">{t('sidebar.demo.version')}</snippet>
+				</UISidebar>
+				<p class="docs-frame-content">{t('sidebar.demo.content')}</p>
+			</div>
+		</DocsExample>
 	</ComponentPage>
 </template>
+
+<style scoped>
+	.docs-frame {
+		display: flex;
+		flex-wrap: wrap;
+		align-content: start;
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-lg);
+		height: 24rem;
+		overflow: hidden;
+	}
+
+	:global(.docs-frame-sidebar) {
+		height: 100%;
+	}
+
+	.docs-frame-page {
+		flex: 1;
+		min-width: 0;
+	}
+
+	.docs-frame-content {
+		flex: 1 1 10rem;
+		padding: 1.25rem;
+	}
+</style>

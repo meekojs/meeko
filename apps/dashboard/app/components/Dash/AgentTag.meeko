@@ -8,15 +8,10 @@
 </script>
 
 <template>
-	<span
+	<UIBadge
 		if="props.kind === 'agent'"
 		bind:title="t('labels.authorKindHelp.agent')"
 	>
-		<UIBadge
-			variant="outline"
-			color="neutral"
-		>
-			{t('labels.authorKind.agent')}
-		</UIBadge>
-	</span>
+		{t('labels.authorKind.agent')}
+	</UIBadge>
 </template>

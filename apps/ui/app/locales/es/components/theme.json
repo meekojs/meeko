@@ -1,0 +1,34 @@
+{
+	"theme": {
+		"title": "Theme",
+		"description": "Cambia entre claro y oscuro.",
+		"examples": {
+			"button": {
+				"title": "Botón de tema",
+				"description": "El icono es el tema al que vas. Hasta que lo pulses, la página sigue al sistema."
+			},
+			"variants": {
+				"title": "Variantes",
+				"description": "Las mismas que UIButton. Sin decir nada es la fantasma."
+			},
+			"shape": {
+				"title": "Forma y tamaño",
+				"description": "Sin decir nada es redondo y sin línea, para una barra o el pie de un menú. También con línea, cuadrado y pequeño."
+			},
+			"text": {
+				"title": "Con su texto",
+				"description": "Para unos ajustes o un menú, donde hay sitio para decir qué hace."
+			},
+			"surfaces": {
+				"title": "Estados y superficies"
+			}
+		},
+		"demo": {
+			"change": "Cambiar tema",
+			"card": "Tarjeta",
+			"page": "Página",
+			"transparent": "Transparente",
+			"inverted": "Invertido"
+		}
+	}
+}

@@ -1,107 +1,269 @@
 <script lang="ts">
-	import { radioGroupEnglishExamples as englishExamples, radioGroupExamples as examples } from '../../utils/examples/radio-group'
+	import { type UIVariant } from '@meekojs/ui/runtime'
+	import * as v from 'valibot'
 
-	const i18n = useI18n()
-	const { t } = i18n
-	const locale = i18n.locale === 'en' ? 'en' : 'es'
-	const code = locale === 'en' ? englishExamples : examples
+	const { t } = useI18n()
 
-	const period = signal('week')
-	const billing = signal('')
-	const delivery = signal('standard')
-	const deliveries = [
-		{ value: 'standard', label: t('radioGroup.cards.standard'), description: t('radioGroup.cards.standardText') },
-		{ value: 'express', label: t('radioGroup.cards.express'), description: t('radioGroup.cards.expressText') },
+	const surfaces: { title: string; variant: UIVariant }[] = [
+		{ title: t('radioGroup.demo.inCard'), variant: 'default' },
+		{ title: t('radioGroup.demo.pageColor'), variant: 'page' },
+		{ title: t('radioGroup.demo.transparent'), variant: 'ghost' },
+		{ title: t('radioGroup.demo.inverted'), variant: 'inverted' },
 	]
-	const periods = [
-		{ value: 'day', label: t('radioGroup.periods.day') },
-		{ value: 'week', label: t('radioGroup.periods.week') },
-		{ value: 'month', label: t('radioGroup.periods.month') },
-		{ value: 'year', label: t('radioGroup.periods.year'), disabled: true },
+
+	const priorities = [
+		{ label: t('radioGroup.demo.high'), value: 'high' },
+		{ label: t('radioGroup.demo.medium'), value: 'medium' },
+		{ label: t('radioGroup.demo.low'), value: 'low' },
+	] as const
+
+	const states = [
+		{ label: t('radioGroup.demo.inProgress'), value: 'doing' },
+		{ disabled: true, label: t('radioGroup.demo.inReview'), value: 'review' },
+		{ label: t('radioGroup.demo.done'), value: 'done' },
+	] as const
+
+	const plans = [
+		{ description: t('radioGroup.demo.freeHelp'), label: t('radioGroup.demo.free'), value: 'free' },
+		{ description: t('radioGroup.demo.teamHelp'), label: t('radioGroup.demo.team'), value: 'team' },
+		{ description: t('radioGroup.demo.companyHelp'), disabled: true, label: t('radioGroup.demo.company'), value: 'company' },
+	] as const
+
+	const longOptions = [
+		{ label: t('radioGroup.demo.onlyMentions'), value: 'mentions' },
+		{
+			description: t('radioGroup.demo.everythingHelp'),
+			label: t('radioGroup.demo.everything'),
+			value: 'all',
+		},
 	]
+
+	const views = [
+		{ label: t('radioGroup.demo.list'), value: 'list' },
+		{ label: t('radioGroup.demo.board'), value: 'board' },
+		{ label: t('radioGroup.demo.calendar'), value: 'calendar' },
+	] as const
+
+	const view = signal<(typeof views)[number]['value']>('list')
+
+	const viewLabel = computed(() => views.find(({ value }) => value === view.value)?.label)
+
+	const wait = () => new Promise((resolve) => setTimeout(resolve, 1500))
+
+	const formOptions = {
+		focusInvalid: true,
+		initial: { name: '', plan: '' },
+		schema: v.object({
+			name: v.pipe(v.string(), v.trim(), v.nonEmpty(t('radioGroup.demo.writeName'))),
+			plan: v.pipe(v.string(), v.nonEmpty(t('radioGroup.demo.choosePlan'))),
+		}),
+		submit: wait,
+	}
+
+	const pageForm = useForm(formOptions)
+
+	const modalForm = useForm(formOptions)
 </script>
 
 <template>
 	<ComponentPage
-		component="UIRadioGroup"
-		bind:title="t('radioGroup.title')"
+		bind:components="['UIRadioGroup']"
 		bind:description="t('radioGroup.description')"
-		bind:related="[
-			{ href: '/components/segmented-control', label: 'SegmentedControl' },
-			{ href: '/components/select', label: 'Select' },
-			{ href: '/components/checkbox', label: 'Checkbox' },
-		]"
+		bind:related="['/components/segmented-control', '/components/select', '/components/checkbox-group']"
+		bind:title="t('radioGroup.title')"
 	>
-		<p>
-			<DocsText key="radioGroup.intro" />
-		</p>
-		<h2 id="usage">{t('radioGroup.usage.title')}</h2>
-		<DocsPreview layout="stack">
-			<UIRadioGroup
-				name="period"
-				model="period"
-				bind:legend="t('radioGroup.legend')"
-				bind:options="periods"
-			/>
-			<UIRadioGroup
-				name="period-segmented"
-				layout="segmented"
-				model="period"
-				bind:legend="t('radioGroup.legendSegmented')"
-				bind:options="periods"
-			/>
-			<p
-				id="radio-status"
-				class="docs-status"
-				role="status"
+		<DocsExample
+			id="states"
+			open
+			bind:description="t('radioGroup.examples.states.description')"
+			bind:title="t('radioGroup.examples.states.title')"
+		>
+			<div class="docs-columns">
+				<UIRadioGroup
+					bind:options="priorities"
+					bind:label="t('radioGroup.demo.notChosen')"
+				/>
+				<UIRadioGroup
+					modelValue="medium"
+					bind:options="priorities"
+					bind:label="t('radioGroup.demo.chosen')"
+				/>
+				<UIRadioGroup
+					required
+					bind:options="priorities"
+					bind:label="t('radioGroup.demo.requiredWithHelp')"
+					bind:description="t('radioGroup.demo.canChangeLater')"
+				/>
+				<UIRadioGroup
+					bind:options="priorities"
+					bind:label="t('radioGroup.demo.withError')"
+					bind:error="t('radioGroup.demo.choosePriority')"
+				/>
+				<UIRadioGroup
+					modelValue="low"
+					bind:options="priorities"
+					bind:label="t('radioGroup.demo.chosenWithError')"
+					bind:error="t('radioGroup.demo.notAvailable')"
+				/>
+				<UIRadioGroup
+					modelValue="doing"
+					bind:options="states"
+					bind:label="t('radioGroup.demo.withDisabledOption')"
+				/>
+				<UIRadioGroup
+					disabled
+					modelValue="high"
+					bind:options="priorities"
+					bind:label="t('radioGroup.demo.disabled')"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="help"
+			bind:description="t('radioGroup.examples.help.description')"
+			bind:title="t('radioGroup.examples.help.title')"
+		>
+			<div class="docs-columns">
+				<UIRadioGroup
+					modelValue="team"
+					bind:options="plans"
+					bind:label="t('radioGroup.demo.plan')"
+				/>
+				<UIRadioGroup
+					modelValue="mentions"
+					bind:options="longOptions"
+					bind:label="t('radioGroup.demo.longTexts')"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="row"
+			bind:description="t('radioGroup.examples.row.description')"
+			bind:title="t('radioGroup.examples.row.title')"
+		>
+			<div class="docs-columns">
+				<UIRadioGroup
+					row
+					model="view"
+					bind:options="views"
+					bind:label="t('radioGroup.demo.view')"
+				/>
+				<UIRadioGroup
+					hideLabel
+					row
+					model="view"
+					bind:options="views"
+					bind:label="t('radioGroup.demo.viewWithoutTitle')"
+				/>
+			</div>
+			<p>{t('radioGroup.demo.chosenView', { viewLabel: viewLabel.value ?? '' })}</p>
+		</DocsExample>
+
+		<DocsExample
+			id="surfaces"
+			bind:description="t('radioGroup.examples.surfaces.description')"
+			bind:title="t('radioGroup.examples.surfaces.title')"
+		>
+			<div class="docs-columns">
+				<UICard
+					each:of="surfaces"
+					each:as="surface"
+					each:key="surface.variant"
+					border="all"
+					bind:headingLevel="3"
+					bind:title="surface.title"
+					bind:variant="surface.variant"
+				>
+					<UIRadioGroup
+						modelValue="doing"
+						bind:options="states"
+						bind:label="t('radioGroup.demo.status')"
+					/>
+					<UIRadioGroup
+						modelValue="high"
+						row
+						bind:options="priorities"
+						bind:label="t('radioGroup.demo.priority')"
+						bind:error="t('radioGroup.demo.notAvailable')"
+					/>
+				</UICard>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="overlays"
+			bind:description="t('radioGroup.examples.overlays.description')"
+			bind:title="t('radioGroup.examples.overlays.title')"
+		>
+			<div class="docs-row">
+				<UIButton popovertarget="view">
+					<UIIcon name="lucide:list-filter" />
+					{t('radioGroup.demo.view')}
+				</UIButton>
+				<UIButton
+					command="show-modal"
+					commandfor="project"
+				>
+					{t('radioGroup.demo.newProject')}
+				</UIButton>
+			</div>
+			<UIPopover id="view">
+				<snippet name="default">
+					<UIRadioGroup
+						model="view"
+						bind:options="views"
+						bind:label="t('radioGroup.demo.view')"
+					/>
+				</snippet>
+			</UIPopover>
+			<UIModal
+				id="project"
+				bind:form="modalForm"
+				bind:title="t('radioGroup.demo.newProject')"
+				bind:submitLabel="t('radioGroup.demo.create')"
 			>
-				{t('radioGroup.status', { period: period.value })}
-			</p>
-		</DocsPreview>
-		<DocsCode bind:code="code.radio" />
-		<h2 id="cards">{t('radioGroup.cards.title')}</h2>
-		<p>
-			<DocsText key="radioGroup.cards.text" />
-		</p>
-		<DocsPreview layout="stack">
-			<UIRadioGroup
-				name="delivery"
-				layout="cards"
-				model="delivery"
-				bind:legend="t('radioGroup.cards.legend')"
-				bind:options="deliveries"
-			/>
-		</DocsPreview>
-		<DocsCode bind:code="code.cards" />
-		<h2 id="segmented">{t('radioGroup.segmented.title')}</h2>
-		<p>
-			<DocsText
-				key="radioGroup.segmented.text"
-				bind:links="{ segmentedControl: '/components/segmented-control' }"
-			/>
-		</p>
-		<h2 id="messages">{t('radioGroup.messages.title')}</h2>
-		<p>
-			<DocsText key="radioGroup.messages.text" />
-		</p>
-		<DocsPreview layout="stack">
-			<UIRadioGroup
-				name="billing"
-				required
-				model="billing"
-				bind:legend="t('radioGroup.messages.legend')"
-				bind:description="t('radioGroup.messages.help')"
-				bind:error="billing.value ? undefined : t('radioGroup.messages.message')"
-				bind:options="periods"
-			/>
-		</DocsPreview>
-		<DocsCode bind:code="code.messages" />
-		<h2 id="accessibility">{t('radioGroup.a11y.title')}</h2>
-		<p>
-			<DocsText key="radioGroup.a11y.text" />
-		</p>
-		<p>
-			<DocsText key="radioGroup.types" />
-		</p>
+				<UIInput
+					required
+					bind:field="modalForm.field('name')"
+					bind:label="t('radioGroup.demo.name')"
+				/>
+				<UIRadioGroup
+					required
+					bind:field="modalForm.field('plan')"
+					bind:options="plans"
+					bind:label="t('radioGroup.demo.plan')"
+				/>
+			</UIModal>
+		</DocsExample>
+
+		<DocsExample
+			id="form"
+			bind:description="t('radioGroup.examples.form.description')"
+			bind:title="t('radioGroup.examples.form.title')"
+		>
+			<UIForm
+				class="docs-form"
+				bind:form="pageForm"
+				bind:headingLevel="3"
+				bind:title="t('radioGroup.demo.newProject')"
+				bind:submitLabel="t('radioGroup.demo.create')"
+			>
+				<UIInput
+					required
+					bind:field="pageForm.field('name')"
+					bind:label="t('radioGroup.demo.name')"
+				/>
+				<UIRadioGroup
+					required
+					bind:field="pageForm.field('plan')"
+					bind:options="plans"
+					bind:label="t('radioGroup.demo.plan')"
+					bind:description="t('radioGroup.demo.canChangeLater')"
+				/>
+			</UIForm>
+			<p role="status">{pageForm.submitted.value ? t('radioGroup.demo.projectCreated') : ''}</p>
+		</DocsExample>
 	</ComponentPage>
 </template>

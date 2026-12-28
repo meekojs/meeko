@@ -12,66 +12,75 @@
 
 <template>
 	<ComponentPage
-		component="UIMarkdownEditor"
+		bind:components="['UIMarkdownEditor']"
+		bind:related="['/components/textarea', '/components/field', '/components/prose']"
 		bind:title="t('markdownEditor.title')"
 		bind:description="t('markdownEditor.description')"
-		bind:related="[
-			{ href: '/components/textarea', label: 'Textarea' },
-			{ href: '/components/field', label: 'Field' },
-			{ href: '/components/prose', label: 'Prose' },
-		]"
 	>
-		<p>
-			<DocsText key="markdownEditor.intro" />
-		</p>
-		<h2 id="setup">{t('markdownEditor.setup.title')}</h2>
-		<p>
-			<DocsText key="markdownEditor.setup.intro" />
-		</p>
-		<DocsCode
-			label="meeko.config.ts"
-			bind:code="code.editorConfig"
-		/>
-		<p>
-			<DocsText key="markdownEditor.setup.migration" />
-		</p>
-		<h2 id="usage">{t('markdownEditor.usage.title')}</h2>
-		<UIMarkdownEditor
-			model="markdown"
-			model:mode="mode"
-			bind:label="t('markdownEditor.demo.label')"
-		/>
-		<p
-			id="editor-status"
-			class="docs-status"
-			role="status"
+		<DocsExample
+			id="usage"
+			open
+			bind:title="t('markdownEditor.usage.title')"
 		>
-			{t('markdownEditor.demo.status', { mode: mode.value === 'code' ? t('markdownEditor.demo.code') : t('markdownEditor.demo.visual'), count: markdown.value.length })}
-		</p>
-		<DocsCode bind:code="code.editor" />
-		<h2 id="saving">{t('markdownEditor.saving.title')}</h2>
-		<p>{t('markdownEditor.saving.intro')}</p>
-		<ul>
-			<li>
-				<DocsText key="markdownEditor.saving.unedited" />
-			</li>
-			<li>{t('markdownEditor.saving.block')}</li>
-			<li>{t('markdownEditor.saving.frontmatter')}</li>
-			<li>{t('markdownEditor.saving.event')}</li>
-			<li>{t('markdownEditor.saving.mismatch')}</li>
-		</ul>
-		<h2 id="tools">{t('markdownEditor.tools.title')}</h2>
-		<p>
-			<DocsText key="markdownEditor.api.tools" />
-		</p>
-		<DocsCode bind:code="code.tools" />
-		<DocsCode
-			label="CSS"
-			bind:code="code.height"
-		/>
-		<h2 id="accessibility">{t('markdownEditor.a11y.title')}</h2>
-		<p>
-			<DocsText key="markdownEditor.a11y.text" />
-		</p>
+			<UIMarkdownEditor
+				model="markdown"
+				model:mode="mode"
+				bind:label="t('markdownEditor.demo.label')"
+			/>
+			<p role="status">
+				{t('markdownEditor.demo.status', { count: markdown.value.length, mode: mode.value === 'code' ? t('markdownEditor.demo.code') : t('markdownEditor.demo.visual') })}
+			</p>
+		</DocsExample>
+		<UISection
+			id="setup"
+			bind:title="t('markdownEditor.setup.title')"
+		>
+			<UIProse
+				><p><DocsText key="markdownEditor.intro" /></p
+			></UIProse>
+			<UIProse
+				><p><DocsText key="markdownEditor.setup.intro" /></p
+			></UIProse>
+			<DocsCode
+				label="meeko.config.ts"
+				bind:code="code.editorConfig"
+			/>
+		</UISection>
+		<UISection
+			id="saving"
+			bind:title="t('markdownEditor.saving.title')"
+		>
+			<UIProse>
+				<p>{t('markdownEditor.saving.intro')}</p>
+				<ul>
+					<li><DocsText key="markdownEditor.saving.unedited" /></li>
+					<li>{t('markdownEditor.saving.block')}</li>
+					<li>{t('markdownEditor.saving.frontmatter')}</li>
+					<li>{t('markdownEditor.saving.event')}</li>
+					<li>{t('markdownEditor.saving.mismatch')}</li>
+				</ul>
+			</UIProse>
+		</UISection>
+		<UISection
+			id="tools"
+			bind:title="t('markdownEditor.tools.title')"
+		>
+			<UIProse
+				><p><DocsText key="markdownEditor.api.tools" /></p
+			></UIProse>
+			<DocsCode bind:code="code.tools" />
+			<DocsCode
+				label="CSS"
+				bind:code="code.height"
+			/>
+		</UISection>
+		<UISection
+			id="a11y"
+			bind:title="t('markdownEditor.a11y.title')"
+		>
+			<UIProse
+				><p><DocsText key="markdownEditor.a11y.text" /></p
+			></UIProse>
+		</UISection>
 	</ComponentPage>
 </template>

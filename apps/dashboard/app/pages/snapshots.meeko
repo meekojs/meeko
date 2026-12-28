@@ -10,7 +10,7 @@
 </script>
 
 <script lang="ts">
-	import type { TableColumn } from '@meekojs/ui/runtime'
+	import type { UITableColumn } from '@meekojs/ui/runtime'
 
 	import type { PendingRevision, SnapshotRow } from '../../shared/schemas/dashboard'
 	import type { Failure } from '../utils/errors'
@@ -142,10 +142,10 @@
 		const snapshot = target.value
 		if (!snapshot) return []
 		return [
-			{ label: t('snapshots.columns.publishedAt'), value: formatDate(snapshot.publishedAt) },
-			{ label: t('snapshots.columns.publishedBy'), value: snapshot.publishedBy ?? '—' },
-			{ label: t('snapshots.columns.pages'), value: `${formatNumber(snapshot.pages)} · ${t('snapshots.split', { es: formatNumber(snapshot.pagesByLocale.es), en: formatNumber(snapshot.pagesByLocale.en) })}` },
-			...(active.value ? [{ label: t('snapshots.confirm.replaces'), value: `#${active.value.id}` }] : []),
+			{ key: 'publishedAt', label: t('snapshots.columns.publishedAt'), value: formatDate(snapshot.publishedAt) },
+			{ key: 'publishedBy', label: t('snapshots.columns.publishedBy'), value: snapshot.publishedBy ?? '—' },
+			{ key: 'pages', label: t('snapshots.columns.pages'), value: `${formatNumber(snapshot.pages)} · ${t('snapshots.split', { es: formatNumber(snapshot.pagesByLocale.es), en: formatNumber(snapshot.pagesByLocale.en) })}` },
+			...(active.value ? [{ key: 'replaces', label: t('snapshots.confirm.replaces'), value: `#${active.value.id}` }] : []),
 		]
 	})
 
@@ -156,7 +156,7 @@
 		{ key: 'pages', label: t('snapshots.columns.pages') },
 		{ key: 'note', label: t('snapshots.columns.note') },
 		{ key: 'active', label: t('snapshots.columns.active') },
-	] satisfies TableColumn<SnapshotRow>[]
+	] satisfies UITableColumn<SnapshotRow>[]
 </script>
 
 <template>
@@ -164,200 +164,209 @@
 		bind:title="t('snapshots.title')"
 		bind:description="t('snapshots.description')"
 	>
-		<div class="dash-stack">
-			<UICard
-				bind:title="t('snapshots.actions')"
-				bind:description="t('snapshots.actionsHint')"
+		<snippet name="actions">
+			<UIButton
+				bind:disabled="busy.value"
+				on:click="importSources"
 			>
-				<div class="dash-tight">
-					<div class="dash-actions">
-						<UIButton
-							variant="surface"
-							color="neutral"
-							bind:disabled="busy.value"
-							on:click="importSources"
-						>
-							{starting.value === 'import' ? t('actions.starting') : t('snapshots.import')}
-						</UIButton>
-						<UIButton
-							bind:disabled="busy.value"
-							on:click="askPublish"
-						>
-							{t('snapshots.publish')}
-						</UIButton>
-					</div>
-					<p class="dash-meta">{t('snapshots.hint')}</p>
-					<DashFailure
-						if="jobFailure.value"
-						bind:title="t('snapshots.cannotStart')"
-						bind:failure="jobFailure.value"
-					/>
-					<UIAlert
-						if="conflict.value"
-						color="danger"
-						bind:title="t('snapshots.conflict')"
-						bind:description="conflictSummary.value ?? ''"
-					>
-						<snippet name="actions">
-							<UIButton
-								bind:disabled="busy.value"
-								on:click="retry"
-							>
-								{t('snapshots.retry')}
-							</UIButton>
-						</snippet>
-					</UIAlert>
-					<DashNotice bind:text="notice.value" />
-					<DashJob
-						bind:empty="t('snapshots.noJob')"
-						bind:job="jobs.value.content"
-					/>
-				</div>
-			</UICard>
-
-			<UICard bind:title="t('snapshots.pending.title')">
-				<snippet
-					if="pending.value"
-					name="actions"
-				>
-					<UIBadge>{pending.value ? t('snapshots.pending.count', { count: pending.value.revisions.length }) : ''}</UIBadge>
-				</snippet>
-				<UIEmpty
-					if="!pending.value"
-					bind:title="t('snapshots.pending.unreadable')"
-				/>
-				<UIEmpty
-					if="pending.value && !pending.value.revisions.length"
-					bind:title="pending.value?.activeSnapshotId ? t('snapshots.pending.allIncluded', { id: pending.value.activeSnapshotId }) : t('snapshots.pending.none')"
-				/>
-				<div
-					if="pending.value && pending.value.revisions.length"
-					class="dash-tight"
-				>
-					<p class="dash-meta">{pendingLead.value}</p>
-					<ul class="dash-list">
-						<li
-							each:of="pending.value?.revisions ?? []"
-							each:as="revision"
-							each:key="revision.id"
-						>
-							<a bind:href="localePath('/sources/' + revision.sourceId)">{revision.title}</a>
-							<DashLocaleTag
-								bind:locale="revision.locale"
-								bind:name="t(`locale.${revision.locale}`)"
-								bind:short="t(`locale.short.${revision.locale}`)"
-							/>
-							<span class="dash-soft">
-								<code>{revision.path}</code>
-								· {pendingChange(revision)}
-								<DashAgentTag bind:kind="revision.authorKind" />
-							</span>
-						</li>
-					</ul>
-				</div>
-			</UICard>
-
-			<UICard
-				bind:title="t('snapshots.saved')"
-				bind:description="t('snapshots.retention')"
+				{starting.value === 'import' ? t('actions.starting') : t('snapshots.import')}
+			</UIButton>
+			<UIButton
+				variant="inverted"
+				bind:disabled="busy.value"
+				on:click="askPublish"
 			>
-				<DashFailure
-					if="listFailure.value"
-					bind:failure="listFailure.value"
-				/>
-				<UITable
-					if="!listFailure.value"
-					rowKey="id"
-					bind:hideCaption="true"
-					bind:caption="t('snapshots.caption')"
-					bind:emptyText="t('snapshots.empty')"
-					bind:columns="columns"
-					bind:rows="list.value"
-				>
-					<snippet
-						name="cell"
-						params="row, column"
-					>
-						<strong if="column.key === 'id'">#{String(row.id)}</strong>
-						<span
-							if="column.key === 'publishedAt'"
-							class="dash-nowrap"
-						>
-							{formatDate(row.publishedAt)}
-						</span>
-						<span if="column.key === 'publishedBy'">{row.publishedBy ?? '—'}</span>
-						<span
-							if="column.key === 'pages'"
-							class="dash-cell"
-							bind:title="t('snapshots.byLocale', { es: formatNumber(row.pagesByLocale.es), en: formatNumber(row.pagesByLocale.en) })"
-						>
-							{formatNumber(row.pages)}
-							<span class="dash-meta dash-nowrap">{t('snapshots.split', { es: formatNumber(row.pagesByLocale.es), en: formatNumber(row.pagesByLocale.en) })}</span>
-						</span>
-						<span if="column.key === 'note'">{row.note ?? '—'}</span>
-						<UIBadge
-							if="column.key === 'active' && row.active"
-							color="primary"
-						>
-							{t('snapshots.activeBadge')}
-						</UIBadge>
-						<UIButton
-							if="column.key === 'active' && !row.active"
-							size="sm"
-							variant="outline"
-							color="neutral"
-							bind:disabled="busy.value || activating.value"
-							on:click="() => askActivate(row)"
-						>
-							{activateLabel(row)}
-						</UIButton>
-					</snippet>
-				</UITable>
-			</UICard>
-		</div>
+				{t('snapshots.publish')}
+			</UIButton>
+		</snippet>
 
-		<UIModal
-			model="confirming"
-			bind:title="t('snapshots.confirm.title', { id: target.value?.id ?? '' })"
-			bind:description="t('snapshots.confirm.text')"
+		<UICard
+			border="all"
+			bind:description="t('snapshots.actionsHint')"
+			bind:title="t('snapshots.actions')"
 		>
 			<div class="dash-tight">
+				<p class="dash-meta">{t('snapshots.hint')}</p>
+				<DashFailure
+					if="jobFailure.value"
+					bind:failure="jobFailure.value"
+					bind:title="t('snapshots.cannotStart')"
+				/>
+				<UIAlert
+					if="conflict.value"
+					role="alert"
+					status="danger"
+					bind:description="conflictSummary.value ?? ''"
+					bind:title="t('snapshots.conflict')"
+				>
+					<snippet name="actions">
+						<UIButton
+							size="sm"
+							bind:disabled="busy.value"
+							on:click="retry"
+						>
+							{t('snapshots.retry')}
+						</UIButton>
+					</snippet>
+				</UIAlert>
+				<DashNotice bind:text="notice.value" />
+				<DashJob
+					bind:empty="t('snapshots.noJob')"
+					bind:job="jobs.value.content"
+				/>
+			</div>
+		</UICard>
+
+		<section
+			class="dash-tight"
+			aria-labelledby="pending-heading"
+		>
+			<div class="dash-row">
+				<h2 id="pending-heading">{t('snapshots.pending.title')}</h2>
+				<UIBadge if="pending.value">{t('snapshots.pending.count', { count: pending.value?.revisions.length ?? 0 })}</UIBadge>
+			</div>
+			<UIEmpty
+				if="!pending.value"
+				bind:title="t('snapshots.pending.unreadable')"
+			/>
+			<UIEmpty
+				else-if="!pending.value.revisions.length"
+				bind:title="pending.value?.activeSnapshotId ? t('snapshots.pending.allIncluded', { id: pending.value.activeSnapshotId }) : t('snapshots.pending.none')"
+			/>
+			<template else>
+				<p class="dash-meta">{pendingLead.value}</p>
+				<UIItemList
+					rowKey="id"
+					bind:rows="pending.value?.revisions ?? []"
+				>
+					<snippet
+						name="row"
+						params="revision"
+					>
+						<UIItem
+							bind:href="localePath('/sources/' + revision.sourceId)"
+							bind:title="revision.title"
+						>
+							<snippet name="meta">
+								<DashLocaleTag
+									bind:locale="revision.locale"
+									bind:name="t(`locale.${revision.locale}`)"
+									bind:short="t(`locale.short.${revision.locale}`)"
+								/>
+							</snippet>
+							<snippet name="description">
+								<code>{revision.path}</code> · {pendingChange(revision)}
+								<DashAgentTag bind:kind="revision.authorKind" />
+							</snippet>
+						</UIItem>
+					</snippet>
+				</UIItemList>
+			</template>
+		</section>
+
+		<DashFailure
+			if="listFailure.value"
+			bind:failure="listFailure.value"
+		/>
+		<UITable
+			else
+			rowKey="id"
+			bind:columns="columns"
+			bind:description="t('snapshots.retention')"
+			bind:emptyText="t('snapshots.empty')"
+			bind:label="t('snapshots.caption')"
+			bind:rows="list.value"
+			bind:title="t('snapshots.saved')"
+		>
+			<snippet
+				name="cell-id"
+				params="row"
+			>
+				<strong>#{String(row.id)}</strong>
+			</snippet>
+			<snippet
+				name="cell-publishedAt"
+				params="row"
+			>
+				<span class="dash-nowrap">{formatDate(row.publishedAt)}</span>
+			</snippet>
+			<snippet
+				name="cell-publishedBy"
+				params="row"
+			>
+				{row.publishedBy ?? '—'}
+			</snippet>
+			<snippet
+				name="cell-pages"
+				params="row"
+			>
+				<span
+					class="dash-cell dash-cell-short"
+					bind:title="t('snapshots.byLocale', { es: formatNumber(row.pagesByLocale.es), en: formatNumber(row.pagesByLocale.en) })"
+				>
+					{formatNumber(row.pages)}
+					<span class="dash-meta dash-nowrap">{t('snapshots.split', { es: formatNumber(row.pagesByLocale.es), en: formatNumber(row.pagesByLocale.en) })}</span>
+				</span>
+			</snippet>
+			<snippet
+				name="cell-note"
+				params="row"
+			>
+				{row.note ?? '—'}
+			</snippet>
+			<snippet
+				name="cell-active"
+				params="row"
+			>
+				<UIBadge
+					if="row.active"
+					status="success"
+				>
+					{t('snapshots.activeBadge')}
+				</UIBadge>
+				<UIButton
+					else
+					size="sm"
+					bind:disabled="busy.value || activating.value"
+					on:click="() => askActivate(row)"
+				>
+					{activateLabel(row)}
+				</UIButton>
+			</snippet>
+		</UITable>
+
+		<DashConfirm
+			model="confirming"
+			bind:busy="activating.value"
+			bind:confirmLabel="activating.value ? t('snapshots.confirm.activating') : t('snapshots.confirm.activate')"
+			bind:description="t('snapshots.confirm.text')"
+			bind:failure="activateFailure.value"
+			bind:failureTitle="t('snapshots.confirm.failed')"
+			bind:title="t('snapshots.confirm.title', { id: target.value?.id ?? '' })"
+			on:confirm="activate"
+		>
+			<snippet name="default">
 				<UIDescriptionList
 					if="target.value"
 					bind:columns="2"
 					bind:items="targetFacts.value"
 				/>
-				<DashFailure
-					if="activateFailure.value"
-					bind:title="t('snapshots.confirm.failed')"
-					bind:failure="activateFailure.value"
-				/>
-			</div>
-			<snippet name="footer">
-				<UIButton
-					variant="ghost"
-					color="neutral"
-					on:click="() => (confirming.value = false)"
-				>
-					{t('actions.cancel')}
-				</UIButton>
-				<UIButton
-					bind:disabled="activating.value"
-					on:click="activate"
-				>
-					{activating.value ? t('snapshots.confirm.activating') : t('snapshots.confirm.activate')}
-				</UIButton>
 			</snippet>
-		</UIModal>
+		</DashConfirm>
 
-		<UIModal
+		<DashConfirm
 			model="publishing"
-			bind:title="t('snapshots.publishModal.title')"
+			bind:busy="starting.value === 'publish'"
+			bind:confirmLabel="starting.value === 'publish' ? t('actions.starting') : t('snapshots.publishModal.submit')"
 			bind:description="t('snapshots.publishModal.text')"
+			bind:disabled="busy.value"
+			bind:failure="jobFailure.value"
+			bind:failureTitle="t('snapshots.publishModal.failed')"
+			bind:title="t('snapshots.publishModal.title')"
+			on:confirm="publish"
 		>
-			<div class="dash-tight">
+			<snippet name="default">
 				<form
-					id="publish-form"
 					on:submit="
 						(event) => {
 							event.preventDefault()
@@ -365,44 +374,13 @@
 						}
 					"
 				>
-					<UIField
-						id="publish-note"
-						bind:label="t('snapshots.columns.note')"
+					<UIInput
+						model="note"
 						bind:description="t('snapshots.publishModal.noteHint')"
-					>
-						<snippet
-							name="default"
-							params="id, describedBy"
-						>
-							<UIInput
-								model="note"
-								bind:id="id"
-								bind:describedBy="describedBy"
-							/>
-						</snippet>
-					</UIField>
+						bind:label="t('snapshots.columns.note')"
+					/>
 				</form>
-				<DashFailure
-					if="jobFailure.value"
-					bind:title="t('snapshots.publishModal.failed')"
-					bind:failure="jobFailure.value"
-				/>
-			</div>
-			<snippet name="footer">
-				<UIButton
-					variant="ghost"
-					color="neutral"
-					on:click="() => (publishing.value = false)"
-				>
-					{t('actions.cancel')}
-				</UIButton>
-				<UIButton
-					bind:disabled="busy.value"
-					on:click="publish"
-				>
-					{starting.value === 'publish' ? t('actions.starting') : t('snapshots.publishModal.submit')}
-				</UIButton>
 			</snippet>
-		</UIModal>
+		</DashConfirm>
 	</DashPage>
 </template>

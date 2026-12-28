@@ -1,80 +1,119 @@
 {
 	"item": {
 		"title": "Item",
-		"description": "Fila de contenido con medio, título, descripción y acciones.",
-		"intro": "Una fila de contenido: un medio (un icono, un <avatar>UIAvatar</avatar> o una imagen), un título con su descripción y unas acciones. Es la pieza de una lista de personas, archivos o ajustes; si lo que buscas es una tarjeta enlazada, mira <linkCard>LinkCard</linkCard>.",
-		"types": "Los tipos <code>UIItemProps</code>, <code>ItemSnippets</code> y <code>UIItemGroupProps</code> se exportan desde <code>@meekojs/ui/runtime</code>.",
-		"usage": {
-			"title": "Uso",
-			"text": "<code>title</code> y <code>description</code> son props. Los snippets son <code>media</code>, al principio; <code>title</code>, <code>description</code> y <code>meta</code>, el texto con marcado y los metadatos junto al título; <code>default</code>, contenido libre bajo la descripción; <code>footer</code>, el pie de la columna de texto, y <code>actions</code>, al final. Sin medio ni acciones, la fila es sólo el texto."
-		},
-		"appearance": {
-			"title": "Tratamiento y tamaño",
-			"text": "<code>variant</code> es <code>default</code>, sin fondo ni borde; <code>outline</code>, con borde, o <code>muted</code>, con un fondo discreto. <code>size</code> es <code>md</code> (por defecto), <code>sm</code>, compacto, o <code>lg</code>, la fila holgada de una lista editorial. Todas llevan un borde transparente, así que cambiar de tratamiento no mueve el contenido. <code>mediaVariant</code> viste el medio: <code>default</code>, una caja del tamaño de la fila; <code>plain</code>, a su tamaño; <code>icon</code>, un chip con borde para un número o un icono, o <code>avatar</code>, un recorte redondo. <code>ui</code> añade clases a sus partes: <code>base</code>, <code>media</code>, <code>content</code>, <code>header</code>, <code>title</code>, <code>link</code>, <code>meta</code>, <code>description</code>, <code>extra</code>, <code>footer</code> y <code>actions</code>. El lado del medio sale de <code>--ui-item-media-size-sm</code> y <code>-md</code>, y el relleno lateral, de <code>--ui-item-padding-x</code> si está."
-		},
-		"link": {
-			"title": "Una fila que es un enlace",
-			"text": "Con <code>href</code> o con <code>to</code> (una ruta de la aplicación, con <code>params</code> y <code>search</code> tipados), la fila entera es un enlace: el título es el <code>a</code> y se extiende sobre toda la fila con un pseudoelemento, el patrón del enlace estirado. Por eso su nombre accesible es sólo el título, no todo el texto de la fila, y las acciones y el contenido libre, que van por encima, siguen siendo clicables sin anidar un control dentro de un enlace. Bajo el puntero la fila cambia de fondo, y el foco se dibuja alrededor de toda la fila."
-		},
-		"heading": {
-			"title": "Encabezado, metadatos y pie",
-			"text": "Con <code>headingLevel</code> (de <code>2</code> a <code>6</code>) el título es un encabezado, y cada fila aparece en la lista de encabezados de la página: elige el nivel que sigue al de la sección. Sin él es un <code>p</code>. El snippet <code>meta</code> pone una fecha o un contador junto al título, que pasa debajo cuando no cabe; <code>description</code> sustituye a la prop por texto con marcado, y <code>footer</code> cierra la columna de texto con badges o enlaces, por encima del enlace de la fila."
-		},
-		"choose": {
-			"title": "Una lista para elegir",
-			"text": "Con <code>type=\"button\"</code> el título es un <code>button</code> que se extiende sobre la fila, como el enlace, y emite <code>click</code>: escúchalo con <code>on:click</code>. <code>selected</code> marca la fila elegida con el fondo de la selección y la anuncia con <code>aria-pressed</code> (con <code>href</code> o <code>to</code>, con <code>aria-current=\"true\"</code>); sin <code>selected</code>, el botón no es un conmutador. <code>color</code> tiñe la selección con un color del catálogo."
-		},
-		"group": {
-			"title": "Una lista de filas",
-			"text": "<code>UIItemGroup</code> es un <code>ul</code> con <code>role=\"list\"</code>, o un <code>ol</code> con <code>as=\"ol\"</code>, y las filas son <code>UIItem as=\"li\"</code>: lo que una página pone dentro de un componente se crea donde lo escribe la página, así que la lista no puede decirle a la fila que sea un <code>li</code>. <code>layout</code> es <code>divided</code> (por defecto), con una línea entre filas; <code>card</code>, esas filas dentro de una caja con borde, o <code>spaced</code>, con un hueco y cada fila con su <code>variant</code>. En <code>divided</code> y <code>card</code> las filas pierden las esquinas redondeadas, que leen de <code>--ui-item-radius</code>. <code>label</code> es el nombre accesible de la lista."
-		},
-		"editorial": {
-			"title": "Una lista editorial",
-			"text": "<code>columns</code> reparte las filas en dos columnas desde <code>md</code> (y en tres desde <code>lg</code>, con <code>3</code>); en <code>divided</code> cada celda abre con su línea. <code>bordered</code> cierra la lista con una línea arriba y otra abajo, y <code>flush</code> quita el relleno lateral de las filas para alinearlas con el texto de la página. <code>orientation=\"split\"</code> pone el título a la izquierda y la descripción a la derecha desde <code>sm</code>."
-		},
-		"a11y": {
-			"title": "Accesibilidad",
-			"text": "Una fila enlazada tiene un solo enlace, con el título como nombre; la descripción no forma parte de él, así que si dos filas se parecen, escribe títulos que las distingan. Un medio decorativo (un icono, un avatar junto a su nombre) debe ir oculto a los lectores de pantalla: <code>UIAvatar</code> con su propiedad <code>decorative</code>. Dentro de una lista, ponle un nombre al grupo con <code>aria-label</code> o <code>aria-labelledby</code>."
+		"description": "Alguien o algo en una fila, solo o en una lista que se puede ordenar.",
+		"examples": {
+			"row": {
+				"title": "Una fila",
+				"description": "Un título basta. Lo demás es opcional: la descripción, lo del principio, lo del final y los botones. Con botones o sin ellos mide lo mismo."
+			},
+			"list": {
+				"title": "En una lista",
+				"description": "UIItemList es una tarjeta con una fila por dato. Recibe las filas como UITable, y también sabe esperar y quedarse vacía sin que nada salte."
+			},
+			"loadMore": {
+				"title": "Cargar más",
+				"description": "Con hasMore, el pie dice cuántas hay y trae las demás. La segunda vez falla: se avisa, y el botón sigue ahí para repetirlo. Con autoMore, se piden solas al llegar al final."
+			},
+			"links": {
+				"title": "Que llevan a otra página",
+				"description": "Se pulsa la fila entera, pero el enlace es solo el título: un lector de pantalla no lee toda la fila. Los botones del final siguen siendo suyos."
+			},
+			"selectable": {
+				"title": "De la que se elige una",
+				"description": "Con pressable es un botón que emite click, y selected marca la que se está viendo."
+			},
+			"reorder": {
+				"title": "Que se ordenan a mano",
+				"description": "Con reorderable, cada fila se arrastra por su tirador. También se puede pulsar, que abre un menú, o mover con las flechas. La fila se sigue pulsando entera."
+			},
+			"controls": {
+				"title": "Con controles y con más contenido",
+				"description": "Los ajustes llevan su interruptor al final. Lo que va debajo del texto, como unas etiquetas, deja lo demás arriba."
+			},
+			"longTexts": {
+				"title": "Con textos largos",
+				"description": "Ocupan las líneas que necesitan. Lo del final baja cuando no cabe junto al título."
+			},
+			"surfaces": {
+				"title": "En cada fondo",
+				"description": "Toma los colores de la tarjeta. Sin fondo ni borde, el texto queda en línea con el de la página."
+			},
+			"overlays": {
+				"title": "En un popover, un modal y un panel lateral",
+				"description": "La misma lista, sin su propia tarjeta."
+			}
 		},
 		"demo": {
-			"ana": "Ana Pérez",
-			"anaRole": "Diseño",
-			"luis": "Luis Gómez",
-			"luisRole": "Ingeniería",
+			"design": "Diseño",
+			"pdfSize": "PDF, 240 kB",
+			"contract": "Contrato",
+			"shortDate": "12 mar",
+			"moreActions": "Más acciones para Ana Rojas",
+			"firstLoad": "Cargar por primera vez",
+			"reload": "Volver a cargar",
+			"nothing": "Que no haya nada",
+			"team": "Equipo",
 			"invite": "Invitar",
-			"invited": "Invitada",
-			"report": "Informe trimestral",
-			"reportMeta": "PDF · 2,4 MB",
-			"small": "Informe compacto",
-			"smallMeta": "Tamaño sm",
-			"linkTitle": "Avatar",
-			"linkDescription": "Toda la fila lleva a la página del componente.",
-			"action": "Acción",
-			"date": "1 dic 2026",
-			"sharedBy": "Compartido por",
-			"new": "Nuevo",
-			"inbox": "Bandeja",
-			"quote": "Solicitud de presupuesto",
-			"quoteText": "Necesitamos una aplicación interna para el equipo de ventas.",
-			"minutesAgo": "Hace 5 min",
-			"integration": "Consulta sobre integración",
-			"integrationText": "Queremos conectar el ERP con un portal de clientes.",
-			"yesterday": "Ayer",
-			"meeting": "Seguimiento de reunión",
-			"meetingText": "Adjunto el resumen de la conversación del lunes.",
-			"monday": "Lunes",
-			"principles": "Principios",
-			"consistency": "Consistencia",
-			"consistencyText": "Los mismos principios sobreviven entre productos, roles y pantallas.",
-			"access": "Accesibilidad",
-			"accessText": "Semántica, teclado, foco y estados viajan con el componente.",
-			"control": "Control",
-			"controlText": "El comportamiento crítico permanece en una implementación propia.",
-			"steps": "Proceso",
-			"understand": "Entender",
-			"understandText": "Partimos de la operación real: quién hace qué, con qué datos y en qué orden.",
-			"build": "Construir",
-			"buildText": "Añadimos complejidad sólo cuando ya tiene una razón concreta."
+			"inviteSomeone": "Invita a alguien para trabajar juntos.",
+			"onlyYou": "Todavía estás tú solo",
+			"olderOrders": "Pedidos anteriores",
+			"orderId": "Pedido {id}",
+			"loadOrdersFailed": "No se han podido cargar más pedidos",
+			"orders": "Pedidos",
+			"copyId": "Copiar el número {id}",
+			"archiveOrder": "Archivar el pedido {id}",
+			"archiveId": "Archivar {id}",
+			"lastAction": "{lastAction}, sin salir de la página.",
+			"ordersToSee": "Pedidos para ver",
+			"viewingOrder": "Estás viendo el pedido {chosen}, de {who}.",
+			"toDo": "Por hacer",
+			"youOpened": "Has abierto «{opened}».",
+			"gripPlace": "Mientras cargan ya está el sitio del tirador, así que nada se mueve al llegar.",
+			"loadSteps": "Cargar los pasos",
+			"checkoutSteps": "Pasos de la compra",
+			"notices": "Avisos",
+			"designBrand": "Diseño y marca",
+			"logos": "Logotipos",
+			"typography": "Tipografía",
+			"illustration": "Ilustración",
+			"messages": "Mensajes",
+			"fiveMinutes": "Hace 5 minutos",
+			"ordersNoCard": "Pedidos sin tarjeta",
+			"latestNotices": "Últimos avisos",
+			"teamPeople": "Personas del equipo",
+			"remove": "Quitar",
+			"ordersPanel": "Pedidos en el panel",
+			"inCard": "En una tarjeta",
+			"pageColor": "Del color de la página",
+			"transparent": "Transparente",
+			"inverted": "Invertida",
+			"juneDate": "3 jun",
+			"octoberDate": "20 oct",
+			"amount": "Bs {index}",
+			"sent": "Enviado",
+			"pending": "Pendiente",
+			"amountThousand": "Bs 1.250",
+			"returned": "Devuelto",
+			"emailPerOrder": "Un correo por cada pedido nuevo.",
+			"emailNotices": "Avisos por correo",
+			"mondays": "Los lunes, con lo vendido en la semana.",
+			"weeklySummary": "Resumen semanal",
+			"doubleRefund": "Los pedidos con dos tarjetas se devuelven dos veces.",
+			"ongoing": "En curso",
+			"fixRefunds": "Corregir las devoluciones",
+			"searchHelp": "Que encuentre sin tildes, y que diga cuántos hay.",
+			"improveSearch": "Mejorar el buscador",
+			"importHelp": "Hoy hay que subir los productos uno por uno. Con un archivo del proveedor se crean todos a la vez, y los que ya estaban solo cambian de precio y de existencias.",
+			"importCatalog": "Importar el catálogo",
+			"logoNoMenus": "Con el logotipo y sin los menús.",
+			"done": "Hecho",
+			"printInvoice": "Imprimir la factura",
+			"details": "Datos",
+			"shipping": "Envío",
+			"payment": "Pago",
+			"changeAddressMessage": "Quiere cambiar la dirección de entrega antes de que salga el paquete, y pregunta si todavía está a tiempo o si tiene que esperar a recibirlo para devolverlo.",
+			"longUrl": "https://example.com/una-direccion-muy-larga-que-no-tiene-ningun-espacio-para-partirse"
 		}
 	}
 }

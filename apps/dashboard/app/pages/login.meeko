@@ -59,93 +59,58 @@
 </script>
 
 <template>
-	<div class="dash-form">
-		<UIPageHeader
-			layout="dashboard"
-			bind:title="t('login.title')"
-			bind:description="t('login.lead')"
+	<UIForm
+		action="/api/auth/login"
+		bind:headingLevel="1"
+		bind:description="t('login.lead')"
+		bind:form="form"
+		bind:title="t('login.title')"
+	>
+		<!-- Before UIForm's own `return`: the first one wins, and this one keeps `next`. -->
+		<input
+			type="hidden"
+			name="return"
+			bind:value="back"
+		/>
+		<input
+			type="hidden"
+			name="next"
+			bind:value="form.fields.next.value"
 		/>
 		<UIAlert
 			if="!configured"
-			color="warning"
-			role="status"
+			role="note"
+			status="warning"
 			bind:description="t('login.errors.LOGIN_NOT_CONFIGURED')"
 		/>
-		<UIAlert
-			if="form.error.value"
-			color="danger"
-			bind:description="form.error.value ?? ''"
+		<UIInput
+			autocapitalize="none"
+			autocomplete="username"
+			name="username"
+			required
+			bind:error="fieldError(form.errors.value.username)"
+			bind:field="form.field('username')"
+			bind:label="t('login.username')"
+			bind:spellcheck="false"
 		/>
-		<form
-			class="dash-form"
-			method="post"
-			action="/api/auth/login"
-			novalidate
-			bind:aria-busy="form.pending.value ? 'true' : undefined"
-			on:submit="form.submit"
-		>
-			<input
-				type="hidden"
-				name="return"
-				bind:value="back"
-			/>
-			<input
-				type="hidden"
-				name="next"
-				bind:value="form.fields.next.value"
-			/>
-			<UIField
-				id="login-username"
-				bind:label="t('login.username')"
-				bind:error="fieldError(form.errors.value.username)"
-			>
-				<snippet
-					name="default"
-					params="id, describedBy"
-				>
-					<UIInput
-						name="username"
-						type="text"
-						autocomplete="username"
-						autocapitalize="none"
-						required
-						model="form.fields.username"
-						bind:spellcheck="false"
-						bind:id="id"
-						bind:describedBy="describedBy"
-						bind:invalid="Boolean(form.errors.value.username)"
-					/>
-				</snippet>
-			</UIField>
-			<UIField
-				id="login-password"
-				bind:label="t('login.password')"
-				bind:error="fieldError(form.errors.value.password)"
-			>
-				<snippet
-					name="default"
-					params="id, describedBy"
-				>
-					<UIInput
-						name="password"
-						type="password"
-						autocomplete="current-password"
-						required
-						model="form.fields.password"
-						bind:id="id"
-						bind:describedBy="describedBy"
-						bind:invalid="Boolean(form.errors.value.password)"
-					/>
-				</snippet>
-			</UIField>
+		<UIInput
+			autocomplete="current-password"
+			name="password"
+			required
+			type="password"
+			bind:error="fieldError(form.errors.value.password)"
+			bind:field="form.field('password')"
+			bind:label="t('login.password')"
+		/>
+		<snippet name="footer">
 			<UIButton
 				type="submit"
-				size="lg"
+				variant="inverted"
 				bind:loading="form.pending.value"
 			>
 				{form.pending.value ? t('login.submitting') : t('login.submit')}
 			</UIButton>
-		</form>
-		<p class="dash-meta">{t('login.lifetime', lifetime)}</p>
-	</div>
+		</snippet>
+	</UIForm>
+	<p class="dash-meta">{t('login.lifetime', lifetime)}</p>
 </template>

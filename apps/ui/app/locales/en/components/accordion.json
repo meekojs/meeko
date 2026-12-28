@@ -1,45 +1,97 @@
 {
 	"accordion": {
 		"title": "Accordion",
-		"description": "Folding sections, with one open or several at a time.",
-		"intro": "Several folding sections, each a native <code>details</code>: they open with the keyboard and without JavaScript, and their content is in the document even when folded. It looks like <disclosure>UIDisclosure</disclosure> and, by default, it is exclusive: when a section opens, the browser closes the one that was open.",
-		"types": "The types <code>UIAccordionProps</code>, <code>UIAccordionItem</code>, <code>AccordionModel</code> and <code>AccordionSnippets</code> are exported from <code>@meekojs/ui/runtime</code>.",
-		"usage": {
-			"title": "Usage",
-			"text": "<code>items</code> are the sections (<code>value</code>, <code>title</code> and, if needed, <code>disabled</code>) and the <code>item</code> snippet receives each one and paints its content. The <code>model:open</code> model is the <code>value</code> of the open section, or <code>null</code> when all are closed, and it follows the <code>toggle</code> event of each <code>details</code>: the reader changes it without any code of yours, and assigning it from code opens the section.",
-			"status": "Open: {value}.",
-			"none": "none"
-		},
-		"multiple": {
-			"title": "Several open",
-			"text": "With <code>multiple</code> each section is independent and the model becomes the list of the open <code>value</code>s. Without it, every <code>details</code> shares the <code>name</code> attribute, so the browser handles the exclusive accordion, also without JavaScript.",
-			"status": "Open sections: {count}."
-		},
-		"layout": {
-			"title": "Layout",
-			"text": "<code>layout</code> is <code>divided</code>, rows separated by lines (the default), or <code>card</code>, the same rows inside a box with a border. <code>headingLevel</code> wraps each title in a heading of the level that fits, so the sections show up in the list of headings of the page, and the <code>title</code> snippet replaces the text of a title. <code>ui</code> adds classes to its parts: <code>base</code>, <code>item</code>, <code>summary</code>, <code>title</code>, <code>icon</code> and <code>body</code>."
-		},
-		"byHand": {
-			"title": "Composing it by hand",
-			"text": "For an accordion with content of its own in each section, <code>UIDisclosure</code> accepts <code>name</code>: those that share it form the same native exclusive group. To see a single section, see <disclosure>Disclosure</disclosure>."
-		},
-		"a11y": {
-			"title": "Accessibility",
-			"text": "Each title is the <code>summary</code> of its <code>details</code>: the browser gives the role, the focus and the state (expanded or folded), and it works with <kbd>Tab</kbd>, <kbd>Enter</kbd> and <kbd>Space</kbd>. A <code>disabled</code> section leaves the tab order, is marked with <code>aria-disabled</code> and does not open. Write titles that say what is inside. With <code>headingLevel</code> the title is a heading inside the summary, which HTML allows; choose the level that follows the one of the section where the accordion is. The focus is drawn inside the row, so the neighboring row does not clip it."
+		"description": "Sections that open and close.",
+		"examples": {
+			"faq": {
+				"title": "Frequently asked questions",
+				"description": "One open at a time: opening another closes the previous one. They are browser elements, so they work without JavaScript and with the keyboard, and the page search finds what is closed."
+			},
+			"multiple": {
+				"title": "Several at once",
+				"description": "With multiple, each one opens and closes on its own."
+			},
+			"openDisabled": {
+				"title": "Open at the start and disabled",
+				"description": "The disabled one does not open, and the page search does not look inside it."
+			},
+			"headerExtras": {
+				"title": "With an icon and a state in the header",
+				"description": "At the end of the header goes what can be read without opening it, such as a UIBadge. The whole header is pressed, so no button goes there."
+			},
+			"longTitles": {
+				"title": "Long titles",
+				"description": "They wrap and are not cut."
+			},
+			"anyContent": {
+				"title": "With any content"
+			},
+			"single": {
+				"title": "Just one",
+				"description": "Without UIAccordion it has no card or lines, and its text is aligned with the text around it."
+			},
+			"plain": {
+				"title": "Without border or background",
+				"description": "With the card properties, for what is already on a surface."
+			},
+			"surfaces": {
+				"title": "On each surface"
+			},
+			"overlays": {
+				"title": "Inside a card, a modal and a drawer",
+				"description": "Without border or background, so as not to put a card inside another."
+			}
 		},
 		"demo": {
-			"shipping": "Shipping",
-			"shippingBody": "We ship within 24 to 48 hours across the country. Shipping is free from €50.",
-			"returns": "Returns",
-			"returnsBody": "You have 30 days to return an order with no questions asked; we collect it from your home.",
-			"payments": "Payments",
-			"paymentsBody": "We accept card, bank transfer and interest-free installments on orders over €100.",
-			"gifts": "Gifts",
-			"giftsBody": "This section is disabled."
-		},
-		"loading": {
-			"title": "Content that loads",
-			"intro": "With <code>lazy</code>, each section mounts its content the first time it opens and keeps it afterwards. It waits for the components inside that load data with <code>await</code>: while it arrives a <code>UISkeleton</code> or the <code>loading</code> snippet is rendered, and if it fails, a notice with “Retry” or the <code>error(error, retry)</code> snippet. <code>loadingDelay</code> keeps a fast load from flashing. The <code>loading</code> and <code>error</code> snippets turn the wait on even without <code>lazy</code>; with none of the three, nothing changes and the content is in the server HTML. Each section waits on its own."
+			"currentPlan": "Current plan",
+			"teamPlan": "Team plan, 5 people. It renews on March 3.",
+			"paymentMethods": "Payment methods",
+			"visaEnding": "Visa ending in 4242.",
+			"companyBilling": "Company billing (only on the Business plan)",
+			"companyTaxData": "The company's tax details.",
+			"nobodyHome": "What happens if the parcel arrives when nobody is home and the courier cannot leave it with the doorman?",
+			"retryNextDay": "They try again the next day. Then it waits at the pickup point for a week.",
+			"returnTerms": "Return conditions for personalized or made-to-order products",
+			"new": "New",
+			"noReturns": "They cannot be returned, unless they arrive with a defect.",
+			"yourOrder": "Your order",
+			"deliveryDetails": "Delivery details",
+			"leavesWarehouse": "It leaves the Zaragoza warehouse and the express courier delivers it.",
+			"parcelWeight": "Parcel of 2.3 kg.",
+			"deliveryHours": "Delivery Monday to Friday, 9 am to 6 pm.",
+			"signature": "You have to sign when you receive it.",
+			"changeAddress": "If you will not be there, change the address before it leaves.",
+			"haveCoupon": "Do you have a coupon?",
+			"coupon": "Coupon",
+			"applyCoupon": "Apply coupon",
+			"couponApplied": "Coupon {applied} applied.",
+			"offerTerms": "See the offer conditions",
+			"offerValidity": "Valid until January 31, once per customer and not combined with others.",
+			"help": "Help",
+			"commonQuestions": "What we are asked most before a purchase.",
+			"beforePaying": "Before paying",
+			"modal": "Modal",
+			"drawer": "Drawer",
+			"orderHelp": "Help with your order",
+			"shippingAnswer": "Between two and four business days. We email you when it leaves the warehouse.",
+			"shippingQuestion": "How long does shipping take?",
+			"returnAnswer": "Yes, for 30 days after it arrives. If it is unused, we refund the full amount.",
+			"returnQuestion": "Can I return an order?",
+			"invoiceAnswer": "In your account, under Orders. It is available once the payment is confirmed.",
+			"invoiceQuestion": "Where do I download the invoice?",
+			"inCard": "In a card",
+			"pageColor": "With the color of the page",
+			"transparent": "Transparent",
+			"inverted": "Inverted",
+			"complete": "Complete",
+			"address": "12 Calle Mayor, 3rd floor B, Valencia.",
+			"shippingAddress": "Shipping address",
+			"pending": "Pending",
+			"chooseCard": "Choose a card before confirming the order.",
+			"payment": "Payment",
+			"notActive": "Not enabled",
+			"noticeText": "We let you know when the order leaves the warehouse.",
+			"notices": "Notices"
 		}
 	}
 }

@@ -1,0 +1,29 @@
+{
+	"useLocalZone": {
+		"title": "useLocalZone",
+		"description": "La zona horaria de quien mira la página.",
+		"examples": {
+			"list": {
+				"title": "En una lista"
+			},
+			"elsewhere": {
+				"title": "El mismo momento en otros sitios",
+				"description": "También puede cambiar el día. Por eso no basta con sumar o restar horas."
+			},
+			"how": {
+				"title": "Cómo se escribe",
+				"description": "El servidor no sabe dónde estás: escribe la página con UTC y se corrige al cargar. Si leyera la zona del navegador desde el principio, los dos textos no serían iguales y la página fallaría."
+			}
+		},
+		"demo": {
+			"yourZone": "Las horas se guardan en UTC y se ven en la tuya. Tu zona es {zone}.",
+			"orders": "Pedidos",
+			"order": "Pedido {id}",
+			"notNeeded": "No hace falta si la hora es de un sitio, como la de una tienda o la de una cita: usa siempre la zona de ese sitio.",
+			"whereYouAre": "Donde estás",
+			"onServer": "En el servidor (UTC)",
+			"inLaPaz": "En La Paz",
+			"inMadrid": "En Madrid"
+		}
+	}
+}

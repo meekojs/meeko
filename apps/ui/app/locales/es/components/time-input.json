@@ -1,0 +1,59 @@
+{
+	"timeInput": {
+		"title": "TimeInput",
+		"description": "Una hora, escrita o de una lista.",
+		"examples": {
+			"time": {
+				"title": "Una hora",
+				"description": "Escribe 930 y queda 09:30. También vale 9.30, 9h30 o 9:30 pm. La flecha hacia abajo abre la lista."
+			},
+			"limits": {
+				"title": "Con límites y otros saltos",
+				"description": "La lista es un atajo: cualquier otra hora se puede escribir."
+			},
+			"clearable": {
+				"title": "Que se puede quitar",
+				"description": "Con clearable, para una hora que no es obligatoria."
+			},
+			"states": {
+				"title": "Estados"
+			},
+			"form": {
+				"title": "En un formulario"
+			},
+			"dateModal": {
+				"title": "Junto a una fecha y en un modal"
+			},
+			"surfaces": {
+				"title": "Variantes sobre cada superficie"
+			}
+		},
+		"demo": {
+			"startTime": "Hora de inicio",
+			"savedAs": "Se guarda como {o}",
+			"officeHours": "En horario de oficina",
+			"quarterHour": "Cada cuarto de hora",
+			"everyHour": "Cada hora",
+			"remindAt": "Recordármelo a las",
+			"empty": "Vacío",
+			"doesNotExist": "No existe",
+			"outOfLimits": "Fuera de los límites",
+			"withError": "Con error",
+			"taken": "A esa hora ya hay otra cita.",
+			"readonly": "Solo lectura",
+			"disabled": "Deshabilitado",
+			"save": "Guardar",
+			"schedule": "Horario",
+			"opens": "Abre",
+			"closes": "Cierra",
+			"day": "Día",
+			"hour": "Hora",
+			"modal": "Modal",
+			"scheduleSend": "Programar el envío",
+			"onSurface": "Sobre {surface}",
+			"scheduleSaved": "Horario guardado",
+			"writeTime": "Escribe una hora como 09:30.",
+			"nothing": "vacío"
+		}
+	}
+}

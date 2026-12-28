@@ -1,0 +1,46 @@
+<script lang="ts">
+	// Imported explicitly (not by auto-import) so meeko-docs highlights them while building.
+	import { useReorderCode } from '../../utils/examples/use-reorder'
+	import { englishUseReorderCode } from '../../utils/examples/use-reorder.en'
+
+	const { locale, t } = useI18n()
+
+	const code = locale === 'en' ? englishUseReorderCode : useReorderCode
+</script>
+
+<template>
+	<ComponentPage
+		bind:components="['UIReorderGrip']"
+		bind:description="t('useReorder.description')"
+		bind:related="['/components/item', '/components/table', '/components/file-input']"
+		bind:title="t('useReorder.title')"
+	>
+		<DocsExample
+			id="list"
+			open
+			bind:description="t('useReorder.examples.list.description')"
+			bind:title="t('useReorder.examples.list.title')"
+		>
+			<DemoSongs />
+		</DocsExample>
+
+		<DocsExample
+			id="partial"
+			bind:description="t('useReorder.examples.partial.description')"
+			bind:title="t('useReorder.examples.partial.title')"
+		>
+			<DemoCountries />
+		</DocsExample>
+
+		<UISection
+			id="code"
+			bind:description="t('useReorder.examples.code.description')"
+			bind:title="t('useReorder.examples.code.title')"
+		>
+			<DocsCode
+				label="useReorder"
+				bind:code="code.list"
+			/>
+		</UISection>
+	</ComponentPage>
+</template>

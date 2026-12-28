@@ -1,7 +1,7 @@
 <script lang="ts">
 	const props = defineProps<{ status: number; message: string }>()
 
-	const { t } = useI18n()
+	const { localePath, t } = useI18n()
 </script>
 
 <template>
@@ -12,7 +12,12 @@
 	>
 		<p>{t('error.hint')}</p>
 		<div class="docs-actions">
-			<UILink to="/components">{t('error.action')}</UILink>
+			<UIButton
+				variant="inverted"
+				bind:href="localePath('/components')"
+			>
+				{t('error.action')}
+			</UIButton>
 		</div>
 	</DocsPage>
 </template>

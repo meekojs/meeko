@@ -1,0 +1,87 @@
+<script lang="ts">
+	// The form that creates a document that does not exist yet: its text, what it weighs, why it could not be
+	// created and its buttons. The state is that of `useNewDocument`, which the page keeps.
+	import { untrack } from '@meekojs/meeko'
+
+	import type { useNewDocument } from '../../composables/useNewDocument'
+
+	const props = defineProps<{
+		document: ReturnType<typeof useNewDocument>
+		label: string
+		hint: string
+		/** The language of the text. */
+		textLang: 'en' | 'es'
+		/** The line under the text: its size, or that it has not changed yet. */
+		status: string
+		failureTitle: string
+		submitLabel: string
+		creatingLabel: string
+		cancelLabel: string
+		cancelHref: string
+	}>()
+
+	const snippets = defineSnippets<{
+		/** Over the text. */
+		default?: []
+		/** Between the buttons to create and to cancel. */
+		actions?: []
+	}>()
+
+	const { text, creating, failure, canCreate, submit } = untrack(() => props.document)
+</script>
+
+<template>
+	<form
+		class="dash-tight"
+		bind:aria-busy="creating.value ? 'true' : undefined"
+		on:submit="submit"
+	>
+		<render
+			if="snippets.default"
+			snippet="snippets.default"
+		/>
+		<UITextarea
+			class="dash-code"
+			model="text"
+			bind:description="props.hint"
+			bind:label="props.label"
+			bind:lang="props.textLang"
+			bind:maxRows="32"
+			bind:rows="20"
+			bind:spellcheck="false"
+		/>
+		<p
+			class="dash-meta"
+			role="status"
+			aria-live="polite"
+		>
+			{props.status}
+		</p>
+		<DashFailure
+			if="failure.value"
+			bind:failure="failure.value!"
+			bind:title="props.failureTitle"
+		/>
+		<div class="dash-actions">
+			<UIButton
+				type="submit"
+				variant="inverted"
+				bind:disabled="!canCreate.value"
+				bind:loading="creating.value"
+			>
+				{creating.value ? props.creatingLabel : props.submitLabel}
+			</UIButton>
+			<render
+				if="snippets.actions"
+				snippet="snippets.actions"
+			/>
+			<UIButton
+				border="none"
+				variant="ghost"
+				bind:href="props.cancelHref"
+			>
+				{props.cancelLabel}
+			</UIButton>
+		</div>
+	</form>
+</template>

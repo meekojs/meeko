@@ -1,58 +1,126 @@
 {
 	"table": {
 		"title": "Table",
-		"description": "A data table with typed columns and a native or grid layout.",
-		"intro": "It presents typed rows and columns with a native layout (<code>table</code>) or with CSS Grid. Each column says which key of the row it paints, with which label and, if you want, how to format its value, its footer or its cell. Inside a <card>Card</card>, alone in the body, it reaches the edge.",
-		"typed": {
-			"title": "Typed columns and rows",
-			"intro": "<code>{tableColumn}</code> relates <code>key</code> to the value that <code>format</code> receives. Use <code>satisfies</code> to keep that check without losing inference. <code>rowKey</code> can be a property with string/number values or a function."
-		},
-		"snippets": {
-			"title": "Customize the cells",
-			"keyName": "key",
-			"intro": "The optional snippets are <code>header(column)</code>, <code>cell(row, column, value, index)</code>, <code>footer(column, rows)</code> and <code>empty()</code>. The footer appears when there is footer content. The container allows horizontal scrolling on narrow screens."
-		},
-		"columns": {
-			"title": "Cells per column",
-			"intro": "Each key of the row has its own snippets: <code>{cellCall}</code>, with <code>value</code> of the type of that column, and <code>{headerCall}</code>. A key the row does not have is a type error. <code>{cell}</code> wins; then <code>cell</code> and finally <code>format</code>. In the header, <code>{header}</code>, <code>header</code> and the label."
-		},
-		"accessibility": {
-			"title": "Accessibility",
-			"intro": "Always give a <code>caption</code>: it is the visible and accessible name of the table. With <code>hideHeader</code> the header row disappears, so use it only when the cells make sense on their own. A cell with a <badge>Badge</badge> must state the status with text and not only with color. Without rows, the table paints the <code>empty</code> snippet or the text of <code>emptyText</code>."
+		"description": "Rows and columns that are sorted, also by hand, selected, paged and loaded, and that say when there is nothing.",
+		"examples": {
+			"sorting": {
+				"title": "With sorting",
+				"description": "Press a header: from lowest to highest, the other way round and as it was. The status follows its order and not its name, and what has no value always stays at the end."
+			},
+			"loading": {
+				"title": "With loading",
+				"description": "The first time there are rows in their place, of the same height. When updating, the ones there were stay, and if it fails it says so and you can retry."
+			},
+			"empty": {
+				"title": "Empty",
+				"description": "Having nothing yet is not the same as finding nothing: each one says what to do."
+			},
+			"serverSorting": {
+				"title": "Sorted on the server",
+				"description": "With manual, the table only says which order is asked for. While it arrives, the headers can still be pressed and the last one wins."
+			},
+			"selection": {
+				"title": "Choosing rows",
+				"description": "With selectable, and the chosen ones in selected. It is a card: it has its title, its actions and its footer. A row may not let itself be chosen, such as the finished one."
+			},
+			"reorder": {
+				"title": "Sorting the rows by hand",
+				"description": "With reorderable, each row is dragged by its handle. It can also be pressed, which opens a menu, or moved with the arrows. While a column rules they do not move, and the handle says why."
+			},
+			"manyRows": {
+				"title": "Many rows",
+				"description": "With a limited height the rows scroll, and the headers and the footer stay."
+			},
+			"pages": {
+				"title": "By pages",
+				"description": "With pageSize. It sorts all the rows and not only the ones in sight. The other cases are on the UIPagination page."
+			},
+			"loadMore": {
+				"title": "Load more",
+				"description": "Instead of pages, with hasMore. The new ones appear below and nothing moves; at the last one, the footer stays and says how many there are. If it fails, the button stays there to try again."
+			},
+			"longText": {
+				"title": "Long texts",
+				"description": "They wrap without making the other columns narrower than their width."
+			},
+			"surfaces": {
+				"title": "On each background",
+				"description": "It takes the colors of its variant, like any card."
+			},
+			"overlays": {
+				"title": "Inside a card, a modal and a drawer",
+				"description": "Without border and transparent, it stays aligned with what is around it."
+			}
 		},
 		"demo": {
+			"projects": "Projects",
+			"firstLoad": "First load",
+			"update": "Update",
+			"loadFails": "Loading fails",
+			"loadingProjects": "Projects that load",
+			"projectsFailed": "The projects could not be loaded",
+			"retry": "Retry",
+			"noProjects": "No projects yet",
+			"formHere": "The form would open here",
+			"newProject": "New project",
+			"search": "Search",
+			"tryNames": "Try “Ana” or “zzz”",
+			"results": "Results",
+			"noMatch": "No project matches “{search}”.",
+			"serverProjects": "Projects from the server",
+			"editableProjects": "The ones you can edit.",
+			"toArchive": "{count} to archive",
+			"archive": "Archive",
+			"editName": "Edit {name}",
+			"chosenOf": "{count} of {total} chosen",
+			"headerCheckbox": "By pages, the checkbox of the header chooses those of the page in sight, and those of the others are not lost.",
+			"invoices": "Invoices",
+			"toDownload": "{count} to download",
+			"download": "Download",
+			"chosenCount": "{count} chosen",
+			"priorities": "Priorities",
+			"myOrder": "Back to my order",
+			"acrossPages": "By pages, the menu and the arrows take the row to another page too, and the table follows it. With a limited height, it scrolls by itself near the edge.",
+			"byPages": "By pages",
+			"all": "All",
+			"invoiceCount": "{count} invoices",
+			"pagedInvoices": "Invoices by pages",
+			"withButton": "With the button",
+			"atTheEnd": "On reaching the end",
+			"notes": "Notes",
+			"summary": "Summary",
+			"lastThree": "The last three projects with their budget.",
+			"lastProjects": "Latest projects",
+			"modal": "Modal",
+			"drawer": "Drawer",
+			"modalInvoices": "Invoices in a modal",
+			"drawerInvoices": "Invoices in a drawer",
+			"doing": "In progress",
+			"done": "Finished",
+			"review": "In review",
+			"store": "Store",
+			"dashboard": "Control panel",
+			"appTen": "App 10",
+			"appTwo": "App 2",
 			"project": "Project",
-			"total": "Total projects",
-			"type": "Type",
+			"owner": "Owner",
 			"status": "Status",
-			"team": "Meeko team",
-			"environment": "Environment",
-			"value": "Value",
-			"development": "Development",
-			"mainSite": "Main site",
-			"website": "Website",
-			"published": "Published",
-			"portal": "Customer portal",
-			"application": "Application",
-			"inDevelopment": "In development",
-			"guide": "Component guide",
-			"documentation": "Documentation",
-			"projectN": "Project {id}",
-			"draft": "Draft",
-			"layout": "Layout",
-			"add": "Add project",
-			"teamProjects": "Team projects",
-			"noHeader": "Table without header or footer",
-			"empty": "Empty table",
-			"statusPerProject": "Status per project",
-			"projectName": "Project name"
-		},
-		"rowClick": {
-			"title": "A row that opens",
-			"text": "With <code>on:rowClick</code> every row is pressed: a single button, without text, in the cell of the row header (<code>rowHeader</code>, or the first one) stretches over the whole row and is its only focusable control, so it works with the mouse, a finger and the keyboard. The links and buttons of the other cells stay above it and do not trigger the row. <code>rowLabel</code> gives the accessible name of the button; by default, the text of its cell. Without <code>on:rowClick</code> the HTML does not change.",
-			"opened": "Opened: {name}",
-			"none": "none",
-			"label": "Open {name}"
+			"updated": "Updated",
+			"budget": "Budget",
+			"inCard": "In a card",
+			"pageColor": "With the color of the page",
+			"transparent": "Transparent",
+			"inverted": "Inverted",
+			"invoice": "Invoice",
+			"amount": "Amount",
+			"payments": "Payments",
+			"partialRefund": "The partial refund when the order was paid with two different cards is still to be tested.",
+			"searchBox": "Search box",
+			"ready": "Ready.",
+			"catalogImport": "Import of supplier catalogs",
+			"part": "Part",
+			"note": "Note",
+			"reportUrl": "https://example.com/reports/2026/12/full-import-of-the-supplier-catalogs"
 		}
 	}
 }

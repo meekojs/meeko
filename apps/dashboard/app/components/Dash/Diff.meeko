@@ -1,0 +1,64 @@
+<script lang="ts">
+	// A diff that comes already made, in unified format. `UIDiff` compares two whole texts, which the server does
+	// not send.
+	import { diffLines } from '../../utils/diff'
+
+	const props = defineProps<{
+		diff: string
+		/** Its name, when it has no title. */
+		label?: string
+		title?: string
+		description?: string
+		emptyText: string
+		headingLevel?: 2 | 3
+	}>({ headingLevel: 3 })
+
+	const lines = computed(() => diffLines(props.diff))
+</script>
+
+<template>
+	<UICodeBlock
+		if="lines.value.length"
+		bind:code="props.diff"
+		bind:description="props.description"
+		bind:headingLevel="props.headingLevel"
+		bind:label="props.label"
+		bind:title="props.title"
+	>
+		<snippet name="default">
+			<span
+				each:of="lines.value"
+				each:as="line"
+				each:index="place"
+				each:key="place"
+				class="ui-code-line dash-diff-line"
+				bind:data-kind="line.kind"
+			>
+				{line.text + '\n'}
+			</span>
+		</snippet>
+	</UICodeBlock>
+	<UICard
+		else
+		border="all"
+		bind:description="props.description"
+		bind:headingLevel="props.headingLevel"
+		bind:title="props.title"
+	>
+		<p class="dash-meta">{props.emptyText}</p>
+	</UICard>
+</template>
+
+<style>
+	@layer components {
+		.dash-diff-line[data-kind='add'] {
+			background-color: color-mix(in srgb, var(--color-success) 14%, transparent);
+		}
+		.dash-diff-line[data-kind='del'] {
+			background-color: color-mix(in srgb, var(--color-danger) 14%, transparent);
+		}
+		.dash-diff-line:is([data-kind='hunk'], [data-kind='meta']) {
+			color: var(--color-text-muted);
+		}
+	}
+</style>

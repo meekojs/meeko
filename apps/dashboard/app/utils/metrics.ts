@@ -20,6 +20,12 @@ export function todayUtc(now: number = Date.now()): string {
 	return new Date(now).toISOString().slice(0, 10)
 }
 
+/** The day `days` after `value`, or before it if negative; `undefined` if it is not a day. */
+export function shiftDay(value: string, days: number): string | undefined {
+	const time = Date.parse(`${value}T00:00:00Z`)
+	return Number.isNaN(time) ? undefined : todayUtc(time + days * dayMs)
+}
+
 /** The `days` UTC days that end today. */
 export function lastDays(days: number, now: number = Date.now()): DayRange {
 	return { from: todayUtc(now - (days - 1) * dayMs), to: todayUtc(now) }

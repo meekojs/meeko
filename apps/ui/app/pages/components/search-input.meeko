@@ -1,0 +1,195 @@
+<script lang="ts">
+	import { matchesText, type UIVariant } from '@meekojs/ui/runtime'
+
+	const { t } = useI18n()
+
+	const surfaces: UIVariant[] = ['default', 'page', 'inverted', 'ghost']
+
+	const people = ['Ana Ruiz', 'Luis Mora', 'Marta Gil', 'Óscar Peña', 'Sofía Vega']
+
+	const search = signal('')
+
+	/** What was already looked for: the list waits for it, as with a server. */
+	const applied = signal('')
+
+	const found = computed(() => people.filter((name) => matchesText(name, applied.value)))
+
+	const isSearching = computed(() => search.value !== applied.value)
+
+	effect(() => {
+		const text = search.value
+		if (text === untrack(() => applied.value)) return
+		const timer = setTimeout(() => (applied.value = text), 700)
+		return () => clearTimeout(timer)
+	})
+
+	const isLoading = signal(true)
+</script>
+
+<template>
+	<ComponentPage
+		bind:components="['UISearchInput']"
+		bind:description="t('searchInput.description')"
+		bind:related="['/components/input', '/components/combobox', '/components/command-palette']"
+		bind:title="t('searchInput.title')"
+	>
+		<DocsExample
+			id="list"
+			open
+			bind:description="t('searchInput.examples.list.description')"
+			bind:title="t('searchInput.examples.list.title')"
+		>
+			<div class="docs-form">
+				<UISearchInput
+					hideLabel
+					model="search"
+					bind:loading="isSearching.value"
+					bind:label="t('searchInput.demo.searchPeople')"
+					bind:placeholder="t('searchInput.demo.searching')"
+				/>
+			</div>
+			<UITable
+				rowKey="name"
+				bind:columns="[{ key: 'name', label: t('searchInput.demo.name') }]"
+				bind:rows="found.value.map((name) => ({ name }))"
+				bind:label="t('searchInput.demo.people')"
+			>
+				<snippet name="empty">
+					<UIEmpty
+						bind:description="t('searchInput.demo.noMatch', { applied: applied.value })"
+						bind:title="t('searchInput.demo.noResults')"
+					/>
+				</snippet>
+			</UITable>
+		</DocsExample>
+
+		<DocsExample
+			id="states"
+			bind:title="t('searchInput.examples.states.title')"
+		>
+			<div class="docs-columns">
+				<UISearchInput
+					bind:label="t('searchInput.demo.empty')"
+					bind:placeholder="t('searchInput.demo.searching')"
+				/>
+				<UISearchInput
+					bind:label="t('searchInput.demo.withText')"
+					bind:modelValue="t('searchInput.demo.diagnostics')"
+				/>
+				<UISearchInput
+					bind:loading="isLoading.value"
+					bind:label="t('searchInput.demo.loading')"
+					bind:modelValue="t('searchInput.demo.diagnostics')"
+				/>
+				<UISearchInput
+					bind:label="t('searchInput.demo.withHelp')"
+					bind:description="t('searchInput.demo.byName')"
+					bind:placeholder="t('searchInput.demo.searching')"
+				/>
+				<UISearchInput
+					modelValue="di"
+					bind:label="t('searchInput.demo.withError')"
+					bind:error="t('searchInput.demo.threeLetters')"
+				/>
+				<UISearchInput
+					readonly
+					bind:label="t('searchInput.demo.readOnly')"
+					bind:modelValue="t('searchInput.demo.diagnostics')"
+				/>
+				<UISearchInput
+					disabled
+					bind:label="t('searchInput.demo.disabled')"
+					bind:modelValue="t('searchInput.demo.diagnostics')"
+				/>
+				<UISearchInput
+					bind:label="t('searchInput.demo.longText')"
+					bind:modelValue="t('searchInput.demo.longValue')"
+				/>
+			</div>
+			<UICheckbox
+				type="switch"
+				model="isLoading"
+				bind:label="t('searchInput.demo.loading')"
+			/>
+		</DocsExample>
+
+		<DocsExample
+			id="controls"
+			bind:title="t('searchInput.examples.controls.title')"
+		>
+			<div class="docs-row">
+				<UISearchInput
+					hideLabel
+					bind:label="t('searchInput.demo.searchInvoices')"
+					bind:placeholder="t('searchInput.demo.searchingInvoices')"
+				/>
+				<UIButton>
+					<UIIcon name="lucide:list-filter" />
+					{t('searchInput.demo.filter')}
+				</UIButton>
+				<UIButton variant="inverted">{t('searchInput.demo.newInvoice')}</UIButton>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="overlays"
+			bind:description="t('searchInput.examples.overlays.description')"
+			bind:title="t('searchInput.examples.overlays.title')"
+		>
+			<div class="docs-row">
+				<UIButton popovertarget="search-popover">{t('searchInput.demo.popover')}</UIButton>
+				<UIButton
+					command="show-modal"
+					commandfor="search-modal"
+				>
+					{t('searchInput.demo.modal')}
+				</UIButton>
+			</div>
+			<UIPopover
+				id="search-popover"
+				bind:title="t('searchInput.demo.addPeople')"
+			>
+				<UISearchInput
+					hideLabel
+					bind:label="t('searchInput.demo.searchPeople')"
+					bind:placeholder="t('searchInput.demo.nameOrEmail')"
+				/>
+			</UIPopover>
+			<UIModal
+				id="search-modal"
+				bind:title="t('searchInput.demo.addPeople')"
+			>
+				<UISearchInput
+					hideLabel
+					bind:label="t('searchInput.demo.searchPeople')"
+					bind:placeholder="t('searchInput.demo.nameOrEmail')"
+				/>
+			</UIModal>
+		</DocsExample>
+
+		<DocsExample
+			id="surfaces"
+			bind:title="t('searchInput.examples.surfaces.title')"
+		>
+			<div class="docs-columns">
+				<UICard
+					each:of="surfaces"
+					each:as="surface"
+					each:key="surface"
+					border="all"
+					bind:description="t('searchInput.demo.onSurface', { surface })"
+					bind:variant="surface"
+				>
+					<UISearchInput
+						each:of="surfaces"
+						each:as="variant"
+						each:key="variant"
+						bind:label="variant"
+						bind:modelValue="variant"
+						bind:variant="variant"
+					/>
+				</UICard>
+			</div>
+		</DocsExample>
+	</ComponentPage>
+</template>

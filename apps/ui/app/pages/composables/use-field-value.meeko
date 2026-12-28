@@ -1,0 +1,98 @@
+<script lang="ts">
+	import * as v from 'valibot'
+
+	import { useFieldValueExamples } from '../../utils/examples/use-field-value'
+	import { useFieldValueEnglishExamples } from '../../utils/examples/use-field-value.en'
+
+	const { locale, t } = useI18n()
+
+	const code = locale === 'en' ? useFieldValueEnglishExamples : useFieldValueExamples
+
+	const { add } = useToast()
+
+	const amounts = [10, 20, 50]
+
+	const amount = signal<null | number>(20)
+
+	const form = useForm({
+		focusInvalid: true,
+		initial: { amount: null as null | number, card: '' },
+		onSuccess: (_, current) => {
+			add({ status: 'success', title: t('useFieldValue.demo.balanceAdded') })
+			current.reset()
+		},
+		schema: v.object({
+			amount: v.pipe(
+				v.nullable(v.number()),
+				v.check((value) => value !== null && value >= 5, t('useFieldValue.demo.minimumFive')),
+			),
+			card: v.pipe(v.string(), v.trim(), v.nonEmpty(t('useFieldValue.demo.writeWho'))),
+		}),
+		submit: () => new Promise((resolve) => setTimeout(resolve, 1000)),
+	})
+</script>
+
+<template>
+	<ComponentPage
+		bind:description="t('useFieldValue.description')"
+		bind:related="['/components/form', '/components/field', '/components/input']"
+		bind:title="t('useFieldValue.title')"
+	>
+		<DocsExample
+			id="standalone"
+			open
+			bind:description="t('useFieldValue.examples.standalone.description')"
+			bind:title="t('useFieldValue.examples.standalone.title')"
+		>
+			<div class="docs-form">
+				<DemoAmount
+					model="amount"
+					bind:amounts="amounts"
+					bind:label="t('useFieldValue.demo.amount')"
+				/>
+			</div>
+			<p>{t('useFieldValue.demo.outsideValue', { amount: amount.value ?? '—' })}</p>
+		</DocsExample>
+
+		<DocsExample
+			id="form"
+			bind:description="t('useFieldValue.examples.form.description')"
+			bind:title="t('useFieldValue.examples.form.title')"
+		>
+			<div class="docs-form">
+				<UIForm
+					bind:form="form"
+					bind:headingLevel="3"
+					bind:submitLabel="t('useFieldValue.demo.topUp')"
+					bind:title="t('useFieldValue.demo.topUpBalance')"
+				>
+					<UIInput
+						required
+						bind:field="form.field('card')"
+						bind:label="t('useFieldValue.demo.name')"
+					/>
+					<DemoAmount
+						bind:amounts="amounts"
+						bind:field="form.field('amount')"
+						bind:label="t('useFieldValue.demo.amount')"
+					/>
+				</UIForm>
+			</div>
+		</DocsExample>
+
+		<UISection
+			id="usage"
+			bind:description="t('useFieldValue.examples.usage.description')"
+			bind:title="t('useFieldValue.examples.usage.title')"
+		>
+			<DocsCode
+				label="app/components/AmountInput.meeko"
+				bind:code="code.control"
+			/>
+			<DocsCode
+				label="app/pages/top-up.meeko"
+				bind:code="code.use"
+			/>
+		</UISection>
+	</ComponentPage>
+</template>

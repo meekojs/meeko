@@ -245,7 +245,7 @@
 	async function goToLine(line: number) {
 		const offset = headLineCount(head.value)
 		if (line <= offset) {
-			const details = document.querySelector('#draft-frontmatter details')
+			const details = document.getElementById('draft-frontmatter')
 			if (details instanceof HTMLDetailsElement) details.open = true
 			const field = fields.value?.filter((candidate) => candidate.line <= line).at(-1)
 			document.getElementById(field ? fieldId(field.key) : 'frontmatter-text')?.focus()
@@ -313,36 +313,61 @@
 
 <template>
 	<DashPage
+		width="full"
 		bind:title="data ? t('editor.title', { title: data.source.title }) : t('editor.fallbackTitle', { id: props.params.id })"
 		bind:description="data ? siteLabels[data.source.site] + ' · ' + t(`locale.${data.source.locale}`) + ' · ' + t(`labels.kind.${data.source.kind}`) + ' · ' + (data.source.file ?? data.source.path) : t('editor.fallbackDescription')"
 	>
 		<snippet name="actions">
-			<UILink
-				if="original"
-				variant="outline"
-				color="neutral"
-				bind:href="localePath('/translations/' + props.params.id)"
-			>
-				{t('editor.compareOriginal')}
-			</UILink>
-			<UILink
+			<UIButton
+				border="none"
 				variant="ghost"
-				color="neutral"
 				bind:href="localePath('/sources/' + props.params.id)"
 			>
 				{t('editor.back')}
-			</UILink>
+			</UIButton>
+			<UIButton
+				if="original"
+				bind:href="localePath('/translations/' + props.params.id)"
+			>
+				{t('editor.compareOriginal')}
+			</UIButton>
 		</snippet>
 		<DashFailure
 			if="!editor.ok"
-			bind:title="t('editor.cannotOpen')"
 			bind:failure="editor.failure"
+			bind:title="t('editor.cannotOpen')"
 		/>
-		<div
-			if="data"
-			class="dash-stack"
-		>
-			<UICard>
+		<template if="data">
+			<UIAlert
+				if="data.source.importStale"
+				role="note"
+				status="warning"
+				bind:description="t('editor.importStale')"
+			/>
+			<UIAlert
+				if="original"
+				role="note"
+				status="info"
+				bind:description="t('editor.translation.text')"
+				bind:title="t('editor.translation.title', { title: original?.title ?? '' })"
+			>
+				<snippet name="actions">
+					<UIButton
+						size="sm"
+						bind:disabled="stamping.value || !original?.baseHash"
+						on:click="markTranslated"
+					>
+						{stamping.value ? t('editor.translation.stamping') : t('editor.translation.stamp')}
+					</UIButton>
+				</snippet>
+			</UIAlert>
+			<DashFailure
+				if="stampFailure.value"
+				bind:failure="stampFailure.value!"
+				bind:title="t('editor.translation.failed')"
+			/>
+
+			<div class="dash-tight">
 				<form
 					class="editor-bar"
 					bind:aria-label="t('editor.draft')"
@@ -353,134 +378,63 @@
 						}
 					"
 				>
-					<div class="editor-note">
-						<UIField
-							id="draft-note"
-							bind:label="t('editor.note')"
-							bind:description="t('editor.noteHint')"
-						>
-							<snippet
-								name="default"
-								params="id, describedBy"
-							>
-								<UIInput
-									model="note"
-									bind:id="id"
-									bind:describedBy="describedBy"
-								/>
-							</snippet>
-						</UIField>
-					</div>
+					<UIInput
+						class="editor-note"
+						model="note"
+						bind:description="t('editor.noteHint')"
+						bind:label="t('editor.note')"
+					/>
 					<div class="editor-save">
 						<p class="dash-meta">{origin.value}</p>
-						<p
-							class="dash-meta"
-							role="status"
-							aria-live="polite"
-						>
-							<UIBadge
-								bind:dot="true"
-								bind:color="dirty.value ? 'primary' : 'neutral'"
+						<div class="dash-actions">
+							<p
+								role="status"
+								aria-live="polite"
 							>
-								{status.value}
-							</UIBadge>
-						</p>
-						<UIButton
-							type="submit"
-							bind:disabled="saving.value || !dirty.value || tooLarge.value"
-						>
-							{saving.value ? t('actions.saving') : draftId.value === null ? t('editor.create') : t('editor.save')}
-						</UIButton>
-					</div>
-					<div
-						if="data.source.importStale"
-						class="editor-wide"
-					>
-						<UIAlert
-							color="warning"
-							bind:description="t('editor.importStale')"
-						/>
-					</div>
-					<div
-						if="original"
-						class="editor-wide"
-					>
-						<UIAlert
-							color="info"
-							bind:title="t('editor.translation.title', { title: original?.title ?? '' })"
-							bind:description="t('editor.translation.text')"
-						>
-							<snippet name="actions">
-								<UIButton
-									size="sm"
-									variant="outline"
-									color="neutral"
-									bind:disabled="stamping.value || !original?.baseHash"
-									on:click="markTranslated"
-								>
-									{stamping.value ? t('editor.translation.stamping') : t('editor.translation.stamp')}
-								</UIButton>
-							</snippet>
-						</UIAlert>
-					</div>
-					<div
-						if="stampFailure.value"
-						class="editor-wide"
-					>
-						<DashFailure
-							bind:title="t('editor.translation.failed')"
-							bind:failure="stampFailure.value!"
-						/>
-					</div>
-					<div
-						if="saveFailure.value"
-						class="editor-wide"
-					>
-						<DashFailure
-							bind:title="t('editor.notSaved')"
-							bind:failure="saveFailure.value!"
-						/>
-					</div>
-					<div class="editor-wide editor-notice">
-						<DashNotice bind:text="notice.value">
-							<a
-								if="draftId.value !== null"
-								bind:href="localePath('/sources/' + props.params.id + '#revisiones')"
+								<UIBadge bind:status="dirty.value ? 'info' : undefined">{status.value}</UIBadge>
+							</p>
+							<UIButton
+								type="submit"
+								variant="inverted"
+								bind:disabled="!dirty.value || tooLarge.value"
+								bind:loading="saving.value"
 							>
-								{t('editor.publishFromSource')}
-							</a>
-						</DashNotice>
+								{saving.value ? t('actions.saving') : draftId.value === null ? t('editor.create') : t('editor.save')}
+							</UIButton>
+						</div>
 					</div>
 				</form>
-			</UICard>
+				<DashFailure
+					if="saveFailure.value"
+					bind:failure="saveFailure.value!"
+					bind:title="t('editor.notSaved')"
+				/>
+				<DashNotice bind:text="notice.value">
+					<a
+						if="draftId.value !== null"
+						bind:href="localePath('/sources/' + props.params.id + '#revisiones')"
+					>
+						{t('editor.publishFromSource')}
+					</a>
+				</DashNotice>
+			</div>
 
-			<UICard
-				if="hasFrontmatter"
-				id="draft-frontmatter"
-				density="compact"
-			>
-				<UIDisclosure bind:summary="t('editor.frontmatter.title') + ' · ' + (asText ? t('editor.frontmatter.asTextShort') : t('editor.frontmatter.count', { count: fields.value?.length ?? 0 }))">
-					<UIField
+			<UIAccordion if="hasFrontmatter">
+				<UIAccordionItem
+					id="draft-frontmatter"
+					bind:title="t('editor.frontmatter.title') + ' · ' + (asText ? t('editor.frontmatter.asTextShort') : t('editor.frontmatter.count', { count: fields.value?.length ?? 0 }))"
+				>
+					<UITextarea
 						if="asText"
 						id="frontmatter-text"
+						class="dash-code"
+						model="head"
 						bind:label="t('editor.frontmatter.asText')"
-					>
-						<snippet
-							name="default"
-							params="id, describedBy"
-						>
-							<UITextarea
-								class="dash-code"
-								model="head"
-								bind:rows="8"
-								bind:spellcheck="false"
-								bind:id="id"
-								bind:describedBy="describedBy"
-							/>
-						</snippet>
-					</UIField>
+						bind:rows="8"
+						bind:spellcheck="false"
+					/>
 					<div
-						if="!asText"
+						else
 						class="editor-frontmatter"
 					>
 						<div
@@ -489,38 +443,28 @@
 							each:key="row.key"
 							bind:class="row.key === 'description' || row.key === 'source-hash' ? 'editor-wide' : undefined"
 						>
-							<UIField
+							<UITextarea
+								if="row.kind === 'list'"
+								class="dash-code"
+								model="row.model"
 								bind:id="fieldId(row.key)"
 								bind:label="row.key"
-							>
-								<snippet
-									name="default"
-									params="id, describedBy"
-								>
-									<UITextarea
-										if="row.kind === 'list'"
-										class="dash-code"
-										model="row.model"
-										bind:rows="4"
-										bind:spellcheck="false"
-										bind:id="id"
-										bind:describedBy="describedBy"
-									/>
-									<UIInput
-										if="row.kind === 'text'"
-										model="row.model"
-										bind:spellcheck="false"
-										bind:class="row.key === 'source-hash' ? 'dash-code' : undefined"
-										bind:id="id"
-										bind:describedBy="describedBy"
-										bind:readonly="row.key === 'source-hash'"
-									/>
-								</snippet>
-							</UIField>
+								bind:rows="4"
+								bind:spellcheck="false"
+							/>
+							<UIInput
+								else
+								model="row.model"
+								bind:class="row.key === 'source-hash' ? 'dash-code' : undefined"
+								bind:id="fieldId(row.key)"
+								bind:label="row.key"
+								bind:readonly="row.key === 'source-hash'"
+								bind:spellcheck="false"
+							/>
 						</div>
 					</div>
-				</UIDisclosure>
-			</UICard>
+				</UIAccordionItem>
+			</UIAccordion>
 
 			<div class="editor-panes">
 				<section
@@ -529,43 +473,36 @@
 				>
 					<h2
 						id="markdown-heading"
-						class="ui-sr-only"
+						class="ui-visually-hidden"
 					>
 						Markdown
 					</h2>
-					<div class="editor-markdown">
-						<UIMarkdownEditor
-							id="draft-markdown"
-							describedBy="draft-size"
-							model="body"
-							model:mode="mode"
-							bind:label="t('editor.markdownLabel')"
-						>
-							<snippet name="tools">
-								<UIBadge bind:color="tooLarge.value ? 'danger' : 'neutral'">{sizeLabel.value}</UIBadge>
-							</snippet>
-						</UIMarkdownEditor>
-					</div>
+					<UIMarkdownEditor
+						id="draft-markdown"
+						describedBy="draft-size"
+						model="body"
+						model:mode="mode"
+						bind:label="t('editor.markdownLabel')"
+					>
+						<snippet name="tools">
+							<UIBadge bind:status="tooLarge.value ? 'danger' : undefined">{sizeLabel.value}</UIBadge>
+						</snippet>
+					</UIMarkdownEditor>
 					<p
 						id="draft-size"
-						class="ui-sr-only"
+						class="ui-visually-hidden"
 					>
 						{sizeLabel.value}
 					</p>
 				</section>
 
 				<section
-					class="dash-tight editor-preview-pane"
+					class="dash-tight"
 					aria-labelledby="preview-heading"
 					bind:aria-busy="previewing.value ? 'true' : undefined"
 				>
 					<div class="dash-row">
-						<h2
-							id="preview-heading"
-							class="dash-heading"
-						>
-							{t('editor.preview.title')}
-						</h2>
+						<h2 id="preview-heading">{t('editor.preview.title')}</h2>
 						<p
 							class="dash-meta dash-status"
 							role="status"
@@ -582,8 +519,6 @@
 							/>
 							<UIButton
 								size="sm"
-								variant="outline"
-								color="neutral"
 								bind:disabled="previewing.value || tooLarge.value"
 								on:click="refreshPreview"
 							>
@@ -593,34 +528,33 @@
 					</div>
 					<DashFailure
 						if="previewFailure.value"
-						bind:title="t('editor.preview.failed')"
 						bind:failure="previewFailure.value"
+						bind:title="t('editor.preview.failed')"
 					/>
 					<UICard
 						if="preview.value && preview.value.issues.length"
-						density="compact"
+						border="all"
+						role="region"
 						bind:aria-label="t('editor.preview.issues')"
+						bind:title="t('editor.preview.issueCount', { count: preview.value?.issues.length ?? 0 }) + (blocking.value ? ' · ' + t('editor.preview.blocking', { count: blocking.value }) : '')"
 					>
-						<snippet name="header">
-							<p class="dash-heading">
-								{t('editor.preview.issueCount', { count: preview.value?.issues.length ?? 0 })}
-								<span if="blocking.value">· {t('editor.preview.blocking', { count: blocking.value })}</span>
-							</p>
-						</snippet>
-						<ul class="editor-issues">
+						<ul
+							class="editor-issues"
+							role="list"
+						>
 							<li
 								each:of="preview.value?.issues ?? []"
 								each:as="issue"
 								each:index="index"
 								each:key="index"
 							>
-								<UIBadge bind:color="issue.kind === 'link' ? 'primary' : 'danger'">{issueKind(issue.kind)}</UIBadge>
+								<UIBadge bind:status="issue.kind === 'link' ? 'info' : 'danger'">{issueKind(issue.kind)}</UIBadge>
 								<code lang="en">{issue.message}</code>
 								<UIButton
 									if="issue.line !== null"
+									border="none"
 									size="sm"
 									variant="ghost"
-									color="neutral"
 									on:click="() => void goToLine(issue.line ?? 1)"
 								>
 									{t('editor.preview.line', { line: String(issue.line) })}
@@ -631,7 +565,6 @@
 					<UISkeleton
 						if="!preview.value && !previewFailure.value"
 						bind:lines="3"
-						bind:widths="['full', 'long', 'short']"
 					/>
 					<iframe
 						if="previewSource.value"
@@ -644,64 +577,53 @@
 					/>
 				</section>
 			</div>
-		</div>
+		</template>
 	</DashPage>
 </template>
 
 <style scoped>
 	.editor-bar {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr) auto;
-		align-items: end;
-		gap: var(--ui-space-3) var(--ui-space-6);
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		align-items: center;
+		gap: 0.75rem 1.5rem;
 	}
 	.editor-note {
-		max-width: var(--ui-container-sm);
+		flex: 1 1 20rem;
+		max-width: 32rem;
 	}
 	.editor-save {
 		display: grid;
 		justify-items: end;
-		gap: var(--ui-space-1-5);
-	}
-	.editor-bar > .editor-wide {
-		grid-column: 1 / -1;
-	}
-	/* Without a notice, its live region takes no row of the bar. */
-	.editor-notice:not(:has(.dash-notice)) {
-		display: contents;
+		gap: 0.375rem;
 	}
 	.editor-frontmatter {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(min(var(--ui-floating-panel-width), 100%), 1fr));
-		gap: var(--ui-space-3) var(--ui-space-4);
+		grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
+		gap: 0.75rem 1rem;
 	}
 	.editor-frontmatter > .editor-wide {
 		grid-column: 1 / -1;
 	}
 	/* The two panes start and end at the same height: same header, same gap under it, same frame. */
 	.editor-panes {
-		--ui-markdown-editor-height: max(30.625rem, calc(100dvh - 15.375rem));
+		--editor-height: max(30rem, calc(100dvh - 15rem));
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 		align-items: start;
-		gap: var(--ui-space-4);
-	}
-	.editor-preview-pane {
-		gap: var(--ui-space-2);
+		gap: 1rem;
 	}
 	.editor-issues {
 		display: grid;
-		gap: var(--ui-space-1-5);
-		margin: 0;
-		padding: 0;
-		font-size: var(--ui-font-size-sm);
-		list-style: none;
+		gap: 0.375rem;
+		font-size: var(--text-md);
 	}
 	.editor-issues li {
 		display: grid;
 		grid-template-columns: auto minmax(0, 1fr) auto;
 		align-items: center;
-		gap: var(--ui-space-2);
+		gap: 0.5rem;
 	}
 	.editor-issues code {
 		overflow-wrap: anywhere;
@@ -709,23 +631,21 @@
 	/* The render of the site in a sandboxed iframe; its rules live in the document inside it. */
 	.editor-preview {
 		display: block;
-		transition: opacity var(--ui-duration-base) var(--ui-ease-out);
+		transition: opacity 150ms;
 		box-sizing: border-box;
-		border: var(--ui-border-width) solid var(--ui-color-border);
-		border-radius: var(--ui-radius-lg);
-		background: var(--ui-color-bg);
+		border: 1px solid var(--color-border-strong);
+		border-radius: var(--radius-lg);
+		background: var(--color-bg-level-0);
 		width: 100%;
-		height: var(--ui-markdown-editor-height);
+		height: var(--editor-height);
 	}
 	.editor-preview[data-stale] {
-		opacity: var(--ui-opacity-subtle);
+		opacity: 0.6;
 	}
 	@media (max-width: 75rem) {
 		.editor-panes {
+			--editor-height: 28rem;
 			grid-template-columns: minmax(0, 1fr);
-		}
-		.editor-panes {
-			--ui-markdown-editor-height: 28rem;
 		}
 		.editor-preview {
 			height: 70dvh;
@@ -733,9 +653,6 @@
 		}
 	}
 	@media (max-width: 48rem) {
-		.editor-bar {
-			grid-template-columns: minmax(0, 1fr);
-		}
 		.editor-save {
 			justify-items: start;
 		}

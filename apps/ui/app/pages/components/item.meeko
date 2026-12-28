@@ -1,312 +1,694 @@
 <script lang="ts">
-	import { itemEnglishExamples as englishExamples, itemExamples as examples } from '../../utils/examples/item'
+	import { type UIStatus, type UIVariant } from '@meekojs/ui/runtime'
 
-	const i18n = useI18n()
-	const { t } = i18n
-	const locale = i18n.locale === 'en' ? 'en' : 'es'
-	const code = locale === 'en' ? englishExamples : examples
-	const related = [
-		{ href: '/components/link-card', label: 'LinkCard' },
-		{ href: '/components/avatar', label: 'Avatar' },
-		{ href: '/components/card', label: 'Card' },
-		{ href: '/components/description-list', label: 'DescriptionList' },
-	] as const
+	const { localePath, t } = useI18n()
 
-	const variants = ['default', 'outline', 'muted'] as const
-	const layouts = ['divided', 'card', 'spaced'] as const
-	const invited = signal(false)
-	const chosen = signal('quote')
-	const groupRows = uiComponentProps[locale].UIItemGroup
+	const surfaces: { title: string; variant: UIVariant }[] = [
+		{ title: t('item.demo.inCard'), variant: 'default' },
+		{ title: t('item.demo.pageColor'), variant: 'page' },
+		{ title: t('item.demo.transparent'), variant: 'ghost' },
+		{ title: t('item.demo.inverted'), variant: 'inverted' },
+	]
+
+	interface Person {
+		id: string
+		email: string
+		name: string
+		since: string
+	}
+
+	const LOADING_TIME = 2000
+
+	const team: readonly Person[] = [
+		{ id: 'ana', email: 'ana.rojas@example.com', name: 'Ana Rojas', since: t('item.demo.shortDate') },
+		{ id: 'luis', email: 'luis@example.com', name: 'Luis Medina', since: t('item.demo.juneDate') },
+		{ id: 'marta', email: 'marta.vidal@example.com', name: 'Marta Vidal', since: t('item.demo.octoberDate') },
+	]
+
+	const people = signal(team)
+
+	const loading = signal(false)
+
+	/** The first time there is nothing yet; later, what there was stays until the new ones come. */
+	const load = async (before: readonly Person[], after: readonly Person[]) => {
+		people.value = before
+		loading.value = true
+		await new Promise((resolve) => setTimeout(resolve, LOADING_TIME))
+		people.value = after
+		loading.value = false
+	}
+
+	const steady = Array.from({ length: 11 }, (_, index) => ({ id: `${1039 - index}`, total: t('item.demo.amount', { index: ((index * 137) % 900) + 80 }), who: team[index % team.length]!.name }))
+
+	const history = signal(steady.slice(0, 4))
+
+	const isLoadingMore = signal(false)
+
+	const hasLoadFailed = signal(false)
+
+	/** The second time it fails, to see what happens then. */
+	let loads = 0
+
+	const loadMore = async () => {
+		hasLoadFailed.value = false
+		isLoadingMore.value = true
+		await new Promise((resolve) => setTimeout(resolve, LOADING_TIME / 2))
+		loads += 1
+		if (loads === 2) hasLoadFailed.value = true
+		else history.value = steady.slice(0, history.value.length + 4)
+		isLoadingMore.value = false
+	}
+
+	const orders: { id: string; state: string; status: UIStatus; total: string; who: string }[] = [
+		{ id: '1042', state: t('item.demo.sent'), status: 'success', total: 'Bs 420', who: 'Ana Rojas' },
+		{ id: '1041', state: t('item.demo.pending'), status: 'warning', total: t('item.demo.amountThousand'), who: 'Luis Medina' },
+		{ id: '1040', state: t('item.demo.returned'), status: 'danger', total: 'Bs 98', who: 'Marta Vidal' },
+	]
+
+	const chosen = signal('1041')
+
+	const chosenOrder = computed(() => orders.find(({ id }) => id === chosen.value))
+
+	const lastAction = signal('')
+
+	const settings = [
+		{ id: 'mail', description: t('item.demo.emailPerOrder'), title: t('item.demo.emailNotices') },
+		{ id: 'summary', description: t('item.demo.mondays'), title: t('item.demo.weeklySummary') },
+	]
+
+	const isOn = signal<Readonly<Record<string, boolean>>>({ mail: true, summary: false })
+
+	const tasks = signal([
+		{ id: 'pay', description: t('item.demo.doubleRefund'), state: t('item.demo.ongoing'), status: 'info' as UIStatus, title: t('item.demo.fixRefunds') },
+		{ id: 'search', description: t('item.demo.searchHelp'), state: t('item.demo.pending'), status: 'warning' as UIStatus, title: t('item.demo.improveSearch') },
+		{
+			id: 'import',
+			description: t('item.demo.importHelp'),
+			state: t('item.demo.pending'),
+			status: 'warning' as UIStatus,
+			title: t('item.demo.importCatalog'),
+		},
+		{ id: 'print', description: t('item.demo.logoNoMenus'), state: t('item.demo.done'), status: 'success' as UIStatus, title: t('item.demo.printInvoice') },
+	])
+
+	const steps = signal<readonly { id: string; title: string }[]>([])
+
+	const areStepsLoading = signal(false)
+
+	const loadSteps = async () => {
+		steps.value = []
+		areStepsLoading.value = true
+		await new Promise((resolve) => setTimeout(resolve, LOADING_TIME))
+		steps.value = [t('item.demo.details'), t('item.demo.shipping'), t('item.demo.payment')].map((title) => ({ id: title, title }))
+		areStepsLoading.value = false
+	}
+
+	const opened = signal('')
+
+	const longs = [
+		{
+			id: 'long',
+			description: t('item.demo.changeAddressMessage'),
+			name: 'María Fernanda Gutiérrez de la Quintana y Villarroel',
+		},
+		{ id: 'url', description: t('item.demo.longUrl'), name: 'Luis Medina' },
+	]
 </script>
 
 <template>
 	<ComponentPage
-		component="UIItem"
-		bind:title="t('item.title')"
+		bind:components="['UIItem', 'UIItemList']"
 		bind:description="t('item.description')"
-		bind:related="related"
+		bind:related="['/components/table', '/components/avatar', '/components/card', '/composables/use-reorder']"
+		bind:title="t('item.title')"
 	>
-		<p>
-			<DocsText
-				key="item.intro"
-				bind:links="{ linkCard: '/components/link-card', avatar: '/components/avatar' }"
-			/>
-		</p>
-		<h2 id="usage">{t('item.usage.title')}</h2>
-		<p>
-			<DocsText key="item.usage.text" />
-		</p>
-		<DocsPreview layout="stack">
-			<UIItem
-				bind:title="t('item.demo.ana')"
-				bind:description="t('item.demo.anaRole')"
-			>
-				<snippet name="media">
-					<UIAvatar bind:name="t('item.demo.ana')" />
-				</snippet>
-				<snippet name="actions">
-					<UIButton
-						size="sm"
-						variant="outline"
-						color="neutral"
-						bind:pressed="invited.value"
-						on:click="() => (invited.value = !invited.value)"
+		<DocsExample
+			id="row"
+			open
+			bind:description="t('item.examples.row.description')"
+			bind:title="t('item.examples.row.title')"
+		>
+			<div class="docs-columns">
+				<UICard border="all"><UIItem title="Ana Rojas" /></UICard>
+				<UICard border="all">
+					<UIItem
+						title="Ana Rojas"
+						bind:description="t('item.demo.design')"
+					/>
+				</UICard>
+				<UICard border="all">
+					<UIItem
+						title="Ana Rojas"
+						bind:description="t('item.demo.design')"
 					>
-						{invited.value ? t('item.demo.invited') : t('item.demo.invite')}
-					</UIButton>
-				</snippet>
-			</UIItem>
-			<UIItem
-				bind:title="t('item.demo.report')"
-				bind:description="t('item.demo.reportMeta')"
-			>
-				<snippet name="media">
-					<UIIcon name="lucide:file-text" />
-				</snippet>
-			</UIItem>
-		</DocsPreview>
-		<DocsCode bind:code="code.item" />
-		<h2 id="appearance">{t('item.appearance.title')}</h2>
-		<p>
-			<DocsText key="item.appearance.text" />
-		</p>
-		<DocsPreview layout="stack">
-			<UIItem
-				each:of="variants"
-				each:as="variant"
-				each:key="variant"
-				bind:variant="variant"
-				bind:title="variant"
-				bind:description="t('item.demo.reportMeta')"
-			>
-				<snippet name="media">
-					<UIIcon name="lucide:file-text" />
-				</snippet>
-			</UIItem>
-			<UIItem
-				size="sm"
-				variant="outline"
-				bind:title="t('item.demo.small')"
-				bind:description="t('item.demo.smallMeta')"
-			>
-				<snippet name="media">
-					<UIIcon name="lucide:file-text" />
-				</snippet>
-			</UIItem>
-		</DocsPreview>
-		<h2 id="link">{t('item.link.title')}</h2>
-		<p>
-			<DocsText key="item.link.text" />
-		</p>
-		<DocsPreview layout="stack">
-			<UIItem
-				variant="outline"
-				to="/components/avatar"
-				bind:title="t('item.demo.linkTitle')"
-				bind:description="t('item.demo.linkDescription')"
-			>
-				<snippet name="media">
-					<UIIcon name="lucide:user-round" />
-				</snippet>
-				<snippet name="actions">
-					<UIButton
-						size="sm"
-						variant="outline"
-						color="neutral"
+						<snippet name="media">
+							<UIAvatar
+								size="lg"
+								name="Ana Rojas"
+								aria-hidden="true"
+							/>
+						</snippet>
+					</UIItem>
+				</UICard>
+				<UICard border="all">
+					<UIItem
+						bind:description="t('item.demo.pdfSize')"
+						bind:title="t('item.demo.contract')"
 					>
-						{t('item.demo.action')}
-					</UIButton>
-				</snippet>
-			</UIItem>
-		</DocsPreview>
-		<DocsCode bind:code="code.link" />
-		<h2 id="heading">{t('item.heading.title')}</h2>
-		<p>
-			<DocsText key="item.heading.text" />
-		</p>
-		<DocsPreview layout="stack">
-			<UIItem
-				variant="outline"
+						<snippet name="media"><UIIcon name="lucide:file-text" /></snippet>
+					</UIItem>
+				</UICard>
+				<UICard border="all">
+					<UIItem
+						title="Ana Rojas"
+						bind:description="t('item.demo.design')"
+					>
+						<snippet name="meta">{t('item.demo.shortDate')}</snippet>
+					</UIItem>
+				</UICard>
+				<UICard border="all">
+					<UIItem
+						title="Ana Rojas"
+						bind:description="t('item.demo.design')"
+					>
+						<snippet name="actions">
+							<UIButton
+								border="none"
+								variant="ghost"
+								bind:label="t('item.demo.moreActions')"
+							>
+								<UIIcon name="lucide:ellipsis" />
+							</UIButton>
+						</snippet>
+					</UIItem>
+				</UICard>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="list"
+			bind:description="t('item.examples.list.description')"
+			bind:title="t('item.examples.list.title')"
+		>
+			<div class="docs-row">
+				<UIButton
+					bind:unavailable="loading.value"
+					on:click="() => load([], team)"
+				>
+					{t('item.demo.firstLoad')}
+				</UIButton>
+				<UIButton
+					bind:unavailable="loading.value"
+					on:click="() => load(people.value, team)"
+				>
+					{t('item.demo.reload')}
+				</UIButton>
+				<UIButton
+					bind:unavailable="loading.value"
+					on:click="() => load([], [])"
+				>
+					{t('item.demo.nothing')}
+				</UIButton>
+			</div>
+			<UIItemList
+				class="docs-form"
+				rowKey="id"
 				bind:headingLevel="3"
-				bind:title="t('item.demo.report')"
+				bind:loading="loading.value"
+				bind:rows="people.value"
+				bind:title="t('item.demo.team')"
 			>
-				<snippet name="media">
-					<UIIcon name="lucide:file-text" />
+				<snippet name="actions">
+					<UIButton>{t('item.demo.invite')}</UIButton>
 				</snippet>
-				<snippet name="meta">
-					<time datetime="2026-12-01">{t('item.demo.date')}</time>
+				<snippet
+					name="row"
+					params="person"
+				>
+					<UIItem
+						bind:description="person.email"
+						bind:title="person.name"
+					>
+						<snippet name="media">
+							<UIAvatar
+								size="lg"
+								aria-hidden="true"
+								bind:name="person.name"
+							/>
+						</snippet>
+						<snippet name="meta">{person.since}</snippet>
+					</UIItem>
 				</snippet>
-				<snippet name="description">
-					{t('item.demo.sharedBy')}
-					<strong>{t('item.demo.ana')}</strong>
+				<snippet name="waiting">
+					<UIItem>
+						<snippet name="media">
+							<UISkeleton
+								height="2rem"
+								rounded
+								width="2rem"
+							/>
+						</snippet>
+						<snippet name="title"><UISkeleton /></snippet>
+						<snippet name="description"><UISkeleton width="12em" /></snippet>
+						<snippet name="meta"><UISkeleton width="3em" /></snippet>
+					</UIItem>
 				</snippet>
-				<snippet name="footer">
-					<UIBadge color="primary">{t('item.demo.new')}</UIBadge>
-					<UIBadge>PDF</UIBadge>
+				<snippet name="empty">
+					<UIEmpty
+						bind:description="t('item.demo.inviteSomeone')"
+						bind:title="t('item.demo.onlyYou')"
+					/>
 				</snippet>
-			</UIItem>
-		</DocsPreview>
-		<DocsCode bind:code="code.heading" />
-		<h2 id="choose">{t('item.choose.title')}</h2>
-		<p>
-			<DocsText key="item.choose.text" />
-		</p>
-		<DocsPreview layout="stack">
-			<UIItemGroup
-				layout="card"
-				bind:label="t('item.demo.inbox')"
+			</UIItemList>
+		</DocsExample>
+
+		<DocsExample
+			id="load-more"
+			bind:description="t('item.examples.loadMore.description')"
+			bind:title="t('item.examples.loadMore.title')"
+		>
+			<UIItemList
+				class="docs-form"
+				rowKey="id"
+				bind:hasMore="history.value.length < steady.length"
+				bind:headingLevel="3"
+				bind:loadingMore="isLoadingMore.value"
+				bind:rows="history.value"
+				bind:total="steady.length"
+				bind:title="t('item.demo.olderOrders')"
+				on:more="loadMore"
 			>
-				<UIItem
-					as="li"
-					type="button"
-					color="primary"
-					bind:selected="chosen.value === 'quote'"
-					bind:title="t('item.demo.quote')"
-					bind:description="t('item.demo.quoteText')"
-					on:click="() => (chosen.value = 'quote')"
+				<snippet
+					name="row"
+					params="order"
 				>
-					<snippet name="meta">{t('item.demo.minutesAgo')}</snippet>
-				</UIItem>
-				<UIItem
-					as="li"
-					type="button"
-					color="primary"
-					bind:selected="chosen.value === 'integration'"
-					bind:title="t('item.demo.integration')"
-					bind:description="t('item.demo.integrationText')"
-					on:click="() => (chosen.value = 'integration')"
-				>
-					<snippet name="meta">{t('item.demo.yesterday')}</snippet>
-				</UIItem>
-				<UIItem
-					as="li"
-					type="button"
-					color="primary"
-					bind:selected="chosen.value === 'meeting'"
-					bind:title="t('item.demo.meeting')"
-					bind:description="t('item.demo.meetingText')"
-					on:click="() => (chosen.value = 'meeting')"
-				>
-					<snippet name="meta">{t('item.demo.monday')}</snippet>
-				</UIItem>
-			</UIItemGroup>
-		</DocsPreview>
-		<DocsCode bind:code="code.choose" />
-		<h2 id="group">{t('item.group.title')}</h2>
-		<p>
-			<DocsText key="item.group.text" />
-		</p>
-		<DocsPreview layout="stack">
-			<UIItemGroup
-				each:of="layouts"
-				each:as="layout"
-				each:key="layout"
-				bind:layout="layout"
-				bind:aria-label="layout"
+					<UIItem
+						bind:description="order.who"
+						bind:title="t('item.demo.orderId', { id: order.id })"
+					>
+						<snippet name="meta">{order.total}</snippet>
+					</UIItem>
+				</snippet>
+			</UIItemList>
+			<UIAlert
+				if="hasLoadFailed.value"
+				class="docs-form"
+				status="danger"
+				bind:title="t('item.demo.loadOrdersFailed')"
+			/>
+		</DocsExample>
+
+		<DocsExample
+			id="links"
+			bind:description="t('item.examples.links.description')"
+			bind:title="t('item.examples.links.title')"
+		>
+			<UIItemList
+				class="docs-form"
+				rowKey="id"
+				bind:rows="orders"
+				bind:label="t('item.demo.orders')"
 			>
-				<UIItem
-					as="li"
-					bind:variant="layout === 'spaced' ? 'outline' : 'default'"
-					bind:title="t('item.demo.ana')"
-					bind:description="t('item.demo.anaRole')"
+				<snippet
+					name="row"
+					params="order"
 				>
-					<snippet name="media">
-						<UIAvatar
-							decorative
-							bind:name="t('item.demo.ana')"
-						/>
+					<UIItem
+						bind:href="localePath('/components/table')"
+						bind:description="order.who"
+						bind:title="t('item.demo.orderId', { id: order.id })"
+					>
+						<snippet name="meta">
+							<UIBadge
+								border="none"
+								variant="ghost"
+								bind:status="order.status"
+							>
+								{order.state}
+							</UIBadge>
+						</snippet>
+						<snippet name="actions">
+							<UICopyButton
+								bind:label="t('item.demo.copyId', { id: order.id })"
+								bind:value="order.id"
+							/>
+							<UIButton
+								border="none"
+								variant="ghost"
+								bind:label="t('item.demo.archiveOrder', { id: order.id })"
+								on:click="() => (lastAction.value = t('item.demo.archiveId', { id: order.id }))"
+							>
+								<UIIcon name="lucide:archive" />
+							</UIButton>
+						</snippet>
+					</UIItem>
+				</snippet>
+			</UIItemList>
+			<p role="status">{lastAction.value ? t('item.demo.lastAction', { lastAction: lastAction.value }) : ''}</p>
+		</DocsExample>
+
+		<DocsExample
+			id="selectable"
+			bind:description="t('item.examples.selectable.description')"
+			bind:title="t('item.examples.selectable.title')"
+		>
+			<UIItemList
+				class="docs-form"
+				rowKey="id"
+				bind:rows="orders"
+				bind:label="t('item.demo.ordersToSee')"
+			>
+				<snippet
+					name="row"
+					params="order"
+				>
+					<UIItem
+						pressable
+						bind:description="order.who"
+						bind:selected="chosen.value === order.id"
+						bind:title="t('item.demo.orderId', { id: order.id })"
+						on:click="() => (chosen.value = order.id)"
+					>
+						<snippet name="meta">{order.total}</snippet>
+					</UIItem>
+				</snippet>
+			</UIItemList>
+			<p>{t('item.demo.viewingOrder', { chosen: chosen.value, who: chosenOrder.value?.who ?? '' })}</p>
+		</DocsExample>
+
+		<DocsExample
+			id="reorder"
+			bind:description="t('item.examples.reorder.description')"
+			bind:title="t('item.examples.reorder.title')"
+		>
+			<UIItemList
+				class="docs-form"
+				reorderable
+				rowKey="id"
+				bind:headingLevel="3"
+				bind:rowName="({ title }) => title"
+				bind:rows="tasks.value"
+				bind:title="t('item.demo.toDo')"
+				on:reorder="(rows) => (tasks.value = rows)"
+			>
+				<snippet
+					name="row"
+					params="task"
+				>
+					<UIItem
+						pressable
+						bind:description="task.description"
+						bind:title="task.title"
+						on:click="() => (opened.value = task.title)"
+					>
+						<snippet name="meta">
+							<UIBadge
+								border="none"
+								variant="ghost"
+								bind:status="task.status"
+							>
+								{task.state}
+							</UIBadge>
+						</snippet>
+					</UIItem>
+				</snippet>
+			</UIItemList>
+			<p role="status">{opened.value ? t('item.demo.youOpened', { opened: opened.value }) : ''}</p>
+			<p class="docs-note">{t('item.demo.gripPlace')}</p>
+			<div class="docs-row">
+				<UIButton
+					bind:unavailable="areStepsLoading.value"
+					on:click="loadSteps"
+				>
+					{t('item.demo.loadSteps')}
+				</UIButton>
+			</div>
+			<UIItemList
+				class="docs-form"
+				reorderable
+				rowKey="id"
+				bind:loading="areStepsLoading.value"
+				bind:rowName="({ title }) => title"
+				bind:rows="steps.value"
+				bind:label="t('item.demo.checkoutSteps')"
+				on:reorder="(rows) => (steps.value = rows)"
+			>
+				<snippet
+					name="row"
+					params="step"
+				>
+					<UIItem bind:title="step.title" />
+				</snippet>
+				<snippet name="waiting">
+					<UIItem>
+						<snippet name="title"><UISkeleton /></snippet>
+					</UIItem>
+				</snippet>
+			</UIItemList>
+		</DocsExample>
+
+		<DocsExample
+			id="controls"
+			bind:description="t('item.examples.controls.description')"
+			bind:title="t('item.examples.controls.title')"
+		>
+			<div class="docs-columns">
+				<UIItemList
+					rowKey="id"
+					bind:headingLevel="3"
+					bind:rows="settings"
+					bind:title="t('item.demo.notices')"
+				>
+					<snippet
+						name="row"
+						params="setting"
+					>
+						<UIItem
+							bind:description="setting.description"
+							bind:title="setting.title"
+						>
+							<snippet name="actions">
+								<UICheckbox
+									hideLabel
+									type="switch"
+									bind:label="setting.title"
+									bind:modelValue="isOn.value[setting.id] ?? false"
+									on:update:modelValue="(isChosen) => (isOn.value = { ...isOn.value, [setting.id]: isChosen })"
+								/>
+							</snippet>
+						</UIItem>
 					</snippet>
-				</UIItem>
-				<UIItem
-					as="li"
-					bind:variant="layout === 'spaced' ? 'outline' : 'default'"
-					bind:title="t('item.demo.luis')"
-					bind:description="t('item.demo.luisRole')"
+				</UIItemList>
+				<UICard border="all">
+					<UIItem
+						title="Ana Rojas"
+						bind:description="t('item.demo.designBrand')"
+					>
+						<snippet name="media">
+							<UIAvatar
+								size="lg"
+								name="Ana Rojas"
+								aria-hidden="true"
+							/>
+						</snippet>
+						<snippet name="meta">{t('item.demo.shortDate')}</snippet>
+						<snippet name="default">
+							<div class="docs-row">
+								<UIBadge>{t('item.demo.logos')}</UIBadge>
+								<UIBadge>{t('item.demo.typography')}</UIBadge>
+								<UIBadge>{t('item.demo.illustration')}</UIBadge>
+							</div>
+						</snippet>
+					</UIItem>
+				</UICard>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="long-texts"
+			bind:description="t('item.examples.longTexts.description')"
+			bind:title="t('item.examples.longTexts.title')"
+		>
+			<UIItemList
+				class="docs-form"
+				rowKey="id"
+				bind:rows="longs"
+				bind:label="t('item.demo.messages')"
+			>
+				<snippet
+					name="row"
+					params="message"
 				>
-					<snippet name="media">
-						<UIAvatar
-							decorative
-							bind:name="t('item.demo.luis')"
-						/>
+					<UIItem
+						bind:description="message.description"
+						bind:title="message.name"
+					>
+						<snippet name="media">
+							<UIAvatar
+								size="lg"
+								aria-hidden="true"
+								bind:name="message.name"
+							/>
+						</snippet>
+						<snippet name="meta">{t('item.demo.fiveMinutes')}</snippet>
+					</UIItem>
+				</snippet>
+			</UIItemList>
+		</DocsExample>
+
+		<DocsExample
+			id="surfaces"
+			bind:description="t('item.examples.surfaces.description')"
+			bind:title="t('item.examples.surfaces.title')"
+		>
+			<div class="docs-columns">
+				<UIItemList
+					each:of="surfaces"
+					each:as="surface"
+					each:key="surface.variant"
+					rowKey="id"
+					bind:headingLevel="3"
+					bind:rows="orders"
+					bind:title="surface.title"
+					bind:variant="surface.variant"
+				>
+					<snippet
+						name="row"
+						params="order"
+					>
+						<UIItem
+							bind:href="localePath('/components/table')"
+							bind:description="order.who"
+							bind:selected="order.id === '1041'"
+							bind:title="t('item.demo.orderId', { id: order.id })"
+						>
+							<snippet name="meta">{order.total}</snippet>
+						</UIItem>
 					</snippet>
-				</UIItem>
-			</UIItemGroup>
-		</DocsPreview>
-		<DocsCode bind:code="code.group" />
-		<h2 id="editorial">{t('item.editorial.title')}</h2>
-		<p>
-			<DocsText key="item.editorial.text" />
-		</p>
-		<DocsPreview layout="stack">
-			<UIItemGroup
-				bordered
-				flush
-				bind:columns="3"
-				bind:label="t('item.demo.principles')"
+				</UIItemList>
+			</div>
+			<UIItemList
+				border="none"
+				rowKey="id"
+				variant="ghost"
+				bind:rows="orders"
+				bind:label="t('item.demo.ordersNoCard')"
 			>
-				<UIItem
-					as="li"
-					size="lg"
-					bind:headingLevel="3"
-					bind:title="t('item.demo.consistency')"
-					bind:description="t('item.demo.consistencyText')"
-				/>
-				<UIItem
-					as="li"
-					size="lg"
-					bind:headingLevel="3"
-					bind:title="t('item.demo.access')"
-					bind:description="t('item.demo.accessText')"
-				/>
-				<UIItem
-					as="li"
-					size="lg"
-					bind:headingLevel="3"
-					bind:title="t('item.demo.control')"
-					bind:description="t('item.demo.controlText')"
-				/>
-			</UIItemGroup>
-			<UIItemGroup
-				as="ol"
-				bordered
-				flush
-				bind:label="t('item.demo.steps')"
+				<snippet
+					name="row"
+					params="order"
+				>
+					<UIItem
+						bind:href="localePath('/components/table')"
+						bind:description="order.who"
+						bind:title="t('item.demo.orderId', { id: order.id })"
+					>
+						<snippet name="meta">{order.total}</snippet>
+					</UIItem>
+				</snippet>
+			</UIItemList>
+		</DocsExample>
+
+		<DocsExample
+			id="overlays"
+			bind:description="t('item.examples.overlays.description')"
+			bind:title="t('item.examples.overlays.title')"
+		>
+			<div class="docs-row">
+				<UIButton popovertarget="item-popover">{t('item.demo.notices')}</UIButton>
+				<UIButton
+					command="show-modal"
+					commandfor="item-modal"
+				>
+					{t('item.demo.team')}
+				</UIButton>
+				<UIButton
+					command="show-modal"
+					commandfor="item-drawer"
+				>
+					{t('item.demo.orders')}
+				</UIButton>
+			</div>
+			<UIPopover id="item-popover">
+				<snippet name="default">
+					<UIItemList
+						border="none"
+						rowKey="id"
+						variant="ghost"
+						bind:rows="orders"
+						bind:label="t('item.demo.latestNotices')"
+					>
+						<snippet
+							name="row"
+							params="order"
+						>
+							<UIItem
+								bind:href="localePath('/components/table')"
+								bind:description="order.state"
+								bind:title="t('item.demo.orderId', { id: order.id })"
+							/>
+						</snippet>
+					</UIItemList>
+				</snippet>
+			</UIPopover>
+			<UIModal
+				id="item-modal"
+				bind:title="t('item.demo.team')"
 			>
-				<UIItem
-					as="li"
-					size="lg"
-					orientation="split"
-					mediaVariant="icon"
-					bind:headingLevel="3"
-					bind:title="t('item.demo.understand')"
-					bind:description="t('item.demo.understandText')"
+				<UIItemList
+					border="none"
+					rowKey="id"
+					variant="ghost"
+					bind:rows="team"
+					bind:label="t('item.demo.teamPeople')"
 				>
-					<snippet name="media">1</snippet>
-				</UIItem>
-				<UIItem
-					as="li"
-					size="lg"
-					orientation="split"
-					mediaVariant="icon"
-					bind:headingLevel="3"
-					bind:title="t('item.demo.build')"
-					bind:description="t('item.demo.buildText')"
+					<snippet
+						name="row"
+						params="person"
+					>
+						<UIItem
+							bind:description="person.email"
+							bind:title="person.name"
+						>
+							<snippet name="media">
+								<UIAvatar
+									size="lg"
+									aria-hidden="true"
+									bind:name="person.name"
+								/>
+							</snippet>
+							<snippet name="actions">
+								<UIButton>{t('item.demo.remove')}</UIButton>
+							</snippet>
+						</UIItem>
+					</snippet>
+				</UIItemList>
+			</UIModal>
+			<UIDrawer
+				id="item-drawer"
+				bind:title="t('item.demo.orders')"
+			>
+				<UIItemList
+					rowKey="id"
+					bind:rows="orders"
+					bind:label="t('item.demo.ordersPanel')"
 				>
-					<snippet name="media">2</snippet>
-				</UIItem>
-			</UIItemGroup>
-		</DocsPreview>
-		<DocsCode bind:code="code.editorial" />
-		<DocsApi
-			bind:caption="t('componentPage.apiCaption', { name: 'UIItemGroup' })"
-			bind:rows="groupRows"
-		/>
-		<h2 id="accessibility">{t('item.a11y.title')}</h2>
-		<p>
-			<DocsText key="item.a11y.text" />
-		</p>
-		<p>
-			<DocsText key="item.types" />
-		</p>
+					<snippet
+						name="row"
+						params="order"
+					>
+						<UIItem
+							pressable
+							bind:description="order.who"
+							bind:selected="chosen.value === order.id"
+							bind:title="t('item.demo.orderId', { id: order.id })"
+							on:click="() => (chosen.value = order.id)"
+						>
+							<snippet name="meta">{order.total}</snippet>
+						</UIItem>
+					</snippet>
+				</UIItemList>
+			</UIDrawer>
+		</DocsExample>
 	</ComponentPage>
 </template>

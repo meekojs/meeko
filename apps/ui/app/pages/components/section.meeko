@@ -3,248 +3,115 @@
 
 	const i18n = useI18n()
 	const { t } = i18n
-	const locale = i18n.locale === 'en' ? 'en' : 'es'
-	const code = locale === 'en' ? sectionEnglishExamples : sectionExamples
+	const examples = i18n.locale === 'en' ? sectionEnglishExamples : sectionExamples
 
-	const related = [
-		{ href: '/components/container', label: 'Container' },
-		{ href: '/components/section-header', label: 'SectionHeader' },
-		{ href: '/components/layout-default', label: 'LayoutDefault' },
-		{ href: '/components/card', label: 'Card' },
-	] as const
-
-	const paddings = ['sm', 'md', 'lg', 'xl', 'none'] as const
-
-	// The demos are boxes of the page: the bands go edge to edge of this frame, not of the window.
-	const border = 'rounded-lg border-(length:--ui-border-width) border-solid border-ui-border'
-	const frame = `w-full overflow-hidden ${border}`
-	// A `fixed` header sticks to the window: `transform-gpu` makes this frame its containing block instead.
-	const fixedFrame = `h-72 w-full overflow-hidden transform-gpu ${border}`
-	const brand = { name: t('section.demo.brand'), href: '#section' }
+	const invoices = [
+		{ date: t('section.demo.decemberDate'), isPaid: true, number: '2026-0412' },
+		{ date: t('section.demo.novemberDate'), isPaid: false, number: '2026-0388' },
+	]
 </script>
 
 <template>
 	<ComponentPage
-		component="UISection"
-		bind:title="t('section.title')"
+		bind:components="['UISection']"
 		bind:description="t('section.description')"
-		bind:related="related"
+		bind:related="['/components/page', '/components/table-of-contents', '/components/card']"
+		bind:title="t('section.title')"
 	>
-		<p>
-			<DocsText
-				key="section.intro"
-				bind:links="{ container: '/components/container', default: '/components/layout-default' }"
-			/>
-		</p>
-		<h2 id="usage">{t('section.usage.title')}</h2>
-		<p>
-			<DocsText
-				key="section.usage.text"
-				bind:links="{ container: '/components/container' }"
-			/>
-		</p>
-		<DocsPreview layout="stack">
-			<div bind:class="frame">
-				<UISection
-					aria-labelledby="section-demo-usage"
-					width="md"
-				>
-					<UISectionHeader
-						headingId="section-demo-usage"
-						bind:headingLevel="3"
-						bind:title="t('section.demo.title')"
-						bind:description="t('section.demo.text')"
-					/>
-				</UISection>
+		<UISection
+			id="own-link"
+			bind:description="t('section.examples.ownLink.description')"
+			bind:title="t('section.examples.ownLink.title')"
+		>
+			<div class="docs-row">
+				<a href="#actions">{t('section.demo.withActions')}</a>
+				<a href="#nested">{t('section.demo.nestedLink')}</a>
+				<a href="#code">{t('section.demo.howWritten')}</a>
 			</div>
-		</DocsPreview>
-		<DocsCode bind:code="code.usage" />
-		<h2 id="padding">{t('section.padding.title')}</h2>
-		<p>
-			<DocsText key="section.padding.text" />
-		</p>
-		<DocsPreview layout="stack">
-			<div bind:class="frame">
-				<UISection
-					each:of="paddings"
-					each:as="padding"
-					each:key="padding"
-					as="div"
-					variant="muted"
-					divided
-					width="md"
-					bind:padding="padding"
+		</UISection>
+
+		<DocsExample
+			id="actions"
+			open
+			bind:description="t('section.examples.actions.description')"
+			bind:title="t('section.examples.actions.title')"
+		>
+			<UISection
+				id="invoices"
+				bind:headingLevel="3"
+				bind:title="t('section.demo.invoices')"
+			>
+				<snippet name="actions">
+					<UIButton>{t('section.demo.downloadAll')}</UIButton>
+					<UIButton variant="inverted">{t('section.demo.newInvoice')}</UIButton>
+				</snippet>
+				<UIItemList
+					rowKey="number"
+					bind:rows="invoices"
+					bind:label="t('section.demo.invoices')"
 				>
-					<p class="m-0 font-semibold">{t('section.demo.padding', { padding })}</p>
-				</UISection>
-			</div>
-		</DocsPreview>
-		<DocsCode bind:code="code.padding" />
-		<h2 id="background">{t('section.background.title')}</h2>
-		<p>
-			<DocsText
-				key="section.background.text"
-				bind:links="{ header: '/components/header' }"
-			/>
-		</p>
-		<DocsPreview layout="stack">
-			<div bind:class="frame">
-				<UISection
-					as="div"
-					padding="sm"
-					width="md"
-				>
-					<p class="m-0">{t('section.demo.text')}</p>
-				</UISection>
-				<UISection
-					as="div"
-					padding="sm"
-					variant="muted"
-					width="md"
-				>
-					<p class="m-0">{t('section.demo.muted')}</p>
-				</UISection>
-				<UISection
-					as="div"
-					padding="sm"
-					variant="accent"
-					width="md"
-				>
-					<p class="m-0">{t('section.demo.accent')}</p>
-				</UISection>
-				<UISection
-					as="div"
-					padding="sm"
-					width="md"
-					data-theme="dark"
-				>
-					<p class="m-0">{t('section.demo.dark')}</p>
-				</UISection>
-				<UISection
-					as="div"
-					padding="sm"
-					width="md"
-					surface="#0f172a"
-				>
-					<p class="m-0">{t('section.demo.custom')}</p>
-				</UISection>
-			</div>
-		</DocsPreview>
-		<DocsCode bind:code="code.background" />
-		<h2 id="layout">{t('section.layout.title')}</h2>
-		<p>
-			<DocsText
-				key="section.layout.text"
-				bind:links="{ container: '/components/container' }"
-			/>
-		</p>
-		<DocsPreview layout="stack">
-			<div bind:class="frame">
-				<UISection
-					as="div"
-					padding="sm"
-					variant="muted"
-					width="sm"
-				>
-					<p class="m-0">{t('section.demo.narrow')}</p>
-				</UISection>
-				<UISection
-					as="div"
-					padding="sm"
-					variant="muted"
-					divided
-					width="full"
-					gutter="lg"
-				>
-					<p class="m-0">{t('section.demo.wide')}</p>
-				</UISection>
-			</div>
-		</DocsPreview>
-		<DocsCode bind:code="code.layout" />
-		<h2 id="divided">{t('section.divided.title')}</h2>
-		<p>
-			<DocsText key="section.divided.text" />
-		</p>
-		<DocsPreview layout="stack">
-			<div bind:class="frame">
-				<UISection
-					as="div"
-					padding="sm"
-					width="md"
-				>
-					<p class="m-0">{t('section.demo.divided')}</p>
-				</UISection>
-				<UISection
-					as="div"
-					padding="sm"
-					width="md"
-					divided
-				>
-					<p class="m-0">{t('section.demo.dividedSecond')}</p>
-				</UISection>
-			</div>
-		</DocsPreview>
-		<DocsCode bind:code="code.divided" />
-		<h2 id="offset">{t('section.offset.title')}</h2>
-		<p>
-			<DocsText
-				key="section.offset.text"
-				bind:links="{ default: '/components/layout-default' }"
-			/>
-		</p>
-		<DocsPreview layout="stack">
-			<div bind:class="fixedFrame">
-				<div class="h-full overflow-y-auto">
-					<UILayoutDefault
-						overlay
-						mainId="section-demo-offset-main"
+					<snippet
+						name="row"
+						params="invoice"
 					>
-						<snippet name="header">
-							<UIHeader
-								data-theme="dark"
-								bind:brand="brand"
-								bind:label="t('section.demo.brand')"
-							/>
-						</snippet>
-						<UIPage
-							as="div"
-							id="section-demo-offset-main"
+						<UIItem
+							bind:description="invoice.date"
+							bind:title="t('section.demo.invoiceNumber', { number: invoice.number })"
 						>
-							<UISection
-								data-theme="dark"
-								offsetHeader
-								padding="sm"
-								width="md"
-							>
-								<h3 class="m-0 text-xl font-semibold">{t('section.demo.heroTitle')}</h3>
-								<p class="mt-2 mb-0">{t('section.demo.heroText')}</p>
-							</UISection>
-							<UISection
-								padding="sm"
-								width="md"
-							>
-								<h3 class="m-0 text-xl font-semibold">{t('section.demo.nextTitle')}</h3>
-								<p class="mt-2 mb-0">{t('section.demo.nextText')}</p>
-							</UISection>
-						</UIPage>
-					</UILayoutDefault>
-				</div>
-			</div>
-		</DocsPreview>
-		<DocsCode bind:code="code.offset" />
-		<h2 id="theme">{t('section.theme.title')}</h2>
-		<p>
-			<DocsText key="section.theme.intro" />
-		</p>
-		<h2 id="accessibility">{t('section.a11y.title')}</h2>
-		<p>
-			<DocsText
-				key="section.a11y.intro"
-				bind:links="{ sectionHeader: '/components/section-header' }"
+							<snippet name="actions">
+								<UIBadge bind:status="invoice.isPaid ? 'success' : 'warning'">{invoice.isPaid ? t('section.demo.paid') : t('section.demo.pending')}</UIBadge>
+							</snippet>
+						</UIItem>
+					</snippet>
+				</UIItemList>
+			</UISection>
+		</DocsExample>
+
+		<DocsExample
+			id="nested"
+			bind:description="t('section.examples.nested.description')"
+			bind:title="t('section.examples.nested.title')"
+		>
+			<UISection
+				id="email"
+				bind:headingLevel="3"
+				bind:description="t('section.demo.weeklyMail')"
+				bind:title="t('section.demo.byMail')"
+			>
+				<UICheckbox
+					bind:modelValue="true"
+					bind:label="t('section.demo.newOrders')"
+				/>
+			</UISection>
+			<UISection
+				id="phone"
+				bind:headingLevel="3"
+				bind:description="t('section.demo.urgentOnly')"
+				bind:title="t('section.demo.onPhone')"
+			>
+				<UICheckbox bind:label="t('section.demo.rejectedPayments')" />
+			</UISection>
+		</DocsExample>
+
+		<UISection
+			id="long-title"
+			bind:title="t('section.examples.longTitle.title')"
+		/>
+
+		<UISection
+			bind:description="t('section.examples.noId.description')"
+			bind:title="t('section.examples.noId.title')"
+		/>
+
+		<UISection
+			id="code"
+			bind:description="t('section.examples.code.description')"
+			bind:title="t('section.examples.code.title')"
+		>
+			<DocsCode
+				label="app/pages/account.meeko"
+				bind:code="examples.anchor"
 			/>
-		</p>
-		<p>
-			<DocsText key="section.types" />
-		</p>
+		</UISection>
 	</ComponentPage>
 </template>

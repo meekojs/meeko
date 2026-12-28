@@ -1,23 +1,56 @@
 {
 	"skeleton": {
 		"title": "Skeleton",
-		"description": "Loading placeholder.",
-		"intro": "The shape of the content while it arrives. It announces the loading once and respects reduced motion.",
-		"usage": {
-			"title": "Usage"
+		"description": "The place of what is about to come, so nothing moves.",
+		"examples": {
+			"text": {
+				"title": "A text",
+				"description": "It goes inside the element that will hold the text, so it is as tall as its line. With width it gets close to what will appear."
+			},
+			"lines": {
+				"title": "Several lines",
+				"description": "With lines it is a paragraph, and the last line is shorter."
+			},
+			"shapes": {
+				"title": "What is not text",
+				"description": "With width and height: the photo of a person, a tag, a button and an image. With rounded, round."
+			},
+			"noShift": {
+				"title": "Nothing moves when it arrives",
+				"description": "What is already known, like titles and buttons, shows from the start. Only what is missing is awaited."
+			},
+			"surfaces": {
+				"title": "On each surface"
+			},
+			"overlays": {
+				"title": "In a form, a popover, a modal and a side panel",
+				"description": "In a form, the labels are the real ones and only what goes inside each field is awaited."
+			}
 		},
-		"loading": "Loading",
-		"arrived": "The content has arrived.",
-		"height": {
-			"before": "Order status",
-			"after": "Thank you for your purchase.",
-			"title": "Same height as the text",
-			"text": "With <code>shape=\"line\"</code>, each line is as tall as a line of the text around it (<code>1lh</code>) and the bar is centered in it: nothing below moves when the data arrives. With <code>lines</code>, the lines touch, like those of a paragraph. If you put a height in <code>class</code> (<code>h-6</code>), without <code>lines</code> it draws a single bar that fills it, instead of three lines that overflow it."
-		},
-		"messages": "The loading text is in <code>feedback</code> of <code>ui.messages</code>, per language (see <theming>Theming</theming>). The <code>UISkeletonProps</code> type is exported from <code>@meekojs/ui/runtime</code>.",
-		"a11y": {
-			"title": "Accessibility",
-			"text": "The blocks are decorative and the component announces “Loading” only once in a status region, even if you render several lines. Remove it as soon as the content arrives and it respects <code>prefers-reduced-motion</code>: without animation, the placeholder stays still."
+		"demo": {
+			"reload": "Load again",
+			"loading": "Loading…",
+			"project": "Project",
+			"projectText": "A store to sell each day's bread online and pick it up at the shop.",
+			"inReview": "In review",
+			"open": "Open",
+			"team": "Team",
+			"tableNote": "UITable already has it: with loading and no rows, it draws them in their place. With width on its columns, they do not move either.",
+			"invoices": "Invoices",
+			"profile": "Profile",
+			"name": "Name",
+			"email": "Email",
+			"popover": "Popover",
+			"modal": "Modal",
+			"sidePanel": "Side panel",
+			"summary": "Summary",
+			"inCard": "In a card",
+			"pageColor": "With the color of the page",
+			"inverted": "Inverted",
+			"noBackground": "No background",
+			"invoice": "Invoice",
+			"client": "Client",
+			"total": "Total"
 		}
 	}
 }

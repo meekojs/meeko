@@ -1,0 +1,27 @@
+{
+	"useRowFocus": {
+		"title": "useRowFocus",
+		"description": "El foco sigue en la lista cuando se quita la fila en la que estaba.",
+		"examples": {
+			"remove": {
+				"title": "Quitar varias seguidas",
+				"description": "Llega a un botón con Tab y pulsa Intro varias veces: el foco pasa a la fila que ocupa su sitio, y puedes seguir. Al quitar la última se queda en la lista."
+			},
+			"without": {
+				"title": "Sin él",
+				"description": "La misma lista. Al pulsar Intro la primera vez el foco se pierde: el segundo Intro no hace nada, y un lector de pantalla vuelve al principio de la página."
+			},
+			"code": {
+				"title": "Cómo se escribe",
+				"description": "Va en el focusin de la lista, cuyos hijos son las filas, y la lista en un elemento que siga ahí cuando no quede ninguna. UIItemList, UITable y UIFileInput ya lo traen."
+			}
+		},
+		"demo": {
+			"guests": "Invitados",
+			"removePerson": "Quitar a {person}",
+			"nobodyLeft": "No queda nadie.",
+			"startOver": "Volver a empezar",
+			"guestsWithout": "Invitados, sin useRowFocus"
+		}
+	}
+}

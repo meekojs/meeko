@@ -1,0 +1,76 @@
+<script lang="ts">
+	// What fails the first time, and can be retried.
+	const { t } = useI18n()
+
+	const wait = (delay: number) => new Promise((resolve) => setTimeout(resolve, delay))
+
+	const publication = signal<'failed' | 'published' | 'unpublished'>('unpublished')
+
+	const sending = signal<'first' | 'retry' | undefined>(undefined)
+
+	const publishRow = useElementRef('publishRow')
+
+	const failure = useElementRef('failure')
+
+	const publish = async () => {
+		publication.value = 'unpublished'
+		sending.value = 'first'
+		await wait(1000)
+		sending.value = undefined
+		publication.value = 'failed'
+	}
+
+	const retry = async () => {
+		sending.value = 'retry'
+		await wait(1000)
+		sending.value = undefined
+		// Only if it is still in what goes away: whoever moved on stays where they are.
+		if (failure.value?.contains(document.activeElement)) publishRow.value?.querySelector('button')?.focus()
+		publication.value = 'published'
+	}
+</script>
+
+<template>
+	<div
+		ref:publishRow
+		class="docs-row"
+	>
+		<UIButton
+			bind:loading="sending.value === 'first'"
+			bind:unavailable="sending.value === 'retry'"
+			on:click="publish"
+		>
+			<UIIcon name="lucide:upload" />
+			{t('alert.demo.publish')}
+		</UIButton>
+	</div>
+	<div
+		ref:failure
+		class="docs-notices"
+	>
+		<UIAlert
+			if="publication.value === 'failed'"
+			role="alert"
+			status="danger"
+			bind:title="t('alert.demo.publishFailed')"
+			bind:description="t('alert.demo.serverSilent')"
+		>
+			<snippet name="actions">
+				<UIButton
+					size="sm"
+					bind:loading="sending.value === 'retry'"
+					on:click="retry"
+				>
+					{t('alert.demo.retry')}
+				</UIButton>
+			</snippet>
+		</UIAlert>
+		<div role="status">
+			<UIAlert
+				if="publication.value === 'published'"
+				status="success"
+				bind:title="t('alert.demo.published')"
+			/>
+		</div>
+	</div>
+</template>

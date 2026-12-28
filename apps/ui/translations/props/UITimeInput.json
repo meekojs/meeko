@@ -1,0 +1,34 @@
+{
+	"clearLabel": {
+		"es": "El nombre de ese botón.",
+		"en": "The name of that button."
+	},
+	"clearable": {
+		"es": "Con algo escrito, un botón lo vacía.",
+		"en": "With something written, a button empties it."
+	},
+	"description": {
+		"es": "La ayuda bajo el control.",
+		"en": "The help under the control."
+	},
+	"error": {
+		"es": "Qué está mal. Ocupa el lugar de la ayuda, así que nada se mueve.",
+		"en": "What is wrong; it takes the place of the help, so nothing moves."
+	},
+	"field": {
+		"es": "Un campo de `useForm`: aporta el valor, el nombre y el error. Sin él, usa `model`.",
+		"en": "A field of `useForm`: it brings the value, the name and the error. Without it, use `model`."
+	},
+	"hideLabel": {
+		"es": "La etiqueta solo la recibe el lector de pantalla: para una búsqueda, donde el icono ya lo dice.",
+		"en": "Only a screen reader gets the label: for a search, where the icon already says it."
+	},
+	"max": {
+		"es": "`20:00`: la última.",
+		"en": "`20:00`: the last one."
+	},
+	"step": {
+		"es": "Los minutos que separan las de la lista. Se puede escribir cualquier otra.",
+		"en": "The minutes between those of the list. Any other can still be written."
+	}
+}

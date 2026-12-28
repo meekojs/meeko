@@ -1,0 +1,14 @@
+{
+	"items": {
+		"es": "Una página también puede estar dentro de una de ellas, como la de un pedido: la pestaña es entonces la más cercana.",
+		"en": "A page can also be under one of them, such as that of an order: the tab is then the closest one."
+	},
+	"label": {
+		"es": "De qué son. Solo lo recibe el lector de pantalla.",
+		"en": "What they are of. Only a screen reader gets it."
+	},
+	"snippet:tab": {
+		"es": "Lo que muestra una pestaña en lugar de su etiqueta, como un icono o un recuento al lado.",
+		"en": "What a tab shows in place of its label, such as an icon or a count beside it."
+	}
+}

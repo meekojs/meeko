@@ -1,46 +1,99 @@
 {
 	"message": {
 		"title": "Message",
-		"description": "El diseño de un mensaje de conversación: avatar, cabecera, contenido y pie.",
-		"intro": "El diseño de un mensaje: un avatar, una cabecera con el nombre y la hora, el contenido (normalmente una o varias <bubble>UIBubble</bubble>) y un pie con el estado de entrega y las acciones. Usa <avatar>UIAvatar</avatar> para la foto o las iniciales.",
-		"types": "Los tipos <code>UIMessageProps</code>, <code>MessageSnippets</code>, <code>UIMessageStatus</code> y <code>UIMessageTimeFormat</code> se exportan desde <code>@meekojs/ui/runtime</code>.",
-		"usage": {
-			"title": "Uso",
-			"text": "<code>author</code> da el nombre de la cabecera, las iniciales del avatar y el nombre accesible; <code>avatar</code> es la URL de la foto. <code>time</code> es una fecha ISO. Los snippets son <code>default</code> (el contenido), <code>avatar</code> (en lugar del avatar automático), <code>header</code> (más cabecera: un rol, una insignia), <code>footer</code> y <code>actions</code>."
-		},
-		"own": {
-			"title": "El propio mensaje y su estado",
-			"text": "<code>align=\"end\"</code> lo pone al final, con el avatar a la derecha; el propio mensaje suele ir sin <code>author</code>, con un <code>label</code> que lo nombra. <code>status</code> escribe en el pie el estado de entrega: <code>sending</code>, <code>sent</code>, <code>delivered</code>, <code>read</code> o <code>failed</code>, este último con el tono de peligro. Los textos son <code>message.*</code> de <code>ui.messages</code>."
-		},
-		"actions": {
-			"title": "Acciones",
-			"text": "El snippet <code>actions</code> va en el pie (<code>UICopyButton iconOnly</code>, <code>UIIconButton</code>…). Esperan invisibles, pero alcanzables con el teclado, hasta que el puntero o el foco entran en el mensaje; en una pantalla táctil, que no tiene puntero, se ven siempre. Pasa el ratón por el mensaje o tabula hasta él."
-		},
-		"time": {
-			"title": "La hora",
-			"text": "La hora es un <code>&lt;time datetime&gt;</code> escrito con <code>Intl.DateTimeFormat</code> en el idioma del documento. <code>timeFormat</code> es <code>time</code> (por defecto), <code>date</code>, <code>datetime</code> o <code>relative</code> («hace 5 minutos», que pasa a fecha tras una semana). El servidor la escribe en UTC y el navegador la corrige a su zona al hidratar, para que ambos coincidan; con <code>timeZone</code> (una zona IANA) la hora es la misma desde el principio. La relativa se calcula al hidratar y no se actualiza sola."
-		},
-		"continued": {
-			"title": "Mensajes seguidos",
-			"text": "Con <code>continued</code>, un mensaje que sigue a otro del mismo autor no repite el avatar (deja su hueco, para que las burbujas queden alineadas) y su cabecera deja de verse, pero los lectores de pantalla la siguen leyendo. Para varias burbujas dentro de un mismo mensaje, usa <bubble>UIBubbleGroup</bubble>."
-		},
-		"conversation": {
-			"title": "Una conversación",
-			"text": "Un historial combina <code>UIMessage</code>, <bubble>UIBubble</bubble> y <marker>UIMarker</marker>: un separador de día, los mensajes, una nota de sistema y un marcador vivo."
-		},
-		"a11y": {
-			"title": "Accesibilidad y semántica",
-			"text": "Cada mensaje es un <code>article</code>, la unidad autocontenida que pide el patrón <em>feed</em> de WAI-ARIA, nombrado por su autor con <code>aria-labelledby</code> (o por <code>label</code> si no hay autor). El historial es un único <code>role=\"log\"</code>, una región viva educada que anuncia lo que se añade al final: va en el contenedor, no en cada mensaje, y es lo que hará un contenedor con desplazamiento. No lo envuelvas además en <code>role=\"list\"</code>: dos roles de colección para lo mismo harían que se leyera dos veces. Un <code>aria-posinset</code> o un <code>id</code> llegan al <code>article</code>. El avatar es decorativo cuando hay autor, porque el nombre está a su lado. Las acciones son botones normales: no se ocultan con <code>display</code>, sino con la opacidad, así que el teclado las alcanza y al llegar se ven."
+		"description": "Lo que dice alguien, y si ya llegó.",
+		"examples": {
+			"who": {
+				"title": "De quién es",
+				"description": "Los tuyos van a la derecha, con fondo. Los de la otra persona, a la izquierda, con su línea, y con su nombre y su foto."
+			},
+			"continued": {
+				"title": "Seguidos del mismo autor",
+				"description": "Con continued no se repiten el nombre ni la foto, y las burbujas quedan una bajo otra. UIMessageList lo calcula solo."
+			},
+			"status": {
+				"title": "Cómo va el envío",
+				"description": "Enviando, enviado, leído y sin enviar. De un estado a otro nada se mueve. Si hay quien escuche retry, el que falló se puede reintentar."
+			},
+			"actions": {
+				"title": "Con acciones",
+				"description": "Se ven al pasar el puntero o al llegar con el teclado, y siempre en una pantalla táctil. Su sitio está siempre, así que nada se mueve."
+			},
+			"files": {
+				"title": "Con adjuntos",
+				"description": "Van sobre el texto, con UIFileList. Un mensaje con solo archivos no tiene burbuja."
+			},
+			"assistant": {
+				"title": "De un asistente",
+				"description": "Con plain la respuesta no tiene burbuja y ocupa todo el ancho. Lo que preguntas sigue a la derecha. Con formato, dentro de un UIProse."
+			},
+			"typing": {
+				"title": "Escribiendo",
+				"description": "Con typing hay tres puntos en el lugar del texto, y mide lo mismo que un mensaje de una línea. Sin animación si pides menos movimiento."
+			},
+			"longTexts": {
+				"title": "Con textos largos",
+				"description": "Ocupan las líneas que necesitan, respetan los saltos de línea y parten las palabras que no caben."
+			},
+			"surfaces": {
+				"title": "En cada fondo",
+				"description": "Toma los colores de lo que tiene debajo."
+			},
+			"overlays": {
+				"title": "En un modal y en un panel lateral",
+				"description": "Igual que en la página."
+			}
 		},
 		"demo": {
-			"author": "Ana Pérez",
-			"first": "Buenos días, ¿has visto el informe?",
-			"self": "Tu mensaje",
-			"reply": "Sí, ahora mismo lo leo.",
-			"copy": "Copiar mensaje",
-			"details": "Detalles",
-			"one": "Buenos días.",
-			"two": "¿Has visto el informe?"
+			"arrivesToday": "¿Llega hoy el pedido?",
+			"beforeSix": "Sí, antes de las seis.",
+			"noPhoto": "Sin foto ni hora también se entiende.",
+			"goodAfternoon": "Buenas tardes.",
+			"walnut": "Quería saber si tienen la silla en color nogal.",
+			"fourLeft": "Sí, nos quedan cuatro.",
+			"howMany": "¿Cuántas quieres?",
+			"tryRetry": "Pruébalo: este falló, y al reintentar llega.",
+			"atDoor": "¿Te lo dejo en la puerta?",
+			"failAgain": "Que vuelva a fallar",
+			"address": "La dirección es calle Sucre 245, piso 3.",
+			"copyAna": "Copiar el mensaje de Ana",
+			"reply": "Responder",
+			"replyAna": "Responder a Ana",
+			"noted": "Apuntada, gracias.",
+			"copyYours": "Copiar tu mensaje",
+			"anaFiles": "Archivos de Ana",
+			"photoAndQuote": "Te paso la foto y el presupuesto.",
+			"yourFiles": "Tus archivos",
+			"howManySeats": "¿Cuántas personas caben en la mesa de roble?",
+			"assistant": "Asistente",
+			"copyAnswer": "Copiar la respuesta",
+			"answerAgain": "Volver a responder",
+			"howToCare": "¿Y cómo la cuido?",
+			"oakHolds": "El roble aguanta bien, pero",
+			"standingWater": "no le gusta el agua parada:",
+			"wipe": "Límpiala con un paño húmedo y sécala enseguida.",
+			"coasters": "Usa posavasos y salvamanteles.",
+			"oil": "Dale aceite para madera dos veces al año.",
+			"stain": "Una mancha reciente sale con jabón neutro.",
+			"retry": "Reintentar",
+			"arrivesTodayShort": "¿Llega hoy?",
+			"thanks": "Gracias.",
+			"seeModal": "Ver en un modal",
+			"seePanel": "Ver en un panel",
+			"lastMessage": "Último mensaje",
+			"copyMessage": "Copiar el mensaje",
+			"inCard": "En una tarjeta",
+			"pageColor": "Del color de la página",
+			"transparent": "Transparente",
+			"inverted": "Invertida",
+			"sendingNow": "Te lo envío ahora.",
+			"thursday": "Llega el jueves por la tarde.",
+			"totalIs": "El total son Bs 420.",
+			"thankOrder": "Gracias por tu pedido.",
+			"tableSize": "La mesa de roble mide 180 × 90 cm y caben seis personas.\n\nPara ocho, te recomiendo la de 220 cm, que cuesta Bs 350 más.",
+			"longQuestion": "Hola, quería preguntar si todavía puedo cambiar la dirección de entrega antes de que salga el paquete, porque el jueves no voy a estar en casa y preferiría que lo dejen en la oficina, que está abierta de ocho a seis. Si ya salió, no pasa nada: lo recojo yo en la tienda.",
+			"quoteFile": "presupuesto-de-la-mesa-de-comedor-con-seis-sillas.pdf",
+			"trackingUrl": "https://example.com/pedidos/1042/seguimiento-del-envio-sin-ningun-espacio-para-partirse-en-dos-lineas"
 		}
 	}
 }

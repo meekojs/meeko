@@ -1,91 +1,55 @@
 {
 	"theming": {
-		"title": "Temas y personalización",
-		"description": "Una sola fuente de diseño: tokens --ui-* para color, tamaño y forma, que puedes conectar con tu marca.",
-		"props": "Propiedades de {name}",
-		"scale": "Escala {name}, del paso 1 al 12",
-		"appearance": {
-			"title": "Motor de apariencia",
-			"intro": "Cada componente elige su aspecto con las props <code>variant</code> (el tratamiento) y <code>color</code> (el color semántico), más <code>size</code>, <code>radius</code> y <code>elevation</code> donde aplican: <code>UIButton</code>, <code>UICard</code>, <code>UIBadge</code>, <code>UIInput</code>, <code>UIAvatar</code>, <code>UIAlert</code> y <code>UIToast</code>, entre otros. Cada valor es una clase (<code>ui-variant-soft</code>, <code>ui-tone-danger</code>, <code>ui-size-sm</code>, <code>ui-radius-md</code>), así que un elemento tuyo puede tomar el mismo aspecto con <code>ui-component</code>, un tratamiento y un tono, como los de esta lista."
-		},
-		"theme": {
-			"title": "Claro, oscuro y sistema",
-			"intro": "<code>theme</code> pertenece al framework. Guarda la preferencia y aplica <code>data-theme</code> antes del primer pintado. <toggle>UIThemeToggle</toggle> permite cambiarla, también sin JavaScript. Los tokens cambian solos: no escribas reglas por tema."
-		},
-		"palette": {
-			"title": "La paleta",
-			"intro": "Cada escala tiene 12 pasos: 1 y 2 para fondos, 3 a 5 para controles, 6 a 8 para bordes, 9 y 10 para sólidos, 11 y 12 para texto. El fondo es blanco puro en claro y negro puro en oscuro. El violeta es para la acción principal, el foco, la selección y lo activo: si todo es violeta, nada destaca."
-		},
-		"tokens": {
-			"title": "Tokens de uso",
-			"intro": "Lee el token de uso, no el paso: <code>--ui-color-border</code>, no <code>--ui-color-surface-6</code>. Ningún hex, tamaño o fuente suelto: si te falta algo, se añade a UI. El contrato completo está en el <code>DESIGN.md</code> de <code>@meekojs/ui</code>. Lo que hay dentro de una superficie lee los <colors>tokens contextuales</colors>, que cambian con ella.",
-			"caption": "Tokens principales",
-			"color": "color",
-			"time": "tiempo",
-			"bg": "Fondo de la página y bandas discretas.",
-			"surface": "Card, panel y tabla; popover y modal.",
-			"control": "Fondo de un control y sus estados.",
-			"text": "Texto y texto secundario.",
-			"border": "Separadores, bordes discretos y borde de un campo con 3:1 o más.",
-			"primary": "Acción principal y texto sobre ella.",
-			"primarySoft": "Fondo activo discreto, con su texto y su borde. Badge, Alert, Toast y Avatar pintan con los pasos -3, -11 y -7 de la escala.",
-			"danger": "La misma forma tienen info, success y warning.",
-			"fontSize": "Tamaños de texto: lectura en lg, controles en md, títulos de 2xl en adelante.",
-			"space": "Espacio en pasos de 0,25rem y radios de xs a xl.",
-			"controlHeight": "Altos de los controles, que crecen solos con un puntero táctil.",
-			"duration": "Movimiento: fast para color, base y slow para un panel."
-		},
-		"fluid": {
-			"title": "Escala fluida",
-			"intro": "La interfaz crece con la pantalla en un solo sitio, la base global: 16 px hasta 1440, 18 px a 2560 y 21 px a 3840, siempre a partir del tamaño de letra del navegador. Todos los tokens están en <code>rem</code>, así que crecen a la vez. Lo que se escribe en <code>px</code> no crece. <code>ui: { base: false }</code> quita la base, y con ella la escala."
+		"title": "Temas",
+		"description": "Claro, oscuro, las variables y los tipos de letra.",
+		"variants": {
+			"title": "El aspecto de cada pieza",
+			"description": "Todas comparten las mismas props. variant es la superficie; border, sus líneas; status, cómo está algo. La acción principal es inverted, una por pantalla, y lo que no se puede deshacer lleva danger.",
+			"save": "Guardar",
+			"cancel": "Cancelar",
+			"delete": "Eliminar"
 		},
 		"brand": {
 			"title": "Tu marca",
-			"intro": "Los tokens de UI están en la página sin importar nada, y las reglas de tu <code>app/styles/main.css</code> ganan: sobrescribe la fuente de un color y toda su escala cambia con ella.",
-			"semanticTitle": "Cambiar un color semántico",
-			"semantic": "Cada color semántico (<code>primary</code>, <code>secondary</code>, <code>neutral</code>, <code>success</code>, <code>info</code>, <code>warning</code> y <code>danger</code>) tiene una sola fuente por tema, su paso 9 (<code>--ui-color-primary-9</code>). El navegador deriva el resto de la escala, <code>--ui-color-primary-1</code> a <code>-12</code>, y su texto de contraste, <code>--ui-color-primary-contrast</code> (blanco o negro, con <code>contrast-color()</code>). Para cambiar el color, sobrescribe sólo esa fuente, en cada tema si quieres uno distinto en el oscuro. La entrada opcional <code>@meekojs/ui/hues</code> trae las escalas de Radix Colors, en claro y oscuro, como <code>--color-crimson-1</code> a <code>-12</code>: apunta la fuente a su paso 9 y la escala de UI lo sigue. El selector <code>:root[data-theme]</code> hace que la regla gane también al tema oscuro de UI. Hace falta un navegador con <code>contrast-color()</code> (Chrome 147, Firefox 146 o Safari 26).",
-			"uiTokens": "Si tu web ya tiene sus variables, <code>ui.tokens</code> acepta valores CSS o referencias a ellas, y cada clave asigna los tokens <code>--ui-*</code> que le corresponden. Un color de marca en <code>primary</code>, <code>secondary</code>, <code>success</code>, <code>info</code>, <code>warning</code> o <code>danger</code> (<code>'#2563eb'</code>, un <code>var(…)</code> o cualquier color CSS) es su paso 9 y toda la escala lo sigue en el navegador, en los dos temas.",
-			"keysCaption": "Claves de ui.tokens",
-			"primary": "--ui-color-primary y el paso 9, la fuente de su escala; su hover, el paso 10, y el texto sobre ella.",
-			"accent": "Fondos y texto de estados activos: --ui-color-primary-soft y -text, y los pasos 3 y 11.",
-			"surface": "Superficies y controles, y sus estados.",
-			"text": "Texto principal y secundario.",
-			"border": "Separadores y contornos.",
-			"ring": "Foco de teclado y errores: danger asigna también el paso 9, la fuente de su escala, y el 11.",
-			"font": "Familia tipográfica y radio base.",
-			"controlSize": "Dimensiones de las acciones.",
-			"controlText": "Peso y tamaño de texto de las acciones.",
-			"fontsTitle": "Cambiar la fuente",
-			"fonts": "UI usa Geist y Geist Mono, que sirve la propia web. Para poner una de Google Fonts, instala su paquete de <fontsource>Fontsource</fontsource> (<code>pnpm add @fontsource-variable/open-sans</code>) y nómbralo en <code>ui.fonts</code>: el módulo la declara, la sirve desde tu web y precarga el alfabeto principal de <code>sans</code>. <code>display</code> es la de los títulos de marca. Con un paquete <code>@fontsource-variable/*</code> vienen todos los pesos en un archivo por alfabeto. Si tu web ya declara su fuente, usa <code>ui.tokens.font</code>."
+			"intro": "Es un solo color, y es opcional: sin él, lo que destaca es negro o blanco. El texto que va encima se calcula para que siempre se lea. En <colors>Color de marca</colors> puedes probar varios."
 		},
-		"classes": {
-			"title": "Clases de cada componente",
-			"intro": "Los componentes son CSS puro, con nombres estables: la raíz de una card es <code>ui-card</code>; su cabecera, <code>ui-card__header</code>. Leen los tokens, así que todo lo anterior también cambia los componentes. Para retocar uno concreto, <code>class</code> llega a su elemento raíz y la prop <code>ui</code> añade clases a cada parte, por su nombre; <code>class</code> equivale a <code>ui.base</code>. Al final de la página de cada componente están sus partes, sus clases y sus variables CSS.",
-			"layers": "Tus clases se suman a las del componente y ganan siempre: UI va en su propia capa, <code>ui</code>, por debajo de <code>components</code> y <code>utilities</code>, y una regla sin capa gana a todas, sea cual sea su especificidad. También una regla sobre un elemento, como <code>a { color: … }</code>: limítala a tu contenido si no quieres cambiar los enlaces de UI.",
-			"migrationTitle": "Desde la 2.x",
-			"migration": "En la 3.0 desaparecen las recetas de <code>@meekojs/ui/theme</code> y cambian los nombres públicos. Un nombre anterior en tu CSS deja de aplicarse sin dar error. La <guide>guía de migración</guide> tiene todos los pasos y una búsqueda para encontrar lo que queda.",
-			"equivalentsCaption": "Equivalencias",
-			"equivalents": {
-				"button": "Usa el componente; donde sólo valga una clase, escribe las suyas.",
-				"tone": "El tono de un elemento y de lo que hay dentro.",
-				"prose": "Viste Markdown en cualquier elemento.",
-				"srOnly": "Texto sólo para lectores de pantalla.",
-				"data": "Los atributos que escriben los componentes.",
-				"ariaLabel": "UIButton, UIToggle, UILink, UIContainer y UISegmentedControl.",
-				"triggerClass": "UIPopover, UITooltip, UIHoverCard y UICommandPalette.",
-				"size": "UIContainer, UIHeader y UIFooter."
+		"variables": {
+			"title": "Colores y medidas",
+			"intro": "Son variables CSS. Cámbialas sobre <code>:root</code> para toda la web, o sobre un contenedor para una zona. Con <code>light-dark()</code>, una línea vale para los dos temas.",
+			"name": "Variable",
+			"use": "Para qué es",
+			"uses": {
+				"background": "La página, y lo que está sobre ella.",
+				"text": "El texto y lo secundario.",
+				"border": "Una línea, y la de un campo vacío.",
+				"status": "Cómo está algo. Se leen como texto sobre los dos fondos.",
+				"series": "Las series de una gráfica, en ese orden.",
+				"primary": "La marca. De ella salen el color del texto que va encima y el que se lee sobre la página.",
+				"fonts": "Las fuentes.",
+				"textSizes": "El texto de las piezas (14 px) y el de la página (15 px).",
+				"titles": "El título de una página, el de una sección y una cifra sola.",
+				"input": "Donde se escribe: 16 px en un teléfono, para que Safari no amplíe la página.",
+				"control": "El alto de lo que se pulsa: 32 px con ratón y 44 px con el dedo.",
+				"spacing": "4 px: los espacios son múltiplos suyos.",
+				"radius": "El de un control, el de una card y el redondo.",
+				"page": "El ancho del contenido de una página y el espacio a sus lados.",
+				"floating": "La sombra de lo que flota, y el alto máximo de una lista abierta.",
+				"disabled": "Lo que no se puede usar."
 			}
 		},
-		"defaults": {
-			"title": "Valores por defecto",
-			"intro": "<code>ui.defaults</code> da a todas las instancias de un componente las mismas clases. La clave es su nombre sin el prefijo, en camelCase, como <code>card</code>, <code>table</code>, <code>descriptionList</code>…; cada componente que acepta <code>class</code> o <code>ui</code> admite aquí las dos. Se suman a las de cada instancia: primero las del componente, después las de <code>ui.defaults</code> y al final las de la instancia. En un conflicto entre dos clases tuyas decide el orden de tu hoja.",
-			"variants": "Algunas variantes admiten también un valor de base: <code>variant</code>, <code>color</code>, <code>size</code> y <code>radius</code> en <code>button</code>, <code>link</code>, <code>iconButton</code>, <code>copyButton</code> y <code>themeToggle</code>; <code>variant</code>, <code>color</code>, <code>radius</code>, <code>elevation</code>, <code>padding</code> y <code>density</code> en <code>card</code>, y <code>density</code> en <code>table</code>. La prop explícita de la instancia gana siempre. Los defaults se validan al cargar el módulo y se aíslan por aplicación y petición SSR."
+		"fonts": {
+			"title": "Tipos de letra",
+			"intro": "Instala el paquete de Fontsource y nómbralo. El módulo lo declara, lo sirve desde tu web y precarga su alfabeto principal."
+		},
+		"css": {
+			"title": "Tu CSS sobre las piezas",
+			"intro": "Prueba primero con la marca y las variables, y luego con las props. <code>class</code> llega a la raíz de cada pieza, para lo que solo pasa en un sitio, como su ancho. Si repites lo mismo, envuelve la pieza en un componente tuyo.",
+			"layers": "Los estilos del paquete van en la capa <code>ui</code>, así que una regla tuya sin capa gana siempre, sin <code>!important</code>. Las clases que empiezan por <code>ui-</code> son internas y pueden cambiar: no las uses en tus reglas.",
+			"tailwind": "Ninguna pieza necesita Tailwind. Si tu aplicación lo usa, sus utilidades ganan a las piezas. <code>--spacing</code>, <code>--font-sans</code>, <code>--font-mono</code>, <code>--text-lg</code>, <code>--radius-md</code> y <code>--radius-lg</code> se llaman igual en los dos: si las cambias en su <code>@theme</code>, cambian también aquí."
 		},
 		"messages": {
 			"title": "Textos e idiomas",
-			"intro": "Los pocos textos que los componentes pintan por su cuenta (el cierre de <code>UIModal</code>, el estado vacío de <code>UITable</code> y de <code>UICombobox</code>, los nombres de <code>UIThemeToggle</code>) vienen en español e inglés. Con <code>@meekojs/i18n</code> siguen el idioma del documento, sin configurar nada. Sin ese módulo, <code>ui.locale</code> elige el idioma; por defecto, español. <code>ui.messages</code> sobrescribe textos o añade otros idiomas.",
-			"priority": "Una prop o un snippet del componente siempre ganan sobre estos textos. Lo que falta en un idioma se toma de su idioma base (<code>pt</code> para <code>pt-BR</code>), de <code>ui.locale</code> y, por último, del español. El servidor y el cliente eligen el mismo texto, así que la hidratación no cambia nada.",
-			"types": "Los tipos <code>UIOptions</code>, <code>UITokens</code> y <code>UIDefaults</code> se exportan desde <code>@meekojs/ui</code>."
+			"intro": "Las piezas hablan español e inglés, y con <code>@meekojs/i18n</code> siguen el idioma de la página. Con <messages>ui.messages</messages> cambias lo que quieras o añades otro idioma."
 		}
 	}
 }

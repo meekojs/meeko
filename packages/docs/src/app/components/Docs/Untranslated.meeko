@@ -3,47 +3,27 @@
 	// with a link to the original.
 	import { useI18n } from '@meekojs/i18n'
 
-	const props = defineProps<{ href: string; hreflang: string | undefined; kind?: 'untranslated' | 'outdated' }>()
+	const props = defineProps<{ href: string; hreflang: string | undefined; kind?: 'outdated' | 'untranslated' }>()
 
 	const { t } = useI18n()
 </script>
 
 <template>
-	<div
+	<UIAlert
 		class="docs-untranslated"
+		bind:description="props.kind === 'outdated' ? t('shell.outdated.message') : t('shell.untranslated.message')"
 		bind:lang="t('shell.meta.lang')"
+		bind:status="props.kind === 'outdated' ? 'warning' : 'info'"
+		bind:title="props.kind === 'outdated' ? t('shell.outdated.title') : t('shell.untranslated.title')"
 	>
-		<UIAlert
-			bind:color="props.kind === 'outdated' ? 'warning' : 'info'"
-			bind:aria-label="props.kind === 'outdated' ? t('shell.outdated.title') : t('shell.untranslated.title')"
-			bind:title="props.kind === 'outdated' ? t('shell.outdated.title') : t('shell.untranslated.title')"
-			bind:description="props.kind === 'outdated' ? t('shell.outdated.message') : t('shell.untranslated.message')"
-		>
-			<snippet name="icon">
-				<svg
-					viewBox="0 0 16 16"
-					aria-hidden="true"
-				>
-					<path d="M2 3.25h6.5M5.25 1.75v1.5M7.25 3.25C6.6 6.1 4.9 8.2 2.25 9.5M3.9 5.6c.8 1.5 2 2.7 3.6 3.4M8.25 14.25l2.75-6.5 2.75 6.5M9.15 12.1h3.7" />
-				</svg>
-			</snippet>
-			<snippet name="actions">
-				<UILink
-					variant="outline"
-					color="neutral"
-					size="sm"
-					bind:href="props.href"
-					bind:hreflang="props.hreflang"
-				>
-					{t('shell.untranslated.original')}
-				</UILink>
-			</snippet>
-		</UIAlert>
-	</div>
+		<snippet name="actions">
+			<UIButton
+				size="sm"
+				bind:href="props.href"
+				bind:hreflang="props.hreflang"
+			>
+				{t('shell.untranslated.original')}
+			</UIButton>
+		</snippet>
+	</UIAlert>
 </template>
-
-<style scoped>
-	.docs-untranslated {
-		margin-block-end: var(--ui-space-6);
-	}
-</style>

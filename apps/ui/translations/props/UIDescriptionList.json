@@ -1,14 +1,22 @@
 {
-	"items": {
-		"es": "Datos en orden de lectura.",
-		"en": "Data in reading order."
-	},
 	"columns": {
-		"es": "Columnas en espacios amplios, una en móvil; `1` por defecto. Acepta número o cadena, como `columns` de `<UIFieldGroup>`.",
-		"en": "Columns in wide spaces, one on mobile; `1` by default. It accepts a number or a string, like `columns` of `<UIFieldGroup>`."
+		"es": "El nombre va encima de su valor, en hasta este número de columnas: las que quepan. Sin ella, va al lado.",
+		"en": "The name goes above its value, in up to this many columns: those that fit. Without it, it goes beside."
 	},
-	"class": {
-		"es": "Clases adicionales del elemento raíz; equivale a `ui.base`.",
-		"en": "Additional classes of the root element; the same as `ui.base`."
+	"divide": {
+		"es": "Una línea entre ellos cuando van uno debajo de otro.",
+		"en": "A line between them, when they are one under another."
+	},
+	"loading": {
+		"es": "Lo que aún no tiene valor está por llegar. Su nombre ya está, así que nada se mueve.",
+		"en": "What has no value yet is still to come. Its name is already there, so nothing moves."
+	},
+	"numeric": {
+		"es": "Los valores van al final, como en una factura.",
+		"en": "The values are at the end, as in a bill."
+	},
+	"items": {
+		"es": "Cada dato: su nombre y su valor.",
+		"en": "Each fact: its name and its value."
 	}
 }

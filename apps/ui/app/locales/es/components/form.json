@@ -1,0 +1,76 @@
+{
+	"form": {
+		"title": "Form",
+		"description": "Una tarjeta que valida, también en un modal que espera sus datos.",
+		"examples": {
+			"page": {
+				"title": "En la página",
+				"description": "Una tarjeta que es un formulario, con las mismas partes. Un nombre repetido, como «Web», falla al guardar y lo dice en su campo. Mientras guarda, los campos se bloquean."
+			},
+			"server": {
+				"title": "Con un servidor real",
+				"description": "Lo guarda una ruta con el mismo esquema, también sin JavaScript. «Web» ya existe, y «Error» hace fallar al servidor."
+			},
+			"route": {
+				"title": "La ruta que lo guarda",
+				"description": "Comprueba el mismo esquema. Un error con path llega a su campo, y sin JavaScript el formulario vuelve con lo que se escribió."
+			},
+			"ownFooter": {
+				"title": "Con un pie propio",
+				"description": "Los botones se activan al cambiar algo. «Deshacer» vuelve a lo último guardado."
+			},
+			"modal": {
+				"title": "En un modal que espera sus datos",
+				"description": "Es el mismo modal en todos: solo cambia lo que tarda o lo que falla."
+			},
+			"drawer": {
+				"title": "En un drawer, sin nada que esperar",
+				"description": "Con algo escrito, pregunta antes de cerrarse. Mientras guarda, no se cierra."
+			}
+		},
+		"demo": {
+			"newProject": "Nuevo proyecto",
+			"changeLater": "Podrás cambiarlo todo después.",
+			"create": "Crear",
+			"name": "Nombre",
+			"plan": "Plan",
+			"choosePlan": "Elige un plan",
+			"areas": "Áreas",
+			"chooseAreas": "Elige una o varias",
+			"notifyTeam": "Avisar al equipo",
+			"projectCreated": "Proyecto creado.",
+			"project": "Proyecto",
+			"saveChanges": "Guardar los cambios",
+			"undo": "Deshacer",
+			"open": "Abrir",
+			"editProject": "Editar el proyecto",
+			"saveFailed": "No se ha podido guardar. Inténtalo otra vez.",
+			"nameTaken": "Ya hay un proyecto con este nombre.",
+			"store": "Tienda",
+			"normalLoadDescription": "Sale el círculo y se convierte en el modal, ya relleno.",
+			"normalLoad": "Carga normal",
+			"fastLoadDescription": "Llega en 80 ms: el modal se abre sin enseñar el círculo.",
+			"fastLoad": "Carga rápida",
+			"slowLoadDescription": "Tarda 9 segundos. Pulsa fuera: no se cierra. Escape la cancela, y a los 5 segundos sale «Cancelar».",
+			"slowLoad": "Carga lenta",
+			"failedLoadDescription": "El círculo se convierte en el error. «Reintentar» funciona.",
+			"failedLoad": "Falla la carga",
+			"unsavedDescription": "Escribe algo y ciérralo: fuera, con Escape o con la equis. Pregunta antes de descartarlo.",
+			"unsaved": "Cambios sin guardar",
+			"slowSaveDescription": "Tarda 5 segundos. Guarda e intenta cambiar algo o cerrarlo: espera, y se cierra solo al terminar.",
+			"slowSave": "Guardado lento",
+			"failedSaveDescription": "Sigue abierto, con el error y lo que escribiste. Guardar otra vez funciona.",
+			"failedSave": "Falla al guardar",
+			"freePlan": "Gratis",
+			"teamPlan": "Equipo",
+			"companyPlan": "Empresa",
+			"design": "Diseño",
+			"development": "Desarrollo",
+			"sales": "Ventas",
+			"support": "Soporte",
+			"areaFromList": "Elige áreas de la lista.",
+			"writeName": "Escribe un nombre.",
+			"choosePlanError": "Elige un plan."
+		}
+	}
+}

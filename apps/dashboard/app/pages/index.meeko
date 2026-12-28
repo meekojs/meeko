@@ -8,9 +8,9 @@
 </script>
 
 <script lang="ts">
-	import type { TableColumn } from '@meekojs/ui/runtime'
+	import type { UIDescription, UITableColumn } from '@meekojs/ui/runtime'
 
-	import type { DivergenceState, SiteSummary, TranslationStatus } from '../../shared/schemas/dashboard'
+	import type { SiteSummary, TranslationStatus } from '../../shared/schemas/dashboard'
 
 	import { agentDraftReviewDays } from '../../shared/schemas/dashboard'
 	import { siteLabels, states, translationTones } from '../utils/labels'
@@ -19,7 +19,6 @@
 	const format = useFormat()
 
 	const markdown = (summary: SiteSummary) => summary.kinds.guide + summary.kinds.reference
-	const stateHref = (summary: SiteSummary, state: DivergenceState) => localePath(`/sources?site=${summary.site}&state=${state}`)
 	const staleHref = (summary: SiteSummary) => localePath(`/sources?site=${summary.site}&state=importStale`)
 	const attention = (summary: SiteSummary) => summary.states.edited + summary.states.conflict + summary.states.missing + summary.importStale
 	const translationStates: readonly TranslationStatus[] = ['translated', 'outdated', 'missing']
@@ -36,14 +35,14 @@
 	const summaries: readonly SiteSummary[] = data?.sites ?? []
 	const sourceRows = summaries.map((summary) => ({ site: summary.site, guide: summary.kinds.guide, reference: summary.kinds.reference, page: summary.kinds.page, total: summary.total, removed: summary.removed, lastImportedAt: summary.lastImportedAt }))
 	const sourceColumns = [
-		{ key: 'site', label: t('overview.site'), rowHeader: true },
+		{ key: 'site', label: t('overview.site'), isRowHeader: true },
 		{ key: 'guide', label: t('overview.guides'), numeric: true, format: number },
 		{ key: 'reference', label: t('labels.kind.reference'), numeric: true, format: number },
 		{ key: 'page', label: t('overview.meekoPages'), numeric: true, format: number },
 		{ key: 'total', label: t('overview.total'), numeric: true },
 		{ key: 'removed', label: t('overview.removed'), numeric: true, format: (value: number) => (value ? format.number(value) : '—') },
 		{ key: 'lastImportedAt', label: t('overview.lastImport'), format: (value: string | null) => format.date(value) },
-	] satisfies TableColumn<(typeof sourceRows)[number]>[]
+	] satisfies UITableColumn<(typeof sourceRows)[number]>[]
 
 	// One column per state that some web has: the sources of the database are all «database», and the
 	// states that compare with Git only exist for what the repository owns (the changelog), so they
@@ -51,18 +50,23 @@
 	const divergenceRows = summaries.map((summary) => ({ ...summary, ...summary.states, attention: attention(summary) }))
 	const shownStates = states.filter((state) => state === 'database' || summaries.some((summary) => summary.states[state] > 0))
 	const staleShown = summaries.some((summary) => summary.importStale > 0)
-	const divergenceColumns: TableColumn<(typeof divergenceRows)[number]>[] = [
-		{ key: 'site', label: t('overview.site'), rowHeader: true },
+	const divergenceColumns: UITableColumn<(typeof divergenceRows)[number]>[] = [
+		{ key: 'site', label: t('overview.site'), isRowHeader: true },
 		...shownStates.map((state) => ({ key: state, label: t(`labels.state.${state}`), numeric: true })),
 		...(staleShown ? [{ key: 'importStale' as const, label: t('badge.importStale'), numeric: true }] : []),
 		{ key: 'attention', label: t('overview.attention') },
 	]
-	const stateOf = (key: string) => states.find((state) => state === key)
-	const countOf = (summary: SiteSummary, key: string) => summary.states[stateOf(key) ?? 'git']
-	const columnHelp = (key: string) => {
-		const state = stateOf(key)
-		return state ? t(`labels.stateHelp.${state}`) : key === 'importStale' ? t('badge.importStaleHelp') : undefined
-	}
+	const publication: UIDescription<'activeSnapshot' | 'agentDrafts' | 'lastJob' | 'savedSnapshots'>[] = [
+		{
+			key: 'activeSnapshot',
+			label: t('overview.activeSnapshot'),
+			value: snapshot ? `#${snapshot.id}` : t('overview.publishFirst'),
+			description: snapshot ? `${t('overview.pages', { count: snapshot.pages, pages: format.number(snapshot.pages) })} · ${format.date(snapshot.publishedAt)} · ${t('overview.by', { user: snapshot.publishedBy ?? t('overview.unknownUser') })} · ${t('overview.byLocale', { es: format.number(snapshot.pagesByLocale.es ?? 0), en: format.number(snapshot.pagesByLocale.en ?? 0) })}` : t('overview.noSnapshot'),
+		},
+		{ key: 'lastJob', label: t('overview.lastJob'), value: lastJob ? t(`labels.jobStatus.${lastJob.status}`) : null, description: lastJob ? `${t(`labels.job.${lastJob.kind}`)} · ${format.date(lastJob.startedAt)}` : t('overview.noJob') },
+		{ key: 'savedSnapshots', label: t('overview.savedSnapshots'), value: format.number(savedSnapshots) },
+		{ key: 'agentDrafts', label: t('overview.agentDrafts'), value: agentDrafts > 0 ? t('overview.agentDraftsValue', { count: agentDrafts }) : '0', description: agentDrafts > 0 ? t('overview.agentDraftsDetail') : t('overview.agentDraftsNone') },
+	]
 </script>
 
 <template>
@@ -74,236 +78,241 @@
 			if="!overview.ok"
 			bind:failure="overview.failure"
 		/>
-		<div
-			if="overview.ok"
-			class="dash-stack"
-		>
+		<template if="overview.ok">
 			<UIAlert
 				if="agentDraftsOverdue > 0"
-				color="warning"
+				role="note"
+				status="warning"
 				bind:title="t('agentDrafts.overdue', { count: agentDraftsOverdue, days: agentDraftReviewDays })"
 				bind:description="t('agentDrafts.overdueText')"
 			>
 				<snippet name="actions">
-					<UILink
+					<UIButton
 						size="sm"
-						variant="outline"
-						color="neutral"
 						bind:href="localePath('/sources?agent=1')"
 					>
 						{t('agentDrafts.show')}
-					</UILink>
+					</UIButton>
 				</snippet>
 			</UIAlert>
-			<UICard bind:aria-label="t('overview.publication')">
-				<div class="dash-stats">
-					<UIStat bind:label="t('overview.activeSnapshot')">
-						<snippet name="value">
-							<a
-								if="snapshot"
-								bind:href="localePath('/snapshots')"
-							>
-								#{String(snapshot?.id)}
-							</a>
-							<a
-								if="!snapshot"
-								bind:href="localePath('/snapshots')"
-							>
-								{t('overview.publishFirst')}
-							</a>
-						</snippet>
-						<snippet name="detail">
-							<span if="snapshot">{t('overview.pages', { count: snapshot?.pages ?? 0, pages: format.number(snapshot?.pages ?? 0) })} · {format.date(snapshot?.publishedAt)} · {t('overview.by', { user: snapshot?.publishedBy ?? t('overview.unknownUser') })} · {t('overview.byLocale', { es: format.number(snapshot?.pagesByLocale.es ?? 0), en: format.number(snapshot?.pagesByLocale.en ?? 0) })}</span>
-							<span if="!snapshot">{t('overview.noSnapshot')}</span>
-						</snippet>
-					</UIStat>
-					<UIStat
-						bind:label="t('overview.lastJob')"
-						bind:value="lastJob ? t(`labels.jobStatus.${lastJob.status}`) : '—'"
-						bind:detail="lastJob ? t(`labels.job.${lastJob.kind}`) + ' · ' + format.date(lastJob.startedAt) : t('overview.noJob')"
-					/>
-					<UIStat
-						bind:label="t('overview.savedSnapshots')"
-						bind:value="format.number(savedSnapshots)"
-					/>
-					<UIStat bind:label="t('overview.agentDrafts')">
-						<snippet name="value">
-							<a
-								if="agentDrafts > 0"
-								bind:href="localePath('/sources?agent=1')"
-							>
-								{t('overview.agentDraftsValue', { count: agentDrafts })}
-							</a>
-							<span if="agentDrafts === 0">0</span>
-						</snippet>
-						<snippet name="detail">
-							<span>{agentDrafts > 0 ? t('overview.agentDraftsDetail') : t('overview.agentDraftsNone')}</span>
-						</snippet>
-					</UIStat>
-				</div>
+
+			<UICard
+				border="all"
+				role="region"
+				bind:aria-label="t('overview.publication')"
+			>
+				<UIDescriptionList
+					bind:columns="4"
+					bind:items="publication"
+				>
+					<snippet name="value-activeSnapshot">
+						<a bind:href="localePath('/snapshots')">{snapshot ? `#${snapshot.id}` : t('overview.publishFirst')}</a>
+					</snippet>
+					<snippet
+						name="value-agentDrafts"
+						params="item"
+					>
+						<a
+							if="agentDrafts > 0"
+							bind:href="localePath('/sources?agent=1')"
+						>
+							{item.value}
+						</a>
+						<span else>0</span>
+					</snippet>
+				</UIDescriptionList>
 			</UICard>
 
 			<UICard
+				border="all"
 				bind:title="t('overview.translations')"
 				bind:description="t('overview.translationsLead')"
 			>
-				<snippet name="actions">
-					<UILink
+				<div
+					class="translation-bar"
+					role="img"
+					bind:aria-label="t('overview.translationsShare', { share: format.percent(translated.value), translated: format.number(translationCounts.translated), total: format.number(translationCounts.total) })"
+				>
+					<span
+						each:of="translationStates"
+						each:as="status"
+						each:key="status"
+						bind:data-status="status"
+						bind:style="{ flexGrow: translationCounts[status] }"
+					/>
+				</div>
+				<ul
+					class="translation-legend"
+					role="list"
+				>
+					<li
+						each:of="translationStates"
+						each:as="status"
+						each:key="status"
+					>
+						<a
+							bind:href="localePath('/translations?status=' + status)"
+							bind:title="t(`labels.translationHelp.${status}`)"
+						>
+							<UIBadge bind:status="translationTones[status]">{format.number(translationCounts[status])}</UIBadge>
+							{t(`labels.translation.${status}`)}
+						</a>
+					</li>
+				</ul>
+				<!-- Under them and not in the head of the card: on a phone it would squeeze the description. -->
+				<div class="dash-actions">
+					<UIButton
 						size="sm"
-						variant="ghost"
-						color="neutral"
 						bind:href="localePath('/translations')"
 					>
 						{t('overview.seeTranslations')}
-					</UILink>
-				</snippet>
-				<div class="dash-tight">
-					<div
-						class="translation-bar"
-						role="img"
-						bind:aria-label="t('overview.translationsShare', { share: format.percent(translated.value), translated: format.number(translationCounts.translated), total: format.number(translationCounts.total) })"
-					>
-						<span
-							each:of="translationStates"
-							each:as="status"
-							each:key="status"
-							bind:data-status="status"
-							bind:style="'flex-grow: ' + translationCounts[status]"
-						/>
-					</div>
-					<ul class="translation-legend">
-						<li
-							each:of="translationStates"
-							each:as="status"
-							each:key="status"
-						>
-							<a
-								bind:href="localePath('/translations?status=' + status)"
-								bind:title="t(`labels.translationHelp.${status}`)"
-							>
-								<UIBadge
-									bind:dot="true"
-									bind:color="translationTones[status]"
-								>
-									{format.number(translationCounts[status])}
-								</UIBadge>
-								{t(`labels.translation.${status}`)}
-							</a>
-						</li>
-					</ul>
+					</UIButton>
 				</div>
 			</UICard>
 
-			<UICard bind:title="t('overview.sourcesBySite')">
-				<UITable
-					rowKey="site"
-					bind:hideCaption="true"
-					bind:caption="t('overview.sourcesCaption')"
-					bind:columns="sourceColumns"
-					bind:rows="sourceRows"
+			<UITable
+				rowKey="site"
+				bind:columns="sourceColumns"
+				bind:label="t('overview.sourcesCaption')"
+				bind:rows="sourceRows"
+				bind:title="t('overview.sourcesBySite')"
+			>
+				<snippet
+					name="cell-site"
+					params="row"
 				>
-					<snippet
-						name="cell-site"
-						params="row"
-					>
-						<a bind:href="localePath('/sources?site=' + row.site)">{siteLabels[row.site]}</a>
-					</snippet>
-					<snippet
-						name="cell-total"
-						params="row"
-					>
-						<strong>{format.number(row.total)}</strong>
-					</snippet>
-				</UITable>
-			</UICard>
+					<a bind:href="localePath('/sources?site=' + row.site)">{siteLabels[row.site]}</a>
+				</snippet>
+				<snippet
+					name="cell-total"
+					params="row"
+				>
+					<strong>{format.number(row.total)}</strong>
+				</snippet>
+			</UITable>
 			<UIEmpty
 				if="sourceRows.every((row) => row.total === 0)"
 				bind:title="t('overview.noSources')"
 			>
-				<a bind:href="localePath('/snapshots')">{t('nav.snapshots')}</a>
+				<UIButton bind:href="localePath('/snapshots')">{t('nav.snapshots')}</UIButton>
 			</UIEmpty>
 
-			<UICard
-				bind:title="t('overview.divergence')"
+			<UITable
+				rowKey="site"
+				bind:columns="divergenceColumns"
 				bind:description="t('overview.divergenceLead')"
+				bind:label="t('overview.divergenceCaption')"
+				bind:rows="divergenceRows"
+				bind:title="t('overview.divergence')"
 			>
-				<UITable
-					rowKey="site"
-					bind:hideCaption="true"
-					bind:caption="t('overview.divergenceCaption')"
-					bind:columns="divergenceColumns"
-					bind:rows="divergenceRows"
+				<snippet
+					name="cell-site"
+					params="row"
 				>
-					<snippet
-						name="header"
-						params="column"
+					{siteLabels[row.site]}
+				</snippet>
+				<snippet
+					name="cell-git"
+					params="row"
+				>
+					<DashStateCount
+						state="git"
+						bind:summary="row"
+					/>
+				</snippet>
+				<snippet
+					name="cell-same"
+					params="row"
+				>
+					<DashStateCount
+						state="same"
+						bind:summary="row"
+					/>
+				</snippet>
+				<snippet
+					name="cell-edited"
+					params="row"
+				>
+					<DashStateCount
+						state="edited"
+						bind:summary="row"
+					/>
+				</snippet>
+				<snippet
+					name="cell-conflict"
+					params="row"
+				>
+					<DashStateCount
+						state="conflict"
+						bind:summary="row"
+					/>
+				</snippet>
+				<snippet
+					name="cell-missing"
+					params="row"
+				>
+					<DashStateCount
+						state="missing"
+						bind:summary="row"
+					/>
+				</snippet>
+				<snippet
+					name="cell-database"
+					params="row"
+				>
+					<DashStateCount
+						state="database"
+						bind:summary="row"
+					/>
+				</snippet>
+				<snippet
+					name="cell-importStale"
+					params="row"
+				>
+					<a
+						if="row.importStale"
+						bind:href="staleHref(row)"
+						bind:title="t('badge.importStaleHelp')"
 					>
-						<span bind:title="columnHelp(column.key)">{column.label}</span>
-					</snippet>
-					<snippet
-						name="cell"
-						params="row, column"
+						{format.number(row.importStale)}
+					</a>
+					<span
+						else
+						class="dash-soft"
+						bind:title="t('badge.importStaleHelp')"
 					>
-						<span if="column.key === 'site'">{siteLabels[row.site]}</span>
-						<a
-							if="stateOf(column.key) && markdown(row) && countOf(row, column.key)"
-							bind:class="column.key === 'conflict' || column.key === 'missing' ? 'dash-danger' : undefined"
-							bind:href="stateHref(row, stateOf(column.key)!)"
-							bind:aria-label="t('overview.stateLink', { count: format.number(countOf(row, column.key)), site: siteLabels[row.site], state: t(`labels.state.${stateOf(column.key)!}`) })"
-						>
-							{format.number(countOf(row, column.key))}
-						</a>
-						<span
-							if="stateOf(column.key) && markdown(row) && !countOf(row, column.key)"
-							class="dash-soft"
-						>
-							0
-						</span>
-						<span
-							if="stateOf(column.key) && !markdown(row)"
-							class="dash-soft"
-							bind:aria-label="t('overview.notApplicable')"
-						>
-							—
-						</span>
-						<a
-							if="column.key === 'importStale' && row.importStale"
-							bind:href="staleHref(row)"
-						>
-							{format.number(row.importStale)}
-						</a>
-						<span
-							if="column.key === 'importStale' && !row.importStale"
-							class="dash-soft"
-						>
-							{markdown(row) ? '0' : '—'}
-						</span>
-						<UIBadge
-							if="column.key === 'attention' && attention(row)"
-							color="primary"
-						>
-							{t('overview.toReview', { count: format.number(attention(row)) })}
-						</UIBadge>
-						<span
-							if="column.key === 'attention' && !attention(row)"
-							class="dash-soft"
-						>
-							{t('overview.upToDate')}
-						</span>
-					</snippet>
-				</UITable>
-			</UICard>
-		</div>
+						{markdown(row) ? '0' : '—'}
+					</span>
+				</snippet>
+				<snippet
+					name="cell-attention"
+					params="row"
+				>
+					<UIBadge
+						if="attention(row)"
+						status="info"
+					>
+						{t('overview.toReview', { count: format.number(attention(row)) })}
+					</UIBadge>
+					<span
+						else
+						class="dash-soft"
+					>
+						{t('overview.upToDate')}
+					</span>
+				</snippet>
+			</UITable>
+		</template>
 	</DashPage>
 </template>
 
 <style scoped>
 	.translation-bar {
 		display: flex;
-		gap: var(--ui-space-0-5);
-		border-radius: var(--ui-radius-full);
-		background: var(--ui-color-control-active);
-		height: var(--ui-space-2);
+		gap: 2px;
+		border-radius: var(--radius-full);
+		background: var(--color-border);
+		height: 0.5rem;
 		overflow: hidden;
 	}
 	.translation-bar span {
@@ -311,28 +320,24 @@
 		min-width: 0;
 	}
 	.translation-bar [data-status='translated'] {
-		background: var(--ui-color-success);
+		background: var(--color-success);
 	}
 	.translation-bar [data-status='outdated'] {
-		background: var(--ui-color-warning);
+		background: var(--color-warning);
 	}
 	.translation-bar [data-status='missing'] {
-		background: var(--ui-color-border-strong);
+		background: var(--color-border-strong);
 	}
 	.translation-legend {
 		display: flex;
 		flex-wrap: wrap;
-		gap: var(--ui-space-2) var(--ui-space-6);
-		margin: 0;
-		padding: 0;
-		list-style: none;
+		gap: 0.5rem 1.5rem;
 	}
 	.translation-legend a {
 		display: inline-flex;
 		align-items: center;
-		gap: var(--ui-space-2);
-		color: var(--ui-color-text);
-		font-size: var(--ui-font-size-md);
+		gap: 0.5rem;
+		font-size: var(--text-md);
 		text-decoration: none;
 	}
 	.translation-legend a:hover {

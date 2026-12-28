@@ -1,0 +1,31 @@
+{
+	"useReorder": {
+		"title": "useReorder",
+		"description": "Ordenar a mano las filas de una lista tuya: arrastrando, con un menú o con las flechas.",
+		"examples": {
+			"list": {
+				"title": "En una lista tuya",
+				"description": "Se arrastra por el tirador, se mueve con las flechas o con el menú que abre al pulsarlo. Un botón tuyo también puede moverla."
+			},
+			"partial": {
+				"title": "Con solo una parte a la vista",
+				"description": "Con before sabe cuántas hay antes de las que se ven. Si una se mueve a otra página con el menú o las flechas, se va con ella."
+			},
+			"code": {
+				"title": "Cómo se escribe",
+				"description": "UIItemList, UITable y UIFileInput ya lo traen con reorderable. Esto es para una lista que no es ninguna de ellas."
+			}
+		},
+		"demo": {
+			"firstLight": "La primera luz",
+			"namelessStreet": "Calle sin nombre",
+			"longSunday": "Un domingo largo",
+			"deepSea": "Mar de fondo",
+			"opensRecord": "Abre el disco",
+			"songs": "Canciones",
+			"putFirst": "Poner {song} la primera",
+			"countries": "Países",
+			"countryPages": "Páginas de países"
+		}
+	}
+}

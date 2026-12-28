@@ -26,16 +26,17 @@
 </script>
 
 <script lang="ts">
-	import type { TableColumn, UINavigationTabsItem } from '@meekojs/ui/runtime'
+	import type { UITableColumn } from '@meekojs/ui/runtime'
 
 	import type { DocsLocale } from '../../shared/schemas/dashboard'
 	import type { FeedbackCommentRow, MetricsSummaryView } from '../../shared/schemas/metrics'
 	import type { Failure } from '../utils/errors'
+	import type { LinkTab } from '../utils/tabs'
 
 	import { maxRangeDays } from '../../shared/schemas/metrics'
 	import { describeError } from '../utils/errors'
 	import { siteLabels, sites } from '../utils/labels'
-	import { defaultRange, formatRange, localePagePath, metricsHref, metricsLocale, pageWithin, presets, rangeFailure, todayUtc } from '../utils/metrics'
+	import { defaultRange, formatRange, localePagePath, metricsHref, metricsLocale, pageWithin, presets, rangeFailure, shiftDay, todayUtc } from '../utils/metrics'
 
 	export interface Props {
 		params: Record<string, string>
@@ -62,10 +63,10 @@
 	const summaryFailure: Failure | null = initialSummary.ok ? null : initialSummary.failure
 	const notice = signal('')
 
-	const tabs: readonly UINavigationTabsItem[] = sites.map((name) => ({ label: siteLabels[name], href: localePath(metricsHref(name, range, locale)), current: name === site }))
-	const presetLinks: readonly UINavigationTabsItem[] = presets.map((preset) => ({ label: t('metrics.days', { days: preset.days }), href: localePath(metricsHref(site, preset.range(), locale)), current: preset.matches(range) }))
+	const tabs: readonly LinkTab[] = sites.map((name) => ({ label: siteLabels[name], href: localePath(metricsHref(name, range, locale)), current: name === site }))
+	const presetLinks: readonly LinkTab[] = presets.map((preset) => ({ label: t('metrics.days', { days: preset.days }), href: localePath(metricsHref(site, preset.range(), locale)), current: preset.matches(range) }))
 	const localeChoices: readonly (DocsLocale | null)[] = [null, 'es', 'en']
-	const localeLinks: readonly UINavigationTabsItem[] = localeChoices.map((choice) => ({ label: choice ? t(`locale.${choice}`) : t('metrics.allLanguages'), href: localePath(metricsHref(site, range, choice)), current: choice === locale }))
+	const localeLinks: readonly LinkTab[] = localeChoices.map((choice) => ({ label: choice ? t(`locale.${choice}`) : t('metrics.allLanguages'), href: localePath(metricsHref(site, range, choice)), current: choice === locale }))
 	// The native GET form sends them; it remounts the page, which reads them from the address again.
 	const today = todayUtc()
 	const from = signal(range.from)
@@ -74,17 +75,19 @@
 	type SearchRow = MetricsSummaryView['topSearches'][number]
 	type FeedbackRow = MetricsSummaryView['feedback'][number]
 	const number = (value: number) => formatNumber(value)
+	// A page has its answers in each language: the key of its row is both.
+	const feedbackRows = (initialSummary.ok ? initialSummary.data.feedback : []).map((row) => ({ ...row, key: row.locale + row.path }))
 	const searchColumns = [
-		{ key: 'query', label: t('metrics.query'), rowHeader: true },
+		{ key: 'query', label: t('metrics.query'), isRowHeader: true },
 		{ key: 'count', label: t('metrics.times'), numeric: true, format: number },
 		{ key: 'results', label: t('metrics.results'), numeric: true },
-	] satisfies TableColumn<SearchRow>[]
+	] satisfies UITableColumn<SearchRow>[]
 	const helpfulColumns = [
-		{ key: 'path', label: t('metrics.page'), rowHeader: true },
+		{ key: 'path', label: t('metrics.page'), isRowHeader: true },
 		{ key: 'ratio', label: t('metrics.yes') },
 		{ key: 'helpful', label: t('metrics.answersColumn'), numeric: true, format: (_: number, row: FeedbackRow) => t('metrics.yesNo', { yes: formatNumber(row.helpful), no: formatNumber(row.unhelpful) }) },
 		{ key: 'comments', label: t('metrics.commentsColumn'), numeric: true, format: number },
-	] satisfies TableColumn<FeedbackRow>[]
+	] satisfies UITableColumn<(typeof feedbackRows)[number]>[]
 	const localeText = locale ? t(`locale.${locale}`) : t('metrics.allLanguages')
 	const pagePath = (path: string, of: DocsLocale) => localePagePath(path, of)
 	const answers = summary ? summary.totals.helpful + summary.totals.unhelpful : 0
@@ -238,412 +241,396 @@
 		bind:title="t('metrics.title')"
 		bind:description="t('metrics.description')"
 	>
-		<div class="dash-stack">
-			<UINavigationTabs
-				bind:items="tabs"
-				bind:label="t('metrics.site')"
+		<DashLinkTabs
+			bind:items="tabs"
+			bind:label="t('metrics.site')"
+		/>
+
+		<div class="metrics-filters">
+			<DashLinkTabs
+				bind:items="localeLinks"
+				bind:label="t('metrics.locale')"
 			/>
-
-			<div class="metrics-filters">
-				<UINavigationTabs
-					layout="segmented"
-					bind:items="localeLinks"
-					bind:label="t('metrics.locale')"
-				/>
-				<UINavigationTabs
-					layout="segmented"
-					bind:items="presetLinks"
-					bind:label="t('metrics.range')"
-				/>
-				<form
-					class="dash-filters metrics-range"
-					method="get"
-					bind:action="localePath('/metrics')"
-				>
-					<input
-						type="hidden"
-						name="site"
-						bind:value="site"
-					/>
-					<input
-						if="locale"
-						type="hidden"
-						name="lang"
-						bind:value="locale"
-					/>
-					<UIDateRange
-						fromName="from"
-						toName="to"
-						required
-						model:from="from"
-						model:to="to"
-						bind:ariaLabel="t('metrics.range')"
-						bind:fromLabel="t('metrics.from')"
-						bind:toLabel="t('metrics.to')"
-						bind:max="today"
-						bind:maxDays="maxRangeDays"
-						bind:presets="[]"
-						bind:today="today"
-					/>
-					<UIButton
-						type="submit"
-						variant="outline"
-						color="neutral"
-					>
-						{t('metrics.apply')}
-					</UIButton>
-				</form>
-			</div>
-
-			<DashNotice bind:text="notice.value" />
-
-			<DashFailure
-				if="summaryFailure"
-				bind:title="t('metrics.failed')"
-				bind:failure="summaryFailure!"
+			<DashLinkTabs
+				bind:items="presetLinks"
+				bind:label="t('metrics.range')"
 			/>
-
-			<div
-				if="summary"
-				class="dash-stack metrics-body"
-				bind:aria-busy="navigation.pending.value ? 'true' : undefined"
+			<form
+				class="dash-filters metrics-range"
+				method="get"
+				bind:action="localePath('/metrics')"
 			>
-				<UICard bind:aria-label="t('metrics.totals')">
-					<div class="dash-stats">
-						<UIStat
-							bind:label="t('metrics.views')"
-							bind:value="formatNumber(summary?.totals.views ?? 0)"
-							bind:detail="rangeText(range) + ' · ' + localeText"
-						/>
-						<UIStat
-							bind:label="t('metrics.searches')"
-							bind:value="formatNumber(summary?.totals.searches ?? 0)"
-							bind:detail="summary?.totals.emptySearches ? t('metrics.emptySearchCount', { count: summary.totals.emptySearches, total: formatNumber(summary.totals.emptySearches) }) : t('metrics.allFound')"
-						/>
-						<UIStat
-							bind:label="t('metrics.helpful')"
-							bind:value="answers ? t('metrics.yesShare', { share: percent((summary?.totals.helpful ?? 0) / answers) }) : '—'"
-							bind:detail="answers ? t('metrics.answers', { count: answers, total: formatNumber(answers), yes: formatNumber(summary?.totals.helpful ?? 0), no: formatNumber(summary?.totals.unhelpful ?? 0) }) : t('metrics.noAnswers')"
-						/>
-					</div>
-				</UICard>
+				<input
+					type="hidden"
+					name="site"
+					bind:value="site"
+				/>
+				<input
+					if="locale"
+					type="hidden"
+					name="lang"
+					bind:value="locale"
+				/>
+				<DashDateInput
+					name="from"
+					model="from"
+					bind:label="t('metrics.from')"
+					bind:max="to.value"
+					bind:min="shiftDay(to.value, 1 - maxRangeDays)"
+				/>
+				<DashDateInput
+					name="to"
+					model="to"
+					bind:label="t('metrics.to')"
+					bind:max="today"
+					bind:min="from.value"
+				/>
+				<UIButton type="submit">{t('metrics.apply')}</UIButton>
+			</form>
+		</div>
 
-				<UICard
-					bind:title="t('metrics.viewsByDay')"
-					bind:description="siteLabels[site] + ' · ' + localeText + ' · ' + rangeText(range)"
-				>
-					<UIEmpty
-						if="!hasViews"
-						bind:title="t('metrics.noViews')"
-					/>
-					<DashViewsChart
-						if="hasViews"
-						bind:days="summary?.daily ?? []"
-						bind:label="t('metrics.chartLabel', { site: siteLabels[site], range: rangeText(range) })"
-					/>
-				</UICard>
+		<DashNotice bind:text="notice.value" />
 
-				<div class="dash-columns">
-					<UICard
-						bind:title="t('metrics.topPages')"
-						bind:description="t('metrics.topPagesHint')"
-					>
-						<UIEmpty
-							if="!summary?.topPages.length"
-							bind:title="t('metrics.noPages')"
-						/>
-						<ol
-							if="summary?.topPages.length"
-							class="metrics-ranking"
-						>
-							<li
-								each:of="summary?.topPages ?? []"
-								each:as="row"
-								each:key="row.locale + row.path"
-							>
-								<code>{pagePath(row.path, row.locale)}</code>
-								<span
-									class="metrics-meter"
-									aria-hidden="true"
-								>
-									<span bind:style="'width: ' + (row.views / (summary?.topPages[0]?.views || 1)) * 100 + '%'" />
-								</span>
-								<span class="metrics-number">{formatNumber(row.views)}</span>
-							</li>
-						</ol>
-					</UICard>
+		<DashFailure
+			if="summaryFailure"
+			bind:failure="summaryFailure!"
+			bind:title="t('metrics.failed')"
+		/>
 
-					<UICard
-						bind:title="t('metrics.topSearches')"
-						bind:description="t('metrics.normalized')"
-					>
-						<UIEmpty
-							if="!summary?.topSearches.length"
-							bind:title="t('metrics.noSearches')"
-						/>
-						<UITable
-							if="summary?.topSearches.length"
-							rowKey="query"
-							bind:hideCaption="true"
-							bind:caption="t('metrics.topSearchesCaption', { site: siteLabels[site] })"
-							bind:columns="searchColumns"
-							bind:rows="summary?.topSearches ?? []"
-						>
-							<snippet
-								name="cell-results"
-								params="row"
-							>
-								<UIBadge
-									if="row.results === 0"
-									color="danger"
-								>
-									{t('metrics.none')}
-								</UIBadge>
-								<span if="row.results > 0">{formatNumber(row.results)}</span>
-							</snippet>
-						</UITable>
-					</UICard>
-
-					<UICard
-						bind:title="t('metrics.emptySearches')"
-						bind:description="t('metrics.emptySearchesHint')"
-					>
-						<UIEmpty
-							if="!summary?.emptySearches.length"
-							bind:title="t('metrics.allFoundRange')"
-						/>
-						<ol
-							if="summary?.emptySearches.length"
-							class="metrics-ranking"
-						>
-							<li
-								each:of="summary?.emptySearches ?? []"
-								each:as="row"
-								each:key="row.query"
-							>
-								<span class="metrics-query">{row.query}</span>
-								<span
-									class="metrics-meter"
-									aria-hidden="true"
-								>
-									<span bind:style="'width: ' + (row.count / (summary?.emptySearches[0]?.count || 1)) * 100 + '%'" />
-								</span>
-								<span class="metrics-number">{t('metrics.timesCount', { count: row.count, total: formatNumber(row.count) })}</span>
-							</li>
-						</ol>
-					</UICard>
-
-					<UICard
-						bind:title="t('metrics.helpfulByPage')"
-						bind:description="t('metrics.helpfulHint')"
-					>
-						<UIEmpty
-							if="!summary?.feedback.length"
-							bind:title="t('metrics.noAnswersRange')"
-						/>
-						<UITable
-							if="summary?.feedback.length"
-							bind:rowKey="(row) => row.locale + row.path"
-							bind:hideCaption="true"
-							bind:caption="t('metrics.helpfulCaption', { site: siteLabels[site] })"
-							bind:columns="helpfulColumns"
-							bind:rows="summary?.feedback ?? []"
-						>
-							<snippet
-								name="cell-path"
-								params="row"
-							>
-								<code>{pagePath(row.path, row.locale)}</code>
-							</snippet>
-							<snippet
-								name="cell-ratio"
-								params="row"
-							>
-								<span class="metrics-ratio">
-									<span
-										class="metrics-meter"
-										aria-hidden="true"
-									>
-										<span bind:style="'width: ' + row.ratio * 100 + '%'" />
-									</span>
-									<span class="metrics-number">{percent(row.ratio)}</span>
-								</span>
-							</snippet>
-						</UITable>
-					</UICard>
-				</div>
+		<div
+			if="summary"
+			class="dash-stack metrics-body"
+			bind:aria-busy="navigation.pending.value ? 'true' : undefined"
+		>
+			<div
+				class="dash-stats"
+				role="region"
+				bind:aria-label="t('metrics.totals')"
+			>
+				<UIStat
+					bind:description="rangeText(range) + ' · ' + localeText"
+					bind:format="formatNumber"
+					bind:label="t('metrics.views')"
+					bind:value="summary?.totals.views ?? 0"
+				/>
+				<UIStat
+					bind:description="summary?.totals.emptySearches ? t('metrics.emptySearchCount', { count: summary.totals.emptySearches, total: formatNumber(summary.totals.emptySearches) }) : t('metrics.allFound')"
+					bind:format="formatNumber"
+					bind:label="t('metrics.searches')"
+					bind:value="summary?.totals.searches ?? 0"
+				/>
+				<UIStat
+					bind:description="answers ? t('metrics.answers', { count: answers, total: formatNumber(answers), yes: formatNumber(summary?.totals.helpful ?? 0), no: formatNumber(summary?.totals.unhelpful ?? 0) }) : t('metrics.noAnswers')"
+					bind:format="(share) => t('metrics.yesShare', { share: percent(share) })"
+					bind:label="t('metrics.helpful')"
+					bind:value="answers ? (summary?.totals.helpful ?? 0) / answers : undefined"
+				/>
 			</div>
 
 			<UICard
-				headingId="comments-heading"
-				bind:title="t('metrics.commentsColumn')"
-				bind:description="(comments.value ? t('metrics.comments.count', { count: comments.value.total, total: formatNumber(comments.value.total) }) : '') + ' · ' + localeText + ' · ' + rangeText(range)"
+				border="all"
+				bind:description="siteLabels[site] + ' · ' + localeText + ' · ' + rangeText(range)"
+				bind:title="t('metrics.viewsByDay')"
 			>
-				<div class="dash-tight">
-					<div class="dash-filters">
-						<UIRadioGroup
-							name="comment-status"
-							layout="segmented"
-							model="status"
-							bind:legend="t('metrics.comments.status')"
-							bind:options="statusOptions"
-						/>
-						<UIRadioGroup
-							name="comment-answer"
-							layout="segmented"
-							model="answer"
-							bind:legend="t('metrics.helpful')"
-							bind:options="answerOptions"
-						/>
-						<UIField
-							id="comment-path"
-							class="dash-grow"
-							bind:label="t('metrics.page')"
-						>
-							<snippet
-								name="default"
-								params="id, describedBy"
-							>
-								<UIInput
-									type="search"
-									model="pathFilter"
-									bind:id="id"
-									bind:describedBy="describedBy"
-									bind:placeholder="t('metrics.comments.pathPlaceholder')"
-								/>
-							</snippet>
-						</UIField>
-					</div>
-					<DashFailure
-						if="commentsFailure.value"
-						bind:title="t('metrics.comments.failed')"
-						bind:failure="commentsFailure.value!"
-					/>
-					<DashFailure
-						if="actionFailure.value"
-						bind:title="t('metrics.comments.notChanged')"
-						bind:failure="actionFailure.value!"
-					/>
-					<div
-						class="metrics-comments dash-tight"
-						bind:aria-busy="loadingComments.value ? 'true' : undefined"
-					>
-						<UIEmpty
-							if="comments.value && !comments.value.items.length"
-							bind:title="commentsEmpty.value"
-						/>
-						<ul
-							if="comments.value?.items.length"
-							class="metrics-comment-items"
-						>
-							<li
-								each:of="comments.value?.items ?? []"
-								each:as="item"
-								each:key="item.id"
-							>
-								<div class="dash-badges">
-									<code>{pagePath(item.path, item.locale)}</code>
-									<UIBadge bind:color="item.helpful ? 'neutral' : 'danger'">{item.helpful ? t('metrics.comments.helped') : t('metrics.comments.notHelped')}</UIBadge>
-									<span class="dash-meta">{formatDate(item.createdAt)}</span>
-									<span
-										if="item.reviewedAt"
-										class="dash-meta"
-									>
-										· {item.reviewedBy ? t('metrics.comments.reviewedBy', { date: formatDate(item.reviewedAt), user: item.reviewedBy }) : t('metrics.comments.reviewedOn', { date: formatDate(item.reviewedAt) })}
-									</span>
-								</div>
-								<p
-									class="metrics-comment"
-									bind:lang="item.locale"
-								>
-									<span class="metrics-comment-text">{item.comment}</span>
-								</p>
-								<div class="dash-row-actions">
-									<UIButton
-										size="sm"
-										variant="outline"
-										color="neutral"
-										on:click="() => void toggleReviewed(item)"
-									>
-										{item.reviewedAt ? t('metrics.comments.reopen') : t('metrics.comments.review')}
-										<span class="ui-sr-only">{t('metrics.comments.about', { path: pagePath(item.path, item.locale), date: formatDate(item.createdAt) })}</span>
-									</UIButton>
-									<UIButton
-										size="sm"
-										variant="ghost"
-										color="neutral"
-										on:click="() => askDelete(item)"
-									>
-										{t('metrics.comments.delete')}
-										<span class="ui-sr-only">{t('metrics.comments.about', { path: pagePath(item.path, item.locale), date: formatDate(item.createdAt) })}</span>
-									</UIButton>
-								</div>
-							</li>
-						</ul>
-						<nav
-							if="pages.value > 1"
-							class="dash-row"
-							bind:aria-label="t('metrics.comments.pages')"
-						>
-							<UIButton
-								size="sm"
-								variant="outline"
-								color="neutral"
-								bind:disabled="page.value <= 1 || loadingComments.value"
-								on:click="() => goTo(page.value - 1)"
-							>
-								{t('metrics.comments.newer')}
-							</UIButton>
-							<span class="dash-meta">{t('metrics.comments.pageOf', { page: page.value, pages: pages.value })}</span>
-							<UIButton
-								size="sm"
-								variant="outline"
-								color="neutral"
-								bind:disabled="page.value >= pages.value || loadingComments.value"
-								on:click="() => goTo(page.value + 1)"
-							>
-								{t('metrics.comments.older')}
-							</UIButton>
-						</nav>
-					</div>
-				</div>
+				<UIEmpty
+					if="!hasViews"
+					bind:title="t('metrics.noViews')"
+				/>
+				<DashViewsChart
+					else
+					bind:days="summary?.daily ?? []"
+					bind:label="t('metrics.chartLabel', { site: siteLabels[site], range: rangeText(range) })"
+				/>
 			</UICard>
+
+			<div class="dash-columns">
+				<UICard
+					border="all"
+					role="region"
+					bind:aria-label="t('metrics.topPages')"
+					bind:description="t('metrics.topPagesHint')"
+					bind:title="t('metrics.topPages')"
+				>
+					<UIEmpty
+						if="!summary?.topPages.length"
+						bind:title="t('metrics.noPages')"
+					/>
+					<ol
+						else
+						class="metrics-ranking"
+						role="list"
+					>
+						<li
+							each:of="summary?.topPages ?? []"
+							each:as="row"
+							each:key="row.locale + row.path"
+						>
+							<code>{pagePath(row.path, row.locale)}</code>
+							<span
+								class="metrics-meter"
+								aria-hidden="true"
+							>
+								<span bind:style="{ width: (row.views / (summary?.topPages[0]?.views || 1)) * 100 + '%' }" />
+							</span>
+							<span class="metrics-number">{formatNumber(row.views)}</span>
+						</li>
+					</ol>
+				</UICard>
+
+				<UITable
+					if="summary?.topSearches.length"
+					rowKey="query"
+					role="region"
+					bind:aria-label="t('metrics.topSearches')"
+					bind:columns="searchColumns"
+					bind:description="t('metrics.normalized')"
+					bind:label="t('metrics.topSearchesCaption', { site: siteLabels[site] })"
+					bind:rows="summary?.topSearches ?? []"
+					bind:title="t('metrics.topSearches')"
+				>
+					<snippet
+						name="cell-results"
+						params="row"
+					>
+						<UIBadge
+							if="row.results === 0"
+							status="danger"
+						>
+							{t('metrics.none')}
+						</UIBadge>
+						<span else>{formatNumber(row.results)}</span>
+					</snippet>
+				</UITable>
+				<UICard
+					else
+					border="all"
+					role="region"
+					bind:aria-label="t('metrics.topSearches')"
+					bind:description="t('metrics.normalized')"
+					bind:title="t('metrics.topSearches')"
+				>
+					<UIEmpty bind:title="t('metrics.noSearches')" />
+				</UICard>
+
+				<UICard
+					border="all"
+					role="region"
+					bind:aria-label="t('metrics.emptySearches')"
+					bind:description="t('metrics.emptySearchesHint')"
+					bind:title="t('metrics.emptySearches')"
+				>
+					<UIEmpty
+						if="!summary?.emptySearches.length"
+						bind:title="t('metrics.allFoundRange')"
+					/>
+					<ol
+						else
+						class="metrics-ranking"
+						role="list"
+					>
+						<li
+							each:of="summary?.emptySearches ?? []"
+							each:as="row"
+							each:key="row.query"
+						>
+							<span class="metrics-query">{row.query}</span>
+							<span
+								class="metrics-meter"
+								aria-hidden="true"
+							>
+								<span bind:style="{ width: (row.count / (summary?.emptySearches[0]?.count || 1)) * 100 + '%' }" />
+							</span>
+							<span class="metrics-number">{t('metrics.timesCount', { count: row.count, total: formatNumber(row.count) })}</span>
+						</li>
+					</ol>
+				</UICard>
+
+				<UITable
+					if="summary?.feedback.length"
+					rowKey="key"
+					role="region"
+					bind:aria-label="t('metrics.helpfulByPage')"
+					bind:columns="helpfulColumns"
+					bind:description="t('metrics.helpfulHint')"
+					bind:label="t('metrics.helpfulCaption', { site: siteLabels[site] })"
+					bind:rows="feedbackRows"
+					bind:title="t('metrics.helpfulByPage')"
+				>
+					<snippet
+						name="cell-path"
+						params="row"
+					>
+						<code class="dash-nowrap">{pagePath(row.path, row.locale)}</code>
+					</snippet>
+					<snippet
+						name="cell-ratio"
+						params="row"
+					>
+						<span class="metrics-ratio">
+							<span
+								class="metrics-meter"
+								aria-hidden="true"
+							>
+								<span bind:style="{ width: row.ratio * 100 + '%' }" />
+							</span>
+							<span class="metrics-number">{percent(row.ratio)}</span>
+						</span>
+					</snippet>
+				</UITable>
+				<UICard
+					else
+					border="all"
+					role="region"
+					bind:aria-label="t('metrics.helpfulByPage')"
+					bind:description="t('metrics.helpfulHint')"
+					bind:title="t('metrics.helpfulByPage')"
+				>
+					<UIEmpty bind:title="t('metrics.noAnswersRange')" />
+				</UICard>
+			</div>
 		</div>
 
-		<UIModal
-			model="confirming"
-			bind:title="t('metrics.comments.deleteTitle')"
-			bind:description="deleting.value ? t('metrics.comments.deleteText', { path: pagePath(deleting.value.path, deleting.value.locale) }) : ''"
+		<section
+			class="dash-tight"
+			aria-labelledby="comments-heading"
 		>
-			<div class="dash-tight">
-				<UIProse if="deleting.value">
-					<blockquote class="metrics-comment">
-						<span class="metrics-comment-text">{deleting.value?.comment}</span>
-					</blockquote>
-				</UIProse>
-				<DashFailure
-					if="deleteFailure.value"
-					bind:title="t('metrics.comments.notDeleted')"
-					bind:failure="deleteFailure.value!"
+			<h2
+				id="comments-heading"
+				tabindex="-1"
+			>
+				{t('metrics.commentsColumn')}
+			</h2>
+			<p class="dash-meta">{(comments.value ? t('metrics.comments.count', { count: comments.value.total, total: formatNumber(comments.value.total) }) : '') + ' · ' + localeText + ' · ' + rangeText(range)}</p>
+			<div class="dash-filters">
+				<UISegmentedControl
+					name="comment-status"
+					model="status"
+					bind:label="t('metrics.comments.status')"
+					bind:options="statusOptions"
+				/>
+				<UISegmentedControl
+					name="comment-answer"
+					model="answer"
+					bind:label="t('metrics.helpful')"
+					bind:options="answerOptions"
+				/>
+				<UISearchInput
+					id="comment-path"
+					class="dash-grow"
+					model="pathFilter"
+					bind:label="t('metrics.page')"
+					bind:placeholder="t('metrics.comments.pathPlaceholder')"
 				/>
 			</div>
-			<snippet name="footer">
-				<UIButton
-					variant="ghost"
-					color="neutral"
-					on:click="() => (confirming.value = false)"
+			<DashFailure
+				if="commentsFailure.value"
+				bind:failure="commentsFailure.value!"
+				bind:title="t('metrics.comments.failed')"
+			/>
+			<DashFailure
+				if="actionFailure.value"
+				bind:failure="actionFailure.value!"
+				bind:title="t('metrics.comments.notChanged')"
+			/>
+			<div
+				class="metrics-comments dash-tight"
+				bind:aria-busy="loadingComments.value ? 'true' : undefined"
+			>
+				<UIEmpty
+					if="comments.value && !comments.value.items.length"
+					bind:title="commentsEmpty.value"
+				/>
+				<ul
+					if="comments.value?.items.length"
+					class="metrics-comment-items"
+					role="list"
 				>
-					{t('actions.cancel')}
-				</UIButton>
-				<UIButton
-					color="danger"
-					bind:disabled="answering.value"
-					on:click="confirmDelete"
+					<li
+						each:of="comments.value?.items ?? []"
+						each:as="item"
+						each:key="item.id"
+					>
+						<div class="dash-badges">
+							<code>{pagePath(item.path, item.locale)}</code>
+							<UIBadge bind:status="item.helpful ? undefined : 'danger'">{item.helpful ? t('metrics.comments.helped') : t('metrics.comments.notHelped')}</UIBadge>
+							<span class="dash-meta">{formatDate(item.createdAt)}</span>
+							<span
+								if="item.reviewedAt"
+								class="dash-meta"
+							>
+								· {item.reviewedBy ? t('metrics.comments.reviewedBy', { date: formatDate(item.reviewedAt), user: item.reviewedBy }) : t('metrics.comments.reviewedOn', { date: formatDate(item.reviewedAt) })}
+							</span>
+						</div>
+						<p
+							class="metrics-comment"
+							bind:lang="item.locale"
+						>
+							<span class="metrics-comment-text">{item.comment}</span>
+						</p>
+						<div class="dash-actions">
+							<UIButton
+								size="sm"
+								on:click="() => void toggleReviewed(item)"
+							>
+								{item.reviewedAt ? t('metrics.comments.reopen') : t('metrics.comments.review')}
+								<span class="ui-visually-hidden">{t('metrics.comments.about', { path: pagePath(item.path, item.locale), date: formatDate(item.createdAt) })}</span>
+							</UIButton>
+							<UIButton
+								border="none"
+								size="sm"
+								variant="ghost"
+								on:click="() => askDelete(item)"
+							>
+								{t('metrics.comments.delete')}
+								<span class="ui-visually-hidden">{t('metrics.comments.about', { path: pagePath(item.path, item.locale), date: formatDate(item.createdAt) })}</span>
+							</UIButton>
+						</div>
+					</li>
+				</ul>
+				<nav
+					if="pages.value > 1"
+					class="dash-row"
+					bind:aria-label="t('metrics.comments.pages')"
 				>
-					{answering.value ? t('metrics.comments.deleting') : t('metrics.comments.deleteConfirm')}
-				</UIButton>
+					<UIButton
+						size="sm"
+						bind:disabled="page.value <= 1 || loadingComments.value"
+						on:click="() => goTo(page.value - 1)"
+					>
+						{t('metrics.comments.newer')}
+					</UIButton>
+					<span class="dash-meta">{t('metrics.comments.pageOf', { page: page.value, pages: pages.value })}</span>
+					<UIButton
+						size="sm"
+						bind:disabled="page.value >= pages.value || loadingComments.value"
+						on:click="() => goTo(page.value + 1)"
+					>
+						{t('metrics.comments.older')}
+					</UIButton>
+				</nav>
+			</div>
+		</section>
+
+		<DashConfirm
+			danger
+			model="confirming"
+			bind:busy="answering.value"
+			bind:confirmLabel="answering.value ? t('metrics.comments.deleting') : t('metrics.comments.deleteConfirm')"
+			bind:description="deleting.value ? t('metrics.comments.deleteText', { path: pagePath(deleting.value.path, deleting.value.locale) }) : ''"
+			bind:failure="deleteFailure.value"
+			bind:failureTitle="t('metrics.comments.notDeleted')"
+			bind:title="t('metrics.comments.deleteTitle')"
+			on:confirm="confirmDelete"
+		>
+			<snippet name="default">
+				<blockquote
+					if="deleting.value"
+					class="metrics-comment"
+				>
+					<span class="metrics-comment-text">{deleting.value?.comment}</span>
+				</blockquote>
 			</snippet>
-		</UIModal>
+		</DashConfirm>
 	</DashPage>
 </template>
 
@@ -653,38 +640,44 @@
 		flex-wrap: wrap;
 		justify-content: space-between;
 		align-items: flex-end;
-		gap: var(--ui-space-4) var(--ui-space-6);
+		gap: 1rem 1.5rem;
 	}
+	/* The two days side by side, with the button after them or, on a phone, under them. */
 	.metrics-range {
-		flex: 1 1 var(--ui-container-sm);
-		justify-content: flex-end;
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 12rem)) auto;
+		justify-content: end;
+		align-items: end;
 	}
-	/* The two dates share a row, and the whole width on a phone. */
-	.metrics-range :global(fieldset) {
-		flex: 0 1 var(--ui-container-xs);
+	@media (max-width: 35rem) {
+		.metrics-range {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			flex-basis: 100%;
+		}
+		.metrics-range > :last-child {
+			grid-column: 1 / -1;
+			justify-self: start;
+		}
 	}
 	.metrics-body,
 	.metrics-comments {
-		transition: opacity var(--ui-duration-base) var(--ui-ease-out);
+		transition: opacity 150ms;
 	}
 	.metrics-body[aria-busy='true'],
 	.metrics-comments[aria-busy='true'] {
-		opacity: var(--ui-opacity-subtle);
+		opacity: 0.6;
 	}
 	.metrics-ranking {
 		display: grid;
-		margin: 0;
-		padding: 0;
-		font-size: var(--ui-font-size-md);
-		list-style: none;
+		font-size: var(--text-md);
 	}
 	.metrics-ranking li {
 		display: grid;
-		grid-template-columns: minmax(0, 1fr) minmax(var(--ui-space-12), var(--ui-space-24)) auto;
+		grid-template-columns: minmax(0, 1fr) minmax(3rem, 6rem) auto;
 		align-items: center;
-		gap: var(--ui-space-3);
-		border-bottom: var(--ui-border-width) solid var(--ui-color-border);
-		padding-block: var(--ui-space-2);
+		gap: 0.75rem;
+		border-bottom: 1px solid var(--color-border);
+		padding-block: 0.5rem;
 	}
 	.metrics-ranking li:last-child {
 		border-bottom: 0;
@@ -697,15 +690,15 @@
 	}
 	.metrics-meter {
 		display: block;
-		border-radius: var(--ui-radius-full);
-		background: var(--ui-color-control-active);
-		height: var(--ui-space-1-5);
+		border-radius: var(--radius-full);
+		background: var(--color-border);
+		height: 0.375rem;
 		overflow: hidden;
 	}
 	.metrics-meter > span {
 		display: block;
-		border-radius: var(--ui-radius-full);
-		background: var(--ui-color-primary);
+		border-radius: var(--radius-full);
+		background: var(--color-text);
 		height: 100%;
 	}
 	.metrics-number {
@@ -715,40 +708,29 @@
 	}
 	.metrics-ratio {
 		display: grid;
-		grid-template-columns: minmax(var(--ui-space-12), var(--ui-space-20)) var(--ui-space-12);
+		grid-template-columns: minmax(3rem, 5rem) 3rem;
 		align-items: center;
-		gap: var(--ui-space-2);
+		gap: 0.5rem;
 	}
 	.metrics-comment-items {
 		display: grid;
-		margin: 0;
-		padding: 0;
-		list-style: none;
 	}
 	.metrics-comment-items li {
 		display: grid;
-		gap: var(--ui-space-2);
-		border-bottom: var(--ui-border-width) solid var(--ui-color-border);
-		padding-block: var(--ui-space-4);
-	}
-	.metrics-comment-items li:first-child {
-		padding-block-start: 0;
+		gap: 0.5rem;
+		border-bottom: 1px solid var(--color-border);
+		padding-block: 1rem;
 	}
 	.metrics-comment-items li:last-child {
 		border-bottom: 0;
-		padding-block-end: 0;
 	}
 	.metrics-comment {
-		margin: 0;
-		max-width: var(--ui-prose-measure);
+		max-width: 65ch;
 		overflow-wrap: anywhere;
 	}
 	/* On its own element: the line breaks of the comment count, and those of the template do not. */
 	.metrics-comment-text {
 		white-space: pre-line;
-	}
-	.metrics-comment-items .dash-row-actions {
-		justify-content: flex-start;
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.metrics-body,

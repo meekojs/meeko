@@ -14,9 +14,7 @@
 	>
 		<UIAlert
 			if="props.text"
-			class="dash-notice"
-			role="none"
-			color="success"
+			status="success"
 			bind:description="props.text"
 		>
 			<render

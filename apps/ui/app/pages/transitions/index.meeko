@@ -4,7 +4,7 @@
 	import { englishExamples } from '../../utils/examples.en'
 
 	const i18n = useI18n()
-	const { t } = i18n
+	const { localePath, t } = i18n
 	const locale = i18n.locale === 'en' ? 'en' : 'es'
 	const code = locale === 'en' ? englishExamples : examples
 </script>
@@ -18,19 +18,14 @@
 		<p>{t('transitions.intro')}</p>
 		<div class="docs-grid">
 			<UICard
+				border="all"
 				class="view-transition-demo-project"
 				bind:title="t('transitions.project.title')"
 				bind:description="t('transitions.project.description')"
 			>
 				<p>{t('transitions.project.summary')}</p>
 				<snippet name="footer">
-					<UILink
-						to="/transitions/project"
-						variant="outline"
-						color="neutral"
-					>
-						{t('transitions.project.open')}
-					</UILink>
+					<UIButton bind:href="localePath('/transitions/project')">{t('transitions.project.open')}</UIButton>
 				</snippet>
 			</UICard>
 		</div>

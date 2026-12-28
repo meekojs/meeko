@@ -1,54 +1,26 @@
 {
-	"name": {
-		"es": "Nombre común; sin él, el de `field` o uno generado.",
-		"en": "Common name; without it, the one of `field` or a generated one."
-	},
-	"legend": {
-		"es": "Título visible del grupo, en su `<legend>`, que lo nombra.",
-		"en": "Visible title of the group, in its `<legend>`, which names it."
-	},
-	"options": {
-		"es": "Las opciones, en orden de lectura: cada una con su `value` y su `label`.",
-		"en": "The options, in reading order: each one with its `value` and its `label`."
-	},
-	"required": {
-		"es": "Selección obligatoria; la leyenda lleva un asterisco.",
-		"en": "Required selection; the legend carries an asterisk."
-	},
-	"field": {
-		"es": "El campo de `useForm` (`form.field('x')`): su señal sustituye al modelo, y da el `name` de los radios (salvo con `name`), su `aria-invalid` y el `aria-describedby` del `<fieldset>`.",
-		"en": "The `useForm` field (`form.field('x')`): its signal replaces the model, and it gives the `name` of the radios (except with `name`), its `aria-invalid` and the `aria-describedby` of the `<fieldset>`."
-	},
-	"layout": {
-		"es": "Disposición: una lista de radios (`default`, por defecto), una rejilla de tarjetas (`cards`) o un control segmentado (`segmented`).",
-		"en": "Layout: a list of radios (`default`, the default), a grid of cards (`cards`) or a segmented control (`segmented`)."
-	},
-	"class": {
-		"es": "Clases adicionales del `<fieldset>`; equivale a `ui.base`.",
-		"en": "Additional classes of the `<fieldset>`; the same as `ui.base`."
-	},
-	"ui": {
-		"es": "Clases adicionales de cada slot: `base`, `legend`, `options`, `option`, `input`, `description`, `error`.",
-		"en": "Additional classes of each slot: `base`, `legend`, `options`, `option`, `input`, `description`, `error`."
-	},
-	"atributos": {
-		"es": "Los demás atributos, como `lang` o `dir`, llegan a la raíz.",
-		"en": "The other attributes, such as `lang` or `dir`, reach the root."
-	},
-	"invalid": {
-		"es": "Estado de validación: pone `aria-invalid` en los radios y pinta su borde de inválido (el del grupo segmentado, su pista), como el campo de `field` cuando es inválido.",
-		"en": "Validation state: sets `aria-invalid` on the radios and paints their invalid border (that of the segmented group, its track), as the field of `field` does when it is invalid."
-	},
-	"radius": {
-		"es": "Radio de la pista con `layout=\"segmented\"`, de `none` a `full`, que heredan los segmentos; `\"lg\"` por defecto.",
-		"en": "Radius of the track with `layout=\"segmented\"`, from `none` to `full`, which the segments inherit; `\"lg\"` by default."
-	},
 	"description": {
-		"es": "Ayuda del grupo, debajo de las opciones.",
-		"en": "Help of the group, under the options."
+		"es": "La ayuda bajo el control.",
+		"en": "The help under the control."
 	},
 	"error": {
-		"es": "Mensaje de validación, al final del grupo; marca el grupo como inválido. Sin él se muestra el de `field`, salvo con `aria-describedby`, que indica que el mensaje ya está en otro sitio.",
-		"en": "Validation message, at the end of the group; it marks the group invalid. Without it the one of `field` shows, except with `aria-describedby`, which says the message is already somewhere else."
+		"es": "Qué está mal. Ocupa el lugar de la ayuda, así que nada se mueve.",
+		"en": "What is wrong; it takes the place of the help, so nothing moves."
+	},
+	"field": {
+		"es": "Un campo de `useForm`: aporta el valor, el nombre y el error. Sin él, usa `model`.",
+		"en": "A field of `useForm`: it brings the value, the name and the error. Without it, use `model`."
+	},
+	"hideLabel": {
+		"es": "La etiqueta solo la recibe el lector de pantalla: para una búsqueda, donde el icono ya lo dice.",
+		"en": "Only a screen reader gets the label: for a search, where the icon already says it."
+	},
+	"required": {
+		"es": "Solo lo indica: quien lo comprueba es el esquema del formulario.",
+		"en": "It only says so: the one that checks it is the schema of the form."
+	},
+	"row": {
+		"es": "Una al lado de otra, para unas pocas y cortas.",
+		"en": "One beside the other, for a few short ones."
 	}
 }

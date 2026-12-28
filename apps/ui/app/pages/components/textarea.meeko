@@ -1,87 +1,281 @@
 <script lang="ts">
-	import { textareaEnglishExamples as englishExamples, textareaExamples as examples } from '../../utils/examples/textarea'
+	import { type UIVariant } from '@meekojs/ui/runtime'
+	import * as v from 'valibot'
 
-	const i18n = useI18n()
-	const { t } = i18n
-	const locale = i18n.locale === 'en' ? 'en' : 'es'
-	const code = locale === 'en' ? englishExamples : examples
+	const { t } = useI18n()
 
-	const comment = signal('')
-	const notes = signal('')
+	const variants: UIVariant[] = ['default', 'page', 'inverted', 'ghost']
+
+	const longText = Array.from({ length: 16 }, (_, index) => t('textarea.demo.longLine', { index: index + 1 })).join('\n')
+
+	const SUMMARY_LIMIT = 160
+
+	const summaryForm = useForm({
+		focusInvalid: true,
+		initial: { summary: t('textarea.demo.plantShopLong') },
+		schema: v.object({
+			summary: v.pipe(
+				v.string(),
+				v.check((summary) => summary.length <= SUMMARY_LIMIT, t('textarea.demo.overLimit', { SUMMARY_LIMIT })),
+			),
+		}),
+		submit: () => undefined,
+	})
+
+	const comments = signal([{ id: 1, text: t('textarea.demo.fasterCover') }])
+
+	const commentForm = useForm({
+		initial: { comment: '' },
+		schema: v.object({ comment: v.pipe(v.string(), v.trim(), v.nonEmpty(t('textarea.demo.writeAComment'))) }),
+		submit: ({ comment }) => {
+			comments.value = [...comments.value, { id: comments.value.length + 1, text: comment.trim() }]
+			commentForm.reset()
+		},
+	})
+
+	const wait = () => new Promise((resolve) => setTimeout(resolve, 1500))
+
+	const reportOptions = {
+		focusInvalid: true,
+		initial: { detail: '', title: '' },
+		schema: v.object({
+			detail: v.pipe(
+				v.string(),
+				v.check((detail) => detail.trim().length >= 20, t('textarea.demo.atLeast20')),
+			),
+			title: v.pipe(v.string(), v.trim(), v.nonEmpty(t('textarea.demo.writeATitle'))),
+		}),
+	}
+
+	const pageForm = useForm({ ...reportOptions, submit: wait })
+
+	const modalForm = useForm({ ...reportOptions, submit: wait })
 </script>
 
 <template>
 	<ComponentPage
-		component="UITextarea"
-		bind:title="t('textarea.title')"
+		bind:components="['UITextarea']"
 		bind:description="t('textarea.description')"
-		bind:related="[
-			{ href: '/components/field', label: 'Field' },
-			{ href: '/components/input', label: 'Input' },
-			{ href: '/components/markdown-editor', label: 'MarkdownEditor' },
-			{ href: '/components/composer', label: 'Composer' },
-		]"
+		bind:related="['/components/input', '/components/field', '/components/form']"
+		bind:title="t('textarea.title')"
 	>
-		<p>
-			<DocsText key="textarea.intro" />
-		</p>
-		<h2 id="usage">{t('textarea.usage.title')}</h2>
-		<p>
-			<DocsText
-				key="textarea.usage.text"
-				bind:links="{ field: '/components/field' }"
-			/>
-		</p>
-		<DocsPreview layout="stack">
-			<UIField
-				id="comment"
-				bind:label="t('textarea.label')"
-				bind:hint="t('textarea.hint')"
-				bind:counter="comment.value.length + '/200'"
+		<DocsExample
+			id="states"
+			open
+			bind:description="t('textarea.examples.states.description')"
+			bind:title="t('textarea.examples.states.title')"
+		>
+			<div class="docs-columns">
+				<UITextarea bind:label="t('textarea.demo.empty')" />
+				<UITextarea
+					bind:label="t('textarea.demo.withText')"
+					bind:modelValue="t('textarea.demo.plantShop')"
+				/>
+				<UITextarea
+					required
+					bind:label="t('textarea.demo.requiredWithHelp')"
+					bind:description="t('textarea.demo.shownOnCover')"
+					bind:placeholder="t('textarea.demo.whatItDoes')"
+				/>
+				<UITextarea
+					bind:label="t('textarea.demo.withError')"
+					bind:description="t('textarea.demo.shownOnCover')"
+					bind:error="t('textarea.demo.atLeast20')"
+					bind:modelValue="t('textarea.demo.aShop')"
+				/>
+				<UITextarea
+					readonly
+					bind:label="t('textarea.demo.readOnly')"
+					bind:modelValue="t('textarea.demo.cannotChange')"
+				/>
+				<UITextarea
+					disabled
+					bind:label="t('textarea.demo.disabled')"
+					bind:modelValue="t('textarea.demo.notAvailable')"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="sizes"
+			bind:description="t('textarea.examples.sizes.description')"
+			bind:title="t('textarea.examples.sizes.title')"
+		>
+			<div class="docs-columns">
+				<UITextarea
+					bind:rows="1"
+					bind:label="t('textarea.demo.oneLine')"
+					bind:description="t('textarea.demo.fieldHeight')"
+					bind:placeholder="t('textarea.demo.writeLines')"
+				/>
+				<UIInput
+					bind:label="t('textarea.demo.compareField')"
+					bind:placeholder="t('textarea.demo.singleLine')"
+				/>
+				<UITextarea
+					bind:label="t('textarea.demo.threeLines')"
+					bind:description="t('textarea.demo.standard')"
+					bind:placeholder="t('textarea.demo.writeLines')"
+				/>
+				<UITextarea
+					bind:rows="6"
+					bind:label="t('textarea.demo.sixLines')"
+					bind:placeholder="t('textarea.demo.writeLines')"
+				/>
+				<UITextarea
+					bind:maxRows="6"
+					bind:modelValue="longText"
+					bind:label="t('textarea.demo.upToSix')"
+					bind:description="t('textarea.demo.moreThanFits')"
+				/>
+				<UITextarea
+					bind:maxRows="4"
+					bind:modelValue="longText"
+					bind:rows="4"
+					bind:label="t('textarea.demo.alwaysFour')"
+					bind:description="t('textarea.demo.doesNotGrow')"
+				/>
+				<UITextarea
+					bind:modelValue="t('textarea.demo.longUrl')"
+					bind:label="t('textarea.demo.longWord')"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="limit"
+			bind:description="t('textarea.examples.limit.description')"
+			bind:title="t('textarea.examples.limit.title')"
+		>
+			<UIForm
+				class="docs-form"
+				bind:form="summaryForm"
+				bind:submitLabel="t('textarea.demo.save')"
 			>
-				<snippet
-					name="default"
-					params="id, describedBy"
+				<UITextarea
+					bind:counter="SUMMARY_LIMIT"
+					bind:field="summaryForm.field('summary')"
+					bind:description="t('textarea.demo.shownOnCover')"
+					bind:label="t('textarea.demo.summary')"
+				/>
+			</UIForm>
+		</DocsExample>
+
+		<DocsExample
+			id="comment"
+			bind:description="t('textarea.examples.comment.description')"
+			bind:title="t('textarea.examples.comment.title')"
+		>
+			<ul
+				class="docs-comments"
+				role="list"
+			>
+				<li
+					each:of="comments.value"
+					each:as="comment"
+					each:key="comment.id"
+				>
+					{comment.text}
+				</li>
+			</ul>
+			<UIForm
+				class="docs-form"
+				bind:form="commentForm"
+				bind:submitLabel="t('textarea.demo.comment')"
+			>
+				<UITextarea
+					hideLabel
+					bind:field="commentForm.field('comment')"
+					bind:rows="1"
+					bind:label="t('textarea.demo.commentLabel')"
+					bind:placeholder="t('textarea.demo.writeComment')"
+				/>
+			</UIForm>
+		</DocsExample>
+
+		<DocsExample
+			id="modal"
+			bind:description="t('textarea.examples.modal.description')"
+			bind:title="t('textarea.examples.modal.title')"
+		>
+			<div class="docs-row">
+				<UIButton
+					command="show-modal"
+					commandfor="report"
+				>
+					{t('textarea.demo.reportProblem')}
+				</UIButton>
+			</div>
+			<UIModal
+				id="report"
+				bind:form="modalForm"
+				bind:title="t('textarea.demo.reportProblem')"
+				bind:submitLabel="t('textarea.demo.send')"
+			>
+				<UIInput
+					required
+					bind:field="modalForm.field('title')"
+					bind:label="t('textarea.demo.title')"
+				/>
+				<UITextarea
+					required
+					bind:field="modalForm.field('detail')"
+					bind:label="t('textarea.demo.whatHappened')"
+				/>
+			</UIModal>
+		</DocsExample>
+
+		<DocsExample
+			id="form"
+			bind:description="t('textarea.examples.form.description')"
+			bind:title="t('textarea.examples.form.title')"
+		>
+			<UIForm
+				class="docs-form"
+				bind:form="pageForm"
+				bind:headingLevel="3"
+				bind:title="t('textarea.demo.reportProblem')"
+				bind:submitLabel="t('textarea.demo.send')"
+			>
+				<UIInput
+					required
+					bind:field="pageForm.field('title')"
+					bind:label="t('textarea.demo.title')"
+				/>
+				<UITextarea
+					required
+					bind:field="pageForm.field('detail')"
+					bind:label="t('textarea.demo.whatHappened')"
+					bind:description="t('textarea.demo.whatDoing')"
+				/>
+			</UIForm>
+			<p role="status">{pageForm.submitted.value ? t('textarea.demo.sent') : ''}</p>
+		</DocsExample>
+
+		<DocsExample
+			id="surfaces"
+			bind:title="t('textarea.examples.surfaces.title')"
+		>
+			<div class="docs-columns">
+				<UICard
+					each:of="variants"
+					each:as="surface"
+					each:key="surface"
+					border="all"
+					bind:description="t('textarea.demo.onSurface', { surface })"
+					bind:variant="surface"
 				>
 					<UITextarea
-						name="comment"
-						model="comment"
-						bind:placeholder="t('textarea.placeholder')"
-						bind:rows="4"
-						bind:maxlength="200"
-						bind:id="id"
-						bind:describedBy="describedBy"
+						each:of="variants"
+						each:as="variant"
+						each:key="variant"
+						bind:label="variant"
+						bind:placeholder="variant"
+						bind:rows="2"
+						bind:variant="variant"
 					/>
-				</snippet>
-			</UIField>
-		</DocsPreview>
-		<DocsCode bind:code="code.textarea" />
-		<h2 id="plain">{t('textarea.plain.title')}</h2>
-		<p>
-			<DocsText key="textarea.plain.text" />
-		</p>
-		<DocsPreview layout="stack">
-			<label for="notes">{t('textarea.plain.label')}</label>
-			<UITextarea
-				id="notes"
-				name="notes"
-				model="notes"
-				bind:rows="3"
-			/>
-			<p
-				class="docs-status"
-				role="status"
-			>
-				{t('textarea.plain.status', { count: notes.value.length })}
-			</p>
-		</DocsPreview>
-		<DocsCode bind:code="code.plain" />
-		<h2 id="accessibility">{t('textarea.a11y.title')}</h2>
-		<p>
-			<DocsText key="textarea.a11y.text" />
-		</p>
-		<p>
-			<DocsText key="textarea.types" />
-		</p>
+				</UICard>
+			</div>
+		</DocsExample>
 	</ComponentPage>
 </template>

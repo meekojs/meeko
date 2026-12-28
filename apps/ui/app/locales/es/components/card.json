@@ -1,56 +1,90 @@
 {
 	"card": {
 		"title": "Card",
-		"description": "Contenedor con cabecera, cuerpo y acciones.",
-		"intro": "Una <code>section</code> que agrupa contenido relacionado, con cabecera (título, descripción y acciones), cuerpo y pie opcionales. Es la superficie sobre la que se apoyan <stat>Stat</stat>, <table>Table</table> y los formularios de esta guía; su aspecto sale de <code>variant</code> y <code>color</code>, y su espacio interior, de <code>density</code> y <code>padding</code>.",
-		"usage": {
-			"title": "Uso y snippets",
-			"intro": "La cabecera puede venir de <code>title</code> y <code>description</code> o del snippet <code>header</code>, que tiene prioridad. <code>default</code> contiene el cuerpo y <code>footer</code> las acciones."
-		},
-		"appearance": {
-			"title": "Apariencia",
-			"intro": "El aspecto combina un tratamiento, <code>variant</code> (<code>surface</code>, <code>outline</code>, <code>soft</code>, <code>subtle</code>, <code>solid</code>, <code>glass</code> o <code>plain</code>), con un color semántico, <code>color</code> (<code>primary</code>, <code>secondary</code>, <code>neutral</code>, <code>success</code>, <code>info</code>, <code>warning</code> o <code>danger</code>). Sin ellos es <code>surface</code> y <code>neutral</code>. <code>radius</code> va de <code>none</code> a <code>full</code> (<code>lg</code> por defecto) y <code>elevation</code> añade sombra. Tu <code>class</code> gana siempre al estilo del componente."
-		},
-		"density": "<code>density</code> (<code>compact</code>, <code>normal</code> o <code>comfortable</code>) fija el espacio entre el contenido y el borde, y <code>padding</code> lo sustituye por una medida explícita. Con <code>surface</code> aceptas cualquier color CSS: la card se pinta como un sólido de ese color, con el texto de más contraste. Una <table>UITable</table> sola en el cuerpo llega hasta el borde de la card.",
-		"content": "El snippet <code>default</code> es obligatorio. <code>header</code> y <code>footer</code> son opcionales. El componente usa una sección con nombre accesible cuando se especifica un título.",
-		"actions": {
-			"title": "Acciones en la cabecera",
-			"intro": "El snippet <code>actions</code> va junto al título. Con <code>actionsWrap=\"auto\"</code> las acciones bajan bajo el título cuando la card es estrecha, aunque la ventana sea ancha; <code>below</code> las pone siempre debajo e <code>inline</code>, el valor por defecto, siempre al lado. Es CSS puro y el orden del DOM no cambia."
-		},
-		"accessibility": {
-			"title": "Accesibilidad",
-			"intro": "Con <code>title</code>, la card es una región con nombre accesible (una <code>section</code> nombrada por su título); sin título es una sección genérica, sin nombre, así que dale <code>aria-label</code> si el contenido lo necesita. El color y la elevación son sólo estéticos: no los uses como único significado. <code>headingId</code> permite llevar el foco al título desde código."
+		"description": "La base de todo lo que tiene una superficie.",
+		"examples": {
+			"parts": {
+				"title": "Partes"
+			},
+			"actions": {
+				"title": "Acciones, cabecera propia y otra dentro"
+			},
+			"nested": {
+				"title": "Una dentro de otra",
+				"description": "La de dentro toma el color de la página, así se distinguen aunque no tengan línea. Una tercera vuelve a destacar."
+			},
+			"scrollLocked": {
+				"title": "Con desplazamiento y bloqueada"
+			},
+			"borderDivider": {
+				"title": "Borde y separador"
+			},
+			"pageColor": {
+				"title": "Del color de la página"
+			},
+			"inverted": {
+				"title": "Invertida"
+			},
+			"borderSides": {
+				"title": "Lados del borde"
+			}
 		},
 		"demo": {
-			"variant": "Variante",
-			"workspace": "Tu espacio de trabajo",
-			"workspaceText": "Una card controlada por props, con contenido reactivo.",
-			"saved": "Cambios guardados: {count}",
-			"save": "Guardar cambio",
-			"surface": "La superficie por defecto, con borde.",
-			"surfaceBody": "Detalles del proyecto y contenido relacionado.",
-			"soft": "Un fondo tenue, sin borde visible.",
-			"softBody": "Información complementaria dentro de una vista.",
-			"solid": "El color de acento para destacar contenido.",
-			"solidBody": "Un mensaje relevante para el equipo.",
-			"elevation": "Una superficie elevada mediante sombra.",
-			"elevationBody": "Contenido que necesita distinguirse del fondo.",
-			"header": "Cabecera personalizada",
-			"snippets": "Los snippets conservan el contenido y las acciones de tu aplicación.",
-			"minimal": "También puedes utilizar sólo el cuerpo, sin cabecera ni pie.",
-			"weekly": "Resumen semanal",
-			"projects": "3 proyectos actualizados",
-			"orders": "Pedidos",
-			"ordersText": "Los últimos 30 días.",
-			"invoices": "Facturas",
-			"invoicesText": "Pendientes de cobro.",
-			"customers": "Clientes",
-			"customersText": "Altas de esta semana.",
-			"export": "Exportar",
-			"newOrder": "Nuevo pedido",
-			"roomy": "Con espacio, las acciones quedan junto al título.",
-			"auto": "Con auto, bajan bajo el título si la card se estrecha.",
-			"below": "Con below, siempre bajo el título."
+			"diagnostics": "Diagnósticos, 30 días",
+			"lastMonth": "Resumen del último mes.",
+			"received": "128 recibidos, 12 más que el mes anterior.",
+			"uncontacted": "0 sin contactar · 128 en total",
+			"titleOnly": "Solo título",
+			"contentOnly": "Solo contenido, sin cabecera ni pie.",
+			"withActions": "Con acciones",
+			"noTaller": "No hacen más alta la cabecera.",
+			"edit": "Editar",
+			"cardContent": "Contenido de la tarjeta.",
+			"archive": "Archivar",
+			"buttonSpace": "El botón guarda el mismo espacio por todos los lados.",
+			"ownHeader": "Cabecera propia",
+			"insteadOfTitle": "En lugar del título y la descripción.",
+			"withInner": "Con otra dentro",
+			"transparent": "Transparente",
+			"ghostVariant": "Variante ghost.",
+			"withHelp": "Con su texto de ayuda.",
+			"threeLevels": "Tres niveles, con línea",
+			"levels": "Página, tarjeta, la de dentro y la tercera.",
+			"inside": "Dentro",
+			"deeper": "Más adentro",
+			"withButtonField": "Con un botón y un campo encima.",
+			"name": "Nombre",
+			"save": "Guardar",
+			"everyday": "Con lo de cada día",
+			"missingData": "Falta un dato",
+			"summary": "Resumen",
+			"client": "Cliente",
+			"fullName": "Nombre y apellido",
+			"contentScrolls": "Se desplaza el contenido",
+			"diagnosticRow": "Diagnóstico {row}",
+			"total": "12 en total",
+			"locked": "Bloqueada",
+			"lockedNote": "Se ve, pero no se puede usar. Así se queda un formulario mientras guarda.",
+			"shop": "Tienda",
+			"unlock": "Desbloquear",
+			"lock": "Bloquear",
+			"withBorder": "Con borde",
+			"sharedSpace": "Las partes comparten el espacio.",
+			"updatedToday": "Actualizado hoy",
+			"borderDivider": "Con borde y separador",
+			"ownStrip": "Cada parte queda en su franja.",
+			"dividerOnly": "Solo separador",
+			"noOutline": "Sin contorno.",
+			"lineOnly": "Solo la línea la separa de la página.",
+			"normal": "Normal",
+			"compare": "Para comparar: destaca del fondo.",
+			"invertedTitle": "Invertida",
+			"oppositeColors": "Usa los colores del tema contrario.",
+			"highlight": "Para destacar una sola tarjeta de la pantalla.",
+			"longTitle": "Un título muy largo que ocupa varias líneas para ver cómo se reparte el espacio",
+			"longWord": "unaPalabraLarguísimaSinEspaciosQueNoCabeEnElAnchoDeLaTarjetaYTieneQueRomperse",
+			"shortText": "Texto corto.",
+			"footerBottom": "El pie queda abajo aunque la vecina sea más alta"
 		}
 	}
 }

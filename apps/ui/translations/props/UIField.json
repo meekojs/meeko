@@ -1,46 +1,26 @@
 {
-	"label": {
-		"es": "Texto de la etiqueta del control.",
-		"en": "Text of the label of the control."
-	},
 	"description": {
-		"es": "Explicación debajo del control; mientras hay un error, no se muestra.",
-		"en": "Explanation under the control; it is not shown while there is an error."
-	},
-	"hint": {
-		"es": "Ayuda adicional, conservada al mostrar un error.",
-		"en": "Additional help, kept when an error is shown."
-	},
-	"counter": {
-		"es": "Contador que calcula la aplicación, como `10/200`, junto a `hint`.",
-		"en": "Counter that the application computes, such as `10/200`, next to `hint`."
+		"es": "La ayuda bajo el control.",
+		"en": "The help under the control."
 	},
 	"error": {
-		"es": "Mensaje de validación; gana al de `field`.",
-		"en": "Validation message; it wins over the one of `field`."
-	},
-	"required": {
-		"es": "Pinta el asterisco de obligatorio en la etiqueta; no valida ni marca el control.",
-		"en": "Paints the asterisk of a required field in the label; it neither validates nor marks the control."
-	},
-	"class": {
-		"es": "Clases adicionales del elemento raíz; equivale a `ui.base`.",
-		"en": "Additional classes of the root element; the same as `ui.base`."
-	},
-	"id": {
-		"es": "ID del control. ID del control; sin él, el de `field`.",
-		"en": "ID of the control. ID of the control; without it, the one of `field`."
+		"es": "Qué está mal. Ocupa el lugar de la ayuda, así que nada se mueve.",
+		"en": "What is wrong; it takes the place of the help, so nothing moves."
 	},
 	"field": {
-		"es": "El campo de `useForm` (`form.field('x')`): su `id`, si no hay `id`, y su mensaje de error, si no hay `error`.",
-		"en": "The `useForm` field (`form.field('x')`): its `id`, if there is no `id`, and its error message, if there is no `error`."
+		"es": "Un campo de `useForm`: aporta el nombre y el error, y se valida cuando el foco sale de todo lo que hay dentro.",
+		"en": "A field of `useForm`: it brings the name and the error, and is checked when the focus goes out of all that is here."
 	},
-	"ui": {
-		"es": "Clases adicionales de cada slot: `base`, `label`, `description`, `error`, `meta`, `hint`, `counter`.",
-		"en": "Additional classes of each slot: `base`, `label`, `description`, `error`, `meta`, `hint`, `counter`."
+	"group": {
+		"es": "Su control son varios, cada uno con su etiqueta: esta es el título de todos.",
+		"en": "Its control is several ones, each with its own label: this one is their title."
 	},
-	"width": {
-		"es": "Ancho del control, no el de la etiqueta ni el de la ayuda: `full` (el de su contenedor, por defecto), `md`, `sm` o `xs`, o `auto`, que estrecha los de un dato corto (un número, una fecha o una hora) y deja enteros los demás. `ui.defaults.field.width` cambia el valor de base.",
-		"en": "Width of the control, not of the label or the help: `full` (that of its container, by default), `md`, `sm` or `xs`, or `auto`, which narrows those of a short value (a number, a date or a time) and leaves the others whole. `ui.defaults.field.width` changes the base value."
+	"hideLabel": {
+		"es": "La etiqueta solo la recibe el lector de pantalla: para una búsqueda, donde el icono ya lo dice.",
+		"en": "Only a screen reader gets the label: for a search, where the icon already says it."
+	},
+	"snippet:aside": {
+		"es": "Al final de la línea de la etiqueta, como el valor de un deslizador.",
+		"en": "At the end of the line of the label, such as the value of a slider."
 	}
 }

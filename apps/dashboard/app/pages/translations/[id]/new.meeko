@@ -30,13 +30,13 @@
 	const format = useFormat()
 
 	const data = detail.ok ? detail.data : null
-	const { text, creating, failure, changed, bytes, tooLarge, canCreate, submit } = useNewDocument({
+	const form = useNewDocument({
 		start: data?.draft ?? '',
 		leave: t('translations.create.leave'),
 		create: (markdown) => rpc.translations.create({ id: data!.original.id, markdown }),
 		editorPath: (id) => localePath(`/sources/${id}/edit`),
 	})
-	const size = computed(() => t('translations.create.bytes', { size: format.number(Math.round(bytes.value / 1000)), limit: format.number(maxMarkdownBytes / 1000) }))
+	const status = computed(() => (form.tooLarge.value || form.changed.value ? t('translations.create.bytes', { size: format.number(Math.round(form.bytes.value / 1000)), limit: format.number(maxMarkdownBytes / 1000) }) : t('translations.create.unchanged')))
 	const backHref = localePath('/translations/' + (data?.original.id ?? untrack(() => props.params.id)))
 </script>
 
@@ -45,14 +45,17 @@
 		bind:title="data ? t('translations.create.title', { title: data.original.title }) : t('translations.create.fallbackTitle', { id: props.params.id })"
 		bind:description="data ? t('translations.create.description') : t('translations.create.fallbackDescription')"
 	>
-		<snippet name="actions">
-			<UILink
+		<snippet
+			if="!data?.draft"
+			name="actions"
+		>
+			<UIButton
+				border="none"
 				variant="ghost"
-				color="neutral"
 				bind:href="backHref"
 			>
 				{t('translations.create.cancel')}
-			</UILink>
+			</UIButton>
 		</snippet>
 		<DashFailure
 			if="!detail.ok"
@@ -60,17 +63,20 @@
 		/>
 		<UIAlert
 			if="data && !data.draft"
-			color="info"
+			role="note"
+			status="info"
 			bind:title="t('translations.create.exists')"
 		>
-			<snippet name="actions">
-				<UILink
-					if="data?.translation"
+			<snippet
+				if="data?.translation"
+				name="actions"
+			>
+				<UIButton
 					size="sm"
 					bind:href="localePath('/sources/' + data?.translation?.id + '/edit')"
 				>
 					{t('translations.create.editExisting')}
-				</UILink>
+				</UIButton>
 			</snippet>
 		</UIAlert>
 		<div
@@ -82,12 +88,7 @@
 				aria-labelledby="original-heading"
 			>
 				<div class="dash-row">
-					<h2
-						id="original-heading"
-						class="dash-heading"
-					>
-						{t('translations.detail.originalText')}
-					</h2>
+					<h2 id="original-heading">{t('translations.detail.originalText')}</h2>
 					<DashLocaleTag
 						locale="es"
 						bind:name="t('locale.es')"
@@ -95,79 +96,39 @@
 					/>
 				</div>
 				<UICodeBlock
-					textLang="es"
-					bind:label="t('translations.detail.originalText')"
 					bind:code="data?.originalMarkdown ?? ''"
-				/>
+					bind:label="t('translations.detail.originalText')"
+				>
+					<snippet name="default">
+						<span lang="es">{data?.originalMarkdown}</span>
+					</snippet>
+				</UICodeBlock>
 			</section>
-			<form
-				class="dash-form"
-				bind:aria-busy="creating.value ? 'true' : undefined"
-				on:submit="submit"
+			<section
+				class="dash-tight"
+				aria-labelledby="english-heading"
 			>
 				<div class="dash-row">
-					<h2
-						id="english-heading"
-						class="dash-heading"
-					>
-						{t('translations.detail.translationText')}
-					</h2>
+					<h2 id="english-heading">{t('translations.detail.translationText')}</h2>
 					<DashLocaleTag
 						locale="en"
 						bind:name="t('locale.en')"
 						bind:short="t('locale.short.en')"
 					/>
 				</div>
-				<UIField
-					id="translation-text"
-					bind:label="t('translations.create.label')"
+				<DashDocumentForm
+					textLang="en"
+					bind:cancelHref="backHref"
+					bind:cancelLabel="t('translations.create.cancel')"
+					bind:creatingLabel="t('translations.create.creating')"
+					bind:document="form"
+					bind:failureTitle="t('translations.create.failed')"
 					bind:hint="t('translations.create.hint')"
-				>
-					<snippet
-						name="default"
-						params="id, describedBy"
-					>
-						<UITextarea
-							class="dash-code"
-							lang="en"
-							model="text"
-							bind:rows="24"
-							bind:spellcheck="false"
-							bind:id="id"
-							bind:describedBy="describedBy"
-						/>
-					</snippet>
-				</UIField>
-				<p
-					class="dash-meta"
-					role="status"
-					aria-live="polite"
-				>
-					<span if="tooLarge.value">{size.value}</span>
-					<span if="!tooLarge.value && !changed.value">{t('translations.create.unchanged')}</span>
-					<span if="!tooLarge.value && changed.value">{size.value}</span>
-				</p>
-				<DashFailure
-					if="failure.value"
-					bind:title="t('translations.create.failed')"
-					bind:failure="failure.value!"
+					bind:label="t('translations.create.label')"
+					bind:status="status.value"
+					bind:submitLabel="t('translations.create.submit')"
 				/>
-				<div class="dash-actions">
-					<UIButton
-						type="submit"
-						bind:disabled="!canCreate.value"
-					>
-						{creating.value ? t('translations.create.creating') : t('translations.create.submit')}
-					</UIButton>
-					<UILink
-						variant="ghost"
-						color="neutral"
-						bind:href="backHref"
-					>
-						{t('translations.create.cancel')}
-					</UILink>
-				</div>
-			</form>
+			</section>
 		</div>
 	</DashPage>
 </template>

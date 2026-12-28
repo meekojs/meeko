@@ -34,17 +34,17 @@
 
 	const facts = data
 		? [
-				{ label: t('agent.detail.facts.started'), value: format.date(data.startedAt) },
-				{ label: t('agent.detail.facts.finished'), value: format.date(data.finishedAt) },
-				{ label: t('agent.detail.facts.duration'), value: format.duration(data.startedAt, data.finishedAt) },
-				{ label: t('agent.detail.facts.trigger'), value: data.trigger, code: true },
-				{ label: t('agent.detail.facts.model'), value: data.model, code: true },
-				{ label: t('agent.detail.facts.changedFacts'), value: data.changedFacts === null ? t('agent.detail.facts.noBaseline') : format.number(data.changedFacts) },
-				{ label: t('agent.detail.facts.snapshot'), value: data.snapshotId === null ? t('agent.detail.facts.noSnapshot') : `#${data.snapshotId}` },
-				{ label: t('agent.detail.facts.requests'), value: format.number(data.usage.requests) },
-				{ label: t('agent.detail.facts.tokensIn'), value: format.number(data.usage.inputTokens) },
-				{ label: t('agent.detail.facts.tokensOut'), value: format.number(data.usage.outputTokens) },
-				{ label: t('agent.detail.facts.tokensCache'), value: `${format.number(data.usage.cacheReadTokens)} / ${format.number(data.usage.cacheWriteTokens)}` },
+				{ key: 'started' as const, label: t('agent.detail.facts.started'), value: format.date(data.startedAt) },
+				{ key: 'finished' as const, label: t('agent.detail.facts.finished'), value: format.date(data.finishedAt) },
+				{ key: 'duration' as const, label: t('agent.detail.facts.duration'), value: format.duration(data.startedAt, data.finishedAt) },
+				{ key: 'trigger' as const, label: t('agent.detail.facts.trigger'), value: data.trigger },
+				{ key: 'model' as const, label: t('agent.detail.facts.model'), value: data.model },
+				{ key: 'changedFacts' as const, label: t('agent.detail.facts.changedFacts'), value: data.changedFacts === null ? t('agent.detail.facts.noBaseline') : format.number(data.changedFacts) },
+				{ key: 'snapshot' as const, label: t('agent.detail.facts.snapshot'), value: data.snapshotId === null ? t('agent.detail.facts.noSnapshot') : `#${data.snapshotId}` },
+				{ key: 'requests' as const, label: t('agent.detail.facts.requests'), value: format.number(data.usage.requests) },
+				{ key: 'tokensIn' as const, label: t('agent.detail.facts.tokensIn'), value: format.number(data.usage.inputTokens) },
+				{ key: 'tokensOut' as const, label: t('agent.detail.facts.tokensOut'), value: format.number(data.usage.outputTokens) },
+				{ key: 'tokensCache' as const, label: t('agent.detail.facts.tokensCache'), value: `${format.number(data.usage.cacheReadTokens)} / ${format.number(data.usage.cacheWriteTokens)}` },
 			]
 		: []
 
@@ -67,53 +67,63 @@
 		bind:description="t('agent.detail.fallbackDescription')"
 	>
 		<snippet name="actions">
-			<UILink
+			<UIButton
+				border="none"
 				variant="ghost"
-				color="neutral"
 				bind:href="localePath('/agent')"
 			>
 				{t('agent.detail.all')}
-			</UILink>
-			<UILink
+			</UIButton>
+			<UIButton
 				if="data?.snapshotId"
-				variant="outline"
-				color="neutral"
 				bind:href="localePath('/snapshots')"
 			>
 				{t('nav.snapshots')}
-			</UILink>
+			</UIButton>
 		</snippet>
 		<DashFailure
 			if="!run.ok"
 			bind:failure="run.failure"
 		/>
-		<div
-			if="data"
-			class="dash-stack"
-		>
+		<template if="data">
 			<UIAlert
 				if="data?.status === 'running'"
-				color="info"
+				role="note"
+				status="info"
 				bind:title="t('agent.detail.running')"
 			/>
-			<UICard bind:title="t('agent.detail.status')">
+			<UICard
+				border="all"
+				bind:title="t('agent.detail.status')"
+			>
 				<snippet name="actions">
-					<UIBadge
-						bind:dot="true"
-						bind:color="data ? runTones[data.status] : 'neutral'"
-					>
+					<UIBadge bind:status="data ? runTones[data.status] : undefined">
 						{data ? t(`labels.runStatus.${data.status}`) : ''}
 					</UIBadge>
 				</snippet>
 				<UIDescriptionList
-					bind:columns="3"
+					bind:columns="4"
 					bind:items="facts"
-				/>
+				>
+					<snippet
+						name="value-trigger"
+						params="item"
+					>
+						<code>{item.value}</code>
+					</snippet>
+					<snippet
+						name="value-model"
+						params="item"
+					>
+						<code>{item.value}</code>
+					</snippet>
+				</UIDescriptionList>
 			</UICard>
 
 			<UIAlert
 				if="data?.error"
-				color="danger"
+				role="note"
+				status="danger"
 				bind:title="t('agent.detail.error')"
 			>
 				<p
@@ -126,6 +136,7 @@
 
 			<UICard
 				if="data?.summary"
+				border="all"
 				bind:title="t('agent.detail.summary')"
 			>
 				<p class="agent-text">{data?.summary}</p>
@@ -135,35 +146,31 @@
 				class="dash-tight"
 				aria-labelledby="outcomes-heading"
 			>
-				<div class="dash-tight">
-					<h2
-						id="outcomes-heading"
-						class="dash-heading"
-					>
-						{t('agent.detail.outcomes')}
-					</h2>
-					<p class="dash-meta">{t('agent.detail.outcomesLead')}</p>
-				</div>
-				<UICard if="!groups.length">
-					<UIEmpty bind:title="t('agent.detail.noOutcomes')" />
-				</UICard>
+				<h2 id="outcomes-heading">{t('agent.detail.outcomes')}</h2>
+				<p class="dash-meta">{t('agent.detail.outcomesLead')}</p>
+				<UIEmpty
+					if="!groups.length"
+					bind:title="t('agent.detail.noOutcomes')"
+				/>
 				<UICard
 					each:of="groups"
 					each:as="group"
 					each:key="group.action"
+					border="all"
 				>
 					<div class="dash-tight">
-						<h3 class="dash-row dash-heading">
-							<span bind:title="t(`labels.actionHelp.${group.action}`)">
-								<UIBadge
-									bind:dot="true"
-									bind:color="actionTones[group.action]"
-								>
-									{t('agent.detail.group', { label: t(`labels.action.${group.action}`), count: format.number(group.outcomes.length) })}
-								</UIBadge>
-							</span>
+						<h3>
+							<UIBadge
+								bind:status="actionTones[group.action]"
+								bind:title="t(`labels.actionHelp.${group.action}`)"
+							>
+								{t('agent.detail.group', { label: t(`labels.action.${group.action}`), count: format.number(group.outcomes.length) })}
+							</UIBadge>
 						</h3>
-						<ul class="agent-outcomes">
+						<ul
+							class="agent-outcomes"
+							role="list"
+						>
 							<li
 								each:of="group.outcomes"
 								each:as="outcome"
@@ -173,27 +180,21 @@
 								<div class="dash-row">
 									<code>{outcome.file}</code>
 									<span class="dash-actions">
-										<span
+										<UIBadge
 											if="outcome.resumes"
+											status="info"
 											bind:title="t('agent.detail.resumesHelp')"
 										>
-											<UIBadge
-												color="info"
-												variant="outline"
-											>
-												{t('agent.detail.resumes')}
-											</UIBadge>
-										</span>
-										<UILink
+											{t('agent.detail.resumes')}
+										</UIBadge>
+										<UIButton
 											if="outcomeHref(outcome.action, outcome.file, outcome.sourceId, outcome.revisionId)"
 											size="sm"
-											variant="outline"
-											color="neutral"
 											bind:href="outcomeHref(outcome.action, outcome.file, outcome.sourceId, outcome.revisionId) ?? ''"
 										>
 											{outcome.sourceId === null ? t('agentDrafts.review') : outcome.action === 'draft' && outcome.revisionId !== null ? t('agent.detail.seeRevision', { id: outcome.revisionId }) : t('agent.detail.seeSource')}
-											<span class="ui-sr-only">{outcome.file}</span>
-										</UILink>
+											<span class="ui-visually-hidden">{outcome.file}</span>
+										</UIButton>
 									</span>
 								</div>
 								<p
@@ -212,6 +213,7 @@
 										<li
 											each:of="outcome.problems"
 											each:as="problem"
+											each:index="index"
 											each:key="index + problem"
 											lang="en"
 										>
@@ -226,20 +228,22 @@
 			</section>
 
 			<UICard
-				bind:title="t('agent.detail.remaining')"
+				border="all"
 				bind:description="t('agent.detail.remainingLead')"
+				bind:title="t('agent.detail.remaining')"
 			>
 				<UIEmpty
 					if="!data?.remaining.length"
 					bind:title="t('agent.detail.noRemaining')"
 				/>
 				<ul
-					if="data?.remaining.length"
-					class="dash-list"
+					else
+					class="agent-list"
 				>
 					<li
 						each:of="data?.remaining ?? []"
 						each:as="item"
+						each:index="index"
 						each:key="index + item"
 						class="agent-text"
 					>
@@ -249,20 +253,22 @@
 			</UICard>
 
 			<UICard
-				bind:title="t('agent.detail.suggestions')"
+				border="all"
 				bind:description="t('agent.detail.suggestionsLead')"
+				bind:title="t('agent.detail.suggestions')"
 			>
 				<UIEmpty
 					if="!data?.suggestions.length"
 					bind:title="t('agent.detail.noSuggestions')"
 				/>
 				<ul
-					if="data?.suggestions.length"
-					class="dash-list"
+					else
+					class="agent-list"
 				>
 					<li
 						each:of="data?.suggestions ?? []"
 						each:as="suggestion"
+						each:index="index"
 						each:key="index + suggestion"
 						class="agent-text"
 					>
@@ -270,30 +276,28 @@
 					</li>
 				</ul>
 			</UICard>
-		</div>
+		</template>
 	</DashPage>
 </template>
 
 <style scoped>
 	.agent-text {
-		margin: 0;
 		white-space: pre-wrap;
 		overflow-wrap: anywhere;
 	}
 	.agent-outcomes {
 		display: grid;
-		gap: var(--ui-space-6);
-		margin: 0;
-		padding: 0;
-		list-style: none;
+		gap: 1.5rem;
 	}
 	.agent-outcomes > li + li {
-		border-top: var(--ui-border-width) solid var(--ui-color-border);
-		padding-block-start: var(--ui-space-4);
+		border-top: 1px solid var(--color-border);
+		padding-block-start: 1rem;
 	}
+	.agent-list,
 	.agent-problems {
-		margin: 0;
-		padding-inline-start: var(--ui-space-5);
+		display: grid;
+		gap: 0.375rem;
+		padding-inline-start: 1.25rem;
 		overflow-wrap: anywhere;
 	}
 </style>

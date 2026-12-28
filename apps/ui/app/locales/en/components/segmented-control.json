@@ -1,28 +1,106 @@
 {
 	"segmentedControl": {
 		"title": "SegmentedControl",
-		"description": "Compact single choice, such as the period of a chart, built on native radios.",
-		"intro": "A compact single choice, such as the period of a chart: the same native radios as <code>UIRadioGroup</code> with the look of a segmented control, so the arrows, form submission and <code>required</code> also work without JavaScript. Its total height is the one of a control of its size, <code>sm</code> or <code>md</code>, and it lines up with a <code>UIButton</code> next to it.",
-		"name": "It needs a name: <code>legend</code>, which <code>hideLegend</code> leaves to screen readers only, or <code>label</code>. When the options do not fit, the control scrolls sideways inside its own width: no option breaks and the page does not get wider.",
-		"options": {
-			"days7": "7 days",
-			"days30": "30 days",
-			"days90": "90 days",
-			"today": "Today",
-			"week": "This week",
-			"month": "This month",
-			"quarter": "This quarter",
-			"year": "This year",
-			"all": "All time"
+		"description": "One option out of a few short ones, in a single box: a period, a view, a currency.",
+		"examples": {
+			"states": {
+				"title": "States",
+				"description": "To choose one among two to five options of one or two words. With longer texts, UIRadioGroup is better, and with more, UISelect."
+			},
+			"otherControls": {
+				"title": "Next to other controls",
+				"description": "It is as tall as a button or a field. Without a visible label, a screen reader still reads it."
+			},
+			"icons": {
+				"title": "With icons and counters",
+				"description": "Each option can show more than its text. With icons only, the name shows on hover; on a phone it cannot be seen, so they have to be understood by themselves."
+			},
+			"numbers": {
+				"title": "With numbers",
+				"description": "The value is a number, without turning it into text."
+			},
+			"many": {
+				"title": "Many options",
+				"description": "Those that do not fit go to the next line, so all of them are always in sight."
+			},
+			"card": {
+				"title": "In a card",
+				"description": "It filters what is below. If each option were a different part of the page, they would be UITabs."
+			},
+			"surfaces": {
+				"title": "On each background",
+				"description": "It takes the colors of the card it is in."
+			},
+			"overlays": {
+				"title": "In a popover, a modal and a drawer",
+				"description": "It is as wide as its options, also where there is room to spare."
+			},
+			"form": {
+				"title": "In a form",
+				"description": "With useForm, the field brings its value, its name and its error. While it saves, it is locked."
+			}
 		},
-		"chartLegend": "Chart period",
-		"rangeLegend": "Range",
-		"status": "Showing the last {days} days.",
-		"a11y": {
-			"title": "Accessibility",
-			"text": "It is a group of native radios inside a <code>fieldset</code>: the arrows move the selection and <code>Tab</code> enters and leaves the group. With <code>hideLegend</code> the legend is left to screen readers only; without a legend, <code>label</code> names the group, and it is one or the other, never both."
-		},
-		"radioGroup": "<radioGroup>UIRadioGroup</radioGroup> with <code>layout=\"segmented\"</code> is still available and wraps into several lines when it does not fit; for a compact switcher, use <code>UISegmentedControl</code>. Its <code>size</code> takes an application value in <code>ui.defaults.segmentedControl</code>.",
-		"types": "The type <code>UISegmentedControlProps</code> is exported from <code>@meekojs/ui/runtime</code>."
+		"demo": {
+			"chosen": "Chosen",
+			"notChosen": "Not chosen",
+			"requiredWithHelp": "Required, with help",
+			"changeLater": "It can be changed later.",
+			"withError": "With an error",
+			"choosePeriod": "Choose a period.",
+			"withDisabledOption": "With a disabled option",
+			"disabled": "Disabled",
+			"period": "Period",
+			"search": "Search",
+			"export": "Export",
+			"moreOptions": "More options",
+			"iconView": "View with icons",
+			"counterView": "View with counters",
+			"onlyIconView": "View with icons only",
+			"youChose": "You have chosen: {label}. The three share the value.",
+			"rowsPerPage": "Rows per page",
+			"storedAs": "It is stored as {perPage}",
+			"status": "Status",
+			"doing": "In progress",
+			"tasks": "Tasks",
+			"whichTasks": "Which tasks are shown",
+			"currency": "Currency",
+			"notAvailable": "It is no longer available.",
+			"view": "View",
+			"newExpense": "New expense",
+			"drawer": "Drawer",
+			"popoverView": "View in a popover",
+			"save": "Save",
+			"onWhat": "On what",
+			"whoPaid": "Who paid it?",
+			"drawerView": "View in a drawer",
+			"expenseSaved": "Expense saved.",
+			"inCard": "In a card",
+			"pageColor": "With the color of the page",
+			"transparent": "Transparent",
+			"inverted": "Inverted",
+			"sevenDays": "7 days",
+			"thirtyDays": "30 days",
+			"ninetyDays": "90 days",
+			"review": "In review",
+			"done": "Done",
+			"all": "All",
+			"todo": "To do",
+			"finished": "Finished",
+			"cancelled": "Cancelled",
+			"archived": "Archived",
+			"list": "List",
+			"board": "Board",
+			"calendar": "Calendar",
+			"productPhotos": "Product photos",
+			"homePage": "Home page",
+			"paymentGateway": "Payment gateway",
+			"legalTexts": "Legal texts",
+			"open": "Open",
+			"closed": "Closed",
+			"chooseCurrency": "Choose a currency.",
+			"writeExpense": "Write what it was spent on.",
+			"choosePayer": "Choose who paid it.",
+			"split": "Split"
+		}
 	}
 }

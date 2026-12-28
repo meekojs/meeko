@@ -1,20 +1,62 @@
 {
 	"page": {
 		"title": "Page",
-		"description": "La raíz de cada página: el único main y el destino del enlace para saltar al contenido.",
-		"intro": "Va en cada archivo de <code>app/pages</code>, dentro del layout: pinta el único <code>main</code> del documento, enfocable, y es el destino del enlace para saltar al contenido que ponen los layouts, como <layoutDefault>LayoutDefault</layoutDefault>. No fija ancho ni márgenes: los pone <container>Container</container> o <section>Section</section> dentro.",
-		"fill": {
-			"title": "Toda la altura",
-			"text": "Con <code>fill</code> ocupa la altura que deja el layout y reparte su contenido en columna, para una pantalla que no se desplaza entera: un chat en <chat>LayoutChat</chat> o una tabla en <dashboard>LayoutDashboard</dashboard> con <code>scroll=\"main\"</code> y <code>flush</code>."
+		"description": "El contenido de una página: su ancho, sus márgenes y el espacio entre sus partes.",
+		"examples": {
+			"titleContent": {
+				"title": "Con su título y su contenido",
+				"description": "Pone los márgenes y el espacio entre las partes, también en el móvil y junto al notch. Esta página ya es una; los ejemplos van en un marco."
+			},
+			"narrow": {
+				"title": "Estrecha",
+				"description": "Con width=\"narrow\", para lo que se lee o se rellena de arriba abajo."
+			},
+			"full": {
+				"title": "A todo lo ancho",
+				"description": "Con width=\"full\", para una tabla ancha o un tablero. En una pantalla grande, la normal para en 72rem y esta no."
+			},
+			"toc": {
+				"title": "Con índice",
+				"description": "Con toc, sus partes salen a la derecha en una pantalla de 1280 px o más, y se marca por cuál vas. Esta página lo lleva."
+			},
+			"empty": {
+				"title": "Sin nada todavía",
+				"description": "El título dice dónde estás, y el vacío qué hacer."
+			},
+			"skipLink": {
+				"title": "Saltar al contenido",
+				"description": "Recarga la página y pulsa Tab: lo primero que sale es un enlace que se salta el menú. Lo pone UIApp, y lleva a la UIPage."
+			}
 		},
-		"nested": {
-			"title": "Dentro de otra página",
-			"text": "Un documento sólo tiene un <code>main</code>. Para mostrar una página dentro de otra, como una vista previa, usa <code>as=\"div\"</code> y un <code>id</code> propio, el mismo que el <code>mainId</code> de su layout."
-		},
-		"a11y": {
-			"title": "Accesibilidad",
-			"intro": "El layout enlaza a <code>#contenido</code>, el <code>id</code> por defecto, y el elemento recibe el foco al seguir el enlace. Sin una <code>UIPage</code> el documento se queda sin <code>main</code> y el enlace sin destino: en desarrollo, la consola avisa. Usa un único <pageHeader>PageHeader</pageHeader> con el <code>h1</code> en cada página."
-		},
-		"types": "Los tipos <code>UIPageProps</code> y <code>UIPageTag</code> se exportan desde <code>@meekojs/ui/runtime</code>."
+		"demo": {
+			"shopNav": "Navegación de la tienda",
+			"shop": "Tienda",
+			"soldHelp": "Todo lo que se ha vendido, con su estado.",
+			"orders": "Pedidos",
+			"reload": "Volver a cargar",
+			"newOrder": "Nuevo pedido",
+			"noJumps": "El título y los botones no dependen de los datos, así que siguen ahí mientras carga y nada se mueve.",
+			"othersSee": "Lo que ven los demás de ti.",
+			"profile": "Perfil",
+			"save": "Guardar",
+			"name": "Nombre",
+			"aboutYou": "Sobre ti",
+			"board": "Tablero",
+			"pendingOrders": "Pendientes",
+			"onTheWay": "En camino",
+			"delivered": "Entregados",
+			"returned": "Devueltos",
+			"noOrders": "Sin pedidos.",
+			"seeToc": "Ver UITableOfContents",
+			"willAppear": "Aparecerán aquí en cuanto alguien compre.",
+			"noOrdersYet": "Todavía no hay pedidos",
+			"sent": "Enviado",
+			"pending": "Pendiente",
+			"order": "Pedido",
+			"client": "Cliente",
+			"status": "Estado",
+			"total": "Total",
+			"writeName": "Escribe tu nombre."
+		}
 	}
 }

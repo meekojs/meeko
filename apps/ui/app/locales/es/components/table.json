@@ -1,58 +1,126 @@
 {
 	"table": {
 		"title": "Table",
-		"description": "Tabla de datos con columnas tipadas y distribución nativa o en cuadrícula.",
-		"intro": "Presenta filas y columnas tipadas con una distribución nativa (<code>table</code>) o con CSS Grid. Cada columna dice qué clave de la fila pinta, con qué etiqueta y, si quieres, cómo formatear su valor, su pie o su celda. Dentro de una <card>Card</card>, sola en el cuerpo, llega hasta el borde.",
-		"typed": {
-			"title": "Columnas y filas tipadas",
-			"intro": "<code>{tableColumn}</code> relaciona <code>key</code> con el valor recibido por <code>format</code>. Usa <code>satisfies</code> para conservar esa comprobación sin perder la inferencia. <code>rowKey</code> puede ser una propiedad con valores string/number o una función."
-		},
-		"snippets": {
-			"title": "Personalizar las celdas",
-			"keyName": "clave",
-			"intro": "Los snippets opcionales son <code>header(column)</code>, <code>cell(row, column, value, index)</code>, <code>footer(column, rows)</code> y <code>empty()</code>. El pie aparece cuando hay contenido de footer. El contenedor permite desplazamiento horizontal en pantallas estrechas."
-		},
-		"columns": {
-			"title": "Celdas por columna",
-			"intro": "Cada clave de la fila tiene sus propios snippets: <code>{cellCall}</code>, con <code>value</code> del tipo de esa columna, y <code>{headerCall}</code>. Una clave que la fila no tiene da error de tipos. Gana <code>{cell}</code>; después <code>cell</code> y por último <code>format</code>. En la cabecera, <code>{header}</code>, <code>header</code> y la etiqueta."
-		},
-		"accessibility": {
-			"title": "Accesibilidad",
-			"intro": "Da siempre un <code>caption</code>: es el nombre visible y accesible de la tabla. Con <code>hideHeader</code> desaparece la fila de cabeceras, así que úsalo sólo cuando las celdas se entiendan solas. Una celda con un <badge>Badge</badge> debe decir el estado con texto y no sólo con color. Sin filas, la tabla pinta el snippet <code>empty</code> o el texto de <code>emptyText</code>."
+		"description": "Filas y columnas que se ordenan, también a mano, se eligen, van por páginas, cargan y avisan cuando no hay nada.",
+		"examples": {
+			"sorting": {
+				"title": "Con orden",
+				"description": "Pulsa una cabecera: de menor a mayor, al revés y como estaba. El estado va por su orden y no por su nombre, y lo que no tiene valor queda siempre al final."
+			},
+			"loading": {
+				"title": "Con carga",
+				"description": "La primera vez hay filas en su sitio, de la misma altura. Al actualizar se quedan las que había, y si falla lo dice y se puede reintentar."
+			},
+			"empty": {
+				"title": "Vacía",
+				"description": "No es lo mismo no tener nada todavía que no encontrar nada: cada una dice qué hacer."
+			},
+			"serverSorting": {
+				"title": "Ordenada en el servidor",
+				"description": "Con manual, la tabla solo dice qué orden se pide. Mientras llega, las cabeceras se pueden seguir pulsando y gana lo último."
+			},
+			"selection": {
+				"title": "Elegir filas",
+				"description": "Con selectable, y las elegidas en selected. Es una tarjeta: tiene su título, sus acciones y su pie. Una fila puede no dejarse elegir, como la terminada."
+			},
+			"reorder": {
+				"title": "Ordenar las filas a mano",
+				"description": "Con reorderable, cada fila se arrastra por su tirador. También se puede pulsar, que abre un menú, o mover con las flechas. Mientras manda una columna no se mueven, y el tirador dice por qué."
+			},
+			"manyRows": {
+				"title": "Muchas filas",
+				"description": "Con una altura limitada se desplazan las filas, y las cabeceras y el pie se quedan."
+			},
+			"pages": {
+				"title": "Por páginas",
+				"description": "Con pageSize. Ordena todas las filas y no solo las que se ven. Los demás casos, en la página de UIPagination."
+			},
+			"loadMore": {
+				"title": "Cargar más",
+				"description": "En vez de páginas, con hasMore. Las nuevas salen debajo y no se mueve nada; al llegar a la última, el pie sigue y dice cuántas son. Si falla, el botón sigue ahí para repetirlo."
+			},
+			"longText": {
+				"title": "Textos largos",
+				"description": "Bajan a la línea siguiente sin estrechar las demás columnas más de su ancho."
+			},
+			"surfaces": {
+				"title": "En cada fondo",
+				"description": "Toma los colores de su variante, como cualquier tarjeta."
+			},
+			"overlays": {
+				"title": "Dentro de una tarjeta, un modal y un panel lateral",
+				"description": "Sin borde y transparente, queda alineada con lo que tiene alrededor."
+			}
 		},
 		"demo": {
+			"projects": "Proyectos",
+			"firstLoad": "Primera carga",
+			"update": "Actualizar",
+			"loadFails": "Falla la carga",
+			"loadingProjects": "Proyectos que cargan",
+			"projectsFailed": "No se han podido cargar los proyectos",
+			"retry": "Reintentar",
+			"noProjects": "Todavía no hay proyectos",
+			"formHere": "Aquí se abriría el formulario",
+			"newProject": "Nuevo proyecto",
+			"search": "Buscar",
+			"tryNames": "Prueba con «Ana» o con «zzz»",
+			"results": "Resultados",
+			"noMatch": "Ningún proyecto coincide con «{search}».",
+			"serverProjects": "Proyectos del servidor",
+			"editableProjects": "Los que puedes editar.",
+			"toArchive": "{count} para archivar",
+			"archive": "Archivar",
+			"editName": "Editar {name}",
+			"chosenOf": "{count} de {total} elegidos",
+			"headerCheckbox": "Por páginas, la casilla de la cabecera elige las de la página que se ve, y las de las otras no se pierden.",
+			"invoices": "Facturas",
+			"toDownload": "{count} para descargar",
+			"download": "Descargar",
+			"chosenCount": "{count} elegidas",
+			"priorities": "Prioridades",
+			"myOrder": "Volver a mi orden",
+			"acrossPages": "Por páginas, el menú y las flechas llevan la fila también a otra página, y la tabla la sigue. Con una altura limitada, avanza sola al acercarse al borde.",
+			"byPages": "Por páginas",
+			"all": "Todas",
+			"invoiceCount": "{count} facturas",
+			"pagedInvoices": "Facturas por páginas",
+			"withButton": "Con el botón",
+			"atTheEnd": "Al llegar al final",
+			"notes": "Notas",
+			"summary": "Resumen",
+			"lastThree": "Los tres últimos proyectos con su presupuesto.",
+			"lastProjects": "Últimos proyectos",
+			"modal": "Modal",
+			"drawer": "Panel lateral",
+			"modalInvoices": "Facturas en un modal",
+			"drawerInvoices": "Facturas en un panel lateral",
+			"doing": "En curso",
+			"done": "Terminado",
+			"review": "En revisión",
+			"store": "Tienda",
+			"dashboard": "Panel de control",
+			"appTen": "Aplicación 10",
+			"appTwo": "Aplicación 2",
 			"project": "Proyecto",
-			"total": "Total de proyectos",
-			"type": "Tipo",
+			"owner": "Responsable",
 			"status": "Estado",
-			"team": "Equipo Meeko",
-			"environment": "Entorno",
-			"value": "Valor",
-			"development": "Desarrollo",
-			"mainSite": "Sitio principal",
-			"website": "Sitio web",
-			"published": "Publicado",
-			"portal": "Panel de clientes",
-			"application": "Aplicación",
-			"inDevelopment": "En desarrollo",
-			"guide": "Guía de componentes",
-			"documentation": "Documentación",
-			"projectN": "Proyecto {id}",
-			"draft": "Borrador",
-			"layout": "Distribución",
-			"add": "Añadir proyecto",
-			"teamProjects": "Proyectos del equipo",
-			"noHeader": "Tabla sin cabecera ni pie",
-			"empty": "Tabla vacía",
-			"statusPerProject": "Estado por proyecto",
-			"projectName": "Nombre del proyecto"
-		},
-		"rowClick": {
-			"title": "Fila que se abre",
-			"text": "Con <code>on:rowClick</code> cada fila se pulsa: un único botón, sin texto, en la celda del encabezado de fila (<code>rowHeader</code>, o la primera) se estira sobre toda la fila y es su único control enfocable, así que funciona con el ratón, el dedo y el teclado. Los enlaces y botones de las demás celdas quedan por encima y no la activan. <code>rowLabel</code> da el nombre accesible del botón; por defecto, el texto de su celda. Sin <code>on:rowClick</code> el HTML no cambia.",
-			"opened": "Abierto: {name}",
-			"none": "ninguno",
-			"label": "Ver {name}"
+			"updated": "Actualizado",
+			"budget": "Presupuesto",
+			"inCard": "En una tarjeta",
+			"pageColor": "Del color de la página",
+			"transparent": "Transparente",
+			"inverted": "Invertida",
+			"invoice": "Factura",
+			"amount": "Importe",
+			"payments": "Pagos",
+			"partialRefund": "Falta probar la devolución parcial cuando el pedido se pagó con dos tarjetas distintas.",
+			"searchBox": "Buscador",
+			"ready": "Listo.",
+			"catalogImport": "Importación de catálogos de proveedores",
+			"part": "Parte",
+			"note": "Nota",
+			"reportUrl": "https://example.com/informes/2026/12/importacion-de-catalogos-de-proveedores-completa"
 		}
 	}
 }

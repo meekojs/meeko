@@ -189,7 +189,7 @@ ${server.logs().slice(-2000)}`,
 		assert.deepEqual(new Map(report.alternates).get('x-default'), base, `${path}: x-default`)
 		assert.deepEqual(report.selector, [
 			['es', base, null],
-			['en', pathname, 'page'],
+			['en', pathname, 'true'],
 		])
 		// Every internal link keeps /en, except the assets of the page.
 		for (const href of report.links) assert.ok(href === '/en' || href.startsWith('/en/') || href.startsWith('/brand/'), `${path}: link without /en: ${href}`)
@@ -257,8 +257,8 @@ ${server.logs().slice(-2000)}`,
 	await page.setViewportSize({ width: 390, height: 844 })
 	assert.equal(await page.evaluate(() => globalThis.document.documentElement.scrollWidth <= globalThis.innerWidth), true, 'the actions stay inside a 390 px page')
 	await page.setViewportSize(viewport)
-	assert.equal(await page.locator('pre[lang="es"]').count(), 1)
-	assert.equal(await page.locator('pre[lang="en"]').count(), 1)
+	assert.equal(await page.locator('pre [lang="es"]').count(), 1)
+	assert.equal(await page.locator('pre [lang="en"]').count(), 1)
 
 	// The editor of a translation: English preview, and marking it as translated writes the current hash.
 	await page.getByRole('link', { name: 'Edit the translation' }).click()
@@ -306,9 +306,9 @@ ${server.logs().slice(-2000)}`,
 	await visitor.goto(`${origin}/login`, { waitUntil: 'networkidle' })
 	assert.equal(new URL(visitor.url()).pathname, '/login', 'no redirect')
 	assert.equal(await visitor.getAttribute('html', 'lang'), 'es')
-	const suggestion = visitor.getByRole('complementary', { name: 'Idioma' })
+	const suggestion = visitor.getByRole('region', { name: 'Language suggestion' })
 	await suggestion.waitFor({ timeout: 60_000 })
-	assert.equal(await suggestion.getByRole('link', { name: 'English' }).getAttribute('href'), '/en/login')
+	assert.equal(await suggestion.getByRole('link', { name: 'Read this page in English' }).getAttribute('href'), '/en/login')
 	// On a phone the header fits: no horizontal scroll with the switch and the logout.
 	assert.equal(await visitor.evaluate(() => globalThis.document.documentElement.scrollWidth <= globalThis.document.documentElement.clientWidth), true)
 	await suggestion.getByRole('button', { name: 'Seguir en español' }).click()

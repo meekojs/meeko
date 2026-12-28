@@ -1,16 +1,56 @@
 {
 	"pageHeader": {
 		"title": "PageHeader",
-		"description": "El título de una página con su descripción, sus migas y sus acciones.",
-		"intro": "El título de una página, con su descripción, sus migas y sus acciones. Es el único <code>h1</code>: el de esta guía es uno, y no se repite aquí una demo viva. Con <code>layout</code> (<code>docs</code>, <code>dashboard</code> o <code>landing</code>) fija el tamaño del título y el borde.",
-		"snippets": "Admite los snippets <code>title</code>, <code>breadcrumb</code>, <code>actions</code> y <code>default</code>, éste bajo la descripción. El tipo <code>UIPageHeaderProps</code> se exporta desde <code>@meekojs/ui/runtime</code>.",
-		"markup": {
-			"title": "Un título con marcado",
-			"intro": "El snippet <code>title</code> sustituye a la prop del mismo nombre y permite títulos con marcado, como los de una portada traducida. <code>headingId</code> le da un identificador para enlazarlo con <code>aria-labelledby</code>."
+		"description": "El título de una página o de una sección, con lo que se puede hacer en ella.",
+		"examples": {
+			"page": {
+				"title": "De una página",
+				"description": "Es el único h1. Los de estos ejemplos son h3 con el tamaño de una página, porque esta ya tiene el suyo arriba."
+			},
+			"breadcrumb": {
+				"title": "Con la ruta",
+				"description": "Va encima, y lleva de vuelta a donde estabas."
+			},
+			"section": {
+				"title": "De una sección",
+				"description": "Con un headingLevel de 2 o más es más pequeño. Si lo que titula tiene borde, el título va en la UICard."
+			},
+			"longText": {
+				"title": "Con textos largos",
+				"description": "El título ocupa las líneas que necesite, y las acciones siguen junto a la primera. Cuando no caben, bajan."
+			},
+			"surfaces": {
+				"title": "En cada fondo",
+				"description": "Toma los colores de la tarjeta en la que está."
+			}
 		},
-		"a11y": {
-			"title": "Accesibilidad",
-			"intro": "Pinta un <code>header</code> con el <code>h1</code> de la página: usa uno solo por página, dentro del <code>main</code> de <page>Page</page>, y no saltes niveles en los encabezados que le siguen. Las migas y las acciones quedan antes y después del título en el orden del DOM, que es el orden del teclado."
+		"demo": {
+			"orders": "Pedidos",
+			"everythingSold": "Todo lo que se ha vendido, con su estado y su factura.",
+			"update": "Actualizar",
+			"export": "Exportar",
+			"newOrder": "Nuevo pedido",
+			"soldInStore": "Todo lo que se ha vendido en la tienda.",
+			"exampleBreadcrumb": "Ruta de ejemplo",
+			"period": "Periodo",
+			"notSentYet": "Los que todavía no se han enviado.",
+			"pending": "Pendientes",
+			"markSent": "Marcar como enviados",
+			"widthNote": "La descripción no se estira a todo lo ancho, porque una línea muy larga cuesta de leer: al terminarla hay que buscar dónde empieza la siguiente. Por eso para en unos sesenta y cinco caracteres.",
+			"longTitle": "Informe trimestral de ventas de la tienda de Santa Cruz y de sus sucursales",
+			"share": "Compartir",
+			"download": "Descargar",
+			"soldWithStatus": "Todo lo que se ha vendido, con su estado.",
+			"withAction": "Con su descripción y una acción.",
+			"edit": "Editar",
+			"inCard": "En una tarjeta",
+			"pageColor": "Del color de la página",
+			"transparent": "Transparente",
+			"inverted": "Invertida",
+			"projects": "Proyectos",
+			"store": "Tienda",
+			"sevenDays": "7 días",
+			"thirtyDays": "30 días"
 		}
 	}
 }

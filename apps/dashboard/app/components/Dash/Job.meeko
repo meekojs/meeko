@@ -19,57 +19,55 @@
 		const dropped = job.dropped > 0 ? `${t('job.dropped', { count: job.dropped })}\n` : ''
 		return dropped + (hasOutput.value ? job.output.join('\n') : t('job.noOutput'))
 	})
+	const facts = computed(() => {
+		const job = props.job
+		if (!job) return ''
+		const parts = [t('job.started', { date: format.date(job.startedAt) })]
+		if (job.finishedAt) parts.push(format.duration(job.startedAt, job.finishedAt))
+		if (job.exitCode !== null && job.exitCode !== 0) parts.push(t('job.exitCode', { code: String(job.exitCode) }))
+		return parts.join(' · ')
+	})
+	const outputName = computed(() => (props.job ? t('job.output', { job: t(`labels.job.${props.job.kind}`).toLocaleLowerCase(i18n.locale) }) : t('job.outputFallback')))
+
+	// The log follows what arrives while the reader is at its end.
+	effect(() => {
+		if (!log.value || typeof document === 'undefined') return
+		const box = document.getElementById(`${id}-log`)?.querySelector('pre')
+		if (!box || box.scrollHeight - box.scrollTop - box.clientHeight > 48) return
+		requestAnimationFrame(() => box.scrollTo({ top: box.scrollHeight }))
+	})
 </script>
 
 <template>
+	<UIEmpty
+		if="!props.job"
+		bind:title="props.empty"
+	/>
 	<section
+		else
 		class="dash-tight"
-		bind:aria-labelledby="id + '-title'"
+		bind:aria-labelledby="`${id}-title`"
 		bind:aria-busy="props.job?.status === 'running' ? 'true' : undefined"
 	>
-		<UIEmpty
-			if="!props.job"
-			bind:title="props.empty"
-		/>
-		<header
-			if="props.job"
-			class="dash-row"
-		>
-			<h3
-				class="dash-heading"
-				bind:id="id + '-title'"
-			>
-				{props.job ? t(`labels.job.${props.job.kind}`) : ''}
-			</h3>
+		<header class="dash-row">
+			<h3 bind:id="`${id}-title`">{props.job ? t(`labels.job.${props.job.kind}`) : ''}</h3>
 			<span role="status">
-				<UIBadge
-					bind:dot="true"
-					bind:color="props.job ? jobTones[props.job.status] : 'neutral'"
-				>
+				<UIBadge bind:status="props.job ? jobTones[props.job.status] : undefined">
 					{props.job ? t(`labels.jobStatus.${props.job.status}`) : ''}
 				</UIBadge>
 			</span>
 		</header>
-		<p
-			if="props.job"
-			class="dash-meta"
-		>
-			{t('job.started', { date: format.date(props.job?.startedAt) })}
-			<span if="props.job?.finishedAt">· {props.job ? format.duration(props.job.startedAt, props.job.finishedAt) : ''}</span>
-			<span if="props.job?.exitCode !== null && props.job?.exitCode !== undefined && props.job?.exitCode !== 0">· {t('job.exitCode', { code: String(props.job?.exitCode) })}</span>
-		</p>
-		<p
-			if="summary.value"
-			class="dash-text"
-		>
-			{summary.value}
-		</p>
+		<p class="dash-meta">{facts.value}</p>
+		<p if="summary.value">{summary.value}</p>
 		<UICodeBlock
-			if="props.job"
-			mode="log"
+			role="log"
+			bind:id="`${id}-log`"
 			bind:code="log.value"
-			bind:label="props.job ? t('job.output', { job: t(`labels.job.${props.job.kind}`).toLocaleLowerCase(i18n.locale) }) : t('job.outputFallback')"
-			bind:textLang="hasOutput.value ? 'en' : undefined"
-		/>
+			bind:label="outputName.value"
+		>
+			<snippet name="default">
+				<span bind:lang="hasOutput.value ? 'en' : undefined">{log.value}</span>
+			</snippet>
+		</UICodeBlock>
 	</section>
 </template>

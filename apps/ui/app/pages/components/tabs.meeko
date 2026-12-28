@@ -1,92 +1,362 @@
 <script lang="ts">
-	import { tabsEnglishExamples, tabsExamples } from '../../utils/examples/tabs'
+	import { type UIOption, type UIVariant } from '@meekojs/ui/runtime'
+	import * as v from 'valibot'
 
-	const i18n = useI18n()
-	const { t } = i18n
-	const code = i18n.locale === 'en' ? tabsEnglishExamples : tabsExamples
+	const { t } = useI18n()
 
-	const tab = signal<'account' | 'team'>('account')
-	const withDisabled = signal<'account' | 'billing' | 'team'>('account')
+	const surfaces: { title: string; variant: UIVariant }[] = [
+		{ title: t('tabs.demo.inCard'), variant: 'default' },
+		{ title: t('tabs.demo.pageColor'), variant: 'page' },
+		{ title: t('tabs.demo.transparent'), variant: 'ghost' },
+		{ title: t('tabs.demo.inverted'), variant: 'inverted' },
+	]
+
+	const parts = [
+		{ label: t('tabs.demo.overview'), value: 'overview' },
+		{ label: t('tabs.demo.activity'), value: 'activity' },
+		{ label: t('tabs.demo.members'), value: 'members' },
+	] satisfies UIOption<Part>[]
+
+	type Part = 'activity' | 'members' | 'overview'
+
+	const texts: Record<Part, string> = {
+		activity: t('tabs.demo.activityText'),
+		members: t('tabs.demo.membersText'),
+		overview: t('tabs.demo.overviewText'),
+	}
+
+	const partsWithDisabled = [
+		{ label: t('tabs.demo.overview'), value: 'overview' },
+		{ disabled: true, label: t('tabs.demo.invoices'), value: 'invoices' },
+		{ label: t('tabs.demo.members'), value: 'members' },
+	] as const
+
+	const manyParts = [
+		t('tabs.demo.overview'),
+		t('tabs.demo.activity'),
+		t('tabs.demo.members'),
+		t('tabs.demo.files'),
+		t('tabs.demo.integrations'),
+		t('tabs.demo.notifications'),
+		t('tabs.demo.permissions'),
+		t('tabs.demo.billing'),
+		t('tabs.demo.backups'),
+	].map((label) => ({ label, value: label }))
+
+	const inbox = [
+		{ label: t('tabs.demo.received'), value: 'received' },
+		{ label: t('tabs.demo.starred'), value: 'starred' },
+		{ label: t('tabs.demo.archived'), value: 'archived' },
+	] as const
+
+	const counts = { archived: 0, received: 12, starred: 3 }
+
+	const part = signal<Part>('overview')
+
+	const settings = [
+		{ label: t('tabs.demo.profile'), value: 'profile' },
+		{ label: t('tabs.demo.alerts'), value: 'alerts' },
+	] as const
+
+	const wait = () => new Promise((resolve) => setTimeout(resolve, 1500))
+
+	const profileForm = useForm({
+		focusInvalid: true,
+		initial: { bio: '', name: '' },
+		schema: v.object({ bio: v.string(), name: v.pipe(v.string(), v.trim(), v.nonEmpty(t('tabs.demo.writeName'))) }),
+		submit: wait,
+	})
 </script>
 
 <template>
 	<ComponentPage
-		component="UITabs"
-		bind:title="t('tabs.title')"
+		bind:components="['UITabs']"
 		bind:description="t('tabs.description')"
-		bind:related="[
-			{ href: '/components/navigation-tabs', label: 'NavigationTabs' },
-			{ href: '/components/segmented-control', label: 'SegmentedControl' },
-			{ href: '/components/disclosure', label: 'Disclosure' },
-		]"
+		bind:related="['/components/nav-tabs', '/components/segmented-control', '/components/accordion']"
+		bind:title="t('tabs.title')"
 	>
-		<p>
-			<DocsText
-				key="tabs.intro"
-				bind:links="{ navigation: '/components/navigation-tabs' }"
-			/>
-		</p>
-		<h2 id="usage">{t('tabs.usage.title')}</h2>
-		<p>
-			<DocsText key="tabs.usage.text" />
-		</p>
-		<DocsPreview layout="stack">
+		<DocsExample
+			id="basic"
+			open
+			bind:description="t('tabs.examples.basic.description')"
+			bind:title="t('tabs.examples.basic.title')"
+		>
 			<UITabs
-				model="tab"
-				bind:label="t('tabs.demo.label')"
-				bind:items="[
-					{ value: 'account', label: t('tabs.demo.account') },
-					{ value: 'team', label: t('tabs.demo.team') },
-				]"
+				bind:options="parts"
+				bind:label="t('tabs.demo.project')"
 			>
-				<snippet name="panel-account">{t('tabs.demo.accountPanel')}</snippet>
-				<snippet name="panel-team">{t('tabs.demo.teamPanel')}</snippet>
+				<snippet
+					name="panel"
+					params="option"
+				>
+					<p>{texts[option.value]}</p>
+				</snippet>
 			</UITabs>
-		</DocsPreview>
-		<DocsCode bind:code="code.basic" />
-		<h2 id="model">{t('tabs.model.title')}</h2>
-		<p>
-			<DocsText key="tabs.model.text" />
-		</p>
-		<DocsCode bind:code="code.script" />
-		<h2 id="disabled">{t('tabs.disabled.title')}</h2>
-		<p>
-			<DocsText key="tabs.disabled.text" />
-		</p>
-		<DocsPreview layout="stack">
+		</DocsExample>
+
+		<DocsExample
+			id="disabled"
+			bind:description="t('tabs.examples.disabled.description')"
+			bind:title="t('tabs.examples.disabled.title')"
+		>
 			<UITabs
-				model="withDisabled"
-				bind:label="t('tabs.demo.disabledLabel')"
-				bind:items="[
-					{ value: 'account', label: t('tabs.demo.account') },
-					{ value: 'billing', label: t('tabs.demo.billing'), disabled: true },
-					{ value: 'team', label: t('tabs.demo.team') },
-				]"
+				modelValue="members"
+				bind:options="partsWithDisabled"
+				bind:label="t('tabs.demo.projectWithInvoices')"
 			>
-				<snippet name="panel-account">{t('tabs.demo.accountPanel')}</snippet>
-				<snippet name="panel-billing">{t('tabs.demo.billing')}</snippet>
-				<snippet name="panel-team">{t('tabs.demo.teamPanel')}</snippet>
+				<snippet
+					name="panel"
+					params="option"
+				>
+					<p>{t('tabs.demo.contentOf', { label: option.label })}</p>
+				</snippet>
 			</UITabs>
-		</DocsPreview>
-		<DocsCode bind:code="code.disabled" />
-		<h2 id="snippets">{t('tabs.snippets.title')}</h2>
-		<p>
-			<DocsText key="tabs.snippets.text" />
-		</p>
-		<DocsCode bind:code="code.snippets" />
-		<h2 id="shown">{t('tabs.shown.title')}</h2>
-		<p>
-			<DocsText key="tabs.shown.text" />
-		</p>
-		<DocsCode bind:code="code.shown" />
-		<h2 id="loading">{t('tabs.loading.title')}</h2>
-		<p>
-			<DocsText key="tabs.loading.intro" />
-		</p>
-		<DocsCode bind:code="code.loading" />
-		<h2 id="accessibility">{t('tabs.a11y.title')}</h2>
-		<p>
-			<DocsText key="tabs.a11y.text" />
-		</p>
+		</DocsExample>
+
+		<DocsExample
+			id="many"
+			bind:description="t('tabs.examples.many.description')"
+			bind:title="t('tabs.examples.many.title')"
+		>
+			<UITabs
+				bind:options="manyParts"
+				bind:label="t('tabs.demo.projectSettings')"
+			>
+				<snippet
+					name="panel"
+					params="option"
+				>
+					<p>{t('tabs.demo.contentOf', { label: option.label })}</p>
+				</snippet>
+			</UITabs>
+		</DocsExample>
+
+		<DocsExample
+			id="icons"
+			bind:description="t('tabs.examples.icons.description')"
+			bind:title="t('tabs.examples.icons.title')"
+		>
+			<UITabs
+				bind:options="inbox"
+				bind:label="t('tabs.demo.inbox')"
+			>
+				<snippet
+					name="tab"
+					params="option"
+				>
+					<UIIcon bind:name="option.value === 'received' ? 'lucide:inbox' : option.value === 'starred' ? 'lucide:star' : 'lucide:archive'" />
+					{option.label}
+					<UIBadge if="counts[option.value]">{counts[option.value]}</UIBadge>
+				</snippet>
+				<snippet
+					name="panel"
+					params="option"
+				>
+					<p if="counts[option.value]">{t('tabs.demo.messages', { count: counts[option.value] })}</p>
+					<p else>{t('tabs.demo.noArchived')}</p>
+				</snippet>
+			</UITabs>
+		</DocsExample>
+
+		<DocsExample
+			id="controlled"
+			bind:description="t('tabs.examples.controlled.description')"
+			bind:title="t('tabs.examples.controlled.title')"
+		>
+			<div class="docs-row">
+				<UIButton on:click="() => (part.value = 'members')">{t('tabs.demo.seeMembers')}</UIButton>
+				<p>{t('tabs.demo.chosen', { label: parts.find(({ value }) => value === part.value)?.label ?? '' })}</p>
+			</div>
+			<UITabs
+				model="part"
+				bind:options="parts"
+				bind:label="t('tabs.demo.controlledProject')"
+			>
+				<snippet
+					name="panel"
+					params="option"
+				>
+					<p>{texts[option.value]}</p>
+				</snippet>
+			</UITabs>
+		</DocsExample>
+
+		<DocsExample
+			id="surfaces"
+			bind:description="t('tabs.examples.surfaces.description')"
+			bind:title="t('tabs.examples.surfaces.title')"
+		>
+			<div class="docs-columns">
+				<UICard
+					each:of="surfaces"
+					each:as="surface"
+					each:key="surface.variant"
+					border="all"
+					bind:headingLevel="3"
+					bind:title="surface.title"
+					bind:variant="surface.variant"
+				>
+					<UITabs
+						bind:label="surface.title"
+						bind:options="partsWithDisabled"
+					>
+						<snippet
+							name="panel"
+							params="option"
+						>
+							<p>{t('tabs.demo.contentOf', { label: option.label })}</p>
+						</snippet>
+					</UITabs>
+				</UICard>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="form"
+			bind:description="t('tabs.examples.form.description')"
+			bind:title="t('tabs.examples.form.title')"
+		>
+			<UITabs
+				class="docs-form"
+				bind:options="settings"
+				bind:label="t('tabs.demo.yourAccount')"
+			>
+				<snippet
+					name="panel"
+					params="option"
+				>
+					<UIForm
+						if="option.value === 'profile'"
+						bind:form="profileForm"
+						bind:headingLevel="3"
+						bind:title="t('tabs.demo.profile')"
+						bind:submitLabel="t('tabs.demo.save')"
+					>
+						<UIInput
+							required
+							bind:field="profileForm.field('name')"
+							bind:label="t('tabs.demo.name')"
+						/>
+						<UITextarea
+							bind:field="profileForm.field('bio')"
+							bind:label="t('tabs.demo.aboutYou')"
+						/>
+					</UIForm>
+					<UICard
+						else
+						border="all"
+						bind:headingLevel="3"
+						bind:title="t('tabs.demo.alerts')"
+					>
+						<UICheckbox
+							type="switch"
+							bind:modelValue="true"
+							bind:label="t('tabs.demo.onMention')"
+						/>
+						<UICheckbox
+							type="switch"
+							bind:label="t('tabs.demo.onAssigned')"
+						/>
+					</UICard>
+				</snippet>
+			</UITabs>
+		</DocsExample>
+
+		<DocsExample
+			id="nested"
+			bind:description="t('tabs.examples.nested.description')"
+			bind:title="t('tabs.examples.nested.title')"
+		>
+			<UITabs
+				bind:options="settings"
+				bind:label="t('tabs.demo.account')"
+			>
+				<snippet
+					name="panel"
+					params="option"
+				>
+					<UITabs
+						bind:label="option.label"
+						bind:options="parts"
+					>
+						<snippet
+							name="panel"
+							params="inner"
+						>
+							<p>{option.label}: {texts[inner.value]}</p>
+						</snippet>
+					</UITabs>
+				</snippet>
+			</UITabs>
+		</DocsExample>
+
+		<DocsExample
+			id="overlays"
+			bind:description="t('tabs.examples.overlays.description')"
+			bind:title="t('tabs.examples.overlays.title')"
+		>
+			<div class="docs-row">
+				<UIButton popovertarget="project-popover">{t('tabs.demo.popover')}</UIButton>
+				<UIButton
+					command="show-modal"
+					commandfor="project-modal"
+				>
+					{t('tabs.demo.modal')}
+				</UIButton>
+				<UIButton
+					command="show-modal"
+					commandfor="project-drawer"
+				>
+					{t('tabs.demo.drawer')}
+				</UIButton>
+			</div>
+			<UIPopover id="project-popover">
+				<snippet name="default">
+					<UITabs
+						bind:options="settings"
+						bind:label="t('tabs.demo.popoverAccount')"
+					>
+						<snippet
+							name="panel"
+							params="option"
+						>
+							<p>{t('tabs.demo.contentOf', { label: option.label })}</p>
+						</snippet>
+					</UITabs>
+				</snippet>
+			</UIPopover>
+			<UIModal
+				id="project-modal"
+				bind:title="t('tabs.demo.redesign')"
+			>
+				<UITabs
+					bind:options="parts"
+					bind:label="t('tabs.demo.modalProject')"
+				>
+					<snippet
+						name="panel"
+						params="option"
+					>
+						<p>{texts[option.value]}</p>
+					</snippet>
+				</UITabs>
+			</UIModal>
+			<UIDrawer
+				id="project-drawer"
+				bind:title="t('tabs.demo.redesign')"
+			>
+				<UITabs
+					bind:options="parts"
+					bind:label="t('tabs.demo.drawerProject')"
+				>
+					<snippet
+						name="panel"
+						params="option"
+					>
+						<p>{texts[option.value]}</p>
+					</snippet>
+				</UITabs>
+			</UIDrawer>
+		</DocsExample>
 	</ComponentPage>
 </template>

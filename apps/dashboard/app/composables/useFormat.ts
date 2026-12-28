@@ -15,6 +15,10 @@ export function useFormat() {
 			const date = new Date(iso)
 			return Number.isNaN(date.getTime()) ? '—' : i18n.date(date, { dateStyle: 'medium', timeStyle: 'short', timeZone })
 		},
+		/** A measured time, as `320 ms` or `1,25 s`. */
+		milliseconds(value: number): string {
+			return value < 1000 ? i18n.t('performance.milliseconds', { value: i18n.number(value) }) : i18n.t('performance.seconds', { value: i18n.number(Math.round(value / 10) / 100) })
+		},
 		/** The time between two instants as «45,2 s» or «3 min 10 s»; `—` while the second one is missing. */
 		duration(start: string, end: string | null): string {
 			if (!end) return '—'

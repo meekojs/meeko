@@ -1,0 +1,58 @@
+{
+	"useModal": {
+		"title": "useModal",
+		"description": "Opens a modal from the code and waits for its answer.",
+		"examples": {
+			"open": {
+				"title": "Open and wait for the answer",
+				"description": "The modal is in its own file, and is opened by its name from any page. If it closes without saving, the answer is undefined. Cancel asks first if you have typed something."
+			},
+			"stacked": {
+				"title": "From a list, and one on top of another",
+				"description": "See opens a drawer, which waits for its data. From it the same modal as from the menu opens, and a question. When each one closes you go back to the one below."
+			},
+			"code": {
+				"title": "How it is written",
+				"description": "The page waits, and the modal answers with close. It works for any file that ends or starts with Modal or Drawer."
+			},
+			"when": {
+				"title": "When to use each one",
+				"description": "With commandfor, as in UIModal, if the modal belongs to this page and a button opens it: it works before the JavaScript loads."
+			}
+		},
+		"demo": {
+			"newContact": "New contact",
+			"noneLeft": "There are none left. Reload the page to see them again.",
+			"contacts": "Contacts",
+			"see": "See",
+			"moreActionsOf": "More actions for {name}",
+			"actionsOf": "Actions for {name}",
+			"edit": "Edit",
+			"whenToUse": "With useModal, if it is opened from several pages or its answer is needed. Its code arrives the first time it opens: meanwhile the page darkens and, if it takes long, the spinner shows. If it does not arrive, it lets you retry.",
+			"notAnswered": "It has not answered yet.",
+			"answeredWith": "It answered with {name}.",
+			"closed": "It closed without answering.",
+			"contactSaved": "Contact saved",
+			"contactDeleted": "Contact deleted",
+			"saveFailed": "It could not be saved. Try again.",
+			"writeEmail": "Write their email.",
+			"emailTaken": "There is already someone with that email.",
+			"writeName": "Write their name.",
+			"editContact": "Edit {name}",
+			"contactName": "Name",
+			"contactEmail": "Email",
+			"saveContact": "Save",
+			"addContact": "Add",
+			"cancel": "Cancel",
+			"orders": "Orders",
+			"lastOrder": "The last one",
+			"city": "City",
+			"delete": "Delete",
+			"cannotBeUndone": "This cannot be undone.",
+			"deleteQuestion": "Delete {name}?",
+			"ifYouGoTo": "If you go to",
+			"anotherPage": "another page",
+			"closesItself": "it closes by itself."
+		}
+	}
+}

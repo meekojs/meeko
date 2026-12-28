@@ -1,0 +1,50 @@
+<script lang="ts">
+	// A way to another page, in a <div class="docs-grid"> with the others.
+	import { useI18n } from '@meekojs/i18n'
+
+	const props = defineProps<{
+		description?: string | undefined
+		/** A page of the site without its language, which is that of this page, or any address. */
+		href: string
+		title: string
+	}>()
+
+	const snippets = defineSnippets<{
+		/** When it is more than a text. */
+		description?: []
+		/** At the end of the title, such as how many there are. */
+		meta?: []
+	}>()
+
+	const { localePath } = useI18n()
+
+	const href = computed(() => (props.href.startsWith('/') ? localePath(props.href) : props.href))
+</script>
+
+<template>
+	<UICard
+		border="all"
+		class="docs-link-card"
+	>
+		<snippet name="default">
+			<UIItem
+				bind:description="props.description"
+				bind:href="href.value"
+				bind:title="props.title"
+			>
+				<snippet
+					if="snippets.description"
+					name="description"
+				>
+					<render snippet="snippets.description" />
+				</snippet>
+				<snippet
+					if="snippets.meta"
+					name="meta"
+				>
+					<render snippet="snippets.meta" />
+				</snippet>
+			</UIItem>
+		</snippet>
+	</UICard>
+</template>

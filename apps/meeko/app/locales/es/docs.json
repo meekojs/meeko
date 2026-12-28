@@ -17,7 +17,6 @@
 			"allExportsCard": "Cada export de cada módulo del paquete, con su página generada desde el JSDoc.",
 			"anchor": "Enlace a esta sección",
 			"modules": "Los tipos, las interfaces y las piezas de bajo nivel que no tienen su propia entrada arriba siguen documentados, uno por página, en el <a>índice por módulo</a>.",
-			"breadcrumb": "Ruta",
 			"since": "Desde {version}",
 			"sinceLower": "desde {version}",
 			"noImport": "Sin import",
@@ -49,7 +48,7 @@
 			"all": "Todo",
 			"total": "{total} símbolos",
 			"partial": "{count} de {total} símbolos",
-			"empty": "Ningún símbolo coincide con «{query}». La <kbd>/</kbd> abre la búsqueda en toda la documentación."
+			"empty": "Ningún símbolo coincide con «{query}». <kbd>Ctrl K</kbd> abre la búsqueda en toda la documentación."
 		}
 	}
 }

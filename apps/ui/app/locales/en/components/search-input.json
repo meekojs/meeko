@@ -1,0 +1,54 @@
+{
+	"searchInput": {
+		"title": "SearchInput",
+		"description": "A search that is cleared with a click or with Escape.",
+		"examples": {
+			"list": {
+				"title": "With a list",
+				"description": "While it searches, the spinner takes the place of the magnifier. The X and Escape empty it, and the focus stays in the field."
+			},
+			"states": {
+				"title": "States"
+			},
+			"controls": {
+				"title": "Next to other controls"
+			},
+			"overlays": {
+				"title": "In a popover and a modal",
+				"description": "With text, Escape first clears it; without text, it closes."
+			},
+			"surfaces": {
+				"title": "Variants on each surface"
+			}
+		},
+		"demo": {
+			"searchPeople": "Search people",
+			"searching": "Search…",
+			"people": "People",
+			"name": "Name",
+			"noResults": "No results",
+			"noMatch": "Nobody matches “{applied}”.",
+			"empty": "Empty",
+			"withText": "With text",
+			"diagnostics": "diagnostics",
+			"loading": "Searching",
+			"withHelp": "With help",
+			"byName": "By name, email or phone.",
+			"withError": "With an error",
+			"threeLetters": "Write at least three letters.",
+			"readOnly": "Read only",
+			"disabled": "Disabled",
+			"longText": "Long text",
+			"longValue": "unpaid invoices from the last quarter more than thirty days overdue",
+			"searchInvoices": "Search invoices",
+			"searchingInvoices": "Search invoices…",
+			"filter": "Filter",
+			"newInvoice": "New invoice",
+			"popover": "Popover",
+			"modal": "Modal",
+			"addPeople": "Add people",
+			"nameOrEmail": "Name or email",
+			"onSurface": "On {surface}"
+		}
+	}
+}

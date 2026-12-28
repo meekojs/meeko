@@ -1,0 +1,26 @@
+{
+	"flag": {
+		"title": "Flag",
+		"description": "La bandera de un país.",
+		"examples": {
+			"sizes": {
+				"title": "Tamaños",
+				"description": "Pequeña, la de siempre y grande. Sola, su nombre va en label; junto a un texto que ya lo dice, no hace falta."
+			},
+			"withOthers": {
+				"title": "Junto a otros"
+			},
+			"surfaces": {
+				"title": "En cada fondo",
+				"description": "Una línea fina marca el borde de las que son casi blancas, como la de Japón."
+			},
+			"all": {
+				"title": "Todas",
+				"description": "Cada una es un archivo, y el navegador solo pide las que se van viendo."
+			}
+		},
+		"demo": {
+			"onSurface": "Sobre {surface}"
+		}
+	}
+}

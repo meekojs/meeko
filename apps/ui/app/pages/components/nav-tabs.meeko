@@ -1,0 +1,120 @@
+<script lang="ts">
+	import { type UIVariant } from '@meekojs/ui/runtime'
+
+	import { navTabsExamples } from '../../utils/examples/nav-tabs'
+	import { navTabsEnglishExamples } from '../../utils/examples/nav-tabs.en'
+
+	const { locale, t } = useI18n()
+
+	const code = locale === 'en' ? navTabsEnglishExamples : navTabsExamples
+
+	const surfaces: { title: string; variant: UIVariant }[] = [
+		{ title: t('navTabs.demo.inCard'), variant: 'default' },
+		{ title: t('navTabs.demo.pageColor'), variant: 'page' },
+		{ title: t('navTabs.demo.transparent'), variant: 'ghost' },
+		{ title: t('navTabs.demo.inverted'), variant: 'inverted' },
+	]
+
+	const items = [
+		{ label: t('navTabs.demo.pages'), to: '/components/nav-tabs' },
+		{ label: t('navTabs.demo.parts'), to: '/components/tabs' },
+		{ label: t('navTabs.demo.breadcrumb'), to: '/components/breadcrumb' },
+	] as const
+
+	const many = [
+		{ label: t('navTabs.demo.tabs'), to: '/components/nav-tabs' },
+		{ label: t('navTabs.demo.breadcrumb'), to: '/components/breadcrumb' },
+		{ label: t('navTabs.demo.pagination'), to: '/components/pagination' },
+		{ label: t('navTabs.demo.topBar'), to: '/components/navbar' },
+		{ label: t('navTabs.demo.sideMenu'), to: '/components/sidebar' },
+		{ label: t('navTabs.demo.footer'), to: '/components/footer' },
+		{ label: t('navTabs.demo.onThisPage'), to: '/components/table-of-contents' },
+	] as const
+
+	const counts: Readonly<Record<string, number>> = { '/components/tabs': 3, '/components/breadcrumb': 12 }
+</script>
+
+<template>
+	<ComponentPage
+		bind:components="['UINavTabs']"
+		bind:description="t('navTabs.description')"
+		bind:related="['/components/tabs', '/components/navbar', '/components/breadcrumb']"
+		bind:title="t('navTabs.title')"
+	>
+		<UISection
+			id="settings"
+			bind:description="t('navTabs.examples.settings.description')"
+			bind:title="t('navTabs.examples.settings.title')"
+		>
+			<DocsCode
+				label="app/pages/account/+layout.meeko"
+				bind:code="code.layout"
+			/>
+		</UISection>
+
+		<UISection
+			id="usage"
+			bind:description="t('navTabs.examples.usage.description')"
+			bind:title="t('navTabs.examples.usage.title')"
+		>
+			<DocsCode
+				bind:code="code.route"
+				bind:label="t('navTabs.demo.routeParams')"
+			/>
+		</UISection>
+
+		<DocsExample
+			id="icons-counters"
+			open
+			bind:description="t('navTabs.examples.iconsCounters.description')"
+			bind:title="t('navTabs.examples.iconsCounters.title')"
+		>
+			<UINavTabs
+				bind:items="items"
+				bind:label="t('navTabs.demo.withCounters')"
+			>
+				<snippet
+					name="tab"
+					params="item"
+				>
+					<UIIcon bind:name="item.to === '/components/breadcrumb' ? 'lucide:chevron-right' : 'lucide:file'" />
+					{item.label}
+					<UIBadge if="counts[item.to ?? '']">{counts[item.to ?? '']}</UIBadge>
+				</snippet>
+			</UINavTabs>
+		</DocsExample>
+
+		<DocsExample
+			id="many"
+			bind:description="t('navTabs.examples.many.description')"
+			bind:title="t('navTabs.examples.many.title')"
+		>
+			<UINavTabs
+				class="docs-form"
+				bind:items="many"
+				bind:label="t('navTabs.demo.manyTabs')"
+			/>
+		</DocsExample>
+
+		<DocsExample
+			id="surfaces"
+			bind:title="t('navTabs.examples.surfaces.title')"
+		>
+			<div class="docs-columns">
+				<UICard
+					each:of="surfaces"
+					each:as="surface"
+					each:key="surface.variant"
+					border="all"
+					bind:title="surface.title"
+					bind:variant="surface.variant"
+				>
+					<UINavTabs
+						bind:items="items"
+						bind:label="surface.title"
+					/>
+				</UICard>
+			</div>
+		</DocsExample>
+	</ComponentPage>
+</template>

@@ -1,131 +1,311 @@
 <script lang="ts">
-	import { statEnglishExamples as englishExamples, statExamples as examples } from '../../utils/examples/stat'
+	import { type UIVariant } from '@meekojs/ui/runtime'
 
-	const i18n = useI18n()
-	const { t } = i18n
-	const locale = i18n.locale === 'en' ? 'en' : 'es'
-	const code = locale === 'en' ? englishExamples : examples
-	const related = [
-		{ href: '/components/sparkline', label: 'Sparkline' },
-		{ href: '/components/description-list', label: 'DescriptionList' },
-		{ href: '/components/card', label: 'Card' },
-		{ href: '/components/hint', label: 'Hint' },
+	const { locale, localePath, t } = useI18n()
+
+	const surfaces: { title: string; variant: UIVariant }[] = [
+		{ title: t('stat.demo.inCard'), variant: 'default' },
+		{ title: t('stat.demo.pageColor'), variant: 'page' },
+		{ title: t('stat.demo.transparent'), variant: 'ghost' },
+		{ title: t('stat.demo.inverted'), variant: 'inverted' },
+	]
+
+	const LOADING_TIME = 2000
+
+	const money = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 })
+
+	const bolivianos = (value: number) => `Bs ${money.format(value)}`
+
+	const minutes = (value: number) => `${money.format(value)} min`
+
+	interface Figures {
+		orders: number
+		returns: number
+		sales: number
+		wait: number
+	}
+
+	const periods = [
+		{ label: t('stat.demo.sevenDays'), value: '7' },
+		{ label: t('stat.demo.thirtyDays'), value: '30' },
 	] as const
 
-	const revenue = [8.2, 9.1, 8.7, 10.4, 11.2, 10.9, 12.4]
-	const latency = [210, 205, 198, 201, 190, 186, 180]
-	const errors = [0.5, 0.3, 0.4, 0.6, 0.4, 0.4, 0.4]
-	const orders = [348, 341, 352, 330, 336, 325, 320]
-	const conversion = [2.6, 2.7, 2.6, 2.8, 2.9, 3, 3.1]
+	const figures: Record<'7' | '30', { now: Figures; previous: Figures }> = {
+		7: { now: { orders: 96, returns: 3, sales: 31_200, wait: 18 }, previous: { orders: 104, returns: 3, sales: 29_900, wait: 26 } },
+		30: { now: { orders: 412, returns: 19, sales: 128_400, wait: 21 }, previous: { orders: 366, returns: 11, sales: 128_390, wait: 24 } },
+	}
+
+	const period = signal<'7' | '30'>('30')
+
+	const description = computed(() => t('stat.demo.vsPrevious', { period: period.value }))
+
+	const now = signal<Figures | undefined>(figures[30].now)
+
+	const previous = signal<Figures | undefined>(figures[30].previous)
+
+	const loading = signal(false)
+
+	const salesTrend = [18, 21, 19, 24, 22, 27, 26, 31]
+
+	const returnsTrend = [2, 1, 3, 2, 4, 3, 6, 5]
+
+	const waitTrend = [31, 29, 30, 26, 24, 25, 21, 21]
+
+	const load = async (isFirst: boolean) => {
+		if (isFirst) now.value = undefined
+		loading.value = true
+		await new Promise((resolve) => setTimeout(resolve, LOADING_TIME))
+		now.value = figures[period.value].now
+		previous.value = figures[period.value].previous
+		loading.value = false
+	}
+
+	const showPeriod = (next: '7' | '30' | undefined) => {
+		period.value = next ?? '30'
+		void load(false)
+	}
 </script>
 
 <template>
 	<ComponentPage
-		component="UIStat"
-		bind:title="t('stat.title')"
+		bind:components="['UIStat']"
 		bind:description="t('stat.description')"
-		bind:related="related"
+		bind:related="['/components/sparkline', '/components/chart', '/components/card']"
+		bind:title="t('stat.title')"
 	>
-		<p>
-			<DocsText
-				key="stat.intro"
-				bind:links="{ list: '/components/description-list' }"
-			/>
-		</p>
-		<h2 id="usage">{t('stat.usage.title')}</h2>
-		<DocsPreview layout="stack">
-			<div class="docs-grid">
-				<UIStat
-					bind:label="t('stat.demo.views')"
-					bind:detail="t('stat.demo.last7')"
-					bind:value="1280"
+		<DocsExample
+			id="panel"
+			bind:description="t('stat.examples.panel.description')"
+			bind:title="t('stat.examples.panel.title')"
+		>
+			<div class="docs-row">
+				<UISegmentedControl
+					hideLabel
+					bind:disabled="loading.value"
+					bind:modelValue="period.value"
+					bind:options="periods"
+					bind:label="t('stat.demo.period')"
+					on:update:modelValue="showPeriod"
 				/>
-				<UIStat
-					bind:label="t('stat.demo.searches')"
-					bind:value="96"
-				/>
-				<UIStat
-					value="92 %"
-					bind:label="t('stat.demo.helpful')"
-				/>
+				<UIButton
+					bind:unavailable="loading.value"
+					on:click="() => load(true)"
+				>
+					{t('stat.demo.firstLoad')}
+				</UIButton>
 			</div>
-		</DocsPreview>
-		<DocsCode bind:code="code.stat" />
-		<p>
-			<DocsText key="stat.usage.snippets" />
-		</p>
-		<h2 id="kpi">{t('stat.kpi.title')}</h2>
-		<p>
-			<DocsText
-				key="stat.kpi.intro"
-				bind:links="{ sparkline: '/components/sparkline' }"
-			/>
-		</p>
-		<DocsPreview layout="stack">
-			<div
-				id="kpi-wide"
-				class="docs-grid"
-				style="inline-size: 100%"
-			>
+			<div class="docs-columns">
 				<UIStat
-					to="/components/table"
-					bind:label="t('stat.demo.revenue')"
-					bind:value="t('stat.demo.revenueValue')"
-					bind:period="t('stat.demo.revenuePeriod')"
-					bind:change="12.5"
-					bind:trend="revenue"
+					bind:description="description.value"
+					bind:format="bolivianos"
+					bind:loading="loading.value"
+					bind:previous="previous.value?.sales ?? null"
+					bind:value="now.value?.sales"
+					bind:label="t('stat.demo.sales')"
 				/>
 				<UIStat
-					value="180 ms"
-					good="down"
-					bind:label="t('stat.demo.response')"
-					bind:period="t('stat.demo.responsePeriod')"
-					bind:change="-8"
-					bind:trend="latency"
-				/>
-				<UIStat
-					bind:label="t('stat.demo.errorRate')"
-					bind:value="t('stat.demo.errorValue')"
-					bind:period="t('stat.demo.errorPeriod')"
-					bind:change="0"
-					bind:trend="errors"
-				/>
-			</div>
-			<div
-				id="kpi-compact"
-				style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: var(--ui-space-4); inline-size: 100%"
-			>
-				<UIStat
+					bind:description="description.value"
+					bind:loading="loading.value"
+					bind:previous="previous.value?.orders ?? null"
+					bind:value="now.value?.orders"
 					bind:label="t('stat.demo.orders')"
-					bind:change="t('stat.demo.ordersChange')"
-					bind:period="t('stat.demo.ordersPeriod')"
-					bind:value="320"
-					bind:trend="orders"
 				/>
 				<UIStat
-					changeFormat="number"
-					bind:label="t('stat.demo.conversion')"
-					bind:value="t('stat.demo.conversionValue')"
-					bind:period="t('stat.demo.conversionPeriod')"
-					bind:change="0.4"
-					bind:trend="conversion"
+					better="lower"
+					bind:description="description.value"
+					bind:loading="loading.value"
+					bind:previous="previous.value?.returns ?? null"
+					bind:value="now.value?.returns"
+					bind:label="t('stat.demo.returns')"
 				/>
 				<UIStat
-					href="https://github.com/meekojs/meeko"
-					bind:label="t('stat.demo.signups')"
-					bind:linkLabel="t('stat.demo.signupsLink')"
-					bind:value="48"
-					bind:change="-3"
+					better="lower"
+					bind:description="description.value"
+					bind:format="minutes"
+					bind:loading="loading.value"
+					bind:previous="previous.value?.wait ?? null"
+					bind:value="now.value?.wait"
+					bind:label="t('stat.demo.responseTime')"
 				/>
 			</div>
-		</DocsPreview>
-		<DocsCode bind:code="code.kpi" />
-		<h2 id="accessibility">{t('stat.accessibility.title')}</h2>
-		<p>
-			<DocsText key="stat.accessibility.intro" />
-		</p>
-		<p>
-			<DocsText key="stat.types" />
-		</p>
+			<p class="docs-note">{t('stat.demo.sameSize')}</p>
+		</DocsExample>
+
+		<DocsExample
+			id="trend"
+			bind:description="t('stat.examples.trend.description')"
+			bind:title="t('stat.examples.trend.title')"
+		>
+			<div class="docs-columns">
+				<UIStat
+					bind:description="description.value"
+					bind:format="bolivianos"
+					bind:loading="loading.value"
+					bind:previous="previous.value?.sales ?? null"
+					bind:trend="salesTrend"
+					bind:value="now.value?.sales"
+					bind:label="t('stat.demo.sales')"
+				/>
+				<UIStat
+					better="lower"
+					bind:description="description.value"
+					bind:loading="loading.value"
+					bind:previous="previous.value?.returns ?? null"
+					bind:trend="returnsTrend"
+					bind:value="now.value?.returns"
+					bind:label="t('stat.demo.returns')"
+				/>
+				<UIStat
+					better="lower"
+					bind:description="description.value"
+					bind:format="minutes"
+					bind:loading="loading.value"
+					bind:previous="previous.value?.wait ?? null"
+					bind:trend="waitTrend"
+					bind:value="now.value?.wait"
+					bind:label="t('stat.demo.responseTime')"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="less"
+			open
+			bind:description="t('stat.examples.less.description')"
+			bind:title="t('stat.examples.less.title')"
+		>
+			<div class="docs-columns">
+				<UIStat
+					bind:value="1284"
+					bind:label="t('stat.demo.customers')"
+				/>
+				<UIStat
+					bind:value="15_920"
+					bind:description="t('stat.demo.thisWeek')"
+					bind:label="t('stat.demo.visits')"
+				/>
+				<UIStat
+					bind:previous="366"
+					bind:value="412"
+					bind:label="t('stat.demo.orders')"
+				/>
+				<UIStat
+					bind:previous="0"
+					bind:value="24"
+					bind:description="t('stat.demo.noneLastMonth')"
+					bind:label="t('stat.demo.subscriptions')"
+				/>
+				<UIStat
+					bind:previous="3"
+					bind:value="3"
+					bind:description="t('stat.demo.vsLastMonth')"
+					bind:label="t('stat.demo.branches')"
+				/>
+				<UIStat
+					bind:description="t('stat.demo.connectInSettings')"
+					bind:label="t('stat.demo.emailsSent')"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="links"
+			bind:description="t('stat.examples.links.description')"
+			bind:title="t('stat.examples.links.title')"
+		>
+			<div class="docs-columns">
+				<UIStat
+					bind:href="localePath('/components/table')"
+					bind:format="bolivianos"
+					bind:previous="121_000"
+					bind:value="128_400"
+					bind:description="t('stat.demo.vsLastMonth')"
+					bind:label="t('stat.demo.sales')"
+				/>
+				<UIStat
+					bind:href="localePath('/components/table')"
+					bind:previous="430"
+					bind:value="412"
+					bind:description="t('stat.demo.vsLastMonth')"
+					bind:label="t('stat.demo.orders')"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="in-card"
+			bind:description="t('stat.examples.inCard.description')"
+			bind:title="t('stat.examples.inCard.title')"
+		>
+			<UICard
+				border="all"
+				bind:headingLevel="3"
+				bind:title="t('stat.demo.december')"
+			>
+				<div class="docs-columns">
+					<UIStat
+						border="none"
+						variant="ghost"
+						bind:format="bolivianos"
+						bind:previous="121_000"
+						bind:value="128_400"
+						bind:description="t('stat.demo.vsNovember')"
+						bind:label="t('stat.demo.sales')"
+					/>
+					<UIStat
+						border="none"
+						variant="ghost"
+						bind:previous="430"
+						bind:value="412"
+						bind:description="t('stat.demo.vsNovember')"
+						bind:label="t('stat.demo.orders')"
+					/>
+					<UIStat
+						border="none"
+						variant="ghost"
+						bind:previous="58"
+						bind:value="58"
+						bind:description="t('stat.demo.vsNovember')"
+						bind:label="t('stat.demo.newCustomers')"
+					/>
+				</div>
+			</UICard>
+		</DocsExample>
+
+		<DocsExample
+			id="long-text"
+			bind:description="t('stat.examples.longText.description')"
+			bind:title="t('stat.examples.longText.title')"
+		>
+			<div class="docs-bar docs-bar-phone docs-pad">
+				<UIStat
+					bind:format="bolivianos"
+					bind:previous="98_400_120_000"
+					bind:value="128_400_250_300"
+					bind:description="t('stat.demo.vsLastYear')"
+					bind:label="t('stat.demo.accumulatedSales')"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="surfaces"
+			bind:description="t('stat.examples.surfaces.description')"
+			bind:title="t('stat.examples.surfaces.title')"
+		>
+			<div class="docs-columns">
+				<UIStat
+					each:of="surfaces"
+					each:as="surface"
+					each:key="surface.variant"
+					bind:href="localePath('/components/table')"
+					bind:label="surface.title"
+					bind:previous="surface.variant === 'page' ? 430 : 366"
+					bind:value="412"
+					bind:variant="surface.variant"
+					bind:description="t('stat.demo.vsLastMonth')"
+				/>
+			</div>
+		</DocsExample>
 	</ComponentPage>
 </template>

@@ -1,19 +1,18 @@
 {
 	"a11y": {
-		"home": "Meeko, inicio",
 		"primaryNav": "Principal",
-		"footerNav": "Pie de página",
-		"github": "Meeko en GitHub"
+		"footerNav": "Pie de página"
 	},
 	"nav": {
-		"guide": "Documentación",
-		"api": "Referencia de Meeko",
+		"guide": "Docs",
+		"api": "API",
 		"changes": "Cambios",
 		"start": "Empezar"
 	},
 	"footer": {
-		"built": "Hecho con Meeko: cada página de este sitio es un componente <code>.meeko</code> prerenderizado.",
+		"built": "Hecho con Meeko: cada página de este sitio es un componente .meeko prerenderizado.",
 		"dedication": "Dedicado a Meeko, la gatita del autor.",
+		"ecosystem": "Ecosistema",
 		"docs": "Documentación",
 		"quickStart": "Inicio rápido",
 		"frameworkGuide": "Guía del framework",
@@ -26,17 +25,10 @@
 		"license": "Licencia MIT"
 	},
 	"search": {
-		"open": "Buscar en la documentación",
-		"trigger": "Buscar…",
-		"placeholder": "Buscar: signals, defineModel, prerender…",
-		"input": "Texto de búsqueda",
-		"hint": "Escribe para buscar en las guías y en la referencia de la API. Ábrela desde cualquier página con <kbd>/</kbd> o <kbd>{modifier}</kbd> <kbd>K</kbd>; muévete con las flechas y entra con <kbd>Intro</kbd>.",
-		"loading": "Buscando…",
-		"empty": "Sin resultados para «{query}».",
-		"unavailable": "La búsqueda no está disponible ahora mismo. Vuelve a intentarlo en unos momentos."
+		"guides": "Guías",
+		"reference": "Referencia"
 	},
 	"actions": {
-		"copy": "Copiar",
 		"copied": "Copiado",
 		"copyFailed": "Error"
 	},
@@ -45,7 +37,7 @@
 		"notFoundDetail": "Puede que el enlace sea antiguo o que la página haya cambiado de nombre.",
 		"failedTitle": "Algo salió mal",
 		"failedDetail": "No se pudo mostrar la página ({message}).",
-		"hint": "Busca en la documentación con <kbd>/</kbd> o vuelve a un punto conocido.",
+		"hint": "Busca en la documentación con <kbd>Ctrl K</kbd> o vuelve a un punto conocido.",
 		"home": "Volver al inicio",
 		"guide": "Leer la guía",
 		"reference": "Referencia de la API",

@@ -1,0 +1,45 @@
+{
+	"countrySelect": {
+		"title": "CountrySelect",
+		"description": "A country with its flag, from a list with a search box.",
+		"examples": {
+			"states": {
+				"title": "States",
+				"description": "The 249 countries and territories. They are found without accents, by their code or by other names: try “usa”, “holland” or “england”."
+			},
+			"overlays": {
+				"title": "Next to other controls, in a popover and in a modal",
+				"description": "The list opens on top, and Escape closes only the list."
+			},
+			"form": {
+				"title": "In a form"
+			},
+			"surfaces": {
+				"title": "Variants on each surface"
+			}
+		},
+		"demo": {
+			"country": "Country",
+			"savedAs": "It is saved as {country}",
+			"notChosen": "Nothing chosen",
+			"chooseCountry": "Choose a country",
+			"onlySome": "Only some",
+			"clearableHelp": "With clearable, for what is not required.",
+			"removable": "Can be removed",
+			"any": "Any",
+			"several": "Several",
+			"longName": "Long name",
+			"notShippingThere": "We do not ship there yet.",
+			"withError": "With an error",
+			"disabled": "Disabled",
+			"filters": "Filters",
+			"newOffice": "New office",
+			"create": "Create",
+			"name": "Name",
+			"decidesTaxes": "It decides the taxes and the currency.",
+			"onSurface": "On {surface}",
+			"chooseCountryError": "Choose a country.",
+			"writeName": "Write a name."
+		}
+	}
+}

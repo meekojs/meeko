@@ -1,28 +1,101 @@
 {
 	"progress": {
 		"title": "Progress",
-		"description": "Determinate or indeterminate progress bar.",
-		"intro": "A bar that shows how far a task of a known length has got (an upload, an import) or, without a value, that something is going on without knowing how much is left. For a loading indicator without a bar, use <spinner>Spinner</spinner>.",
-		"usage": {
-			"title": "Usage",
-			"label": "Uploaded files",
-			"less": "Less",
-			"more": "More",
-			"valuetext": "{done} of {total} files",
-			"text": "<code>value</code> goes from 0 to <code>max</code> (100 by default) and is clamped to that range; the bar grows with a transition. <code>aria-valuetext</code> says the progress in words, and it is what a screen reader reads instead of the number."
+		"description": "How far along something slow is, when it is known how much is left.",
+		"examples": {
+			"value": {
+				"title": "How far it has got",
+				"description": "The figure goes on the right and keeps the room of the longest one: the label does not move."
+			},
+			"indeterminate": {
+				"title": "Without knowing how much is left",
+				"description": "Without value, a segment moves. When the first value arrives, it changes neither height nor place."
+			},
+			"upload": {
+				"title": "An upload",
+				"description": "It starts without a value, advances and finishes. A screen reader only says how it ends, not each step."
+			},
+			"format": {
+				"title": "By steps and by size",
+				"description": "With format you change what it says on the right."
+			},
+			"states": {
+				"title": "States",
+				"description": "The color goes along, and the text below says the same."
+			},
+			"hiddenLabel": {
+				"title": "Without a visible label",
+				"description": "Only a screen reader reads it: for where it is already clear what it is about."
+			},
+			"longLabel": {
+				"title": "Long label",
+				"description": "It wraps, and it splits the same with 9 % as with 100 %."
+			},
+			"surfaces": {
+				"title": "On each surface"
+			},
+			"table": {
+				"title": "In a table",
+				"description": "The row already says what it is about, so the label is not shown."
+			},
+			"overlays": {
+				"title": "In a popover and a modal"
+			}
 		},
-		"indeterminate": {
-			"title": "Indeterminate",
-			"intro": "Without <code>value</code> (or with one that is not a number), the bar does not know how much is left: a short bar crosses the track and the element has <code>aria-busy=\"true\"</code> and no <code>aria-valuenow</code>. If the progress becomes known later, pass <code>value</code> and the same bar becomes determinate.",
-			"label": "Preparing the export"
-		},
-		"appearance": {
-			"title": "Color, size and treatment",
-			"intro": "<code>color</code> is <code>primary</code> (the default), <code>secondary</code>, <code>neutral</code>, <code>success</code>, <code>info</code>, <code>warning</code>, <code>danger</code> or <code>auto</code>, the accent of the surface it is on. <code>size</code> is <code>sm</code>, <code>md</code> or <code>lg</code>, from half to one and a half times <code>--ui-progress-height</code>, the height of the native <code>&lt;progress&gt;</code>. <code>variant</code> is <code>solid</code> (track and bar in steps 4 and 9 of the tone) or <code>soft</code> (3 and 8). <code>ui</code> adds classes to its <code>base</code> (the track) and <code>indicator</code> (the bar) parts. The indeterminate bar takes <code>--ui-progress-duration</code> to cross the track and is <code>--ui-progress-indeterminate-width</code> wide."
-		},
-		"a11y": {
-			"title": "Accessibility",
-			"text": "It is a <code>role=\"progressbar\"</code> with <code>aria-valuemin</code>, <code>aria-valuemax</code> and, if it is determinate, <code>aria-valuenow</code>. It needs a name: pass <code>aria-label</code> or <code>aria-labelledby</code> with the id of the visible label. It respects <code>prefers-reduced-motion</code>: the determinate bar changes without a transition and the indeterminate one does not slide, but fills the whole track, dimmed. The other attributes, such as <code>id</code>, reach the root."
+		"demo": {
+			"photoUpload": "Photo upload",
+			"searchingFiles": "Looking for files…",
+			"import": "Import",
+			"shopSetup": "Shop setup",
+			"videoDownload": "Video download",
+			"nextStep": "Next step",
+			"oldOrdersImport": "Import of the old orders of the Valencia shop",
+			"noStatus": "Without a state",
+			"finished": "Finished",
+			"withError": "With an error",
+			"noValue": "Without a value",
+			"files": "Files",
+			"uploadOf": "Upload of {name}",
+			"space": "Space",
+			"modal": "Modal",
+			"storage": "Storage",
+			"used": "Used",
+			"exporting": "Exporting the orders",
+			"fewMinutes": "It may take a few minutes.",
+			"orders": "Orders",
+			"invoices": "Invoices",
+			"uploadAgain": "Upload again",
+			"uploadFinished": "Upload finished.",
+			"retry": "Try again",
+			"connectionLost": "The connection was lost.",
+			"upload": "Upload",
+			"readyToUpload": "Ready to upload.",
+			"uploading": "Uploading…",
+			"preparing": "Preparing the upload…",
+			"doNotClose": "Do not close the page.",
+			"endsWell": "Ends well",
+			"cutsHalfway": "Stops halfway",
+			"megabytes": "{value} of {max} MB",
+			"noStatusColor": "Without a state: the color of the text.",
+			"monthlyReport": "Monthly report",
+			"queued": "In the queue.",
+			"backup": "Backup",
+			"running": "In progress.",
+			"contactImport": "Contact import",
+			"done": "Finished.",
+			"newsletter": "Sending the newsletter",
+			"littleSpace": "Little space is left.",
+			"missingColumn": "The email column is missing.",
+			"orderImport": "Order import",
+			"inCard": "In a card",
+			"pageColor": "With the color of the page",
+			"transparent": "Transparent",
+			"inverted": "Inverted",
+			"file": "File",
+			"sent": "Sent",
+			"stepOf": "{value} of {max}",
+			"catalogFile": "catalog.pdf",
+			"photosFile": "photos.zip"
 		}
 	}
 }

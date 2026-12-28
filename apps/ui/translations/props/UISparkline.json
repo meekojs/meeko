@@ -1,42 +1,26 @@
 {
-	"values": {
-		"es": "Valores en orden, del más antiguo al más reciente; los que no son números finitos se omiten.",
-		"en": "Values in order, from the oldest to the most recent; those that are not finite numbers are skipped."
-	},
-	"area": {
-		"es": "Rellena el área bajo la línea, en el mismo color con poca opacidad.",
-		"en": "Fills the area under the line, in the same color with low opacity."
-	},
-	"color": {
-		"es": "Color de la línea, el paso 11 de su escala (`neutral`, el texto suave; `auto`, el acento de la superficie en la que está); sin él, `currentColor`.",
-		"en": "Color of the line, step 11 of its scale (`neutral`, the soft text; `auto`, the accent of the surface it is on); without it, `currentColor`."
-	},
-	"min": {
-		"es": "Mínimo del eje vertical, como `0`; por defecto, el menor valor.",
-		"en": "Minimum of the vertical axis, such as `0`; by default, the lowest value."
-	},
-	"max": {
-		"es": "Máximo del eje vertical; por defecto, el mayor valor.",
-		"en": "Maximum of the vertical axis; by default, the highest value."
-	},
 	"label": {
-		"es": "Nombre accesible; por defecto, el resumen del mensaje `sparkline.label`.",
-		"en": "Accessible name; by default, the summary of the `sparkline.label` message."
+		"es": "Lo que dice, para el lector de pantalla: «Ventas: de 12 a 30 en una semana».",
+		"en": "What it says, for a screen reader: “Sales: from 12 to 30 in a week”."
 	},
-	"format": {
-		"es": "Formato de los números del resumen, como `{ style: 'currency', currency: 'EUR' }`.",
-		"en": "Format of the numbers of the summary, such as `{ style: 'currency', currency: 'EUR' }`."
+	"values": {
+		"es": "Del más antiguo al último, que va marcado. `null` cuando falta, y mide lo mismo sin ninguno.",
+		"en": "From the oldest one to the last one, which is marked. `null` when it is missing, and it is as tall without any."
 	},
-	"class": {
-		"es": "Clases adicionales del `<svg>` (con `interactive`, del `<span>` que lo contiene); equivale a `ui.base`.",
-		"en": "Additional classes of the `<svg>` (with `interactive`, of the `<span>` that contains it); the same as `ui.base`."
+	"height": {
+		"es": "Su alto, como en CSS. Por defecto, una línea de texto.",
+		"en": "How tall it is, as in CSS. By default, a line of text."
 	},
-	"interactive": {
-		"es": "Marca con un punto el valor más cercano al puntero y lo muestra en un tooltip, con el formato de `format`; con el teclado (el sparkline recibe el foco al tabular, tras hidratar), las flechas, Inicio y Fin mueven el punto, un lector de pantalla oye su valor y Escape lo quita. Con `interactive` la raíz es un `<span>` que contiene el `<svg>`; sin ella, el `<svg>` de siempre. Los valores que no son números finitos se omiten: sin ninguno, o con un solo valor, también funciona.",
-		"en": "Marks the value closest to the pointer with a dot and shows it in a tooltip, in the format of `format`; with the keyboard (the sparkline takes the focus with Tab, after hydration), the arrows, Home and End move the dot, a screen reader hears its value and Escape removes it. With `interactive` the root is a `<span>` that contains the `<svg>`; without it, the usual `<svg>`. Values that are not finite numbers are skipped: with none, or with a single value, it works too."
+	"status": {
+		"es": "El color con el que se dibuja.",
+		"en": "The color it is drawn with."
 	},
-	"pointLabels": {
-		"es": "Un texto por punto, el día o la hora de cada valor, que el tooltip y el lector de pantalla leen antes del valor. Van en el orden de `values`: la etiqueta de un valor omitido no se usa.",
-		"en": "One text per point, the day or the time of each value, which the tooltip and the screen reader give before the value. They go in the order of `values`: the label of a skipped value is not used."
+	"type": {
+		"es": "Cómo se dibuja.",
+		"en": "How it is drawn."
+	},
+	"width": {
+		"es": "Su ancho, como en CSS.",
+		"en": "How wide it is, as in CSS."
 	}
 }

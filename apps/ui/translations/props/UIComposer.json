@@ -1,86 +1,70 @@
 {
-	"size": {
-		"es": "Tamaño de la caja: `sm`, `md` (por defecto) o `lg`.",
-		"en": "Size of the box: `sm`, `md` (the default) or `lg`."
+	"accept": {
+		"es": "Como el de `<input type=\"file\">`: tipos y extensiones.",
+		"en": "As that of `<input type=\"file\">`: types and extensions."
 	},
-	"radius": {
-		"es": "Radio del contorno, de `none` a `full`; `\"lg\"` por defecto.",
-		"en": "Radius of the outline, from `none` to `full`; `\"lg\"` by default."
+	"attach": {
+		"es": "Admite archivos: con su botón, o pegados o soltados encima.",
+		"en": "It takes files: with its button, or pasted or dropped on it."
 	},
-	"rows": {
-		"es": "Líneas con las que empieza el campo; `1` por defecto.",
-		"en": "Lines the field starts with; `1` by default."
+	"busy": {
+		"es": "Está llegando una respuesta: el botón de enviar la detiene y emite `stop`.",
+		"en": "A reply is coming: the button to send stops it, and emits `stop`."
 	},
-	"maxRows": {
-		"es": "Líneas a las que deja de crecer; a partir de ahí se desplaza. `8` por defecto.",
-		"en": "Lines at which it stops growing; after that it scrolls. `8` by default."
-	},
-	"submitOn": {
-		"es": "Qué tecla envía: `enter` (por defecto; `Mayús`+`Enter` salta de línea) o `mod-enter` (`Ctrl`/`Cmd`+`Enter`).",
-		"en": "Which key sends: `enter` (the default; `Shift`+`Enter` breaks the line) or `mod-enter` (`Ctrl`/`Cmd`+`Enter`)."
-	},
-	"allowEmpty": {
-		"es": "Envía aunque no haya texto, para mensajes de sólo adjuntos; `false` por defecto.",
-		"en": "Sends even with no text, for messages of only attachments; `false` by default."
-	},
-	"clearOnSubmit": {
-		"es": "Vacía el campo al enviar, si el formulario no es nativo (sin `action`); `true` por defecto.",
-		"en": "Empties the field on sending, if the form is not a native one (no `action`); `true` by default."
-	},
-	"loading": {
-		"es": "Llega una respuesta: el botón pasa a «Detener» y no se envía hasta que acabe.",
-		"en": "A reply is coming: the button becomes «Stop» and nothing is sent until it ends."
-	},
-	"disabled": {
-		"es": "Desactiva el campo y los botones.",
-		"en": "Disables the field and the buttons."
-	},
-	"placeholder": {
-		"es": "Texto de ayuda del campo vacío.",
-		"en": "Help text of the empty field."
-	},
-	"name": {
-		"es": "Nombre del campo en el envío del formulario.",
-		"en": "Name of the field in the submission of the form."
-	},
-	"maxlength": {
-		"es": "Máximo de caracteres del texto.",
-		"en": "Maximum number of characters of the text."
-	},
-	"minlength": {
-		"es": "Mínimo de caracteres del texto, para el envío nativo.",
-		"en": "Minimum number of characters of the text, for the native submit."
-	},
-	"required": {
-		"es": "El campo es obligatorio en el envío nativo.",
-		"en": "The field is required in the native submit."
-	},
-	"readonly": {
-		"es": "El campo se puede leer y seleccionar, pero no cambiar.",
-		"en": "The field can be read and selected, but not changed."
-	},
-	"spellcheck": {
-		"es": "Corrección ortográfica del navegador; la del documento por defecto.",
-		"en": "Spell checking of the browser; the document's by default."
-	},
-	"autofocus": {
-		"es": "Pone el foco en el campo al cargar.",
-		"en": "Gives the field the focus on load."
+	"disabledReason": {
+		"es": "Por qué no se puede escribir, a la vista mientras está deshabilitado.",
+		"en": "Why it cannot be written, in sight while it is disabled."
 	},
 	"label": {
-		"es": "Nombre accesible del campo; por defecto, el mensaje `composer.label`.",
-		"en": "Accessible name of the field; by default, the message `composer.label`."
+		"es": "Su nombre para el lector de pantalla.",
+		"en": "Its name for a screen reader."
+	},
+	"maxRows": {
+		"es": "Hasta cuántas líneas crece, y a partir de ahí se desplaza.",
+		"en": "The lines it grows up to; from there on it scrolls."
+	},
+	"maxSize": {
+		"es": "En bytes, de cada archivo.",
+		"en": "In bytes, of each file."
+	},
+	"pending": {
+		"es": "Lo enviado está en camino y no se puede escribir encima hasta que llegue o falle.",
+		"en": "What was sent is on its way, and it cannot be written over until it gets there or not."
 	},
 	"sendLabel": {
-		"es": "Nombre accesible del botón de enviar; por defecto, el mensaje `composer.send`.",
-		"en": "Accessible name of the send button; by default, the message `composer.send`."
+		"es": "El nombre del botón que envía.",
+		"en": "The name of the button that sends."
 	},
-	"stopLabel": {
-		"es": "Nombre accesible del botón de detener; por defecto, el mensaje `composer.stop`.",
-		"en": "Accessible name of the stop button; by default, the message `composer.stop`."
+	"snippet:actions": {
+		"es": "Sus otros botones, a la izquierda.",
+		"en": "Its other buttons, at the left."
 	},
-	"class": {
-		"es": "Clases adicionales del elemento raíz; equivale a `ui.base`.",
-		"en": "Additional classes of the root element; the same as `ui.base`."
+	"snippet:actionsEnd": {
+		"es": "Los que van junto al de enviar, como el de dictar.",
+		"en": "Those beside the one that sends, such as dictating."
+	},
+	"snippet:footer": {
+		"es": "Bajo la caja, con qué o para qué se escribe: un proyecto, un canal.",
+		"en": "Under the box, what it is written with or for: a project, a channel."
+	},
+	"snippet:footerEnd": {
+		"es": "En el otro extremo de la misma línea, como el modelo que responde.",
+		"en": "At the other end of the same line, such as the model that answers."
+	},
+	"on:send": {
+		"es": "Llama a `accept` cuando se haya recibido: entonces desaparece lo enviado. Si falla, no la llames y no se pierde nada.",
+		"en": "Call `accept` once it is taken: then what was sent goes away. If it fails, do not, and nothing is lost."
+	},
+	"maxFiles": {
+		"es": "Cuántos archivos puede llevar un mensaje.",
+		"en": "How many files a message can have."
+	},
+	"maxlength": {
+		"es": "Cuántos caracteres puede tener.",
+		"en": "How many characters it can have."
+	},
+	"placeholder": {
+		"es": "Lo que dice mientras está vacío.",
+		"en": "What it says while it is empty."
 	}
 }

@@ -1,49 +1,177 @@
 <script lang="ts">
-	import { diffEnglishExamples as englishExamples, diffExamples as examples } from '../../utils/examples/diff'
+	import { type UIVariant } from '@meekojs/ui/runtime'
 
-	const i18n = useI18n()
-	const { t } = i18n
-	const locale = i18n.locale === 'en' ? 'en' : 'es'
-	const code = locale === 'en' ? englishExamples : examples
-	const related = [
-		{ href: '/components/code-block', label: 'CodeBlock' },
-		{ href: '/components/prose', label: 'Prose' },
-		{ href: '/components/disclosure', label: 'Disclosure' },
-	] as const
+	const { t } = useI18n()
+
+	const surfaces: { title: string; variant: UIVariant }[] = [
+		{ title: t('diff.demo.inCard'), variant: 'default' },
+		{ title: t('diff.demo.pageColor'), variant: 'page' },
+		{ title: t('diff.demo.transparent'), variant: 'ghost' },
+		{ title: t('diff.demo.inverted'), variant: 'inverted' },
+	]
+
+	const rows = Array.from({ length: 30 }, (_, index) => t('diff.demo.productRow', { index: index + 1, price: (index + 1) * 5, stock: 10 }))
+
+	const before = [t('diff.demo.catalogOpen'), ...rows, t('diff.demo.shipping'), '}'].join('\n')
+
+	const after = [t('diff.demo.catalogOpen'), ...rows.map((row, index) => (index === 14 ? t('diff.demo.productRow', { index: 15, price: 90, stock: 4 }) : row)), t('diff.demo.newShipping'), t('diff.demo.currency'), '}'].join('\n')
+
+	const terms = t('diff.demo.terms')
+
+	const newTerms = t('diff.demo.newTerms')
+
+	const short = t('diff.demo.greeting')
+
+	const shortAfter = t('diff.demo.greetingAfter')
+
+	const isOpen = signal(false)
+
+	const isPanelOpen = signal(false)
 </script>
 
 <template>
 	<ComponentPage
-		component="UIDiff"
-		bind:title="t('diff.title')"
+		bind:components="['UIDiff']"
 		bind:description="t('diff.description')"
-		bind:related="related"
+		bind:related="['/components/code-block', '/components/prose', '/components/textarea']"
+		bind:title="t('diff.title')"
 	>
-		<p>
-			<DocsText key="diff.intro" />
-		</p>
-		<h2 id="usage">{t('diff.usage.title')}</h2>
-		<UIDiff
-			bind:label="t('diff.demo.changes')"
-			bind:diff="code.diffSample"
-		/>
-		<DocsCode bind:code="code.diff" />
-		<p>
-			<DocsText
-				key="diff.usage.empty"
-				bind:links="{ codeBlock: '/components/code-block' }"
+		<DocsExample
+			id="unified"
+			open
+			bind:description="t('diff.examples.unified.description')"
+			bind:title="t('diff.examples.unified.title')"
+		>
+			<UIDiff
+				numbers
+				title="catalog.ts"
+				bind:after="after"
+				bind:before="before"
 			/>
-		</p>
-		<UIDiff
-			diff=""
-			bind:label="t('diff.demo.none')"
-		/>
-		<h2 id="accessibility">{t('diff.accessibility.title')}</h2>
-		<p>
-			<DocsText key="diff.accessibility.intro" />
-		</p>
-		<p>
-			<DocsText key="diff.types" />
-		</p>
+		</DocsExample>
+
+		<DocsExample
+			id="split"
+			bind:description="t('diff.examples.split.description')"
+			bind:title="t('diff.examples.split.title')"
+		>
+			<UIDiff
+				numbers
+				title="catalog.ts"
+				view="split"
+				bind:after="after"
+				bind:before="before"
+			/>
+			<div class="docs-bar docs-bar-phone docs-pad">
+				<UIDiff
+					view="split"
+					bind:after="shortAfter"
+					bind:before="short"
+					bind:title="t('diff.demo.littleRoom')"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="long"
+			bind:description="t('diff.examples.long.description')"
+			bind:title="t('diff.examples.long.title')"
+		>
+			<UIDiff
+				wrap
+				bind:after="newTerms"
+				bind:before="terms"
+				bind:label="t('diff.demo.shippingTerms')"
+			/>
+			<UIDiff
+				view="split"
+				bind:after="newTerms"
+				bind:before="terms"
+				bind:title="t('diff.demo.shippingTerms')"
+			/>
+		</DocsExample>
+
+		<DocsExample
+			id="edges"
+			bind:title="t('diff.examples.edges.title')"
+		>
+			<UIDiff
+				bind:after="short"
+				bind:before="short"
+				bind:title="t('diff.demo.noChanges')"
+			/>
+			<UIDiff
+				bind:after="short"
+				bind:before="short"
+				bind:emptyText="t('diff.demo.sameMessage')"
+				bind:label="t('diff.demo.message')"
+			/>
+			<UIDiff
+				view="split"
+				before=""
+				bind:after="short"
+				bind:title="t('diff.demo.onlyAdded')"
+			/>
+			<UIDiff
+				after=""
+				bind:before="short"
+				bind:title="t('diff.demo.onlyRemoved')"
+			/>
+			<UIDiff
+				before=""
+				bind:after="t('diff.demo.line').repeat(5001)"
+				bind:title="t('diff.demo.tooBig')"
+			/>
+		</DocsExample>
+
+		<DocsExample
+			id="surfaces"
+			bind:title="t('diff.examples.surfaces.title')"
+		>
+			<div class="docs-columns">
+				<UIDiff
+					each:of="surfaces"
+					each:as="surface"
+					each:key="surface.variant"
+					bind:after="shortAfter"
+					bind:before="short"
+					bind:title="surface.title"
+					bind:variant="surface.variant"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="overlays"
+			bind:title="t('diff.examples.overlays.title')"
+		>
+			<div class="docs-row">
+				<UIButton on:click="() => (isOpen.value = true)">{t('diff.demo.review')}</UIButton>
+				<UIButton on:click="() => (isPanelOpen.value = true)">{t('diff.demo.history')}</UIButton>
+			</div>
+			<UIModal
+				model="isOpen"
+				bind:title="t('diff.demo.beforePublishing')"
+			>
+				<UIDiff
+					wrap
+					bind:after="newTerms"
+					bind:before="terms"
+					bind:label="t('diff.demo.shippingTerms')"
+				/>
+			</UIModal>
+			<UIDrawer
+				model="isPanelOpen"
+				bind:title="t('diff.demo.yesterday')"
+			>
+				<UIDiff
+					numbers
+					title="catalog.ts"
+					view="split"
+					bind:after="after"
+					bind:before="before"
+				/>
+			</UIDrawer>
+		</DocsExample>
 	</ComponentPage>
 </template>

@@ -1,3 +1,5 @@
+import type { Page } from 'playwright-core'
+
 import { launchBrowser, startApp, withPage } from '@meekojs/meeko/testing'
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
@@ -8,6 +10,14 @@ const root = fileURLToPath(new URL('../', import.meta.url))
 
 declare global {
 	var i18nDocumentMarker: string | undefined
+}
+
+/** Opens the menu of a <UILocaleSwitcher> of three languages, with the keyboard: it does not move under a click. */
+async function openLanguages(page: Page, label: string) {
+	await page.getByRole('button', { name: new RegExp(`^${label}:`) }).press('Enter')
+	const menu = page.getByRole('menu', { name: label, exact: true })
+	await menu.waitFor()
+	return menu
 }
 
 test('production i18n documentation renders guides, translates, switches locale and supports RTL, mobile and no JavaScript', { timeout: 120_000 }, async () => {
@@ -29,12 +39,15 @@ test('production i18n documentation renders guides, translates, switches locale 
 				assert.equal(response?.status(), 200, route)
 				assert.equal(await page.locator('main h1').count(), 1, route)
 				assert.match(await page.title(), / · Meeko i18n$/, route)
-				assert.equal(await page.locator('figure:has(pre:not(.shiki))').count(), 0, route)
+				assert.equal(await page.locator('.ui-code-block:not(:has([style*="--shiki"]))').count(), 0, route)
 				assert.ok(await page.locator('meta[name="description"]').getAttribute('content'), route)
 			}
 			await goto(origin + '/installation')
 			await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin })
-			await page.getByRole('button', { name: 'Copiar código' }).first().click()
+			await page
+				.getByRole('button', { name: /^Copiar (?!el enlace)/ })
+				.first()
+				.click()
 			await page.getByRole('status').filter({ hasText: 'Copiado' }).waitFor()
 			assert.equal(await page.evaluate(() => navigator.clipboard.readText()), 'pnpm add @meekojs/i18n')
 			await goto(origin, { waitUntil: 'networkidle' })
@@ -69,7 +82,7 @@ test('production i18n documentation renders guides, translates, switches locale 
 			assert.equal(new URL(page.url()).pathname, '/playground')
 			assert.deepEqual(await alternates(), ['es /playground', 'en /en/playground', 'ar /ar/playground', 'x-default /playground'])
 			// The shell offers it in the suggested language, floating over the page (no layout shift).
-			const suggestion = page.getByRole('complementary', { name: 'Language suggestion', exact: true })
+			const suggestion = page.getByRole('region', { name: 'Language suggestion', exact: true })
 			await suggestion.waitFor()
 			assert.equal(await suggestion.getByRole('link', { name: 'Read this page in English', exact: true }).getAttribute('href'), '/en/playground?tab=demo#messages')
 			assert.equal(await suggestion.evaluate((element) => globalThis.getComputedStyle(element).position), 'fixed')
@@ -77,19 +90,21 @@ test('production i18n documentation renders guides, translates, switches locale 
 			await suggestion.waitFor({ state: 'detached' })
 			await page.reload({ waitUntil: 'networkidle' })
 			assert.equal(await suggestion.count(), 0, 'a remembered choice hides the suggestion')
-			const lab = page.getByRole('navigation', { name: 'Idioma del ejemplo', exact: true })
-			assert.equal(await lab.getByRole('link', { name: 'Español', exact: true }).getAttribute('aria-current'), 'page')
+			const lab = await openLanguages(page, 'Idioma del ejemplo')
+			assert.equal(await lab.getByRole('menuitem', { name: 'Español', exact: true }).getAttribute('aria-current'), 'true')
+			await page.keyboard.press('Escape')
 			// The shell's language switcher keeps the page, its query and its fragment.
-			const switcher = page.getByRole('navigation', { name: 'Idioma', exact: true })
-			assert.deepEqual(await switcher.getByRole('link').evaluateAll((links) => links.map((link) => [link.getAttribute('hreflang'), link.getAttribute('href'), link.getAttribute('aria-current')])), [
-				['es', '/playground?tab=demo#messages', 'page'],
+			const switcher = await openLanguages(page, 'Idioma')
+			assert.deepEqual(await switcher.getByRole('menuitem').evaluateAll((links) => links.map((link) => [link.getAttribute('hreflang'), link.getAttribute('href'), link.getAttribute('aria-current')])), [
+				['es', '/playground?tab=demo#messages', 'true'],
 				['en', '/en/playground?tab=demo#messages', null],
 				['ar', '/ar/playground?tab=demo#messages', null],
 			])
+			await page.keyboard.press('Escape')
 			await page.evaluate(() => {
 				globalThis.i18nDocumentMarker = 'before-switch'
 			})
-			await lab.getByRole('link', { name: 'English', exact: true }).click()
+			await (await openLanguages(page, 'Idioma del ejemplo')).getByRole('menuitem', { name: 'English', exact: true }).click()
 			await page.waitForURL(origin + '/en/playground?tab=demo#messages')
 			await page.waitForFunction(() => globalThis.document.querySelector('[data-output="greeting"]')?.textContent?.trim() === 'Hello Meeko')
 			assert.equal(await page.evaluate(() => globalThis.i18nDocumentMarker), undefined, 'changing locale performs a full navigation')
@@ -110,17 +125,12 @@ test('production i18n documentation renders guides, translates, switches locale 
 			await range.press('ArrowRight')
 			await page.waitForFunction(() => globalThis.document.querySelector('[data-output="plural"]')?.textContent?.trim() === '2 items in your cart')
 			// A <UISelect>: its list opens with a click and its options are elements of the page. The option is chosen with the
-			// keyboard, which the focus on the trigger receives: a click could land while the list is still entering and moving.
+			// keyboard, by its first letters: a click could land while the list is still entering and moving.
 			const choose = async (name: string, label: string) => {
-				const select = page.getByRole('combobox', { name, exact: true })
-				await select.click()
+				await page.getByRole('combobox', { name, exact: true }).click()
 				const option = page.getByRole('option', { name: label, exact: true })
 				await option.waitFor()
-				const id = await option.getAttribute('id')
-				for (let step = 0; (await select.getAttribute('aria-activedescendant')) !== id; step++) {
-					assert.ok(step < 5, `${label} never became the active option of ${name}`)
-					await page.keyboard.press('ArrowDown')
-				}
+				await page.keyboard.type(label)
 				await page.keyboard.press('Enter')
 				await option.waitFor({ state: 'hidden' })
 			}
@@ -130,7 +140,7 @@ test('production i18n documentation renders guides, translates, switches locale 
 			const formats = page.getByRole('region', { name: 'Translated result', exact: true }).locator('dd')
 			await page.waitForFunction((euros) => globalThis.document.querySelector('[aria-live] dd')?.textContent?.trim() === euros, new Intl.NumberFormat('en', { style: 'currency', currency: 'EUR' }).format(12345.67))
 			assert.equal(await formats.nth(1).innerText(), await page.evaluate(() => new Intl.DateTimeFormat('en', { dateStyle: 'long', timeZone: 'UTC' }).format(Date.UTC(2026, 0, 15, 12))))
-			await page.getByRole('navigation', { name: 'Language of the example', exact: true }).getByRole('link', { name: 'العربية', exact: true }).click()
+			await (await openLanguages(page, 'Language of the example')).getByRole('menuitem', { name: 'العربية', exact: true }).click()
 			await page.waitForURL(origin + '/ar/playground?tab=demo#messages')
 			await page.waitForFunction(() => globalThis.document.documentElement.lang === 'ar')
 			assert.equal(await page.locator('html').getAttribute('dir'), 'rtl')
@@ -146,10 +156,9 @@ test('production i18n documentation renders guides, translates, switches locale 
 			await page.setViewportSize({ width: 390, height: 844 })
 			assert.equal(await page.evaluate(() => globalThis.document.documentElement.scrollWidth <= globalThis.innerWidth), true)
 			await page.screenshot({ path: output + '/rtl-mobile.png', fullPage: true })
-			await page.getByRole('button', { name: 'Contenidos', exact: true }).click()
-			await page.getByRole('searchbox', { name: 'Buscar en la guía', exact: true }).fill('namespace')
-			const navigation = page.getByRole('navigation', { name: 'Documentación de i18n', exact: true })
-			await navigation.getByRole('link', { name: 'Namespaces', exact: true }).click()
+			await page.getByRole('button', { name: 'Buscar en la documentación', exact: true }).click()
+			await page.getByRole('combobox', { name: 'Buscar en la documentación', exact: true }).fill('namespace')
+			await page.getByRole('option', { name: /^Namespaces/ }).click()
 			await page.waitForURL(origin + '/namespaces')
 			await page.locator('[data-output="namespace"]').waitFor()
 			assert.equal(await page.locator('[data-output="namespace"]').innerText(), 'Tu pedido tiene 3 productos.')
@@ -164,9 +173,9 @@ test('production i18n documentation renders guides, translates, switches locale 
 						// The server renders the localized href, without JavaScript.
 						if (locale === 'en') assert.equal(await ssr.getByRole('link', { name: 'languages and routes', exact: true }).getAttribute('href'), '/en/routing')
 						const english = locale === 'en'
-						await ssr.getByRole('button', { name: english ? 'Contents' : 'Contenidos', exact: true }).click()
+						await ssr.getByRole('button', { name: english ? 'Open the menu' : 'Abrir el menú', exact: true }).click()
 						await ssr
-							.getByRole('navigation', { name: english ? 'i18n documentation' : 'Documentación de i18n', exact: true })
+							.getByRole('navigation', { name: 'Meeko i18n', exact: true })
 							.getByRole('link', { name: english ? 'Installation' : 'Instalación', exact: true })
 							.click()
 						assert.equal(await ssr.getByRole('heading', { name: english ? 'Installation' : 'Instalación', level: 1 }).count(), 1)
@@ -192,21 +201,20 @@ test('production i18n documentation renders guides, translates, switches locale 
 			await page.getByRole('link', { name: 'Ir a la instalación', exact: true }).click()
 			await page.getByRole('heading', { name: 'Instalación', level: 1 }).waitFor()
 			// A client navigation brings the highlighted code too, with the colors of the documentation of the site in each theme.
-			const keyword = page.locator('figure .shiki span', { hasText: /^import$/ }).first()
-			const keywordColor = (theme: string) =>
-				keyword.evaluate((span, value) => {
-					globalThis.document.documentElement.dataset.theme = value
-					return globalThis.getComputedStyle(span).color
-				}, theme)
-			assert.equal(await keywordColor('dark'), 'rgb(195, 171, 245)')
-			assert.equal(await keywordColor('light'), 'rgb(106, 63, 196)')
+			const keyword = page.locator('.ui-code-block [style*="--shiki"]', { hasText: /^import$/ }).first()
+			const theme = page.getByRole('button', { name: 'Cambiar entre tema claro y oscuro', exact: true })
+			for (const [name, color] of Object.entries({ dark: 'rgb(195, 171, 245)', light: 'rgb(106, 63, 196)' })) {
+				if ((await page.locator('html').getAttribute('data-theme')) !== name) await theme.click()
+				await page.locator(`html[data-theme="${name}"]`).waitFor()
+				assert.equal(await keyword.evaluate((span) => globalThis.getComputedStyle(span).color), color, name)
+			}
 		},
 		options,
 	)
 })
 
 /** Spanish interface texts of the shell and of this site that an /en/ page must never contain. */
-const spanishInterface = ['Saltar al contenido', 'Buscar en la guía', 'Filtrar documentación', 'Ecosistema', 'Documentación', 'Menú', 'Paquete de Meeko', 'Licencia MIT', 'Destacado', 'No hay coincidencias', 'Copiar', 'Ejemplo .meeko', 'Propiedades', 'Tipo / valor inicial', 'Descripción', '¿Te sirvió', 'Añadir un comentario', 'Cerrar aviso', 'Cambiar tema', 'Tema:', 'Claro', 'Oscuro', 'Sistema', 'Idioma', 'Seguir en', 'Primeros pasos', 'Guías', 'Referencia', 'Nombre para traducir', 'Permiso del usuario', 'Moneda', 'Resultado traducido', 'Esta página no existe', 'Ir a la instalación']
+const spanishInterface = ['Saltar al contenido', 'Buscar en la documentación', 'Ecosistema', 'Documentación', 'Menú', 'Paquete de Meeko', 'Licencia MIT', 'Destacado', 'No hay coincidencias', 'Copiar', 'Ejemplo .meeko', 'Propiedades', 'Tipo / valor inicial', 'Descripción', '¿Te sirvió', 'Añadir un comentario', 'Cerrar', 'Abrir el menú', 'Cambiar entre tema', 'Idioma', 'Seguir en', 'Primeros pasos', 'Guías', 'Referencia', 'Nombre para traducir', 'Permiso del usuario', 'Moneda', 'Resultado traducido', 'Esta página no existe', 'Ir a la instalación']
 
 /** The only Spanish a copiable example of an /en/ page may show: the catalogs that teach the source language. */
 const sourceCatalogTexts = ['Hola {name}', 'Hola ', 'Listo para traducir', 'Tu cesta está vacía', '{count} elemento en tu cesta', '{count} elementos en tu cesta', '{name}, puedes administrar el proyecto.', '{name}, puedes consultar el proyecto.', 'Confirmar pedido', 'Tu pedido tiene {total} productos.']
@@ -243,7 +251,7 @@ test('the English site has an English interface, hreflang, a switcher, /en links
 				const texts = await interfaceTexts()
 				for (const spanish of spanishInterface) assert.ok(!texts.includes(spanish), `${route} shows the Spanish interface text «${spanish}»`)
 				// The copiable examples speak English too, except the catalogs that teach the source language.
-				const blocks = await page.locator('figure pre').allInnerTexts()
+				const blocks = await page.locator('.ui-code-block pre').allInnerTexts()
 				const code = sourceCatalogTexts.reduce((text, allowed) => text.replaceAll(allowed, ''), blocks.join('\n'))
 				const spanishLine = code.split('\n').find((line) => spanishCode.test(line))
 				assert.equal(spanishLine, undefined, `${route} shows Spanish in a copiable example`)
@@ -257,27 +265,30 @@ test('the English site has an English interface, hreflang, a switcher, /en links
 					route,
 				)
 				// Internal links of the shell keep /en (the Arabic playground link of the lab is the exception).
-				const internal = await page.locator('header:not(main header) a[href^="/"]:not([hreflang]), #docs-navigation a[href^="/"], main a[href^="/"]:not([hreflang])').evaluateAll((links) => links.map((link) => link.getAttribute('href')))
+				const internal = await page.locator('header:not(main header) a[href^="/"]:not([hreflang]), .ui-sidebar a[href^="/"], main a[href^="/"]:not([hreflang])').evaluateAll((links) => links.map((link) => link.getAttribute('href')))
 				for (const href of internal) assert.match(href ?? '', /^\/en(\/|$|\?)/, `${route} links to ${href}`)
 			}
 			// The switcher remembers the language from the client router: click it once the page has hydrated.
 			await goto(origin + '/en/routing', { waitUntil: 'networkidle' })
 			const switcher = page.getByRole('navigation', { name: 'Language', exact: true })
-			assert.deepEqual(await switcher.getByRole('link').evaluateAll((links) => links.map((link) => [link.textContent.replace(/\s+/g, ''), link.getAttribute('href'), link.getAttribute('hreflang'), link.getAttribute('lang'), link.getAttribute('aria-current')])), [
-				['ESEspañol', '/routing', 'es', 'es', null],
-				['ENEnglish', '/en/routing', 'en', 'en', 'page'],
+			assert.deepEqual(await switcher.getByRole('link').evaluateAll((links) => links.map((link) => [link.textContent.replace(/\s+/g, ''), link.getAttribute('href'), link.getAttribute('hreflang'), link.getAttribute('aria-current')])), [
+				['ESEspañol', '/routing', 'es', null],
+				['ENEnglish', '/en/routing', 'en', 'true'],
 			])
 			// The selector keeps its width: the active language does not move the header.
-			const widths = await switcher.getByRole('link').evaluateAll((links) => links.map((link) => link.getBoundingClientRect().width))
-			assert.equal(widths[0], widths[1])
+			const english = await switcher.evaluate((element) => element.getBoundingClientRect().width)
 			await switcher.getByRole('link', { name: 'Español', exact: true }).click()
 			await page.waitForURL(origin + '/routing')
 			assert.equal(await page.locator('html').getAttribute('lang'), 'es')
 			assert.match(await page.evaluate(() => globalThis.document.cookie), /meeko-locale=es/)
+			assert.equal(await page.getByRole('navigation', { name: 'Idioma', exact: true }).evaluate((element) => element.getBoundingClientRect().width), english)
 			// The theme switcher of the shell speaks English under /en.
 			await goto(origin + '/en/installation', { waitUntil: 'networkidle' })
-			assert.match((await page.getByRole('banner').locator('[data-meeko-theme-toggle] button').getAttribute('aria-label')) ?? '', /^Theme: \w+\. Switch to \w+$/)
-			await page.getByRole('button', { name: 'Copy code' }).first().click()
+			assert.equal(await page.getByRole('banner').getByRole('button', { name: 'Switch between light and dark theme', exact: true }).count(), 1)
+			await page
+				.getByRole('button', { name: /^Copy (?!the link)/ })
+				.first()
+				.click()
 			// The 404 page of an English URL is English.
 			const missing = await goto(origin + '/en/does-not-exist')
 			assert.equal(missing?.status(), 404)
@@ -285,11 +296,15 @@ test('the English site has an English interface, hreflang, a switcher, /en links
 			assert.equal(await page.getByRole('heading', { name: 'This page does not exist', level: 1 }).count(), 1)
 			assert.equal(await page.title(), 'This page does not exist · Meeko i18n')
 			assert.equal(await page.getByRole('link', { name: 'Go to installation', exact: true }).getAttribute('href'), '/en/installation')
-			// Mobile: the switcher stays in the header without horizontal scroll.
+			// Mobile: the bar has no room for the switcher, which goes with the menu, and nothing scrolls sideways.
 			await page.setViewportSize({ width: 360, height: 780 })
 			await goto(origin + '/en/playground')
 			assert.equal(await page.evaluate(() => globalThis.document.documentElement.scrollWidth <= globalThis.innerWidth), true)
-			assert.equal(await page.getByRole('navigation', { name: 'Language', exact: true }).isVisible(), true)
+			await page.getByRole('button', { name: 'Open the menu', exact: true }).click()
+			await page
+				.getByRole('dialog')
+				.getByRole('button', { name: /^Language:/ })
+				.waitFor()
 			const sitemap = await (await fetch(origin + '/sitemap.xml')).text()
 			assert.match(sitemap, /<loc>https:\/\/i18n\.meekojs\.com\/en\/routing<\/loc>/)
 			assert.match(sitemap, /<xhtml:link rel="alternate" hreflang="en" href="https:\/\/i18n\.meekojs\.com\/en\/routing"\s*\/>/)

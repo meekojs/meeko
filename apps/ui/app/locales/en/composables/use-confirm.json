@@ -1,0 +1,65 @@
+{
+	"useConfirm": {
+		"title": "useConfirm",
+		"description": "Asks before something that cannot be undone.",
+		"examples": {
+			"question": {
+				"title": "A question",
+				"description": "It is asked from code and you wait for the answer: useConfirm() returns yes or no. Closing it in any way is no."
+			},
+			"danger": {
+				"title": "That cannot be undone",
+				"description": "With danger the button is red, and the focus starts on Cancel: pressing Enter without reading deletes nothing. With run it does it without closing, and meanwhile you cannot leave."
+			},
+			"failure": {
+				"title": "If it fails",
+				"description": "It says so right there, and you can try again. Here it fails the first time."
+			},
+			"several": {
+				"title": "Two in a row, long texts and from a modal",
+				"description": "A new question opens on top of the previous one or of a modal, and when it closes you go back to what was below. If you change page it closes, as a no. To go to another page when it ends, do it after the answer and not inside run."
+			},
+			"code": {
+				"title": "How it is written",
+				"description": "The question shows in UIApp, which goes only once, in app.meeko."
+			}
+		},
+		"demo": {
+			"publish": "Publish",
+			"noneLeft": "There are none left. Reload the page to see them again.",
+			"clients": "Clients",
+			"deleteName": "Delete {name}",
+			"undoable": "If it can be undone, it is better to do it and offer it in a toast, as in useToast.",
+			"sendNewsletter": "Send the newsletter",
+			"askTwo": "Ask two things",
+			"longTexts": "Long texts",
+			"fromModal": "From a modal",
+			"remaining": "{count} left.",
+			"deleteFirst": "Delete the first one",
+			"notAnswered": "You have not answered yet.",
+			"everyoneSees": "Everyone will see it.",
+			"publishQuestion": "Publish the article?",
+			"saidYes": "You said yes.",
+			"saidNo": "You said no.",
+			"delete": "Delete",
+			"ordersKept": "Their orders are kept. This cannot be undone.",
+			"deleteQuestion": "Delete {name}?",
+			"send": "Send",
+			"willSend": "It will be sent to 240 people.",
+			"sendFailed": "It could not be sent. It has not reached anyone.",
+			"sendQuestion": "Send the newsletter?",
+			"newsletterSent": "Newsletter sent",
+			"saveCopy": "Save",
+			"saveCopyQuestion": "Save a copy?",
+			"notify": "Notify",
+			"notifyQuestion": "Notify the team?",
+			"answers": "Copy: {copy}. Notify: {notify}.",
+			"keepProject": "Keep the project and go on editing",
+			"deleteProject": "Delete the project and everything in it",
+			"deleteProjectDescription": "Its 128 tasks, its files and its comments are deleted. Whoever has the link will no longer see it, and the invoices already sent do not change.",
+			"deleteProjectQuestion": "Delete “Redesign of the store and of the admin panel”?",
+			"yes": "yes",
+			"no": "no"
+		}
+	}
+}

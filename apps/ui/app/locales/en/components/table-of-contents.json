@@ -1,27 +1,48 @@
 {
 	"tableOfContents": {
 		"title": "TableOfContents",
-		"description": "Page index, with the active entry marked as you scroll.",
-		"intro": "<code>UITableOfContents</code> is the index of the page: links to the headings that work without JavaScript.",
-		"usage": {
-			"title": "Usage",
-			"text": "Each entry carries the <code>id</code> of a heading, its <code>text</code> and its <code>level</code>, from 2 to 4: levels 3 and 4 are indented. It paints the active entry with <code>scroll-target-group</code>, without a script, where it exists. A minimal <code>IntersectionObserver</code> keeps <code>aria-current=\"location\"</code> in every browser."
+		"description": "The parts of a page, and the one you are in.",
+		"examples": {
+			"page": {
+				"title": "On a page",
+				"description": "With toc on UIPage. Each UISection with an id registers itself, so there is no list to maintain. It is on the right on a screen of 1280 px or more; on a smaller one it disappears."
+			},
+			"current": {
+				"title": "Which one is marked",
+				"description": "The one you are reading. If you press one that is at the end and does not reach the top, it is marked anyway until you move the page."
+			},
+			"appearing": {
+				"title": "One that appears",
+				"description": "A part that shows up later takes its place in the list, not the end."
+			},
+			"article": {
+				"title": "In an article",
+				"description": "For a text whose headings come from elsewhere, like Markdown: the list goes in toc. On its own, outside a UIPage, it is UITableOfContents with items."
+			},
+			"generated": {
+				"title": "From a text already turned into HTML",
+				"description": "Without UISection, UIPage takes the list of headings."
+			},
+			"last": {
+				"title": "The last one, short",
+				"description": "It does not reach the very top, and it is still marked when you press it."
+			}
 		},
 		"demo": {
-			"label": "Sample contents",
-			"collapsibleLabel": "Sample collapsible contents"
-		},
-		"layouts": {
-			"title": "Layouts",
-			"text": "Use <code>layout=\"aside\"</code> (the default layout) in the side column and <code>layout=\"collapsible\"</code>, a <code>details</code>, in the content column: <docs>UILayoutDocs</docs> shows each one only when it applies, and the collapsible one only when the side one is hidden."
-		},
-		"active": {
-			"title": "Active entry",
-			"text": "With <code>active</code> the application sets the <code>id</code> of the active entry and scroll tracking is turned off. <code>label</code> is both the title and the <code>aria-label</code>. The <code>UITableOfContentsProps</code> type is exported from <code>@meekojs/ui/runtime</code>."
-		},
-		"a11y": {
-			"title": "Accessibility",
-			"text": "It is a named <code>nav</code>, so it is told apart from other navigations. The active entry carries <code>aria-current=\"location\"</code> and not only color. The links point to the <code>id</code> of the headings: check that they exist and that the order matches the page."
+			"goToLast": "Go to the last one, which is short",
+			"showAdvanced": "Show the advanced ones",
+			"lookAtIndex": "Look at the index: it is below “One that appears”.",
+			"advanced": "Advanced settings",
+			"saveInstantly": "Save every change right away",
+			"includes": "What it includes",
+			"includesText": "The table, the six chairs and the assembly. Everything leaves the workshop already varnished.",
+			"shipping": "Delivery",
+			"shippingText": "Within the city it is free, and it arrives between 14:00 and 18:00.",
+			"outside": "Outside the city",
+			"outsideText": "It is sent with a transport company, and paid on arrival.",
+			"returns": "Returns",
+			"returnsText": "You have thirty days to return it. We pick it up at no cost.",
+			"inArticle": "In this article"
 		}
 	}
 }

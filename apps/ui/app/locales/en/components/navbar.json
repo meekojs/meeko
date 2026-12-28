@@ -1,0 +1,67 @@
+{
+	"navbar": {
+		"title": "Navbar",
+		"description": "The bar at the top: the name, the links and the actions.",
+		"examples": {
+			"sidebar": {
+				"title": "Next to a sidebar",
+				"description": "It is the one at the top of this page, which has a sidebar. Since the links are already at the side, the breadcrumb goes in their place. It is as tall as the header of the menu, so their line is a single one, and it does not repeat the name. Where the menu does not fit, it shows the name and the button that opens it. With collapsible it also has the button that folds it: it is on the UISidebar page."
+			},
+			"links": {
+				"title": "Links, a menu and actions",
+				"description": "The page you are on stays marked, and when you change page the mark slides. It stays on top as you scroll: try inside the box."
+			},
+			"narrow": {
+				"title": "Where it does not fit",
+				"description": "It looks at its own width, not the screen's. The links move to a drawer, and the menus are groups with their title there."
+			},
+			"application": {
+				"title": "Inside an application",
+				"description": "With a search box and the person's menu. If the page is inside a menu, the menu is marked."
+			},
+			"custom": {
+				"title": "With something else instead of the links",
+				"description": "What you put inside takes their place, like the breadcrumb, and the links stay in the drawer."
+			},
+			"compact": {
+				"title": "Always collapsed, and without links"
+			},
+			"pageWidth": {
+				"title": "Aligned with the page",
+				"description": "The line goes from side to side. With width=\"page\", the name starts where the text of the page does, and the actions end where it ends."
+			},
+			"variants": {
+				"title": "Variants"
+			}
+		},
+		"demo": {
+			"signIn": "Sign in",
+			"createAccount": "Create account",
+			"contentLine": "Page content, line {line}.",
+			"search": "Search",
+			"version": "Version 2.12",
+			"longName": "A very long name that does not fit in the bar",
+			"workshop": "Workshop",
+			"searchPlaceholder": "Search…",
+			"yourAccount": "Your account",
+			"profile": "Profile",
+			"signOut": "Sign out",
+			"projects": "Projects",
+			"store": "Store",
+			"share": "Share",
+			"withCompact": "With compact",
+			"nameOnly": "Name only",
+			"leave": "Sign out",
+			"sameLine": "The name and the button on top are on its same line.",
+			"pageBelow": "A UIPage below",
+			"home": "Home",
+			"buttons": "Buttons",
+			"text": "Text",
+			"phone": "Phone",
+			"countries": "Countries",
+			"forms": "Forms",
+			"tabs": "Tabs",
+			"navigation": "Navigation"
+		}
+	}
+}

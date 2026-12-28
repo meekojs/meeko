@@ -1,101 +1,106 @@
 <script lang="ts">
 	// Importados de forma explícita (no por autoimport) para que meeko-docs los resalte al compilar.
 	import { examples } from '../utils/examples'
-	import { englishExamples } from '../utils/examples.en'
 
-	const i18n = useI18n()
-	const { t } = i18n
-	const locale = i18n.locale === 'en' ? 'en' : 'es'
-	const code = locale === 'en' ? englishExamples : examples
+	const { t } = useI18n()
+
+	const count = signal(0)
 </script>
 
 <template>
-	<DocsPage
+	<ComponentPage
 		bind:title="t('installation.title')"
 		bind:description="t('installation.description')"
-		bind:locale="locale"
 	>
-		<h2 id="requirements">{t('installation.requirements.title')}</h2>
-		<p>
-			<DocsText key="installation.requirements.intro" />
-		</p>
-		<h2 id="install">{t('installation.install.title')}</h2>
-		<p>
-			<DocsText key="installation.install.intro" />
-		</p>
-		<DocsCode
-			label="Terminal"
-			bind:code="code.install"
-		/>
-		<h2 id="module">{t('installation.module.title')}</h2>
-		<p>
-			<DocsText key="installation.module.intro" />
-		</p>
-		<DocsCode
-			label="meeko.config.ts"
-			bind:code="code.config"
-		/>
-		<h2 id="styles">{t('installation.styles.title')}</h2>
-		<p>
-			<DocsText key="installation.styles.intro" />
-		</p>
-		<p>
-			<DocsText key="installation.styles.hues" />
-		</p>
-		<DocsCode
-			label="app/styles/main.css"
-			bind:code="code.hues"
-		/>
-		<h2 id="tailwind">{t('installation.tailwind.title')}</h2>
-		<p>
-			<DocsText key="installation.tailwind.intro" />
-		</p>
-		<DocsCode
-			label="Terminal"
-			bind:code="code.installTailwind"
-		/>
-		<p>
-			<DocsText key="installation.tailwind.theme" />
-		</p>
-		<DocsCode
-			label="app/styles/main.css"
-			bind:code="code.tailwind"
-		/>
-		<h3 id="preflight">{t('installation.preflight.title')}</h3>
-		<p>
-			<DocsText key="installation.preflight.intro" />
-		</p>
-		<DocsCode
-			label="app/styles/main.css"
-			bind:code="code.stylesWithoutPreflight"
-		/>
-		<p>
-			<DocsText key="installation.preflight.base" />
-		</p>
-		<h2 id="host">{t('installation.host.title')}</h2>
-		<p>
-			<DocsText key="installation.host.intro" />
-		</p>
-		<DocsCode
-			label="app/app.meeko"
-			bind:code="code.app"
-		/>
-		<h2 id="first-component">{t('installation.first.title')}</h2>
-		<DocsPreview>
-			<UIButton>{t('installation.first.save')}</UIButton>
-			<UIButton
-				variant="outline"
-				color="neutral"
-				>{t('installation.first.cancel')}</UIButton
-			>
-		</DocsPreview>
-		<DocsCode bind:code="code.button" />
-		<UIAlert color="info">{t('installation.first.alert')}</UIAlert>
-		<p>
-			<DocsText
-				key="installation.first.next"
-				bind:links="{ theming: '/theming', components: '/components' }"
+		<UISection
+			id="requirements"
+			bind:title="t('installation.requirements.title')"
+		>
+			<UIProse
+				><p><DocsText key="installation.requirements.intro" /></p
+			></UIProse>
+		</UISection>
+		<UISection
+			id="install"
+			bind:title="t('installation.install.title')"
+		>
+			<UIProse
+				><p><DocsText key="installation.install.intro" /></p
+			></UIProse>
+			<DocsCode
+				label="Terminal"
+				bind:code="examples.install"
 			/>
-		</p>
-	</DocsPage>
+		</UISection>
+		<UISection
+			id="module"
+			bind:title="t('installation.module.title')"
+		>
+			<UIProse
+				><p><DocsText key="installation.module.intro" /></p
+			></UIProse>
+			<DocsCode
+				label="meeko.config.ts"
+				bind:code="examples.config"
+			/>
+		</UISection>
+		<UISection
+			id="wrap-app"
+			bind:title="t('installation.app.title')"
+		>
+			<UIProse
+				><p
+					><DocsText
+						key="installation.app.intro"
+						bind:links="{ app: '/components/app' }" /></p
+			></UIProse>
+			<DocsCode
+				label="app/app.meeko"
+				bind:code="examples.app"
+			/>
+		</UISection>
+		<DocsExample
+			id="first"
+			open
+			bind:title="t('installation.first.title')"
+			bind:description="t('installation.first.description')"
+		>
+			<div class="docs-row">
+				<UIButton
+					variant="inverted"
+					on:click="() => count.value++"
+				>
+					{t('installation.first.save')}
+				</UIButton>
+				<UIButton on:click="() => (count.value = 0)">{t('installation.first.reset')}</UIButton>
+			</div>
+			<p role="status">{t('installation.first.saved', { count: count.value })}</p>
+		</DocsExample>
+		<UISection
+			id="icons"
+			bind:title="t('installation.icons.title')"
+		>
+			<UIProse
+				><p
+					><DocsText
+						key="installation.icons.intro"
+						bind:links="{ icon: '/components/icon' }" /></p
+			></UIProse>
+			<DocsCode
+				label="meeko.config.ts"
+				bind:code="examples.icons"
+			/>
+		</UISection>
+		<UISection
+			id="next"
+			bind:title="t('installation.next.title')"
+		>
+			<UIProse
+				><p
+					><DocsText
+						key="installation.next.intro"
+						bind:links="{ theming: '/theming', components: '/components' }" /></p
+			></UIProse>
+		</UISection>
+	</ComponentPage>
 </template>

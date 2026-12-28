@@ -15,6 +15,7 @@
 	},
 	"dependencies": {
 		"@meekojs/i18n": "catalog:",
+		"@meekojs/icon": "catalog:",
 		"@meekojs/meeko": "workspace:*",
 		"@meekojs/ui": "catalog:",
 		"meeko-docs": "workspace:*",
@@ -22,6 +23,7 @@
 		"pg": "catalog:"
 	},
 	"devDependencies": {
+		"@iconify-json/lucide": "catalog:",
 		"@meekojs/eslint-plugin": "catalog:",
 		"@types/node": "catalog:",
 		"eslint": "catalog:",

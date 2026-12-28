@@ -1,44 +1,93 @@
 {
 	"tabs": {
 		"title": "Tabs",
-		"description": "Paneles con pestañas: el patrón ARIA de pestañas con teclado completo.",
-		"intro": "<code>UITabs</code> son paneles de una misma página, con el patrón ARIA de pestañas: <code>tablist</code>, <code>tab</code> y <code>tabpanel</code>. Las flechas cambian de panel y el elegido se ve antes de hidratar. Para pestañas que cambian de ruta, usa <navigation>UINavigationTabs</navigation>, que son enlaces.",
-		"usage": {
-			"title": "Uso",
-			"text": "Cada elemento de <code>items</code> tiene un <code>value</code>, que es el valor del modelo y el nombre de su snippet <code>panel-&lt;valor&gt;</code>, y un <code>label</code>, el texto de la pestaña."
+		"description": "Partes de lo mismo, de las que se ve una.",
+		"examples": {
+			"basic": {
+				"title": "Básicas",
+				"description": "Partes de lo mismo, de las que se ve una. Con el teclado, Tab entra en las pestañas y las flechas pasan de una a otra."
+			},
+			"disabled": {
+				"title": "Con una deshabilitada",
+				"description": "No se puede elegir, y las flechas la saltan. Esta empieza en la última."
+			},
+			"many": {
+				"title": "Muchas",
+				"description": "Las que no caben bajan a la línea siguiente, así están siempre todas a la vista."
+			},
+			"icons": {
+				"title": "Con icono y contador",
+				"description": "Cada pestaña puede mostrar lo que quieras junto a su texto."
+			},
+			"controlled": {
+				"title": "Elegida desde fuera",
+				"description": "Con model, otra parte de la página sabe cuál es y puede cambiarla."
+			},
+			"surfaces": {
+				"title": "En cada fondo",
+				"description": "Toman los colores de la tarjeta en la que están."
+			},
+			"form": {
+				"title": "Con un formulario",
+				"description": "Lo que escribes sigue ahí al volver. El formulario entero va en una pestaña: repartido, un error podría quedar en la que no se ve."
+			},
+			"nested": {
+				"title": "Unas dentro de otras",
+				"description": "Cada grupo tiene su teclado. Úsalo poco: con dos niveles es fácil perderse."
+			},
+			"overlays": {
+				"title": "En un popover, un modal y un panel lateral",
+				"description": "Tab sale de las pestañas hacia su contenido, y Escape cierra lo que las contiene."
+			}
 		},
 		"demo": {
-			"label": "Ajustes de ejemplo",
+			"project": "Proyecto",
+			"projectWithInvoices": "Proyecto con facturas",
+			"contentOf": "Contenido de {label}.",
+			"projectSettings": "Ajustes del proyecto",
+			"inbox": "Bandeja",
+			"messages": "{count} mensajes.",
+			"noArchived": "No hay mensajes archivados.",
+			"seeMembers": "Ver los miembros",
+			"chosen": "Elegida: {label}",
+			"controlledProject": "Proyecto elegido desde fuera",
+			"yourAccount": "Tu cuenta",
+			"profile": "Perfil",
+			"save": "Guardar",
+			"name": "Nombre",
+			"aboutYou": "Sobre ti",
+			"alerts": "Avisos",
+			"onMention": "Cuando me mencionan",
+			"onAssigned": "Cuando me asignan una tarea",
 			"account": "Cuenta",
-			"team": "Equipo",
+			"popover": "Popover",
+			"modal": "Modal",
+			"drawer": "Panel lateral",
+			"popoverAccount": "Tu cuenta en un popover",
+			"redesign": "Rediseño de la tienda",
+			"modalProject": "Proyecto en un modal",
+			"drawerProject": "Proyecto en un panel lateral",
+			"inCard": "En una tarjeta",
+			"pageColor": "Del color de la página",
+			"transparent": "Transparente",
+			"inverted": "Invertida",
+			"overview": "Resumen",
+			"activity": "Actividad",
+			"members": "Miembros",
+			"activityText": "Ana cerró tres tareas esta mañana y Luis abrió una nueva.",
+			"membersText": "Seis personas trabajan en este proyecto.",
+			"overviewText": "El rediseño de la tienda, que sale en marzo. Va por la mitad.",
+			"invoices": "Facturas",
+			"files": "Archivos",
+			"integrations": "Integraciones",
+			"notifications": "Notificaciones",
+			"permissions": "Permisos",
 			"billing": "Facturación",
-			"accountPanel": "Los datos de tu cuenta.",
-			"teamPanel": "Las personas de tu equipo.",
-			"disabledLabel": "Ajustes con una pestaña deshabilitada"
-		},
-		"model": {
-			"title": "Modelo",
-			"text": "El modelo por defecto es el <code>value</code> elegido; sin él, la primera pestaña habilitada. Enlázalo con <code>model</code> a una señal para leer o cambiar la pestaña desde fuera; el evento <code>change</code> avisa de cada cambio."
-		},
-		"disabled": {
-			"title": "Pestañas deshabilitadas",
-			"text": "Con <code>disabled</code> la pestaña no se puede elegir y las flechas la saltan."
-		},
-		"snippets": {
-			"title": "Snippets",
-			"text": "Admite los snippets <code>panel-&lt;valor&gt;</code>, con el contenido de una pestaña; <code>panel(item)</code>, para las que no tienen el suyo, y <code>tab(item)</code>, que sustituye el texto de cada pestaña. <code>labelledBy</code> nombra la lista con un título visible. El tipo <code>UITabsProps</code> se exporta desde <code>@meekojs/ui/runtime</code>."
-		},
-		"a11y": {
-			"title": "Accesibilidad",
-			"text": "Sigue el patrón de pestañas de ARIA: sólo la pestaña elegida entra en el orden de Tab y las flechas, <kbd>Inicio</kbd> y <kbd>Fin</kbd> mueven entre pestañas. Cada pestaña controla su panel con <code>aria-controls</code>. Nombra la lista con <code>label</code> o con <code>labelledBy</code> si un título visible ya lo hace."
-		},
-		"loading": {
-			"title": "Contenido que carga",
-			"intro": "Con <code>lazy</code>, cada panel monta su contenido la primera vez que se visita y lo conserva después. Espera a los componentes de dentro que cargan datos con <code>await</code>: mientras llegan se pinta un <code>UISkeleton</code> o el snippet <code>loading</code>, y si fallan, un aviso con «Reintentar» o el snippet <code>error(error, retry)</code>. <code>loadingDelay</code> evita que una carga rápida parpadee. Los snippets <code>loading</code> y <code>error</code> activan la espera aunque no uses <code>lazy</code>; sin ninguno de los tres, nada cambia y el contenido va en el HTML del servidor. Cada panel espera por separado. Un formulario con <code>useForm</code> dentro de un panel no se sustituye por el estado de carga al enviarse: basta su <code>submitting</code>, y así no pierde el foco ni lo escrito."
-		},
-		"shown": {
-			"title": "Cuándo es visible un panel",
-			"text": "<code>on:change</code> avisa de la pestaña que elige el lector; <code>on:shown</code>, de que el panel nuevo ya es visible (sin <code>hidden</code>) y puede recibir el foco, también cuando el modelo cambia desde código, por ejemplo al validar un paso de un formulario. Si el modelo cambia varias veces seguidas, avisa sólo de la pestaña que queda visible, y no lo hace en el primer render."
+			"backups": "Copias de seguridad",
+			"received": "Recibidos",
+			"starred": "Destacados",
+			"archived": "Archivados",
+			"writeName": "Escribe tu nombre."
 		}
 	}
 }

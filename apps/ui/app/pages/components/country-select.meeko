@@ -1,0 +1,189 @@
+<script lang="ts">
+	import { type CountryCode, type UIVariant } from '@meekojs/ui/runtime'
+	import * as v from 'valibot'
+
+	const { t } = useI18n()
+
+	const variants: UIVariant[] = ['default', 'page', 'inverted', 'ghost']
+
+	const andean: CountryCode[] = ['BO', 'CL', 'CO', 'EC', 'PE']
+
+	const country = signal<CountryCode>('MX')
+
+	const formOptions = {
+		focusInvalid: true,
+		initial: { country: '', name: '' },
+		schema: v.object({
+			country: v.pipe(v.string(), v.nonEmpty(t('countrySelect.demo.chooseCountryError'))),
+			name: v.pipe(v.string(), v.trim(), v.nonEmpty(t('countrySelect.demo.writeName'))),
+		}),
+		submit: () => new Promise((resolve) => setTimeout(resolve, 1500)),
+	}
+
+	const pageForm = useForm(formOptions)
+
+	const modalForm = useForm(formOptions)
+</script>
+
+<template>
+	<ComponentPage
+		bind:components="['UICountrySelect']"
+		bind:description="t('countrySelect.description')"
+		bind:related="['/components/phone-input', '/components/combobox', '/components/flag']"
+		bind:title="t('countrySelect.title')"
+	>
+		<DocsExample
+			id="states"
+			open
+			bind:description="t('countrySelect.examples.states.description')"
+			bind:title="t('countrySelect.examples.states.title')"
+		>
+			<div class="docs-columns">
+				<UICountrySelect
+					model="country"
+					bind:description="t('countrySelect.demo.savedAs', { country: country.value })"
+					bind:label="t('countrySelect.demo.country')"
+				/>
+				<UICountrySelect
+					required
+					bind:label="t('countrySelect.demo.notChosen')"
+					bind:placeholder="t('countrySelect.demo.chooseCountry')"
+				/>
+				<UICountrySelect
+					modelValue="BO"
+					bind:only="andean"
+					bind:label="t('countrySelect.demo.onlySome')"
+				/>
+				<UICountrySelect
+					clearable
+					modelValue="PE"
+					bind:description="t('countrySelect.demo.clearableHelp')"
+					bind:label="t('countrySelect.demo.removable')"
+					bind:placeholder="t('countrySelect.demo.any')"
+				/>
+				<UICountrySelect
+					multiple
+					bind:modelValue="['AR', 'MX', 'PE']"
+					bind:label="t('countrySelect.demo.several')"
+				/>
+				<UICountrySelect
+					modelValue="GS"
+					bind:label="t('countrySelect.demo.longName')"
+				/>
+				<UICountrySelect
+					modelValue="JP"
+					bind:error="t('countrySelect.demo.notShippingThere')"
+					bind:label="t('countrySelect.demo.withError')"
+				/>
+				<UICountrySelect
+					disabled
+					modelValue="ES"
+					bind:label="t('countrySelect.demo.disabled')"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="overlays"
+			bind:description="t('countrySelect.examples.overlays.description')"
+			bind:title="t('countrySelect.examples.overlays.title')"
+		>
+			<div class="docs-row">
+				<UICountrySelect
+					hideLabel
+					modelValue="PE"
+					bind:only="andean"
+					bind:label="t('countrySelect.demo.country')"
+				/>
+				<UIButton popovertarget="filters">
+					<UIIcon name="lucide:list-filter" />
+					{t('countrySelect.demo.filters')}
+				</UIButton>
+				<UIButton
+					command="show-modal"
+					commandfor="office"
+				>
+					{t('countrySelect.demo.newOffice')}
+				</UIButton>
+			</div>
+			<UIPopover
+				id="filters"
+				bind:title="t('countrySelect.demo.filters')"
+			>
+				<UICountrySelect
+					modelValue="AR"
+					bind:label="t('countrySelect.demo.country')"
+				/>
+			</UIPopover>
+			<UIModal
+				id="office"
+				bind:form="modalForm"
+				bind:title="t('countrySelect.demo.newOffice')"
+				bind:submitLabel="t('countrySelect.demo.create')"
+			>
+				<UIInput
+					required
+					bind:field="modalForm.field('name')"
+					bind:label="t('countrySelect.demo.name')"
+				/>
+				<UICountrySelect
+					required
+					bind:field="modalForm.field('country')"
+					bind:label="t('countrySelect.demo.country')"
+					bind:placeholder="t('countrySelect.demo.chooseCountry')"
+				/>
+			</UIModal>
+		</DocsExample>
+
+		<DocsExample
+			id="form"
+			bind:title="t('countrySelect.examples.form.title')"
+		>
+			<UIForm
+				class="docs-form"
+				bind:form="pageForm"
+				bind:submitLabel="t('countrySelect.demo.create')"
+				bind:title="t('countrySelect.demo.newOffice')"
+			>
+				<UIInput
+					required
+					bind:field="pageForm.field('name')"
+					bind:label="t('countrySelect.demo.name')"
+				/>
+				<UICountrySelect
+					required
+					bind:field="pageForm.field('country')"
+					bind:description="t('countrySelect.demo.decidesTaxes')"
+					bind:label="t('countrySelect.demo.country')"
+					bind:placeholder="t('countrySelect.demo.chooseCountry')"
+				/>
+			</UIForm>
+		</DocsExample>
+
+		<DocsExample
+			id="surfaces"
+			bind:title="t('countrySelect.examples.surfaces.title')"
+		>
+			<div class="docs-columns">
+				<UICard
+					each:of="variants"
+					each:as="surface"
+					each:key="surface"
+					border="all"
+					bind:description="t('countrySelect.demo.onSurface', { surface })"
+					bind:variant="surface"
+				>
+					<UICountrySelect
+						each:of="variants"
+						each:as="variant"
+						each:key="variant"
+						modelValue="JP"
+						bind:label="variant"
+						bind:only="[...andean, 'JP']"
+						bind:variant="variant"
+					/>
+				</UICard>
+			</div>
+		</DocsExample>
+	</ComponentPage>
+</template>
