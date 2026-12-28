@@ -2534,6 +2534,124 @@ browserTest('el router da a su View Transition el tipo meeko-route y funciona si
 	)
 })
 
+browserTest('un clic hecho durante la transición de una navegación llega a su elemento', 240_000, async (browser) => {
+	const page = (name: string) => `<template><h1 id="${name}">${name}</h1></template>\n`
+	await withServedApp(
+		'route-transition-click-e2e',
+		{
+			'package.json': '{"name":"route-transition-click-app","private":true,"type":"module"}\n',
+			'meeko.config.mjs': 'export default { viewTransitions: true };\n',
+			'app/layouts/default.meeko': `<script lang="ts">
+	import { signal } from '@meekojs/meeko'
+
+	const count = signal(0)
+</script>
+<template>
+	<nav><a id="to-one" href="/one">Uno</a><a id="to-two" href="/two">Dos</a></nav>
+	<button id="count" type="button" on:click="() => count.value++">{count.value}</button>
+	<button id="off" type="button" disabled on:click="() => (count.value = 100)">No</button>
+	<fieldset disabled><legend><button id="legend" type="button" on:click="() => (count.value = 7)">Leyenda</button></legend></fieldset>
+	<input id="field" />
+	<main><MeekoOutlet /></main>
+</template>
+`,
+			'app/pages/index.meeko': page('home'),
+			'app/pages/one.meeko': page('one'),
+			'app/pages/two.meeko': page('two'),
+			// Long enough for every click below to fall inside the transition.
+			'app/styles/main.css': 'nav > a, button, input { display: block; height: 40px }\n::view-transition-group(root) { animation-duration: 30s }\n',
+		},
+		async (origin) => {
+			const open = async () => {
+				const tab = await browser.newPage()
+				const errors: string[] = []
+				tab.on('pageerror', (error) => errors.push(error.message))
+				await tab.goto(`${origin}/`)
+				await tab.waitForFunction(() => performance.getEntriesByName('meeko-hydration').length > 0)
+				const centers = await tab.evaluate(() => {
+					const found: Record<string, { x: number; y: number }> = {}
+					for (const element of document.querySelectorAll('a, button, input')) {
+						const box = element.getBoundingClientRect()
+						found[element.id] = { x: box.left + 5, y: box.top + box.height / 2 }
+					}
+					return found
+				})
+				const move = (id: string) => tab.mouse.move(centers[id]!.x, centers[id]!.y)
+				/** Resolves with the page hit-testing `<html>` everywhere: its transition is running. */
+				const running = () => tab.waitForFunction(({ x, y }) => document.elementFromPoint(x, y) === document.documentElement, centers.count!)
+				const press = async (id: string) => {
+					await move(id)
+					await tab.mouse.down()
+					await tab.mouse.up()
+				}
+				/** Goes to /one, with nothing focused before, and leaves its transition running. */
+				const start = async () => {
+					await tab.evaluate(() => document.querySelector<HTMLAnchorElement>('#to-one')!.click())
+					await tab.locator('#one').waitFor()
+					await running()
+				}
+				return { tab, errors, move, press, start }
+			}
+
+			// A link: the second click of a quick reader navigates.
+			const links = await open()
+			await links.start()
+			await links.press('to-two')
+			await links.tab.locator('#two').waitFor()
+			assert.equal(new URL(links.tab.url()).pathname, '/two')
+			assert.deepEqual(links.errors, [])
+			await links.tab.close()
+
+			const controls = await open()
+			const count = () => controls.tab.locator('#count').innerText()
+			await controls.start()
+			await controls.press('count')
+			assert.equal(await count(), '1', 'one click, not two')
+			// The transition is over, and the next click is the native one.
+			await controls.press('count')
+			assert.equal(await count(), '2')
+			await controls.tab.close()
+
+			for (const [id, expected] of [
+				['off', '0'],
+				['legend', '7'],
+				['field', '0'],
+			] as const) {
+				const { tab, start, press } = await open()
+				await start()
+				await press(id)
+				assert.equal(await tab.locator('#count').innerText(), expected)
+				if (id === 'field') assert.equal(await tab.evaluate(() => document.activeElement?.id), 'field')
+				// The ring is for the keyboard, not for a click.
+				if (id === 'legend') assert.equal(await tab.evaluate(() => document.querySelector('#legend')!.matches(':focus:not(:focus-visible)')), true)
+				await tab.close()
+			}
+
+			// Pressed on one element and released on another: no click for either, as without a transition. A press on the
+			// link would start its native drag, which sends no release.
+			const drag = await open()
+			await drag.start()
+			await drag.move('count')
+			await drag.tab.mouse.down()
+			await drag.move('to-two')
+			await drag.tab.mouse.up()
+			assert.equal(await drag.tab.locator('#count').innerText(), '0')
+			assert.equal(new URL(drag.tab.url()).pathname, '/one')
+			await drag.tab.close()
+
+			// The transition starts with the button already down.
+			const held = await open()
+			await held.move('count')
+			await held.tab.mouse.down()
+			await held.start()
+			await held.tab.mouse.up()
+			assert.equal(await held.tab.locator('#count').innerText(), '1')
+			assert.deepEqual(held.errors, [])
+			await held.tab.close()
+		},
+	)
+})
+
 browserTest('un elemento con view-transition-name que sólo está en una página se funde con el patrón :only-child de la guía', 240_000, async (browser) => {
 	// The documented pattern (docs/routing-navigation-reference.md, View Transitions nativas).
 	const onlyChild = [

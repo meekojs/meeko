@@ -42,6 +42,9 @@ function startRouteTransition(browser: Window, update: () => void): ViewTransiti
 	return browser.document.startViewTransition(update)
 }
 
+/** The elements that a press focuses. */
+const FOCUSABLE = 'a[href], button, input, select, textarea, [tabindex], [contenteditable]'
+
 /** Coordina las transiciones nativas de una aplicación sin retrasar la carga ni duplicar commits. */
 export function createViewTransitionController(browser: Window) {
 	let active: ViewTransition | undefined
@@ -51,6 +54,49 @@ export function createViewTransitionController(browser: Window) {
 	}
 	return {
 		skip,
+		/**
+		 * Keeps the clicks made during a transition. While it runs, the browser hits no element of the captured page:
+		 * every pointer event goes to `<html>`, and so does the click of a mouse that was pressed or released in it.
+		 * A press or a release ends the transition, and that click is sent again to the element under the pointer.
+		 * Returns the function that stops it.
+		 */
+		keepClicks(): () => void {
+			const { document } = browser
+			let pressed: Element | null = null
+			let redirect = false
+			const onPointer = (event: PointerEvent): void => {
+				const interrupted = active !== undefined
+				if (interrupted) skip()
+				if (event.type === 'pointerdown') {
+					redirect = interrupted
+					// Once skipped, the page can be hit again at once.
+					pressed = interrupted ? document.elementFromPoint(event.clientX, event.clientY) : (event.target as Element)
+				} else if (interrupted) redirect = true
+			}
+			const onClick = (event: MouseEvent): void => {
+				if (!event.isTrusted) return
+				let target = redirect && pressed?.isConnected ? pressed : null
+				redirect = false
+				pressed = null
+				// A tap already has its element: the browser looks for it after the release.
+				if (event.target !== document.documentElement) return
+				// As in any click, the closest element that has both ends of it. One that is gone or disabled gets none.
+				const released = document.elementFromPoint(event.clientX, event.clientY)
+				while (target && !target.contains(released)) target = target.parentElement
+				if (!target || target === document.documentElement || target.closest(':disabled:not(fieldset)')) return
+				event.stopImmediatePropagation()
+				target.closest<HTMLElement>(FOCUSABLE)?.focus({ preventScroll: true, focusVisible: false })
+				target.dispatchEvent(new (event.constructor as typeof MouseEvent)(event.type, event))
+			}
+			browser.addEventListener('pointerdown', onPointer, true)
+			browser.addEventListener('pointerup', onPointer, true)
+			browser.addEventListener('click', onClick, true)
+			return () => {
+				browser.removeEventListener('pointerdown', onPointer, true)
+				browser.removeEventListener('pointerup', onPointer, true)
+				browser.removeEventListener('click', onClick, true)
+			}
+		},
 		async commit(update: () => void, signal: AbortSignal, enabled: boolean): Promise<boolean> {
 			if (signal.aborted) return false
 			let committed = false

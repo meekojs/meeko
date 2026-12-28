@@ -1533,6 +1533,7 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 		}
 	}
 	browser.document.addEventListener('click', onClick)
+	const releaseClicks = viewTransitions.keepClicks()
 	/** The CSRF token of the session, which a login or a logout rotates. */
 	const sessionToken = (): string | null => browser.document.querySelector('meta[name="meeko-csrf-token"]')?.getAttribute('content') ?? null
 	// A form submission is an action of its own: what was prefetched before it may be stale.
@@ -1658,6 +1659,7 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 			pageEdits.dispose()
 			refreshControl?.abort()
 			viewTransitions.skip()
+			releaseClicks()
 			// The document keeps the head of the last page.
 			documentHead.dispose()
 			navigator.dispose()
