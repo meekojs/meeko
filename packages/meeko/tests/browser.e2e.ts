@@ -2550,6 +2550,7 @@ browserTest('un clic hecho durante la transición de una navegación llega a su 
 	<nav><a id="to-one" href="/one">Uno</a><a id="to-two" href="/two">Dos</a></nav>
 	<button id="count" type="button" on:click="() => count.value++">{count.value}</button>
 	<button id="off" type="button" disabled on:click="() => (count.value = 100)">No</button>
+	<fieldset disabled><legend><button id="legend" type="button" on:click="() => (count.value = 7)">Leyenda</button></legend></fieldset>
 	<input id="field" />
 	<main><MeekoOutlet /></main>
 </template>
@@ -2583,13 +2584,13 @@ browserTest('un clic hecho durante la transición de una navegación llega a su 
 					await tab.mouse.down()
 					await tab.mouse.up()
 				}
-				/** Goes to /one and leaves its transition running. */
+				/** Goes to /one, with nothing focused before, and leaves its transition running. */
 				const start = async () => {
-					await press('to-one')
+					await tab.evaluate(() => document.querySelector<HTMLAnchorElement>('#to-one')!.click())
 					await tab.locator('#one').waitFor()
 					await running()
 				}
-				return { tab, errors, move, press, running, start }
+				return { tab, errors, move, press, start }
 			}
 
 			// A link: the second click of a quick reader navigates.
@@ -2613,6 +2614,7 @@ browserTest('un clic hecho durante la transición de una navegación llega a su 
 
 			for (const [id, expected] of [
 				['off', '0'],
+				['legend', '7'],
 				['field', '0'],
 			] as const) {
 				const { tab, start, press } = await open()
@@ -2620,15 +2622,18 @@ browserTest('un clic hecho durante la transición de una navegación llega a su 
 				await press(id)
 				assert.equal(await tab.locator('#count').innerText(), expected)
 				if (id === 'field') assert.equal(await tab.evaluate(() => document.activeElement?.id), 'field')
+				// The ring is for the keyboard, not for a click.
+				if (id === 'legend') assert.equal(await tab.evaluate(() => document.querySelector('#legend')!.matches(':focus:not(:focus-visible)')), true)
 				await tab.close()
 			}
 
-			// Pressed on one element and released on another: no click for either, as without a transition.
+			// Pressed on one element and released on another: no click for either, as without a transition. A press on the
+			// link would start its native drag, which sends no release.
 			const drag = await open()
 			await drag.start()
-			await drag.move('to-two')
-			await drag.tab.mouse.down()
 			await drag.move('count')
+			await drag.tab.mouse.down()
+			await drag.move('to-two')
 			await drag.tab.mouse.up()
 			assert.equal(await drag.tab.locator('#count').innerText(), '0')
 			assert.equal(new URL(drag.tab.url()).pathname, '/one')
@@ -2638,9 +2643,7 @@ browserTest('un clic hecho durante la transición de una navegación llega a su 
 			const held = await open()
 			await held.move('count')
 			await held.tab.mouse.down()
-			await held.tab.evaluate(() => document.querySelector<HTMLAnchorElement>('#to-one')!.click())
-			await held.tab.locator('#one').waitFor()
-			await held.running()
+			await held.start()
 			await held.tab.mouse.up()
 			assert.equal(await held.tab.locator('#count').innerText(), '1')
 			assert.deepEqual(held.errors, [])

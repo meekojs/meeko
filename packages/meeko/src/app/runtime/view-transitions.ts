@@ -83,9 +83,9 @@ export function createViewTransitionController(browser: Window) {
 				// As in any click, the closest element that has both ends of it. One that is gone or disabled gets none.
 				const released = document.elementFromPoint(event.clientX, event.clientY)
 				while (target && !target.contains(released)) target = target.parentElement
-				if (!target || target === document.documentElement || target.closest(':disabled')) return
+				if (!target || target === document.documentElement || target.closest(':disabled:not(fieldset)')) return
 				event.stopImmediatePropagation()
-				target.closest<HTMLElement>(FOCUSABLE)?.focus({ preventScroll: true })
+				target.closest<HTMLElement>(FOCUSABLE)?.focus({ preventScroll: true, focusVisible: false })
 				target.dispatchEvent(new (event.constructor as typeof MouseEvent)(event.type, event))
 			}
 			browser.addEventListener('pointerdown', onPointer, true)
