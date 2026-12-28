@@ -2,7 +2,7 @@ import { parseFragment } from 'parse5'
 
 import type { SfcSection } from './sfc'
 
-import { compileError, hyphenatedStandardElements, maskComponentTags, maskedFormTag, maskedSelectTag, parseErrorMessage, selfClosingMask, snippetTableTags } from './sfc'
+import { compileError, hyphenatedStandardElements, maskComponentTags, maskedFormTag, maskedSelectTag, parseErrorMessage, snippetTableTags } from './sfc'
 
 /** Atributo normalizado de una etiqueta de plantilla. */
 export interface TemplateAttribute {
@@ -112,7 +112,7 @@ function normalizeChildren(nodes: readonly ParsedNode[], context: NormalizeConte
 /** Recupera el nombre original de una etiqueta de componente y valida su cierre. */
 function componentTagName(node: ParsedNode, context: NormalizeContext): string | undefined {
 	const location = node.sourceCodeLocation
-	if (!location || !(node.tagName?.startsWith('j') || node.tagName?.startsWith(selfClosingMask))) return undefined
+	if (!location || !(node.tagName?.startsWith('j') || context.selfClosing.has(location.startOffset))) return undefined
 	const content = context.template.content
 	const name = /^<([A-Z][\w$]*)/.exec(content.slice(location.startOffset, location.startOffset + 256))?.[1]
 	if (!name) return undefined
@@ -187,8 +187,8 @@ function normalize(node: ParsedNode, context: NormalizeContext): TemplateNode {
 	}
 	// An implied `<tbody>` has a null location.
 	const element = location != null && context.elements.has(location.startOffset)
-	if (element || (location && node.tagName?.startsWith(selfClosingMask))) {
-		// `<div />` was read as `<ziv  >`, and `<component />` as `<zomponent  >`; the source keeps their name.
+	if (location && context.selfClosing.has(location.startOffset)) {
+		// The parser read a masked name (see `maskComponentTags`); the source keeps the written one.
 		const original = /^<([a-z][^\s/>]*)/i.exec(template.content.slice(location.startOffset, location.startOffset + 256))?.[1]?.toLowerCase()
 		if (original) {
 			result.nodeName = original

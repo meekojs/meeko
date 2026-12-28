@@ -49,6 +49,9 @@ test('<tag /> is an empty element that keeps the next nodes as siblings', () => 
 		[`<AppButton><AppButton /><AppButton>y</AppButton><em>z</em></AppButton><p>x</p>`, `AppButton(AppButton/ AppButton em) p`],
 		[`<Div><div /></Div><p>x</p>`, `Div(div/) p`],
 		[`<component is="AppButton"><component is="AppButton" /></component><p>x</p>`, `component(component/) p`],
+		[`<Td><td /></Td><Tr><tr /></Tr><Col><col /></Col><p>x</p>`, `Td(td/) Tr(tr/) Col(col/) p`],
+		// An element whose name starts like the mask.
+		[`<z-icon><a-icon /><z-icon /></z-icon><zebra>a</zebra><p>x</p>`, `z-icon(a-icon/ z-icon/) zebra p`],
 		[`<AppButton><snippet name="a"><snippet name="b" /></snippet><p>x</p></AppButton>`, `AppButton(snippet(snippet/) p)`],
 	]
 	for (const [template, expected] of cases) {
@@ -120,7 +123,7 @@ test('section parsing accepts <tag /> inside the template', () => {
 	assert.doesNotThrow(() => parseSfc(`${script}<template><div><span /></div><textarea /></template>`, 'Empty.meeko'))
 	const masked = maskComponentTags(`<div /><td /><span>x</span>`, { tableSnippets: true })
 	assert.deepEqual([...masked.elements], [0, 7])
-	assert.equal(masked.text, `<ziv  ><td  ><span>x</span>`)
+	assert.equal(masked.text, `<z\uE000v  ><td  ><span>x</span>`)
 })
 
 test('<template />, <script />, <style /> and unknown elements still need their end tag', () => {

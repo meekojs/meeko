@@ -160,10 +160,16 @@ export function isSelfClosableElement(name: string): boolean {
 }
 
 /**
- * First letter of a masked tag that closes itself. No HTML, SVG or MathML element starts with it, and no
- * end tag gets it: the `</Name>` of the element around a `<Name />` cannot close the inner one instead.
+ * What the first two letters of a tag that closes itself become. No element can be written with the
+ * second one, so no end tag matches: the `</Name>` around a `<Name />` cannot close the inner one instead.
  */
-export const selfClosingMask = 'z'
+const selfClosingMask = ['z', '\uE000'] as const
+
+/** Masks the name of the self-closing tag at `index`; a one-letter name only has room for the first letter. */
+function maskSelfClosingName(chars: string[], index: number): void {
+	chars[index + 1] = selfClosingMask[0]
+	if (/[^\s/>]/.test(chars[index + 2]!)) chars[index + 2] = selfClosingMask[1]
+}
 
 /** What a `<` inside a text interpolation becomes for the HTML parser, at the same position. */
 const maskedLessThan = '_'
@@ -198,9 +204,10 @@ function startTagEnd(html: string, from: number): { end: number; selfClosing: bo
  * Prepara las etiquetas de componente (`<AppButton>`, nombre que empieza por mayúscula) para el
  * parser HTML sin mover ninguna posición. La inicial pasa a `j`, que no empieza ningún elemento
  * HTML, para que `<Table>`, `<Input>` o `<Title>` no reciban las reglas de esos elementos. En una
- * etiqueta autocerrada (`<AppButton />`) pasa a `z`, para que el cierre de otra igual que la
- * contiene no la cierre a ella, y su `/` pasa a espacio. Quien analiza el árbol recupera el nombre original y
- * devuelve como hermanos los nodos que el parser metió dentro de una etiqueta autocerrada.
+ * etiqueta autocerrada (`<AppButton />`) cambian las dos primeras letras (`selfClosingMask`), para que
+ * el cierre de otra igual que la contiene no la cierre a ella, y su `/` pasa a espacio. Quien analiza el
+ * árbol recupera el nombre original y devuelve como hermanos los nodos que el parser metió dentro de
+ * una etiqueta autocerrada.
  * `blankComponents` borra cada etiqueta de componente cuando sólo interesan las secciones del
  * archivo: la plantilla valida después su cierre con mensajes propios. Un `{...}` del texto es
  * una expresión, como en `scanInterpolations`: cada `<` suyo (`{a < b}`, `{"<b>"}`) pasa a `_`
@@ -297,7 +304,7 @@ export function maskComponentTags(html: string, options: { blankComponents?: boo
 			// `<render ... />`, `<snippet ... />` and `<component is="..." />` close themselves like a component tag.
 			if (end?.selfClosing && (element![0] === '<render' || element![0] === '<snippet' || element![0] === '<component')) {
 				chars[end.end - 1] = ' '
-				chars[index + 1] = selfClosingMask
+				maskSelfClosingName(chars, index)
 				changed = true
 				selfClosing.add(index)
 				if (options.blankComponents) chars.fill(' ', index, end.end + 1)
@@ -305,7 +312,7 @@ export function maskComponentTags(html: string, options: { blankComponents?: boo
 				// The parser keeps it open and normalize closes it, as with `<Name />`. Renamed like it,
 				// `<textarea />` reads no raw text and `<table />` moves no sibling out of it.
 				chars[end.end - 1] = ' '
-				if (!keepsNameWhenSelfClosing.has(element[2]!.toLowerCase())) chars[index + 1] = selfClosingMask
+				if (!keepsNameWhenSelfClosing.has(element[2]!.toLowerCase())) maskSelfClosingName(chars, index)
 				changed = true
 				selfClosing.add(index)
 				elements.add(index)
@@ -320,7 +327,7 @@ export function maskComponentTags(html: string, options: { blankComponents?: boo
 		const end = tag[1] ? { end: html.indexOf('>', componentTag.lastIndex), selfClosing: false } : startTagEnd(html, componentTag.lastIndex)
 		if (!end || end.end < 0) break
 		if (end.selfClosing) {
-			chars[index + 1] = selfClosingMask
+			maskSelfClosingName(chars, index)
 			chars[end.end - 1] = ' '
 			selfClosing.add(index)
 		}
@@ -336,11 +343,18 @@ export function maskComponentTags(html: string, options: { blankComponents?: boo
 	if (options.tableSnippets) {
 		for (const table of tables) if (table.template) preserve.push(...table.tags)
 		for (const token of preserve) {
-			chars[token.at] = 'j'
 			if (token.name === 'col' && html[token.offset + 1] !== '/') {
+				// Masked, it is no longer void: it would stay open until the end of its section.
+				if (options.blankComponents) {
+					chars.fill(' ', token.offset, token.end + 1)
+					changed = true
+					continue
+				}
 				selfClosing.add(token.offset)
 				if (token.selfClosing) chars[token.end - 1] = ' '
 			}
+			if (selfClosing.has(token.offset)) maskSelfClosingName(chars, token.offset)
+			else chars[token.at] = 'j'
 			changed = true
 		}
 	}
