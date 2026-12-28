@@ -1528,7 +1528,9 @@ function renderNodeContent(node: TemplateNode, bindings: TemplateBindings, conte
 		const constant = fixed !== undefined && !link.resolve && !spread && (link.hreflang === undefined || link.hreflang.literal !== undefined)
 		if (constant) attrs.push({ kind: 'dynamic', expression: `__meeko.renderAttribute("href", ${resolved((expression, offset) => markSource(expression, offset))})` })
 		// `match="prefix"` passes its value; the default, `"exact"`, passes nothing.
-		const match = link.match?.literal === 'exact' ? undefined : link.match
+		// The link to "/" is always exact, as in isActive(): a resolver may turn it into "/en", which
+		// every page of that language is below.
+		const match = link.match?.literal === 'exact' || (link.to.literal === '/' && !context.narrow) ? undefined : link.match
 		// An aria-current of its own wins: `aria-current` or `bind:aria-current`, then the key of the
 		// spread. The type check reads the spread where it is written, and the value of the attribute here.
 		const own = (map: (expression: string, offset: number) => string): string | undefined => {
@@ -1538,7 +1540,8 @@ function renderNodeContent(node: TemplateNode, bindings: TemplateBindings, conte
 		// aria-current compares the resolved href, so `/guide` is current at `/en/guide` in English.
 		const current = (map: (expression: string, offset: number) => string): string => {
 			const explicit = own(map)
-			const mode = match ? (match.literal === undefined ? map(match.expression, match.offset) : match.expression) : undefined
+			const asked = match ? (match.literal === undefined ? map(match.expression, match.offset) : match.expression) : undefined
+			const mode = asked && link.to.literal === undefined && !context.narrow ? `(${map(link.to.expression, link.to.offset)}) === "/" ? undefined : ${asked}` : asked
 			return `__meeko.linkCurrent(__meeko_route, ${resolved(map)}${mode || explicit ? `, ${mode ?? 'undefined'}` : ''}${explicit ? `, ${explicit}` : ''})`
 		}
 		const marked = (expression: string, offset: number): string => markSource(expression, offset)

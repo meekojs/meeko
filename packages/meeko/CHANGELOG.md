@@ -4,6 +4,7 @@
 
 - **`useRoute().isActive()` compara con la dirección que da `app.resolveLink`.** En `/en/guide`, con el prefijo de idioma de `@meekojs/i18n`, `isActive("/guide")` daba `false`; ahora da `"page"`, como el `aria-current` de `<MeekoLink>`. `"/"` sigue coincidiendo sólo exacta ([#1127](https://github.com/meekojs/meeko/issues/1127)).
 - **`useLinkHref()` da la dirección final de una ruta, para quien pinta su propio enlace.** Se llama en el setup y devuelve una función con el destino de `navigate()`: `resolve({ to: "/guide" })` es `"/en/guide"` en una página en inglés. `href()` sigue sin aplicar los resolvedores ([#1127](https://github.com/meekojs/meeko/issues/1127)).
+- **`<MeekoLink to="/" match="prefix">` sólo se marca en la portada, también con prefijo de idioma.** Con `@meekojs/i18n`, el enlace apunta a `/en` y salía con `aria-current="true"` en todas las páginas en inglés ([#1130](https://github.com/meekojs/meeko/issues/1130)).
 
 ## 2.15.1 — 2026-12-28
 
