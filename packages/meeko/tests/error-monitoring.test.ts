@@ -4,7 +4,8 @@ import test from 'node:test'
 import type { AppManifest, ErrorReporterOptions } from '../src/framework-server.ts'
 
 import { monitoringObserver } from '../src/app/runtime/monitoring.ts'
-import { ApiError, createErrorReporter } from '../src/framework-server.ts'
+import { ApiError, createErrorReporter, createServerApp } from '../src/framework-server.ts'
+import { createDetachedPlatform } from '../src/server/runtime/platform.ts'
 import { ClientError } from '../src/shared/clients.ts'
 import { beacon, monitoringEndpoint as endpoint, monitoredApp, monitoringEnv, recordingFetch } from './helpers/monitoring.ts'
 
@@ -285,5 +286,35 @@ for (const { title, request, status } of [
 
 		assert.equal(response.status, status)
 		assert.equal(sent.length, 0)
+	})
+}
+
+const prerenderedHead = '<!doctype html><html><head><title>Home</title>'
+const prerenderedHtml = `${prerenderedHead}</head><body><div id="app">home</div></body></html>`
+const prerenderedSource = { get: async (pathname: string) => (pathname === '/' ? { html: prerenderedHtml, headOffset: prerenderedHead.length, etag: '"home-v1"' } : undefined) }
+
+for (const monitored of [true, false]) {
+	test(`a prerendered page ${monitored ? 'tells' : 'does not tell'} the browser where to send its errors ${monitored ? 'with' : 'without'} monitoring`, async () => {
+		const app = await createServerApp({
+			manifest: { ...manifest, routes: [{ id: '/', file: '/app/pages/home.meeko', layouts: [], render: 'prerender' }] },
+			production: true,
+			appName: 'shop',
+			platform: createDetachedPlatform(monitored ? { ...monitoringEnv, MEEKO_MONITORING_SAMPLE: '1' } : {}, 'node'),
+			load: async (key) => modules[key],
+			runtime: () => ({ onError: () => {}, sessions: false }),
+			prerender: prerenderedSource,
+		})
+
+		const first = await app.fetch(new Request('http://localhost/', { headers: { accept: 'text/html' } }))
+		const html = await first.text()
+		const etag = first.headers.get('etag')
+		const revalidated = await app.fetch(new Request('http://localhost/', { headers: { 'if-none-match': etag! } }))
+		await app.close()
+
+		assert.equal(html.includes('<meta name="meeko-monitoring" content="/_meeko/errors">'), monitored)
+		assert.equal(html.includes('<meta name="meeko-vitals" content="1">'), monitored)
+		assert.equal(monitored ? html.replace(/<meta name="meeko-(monitoring|vitals)"[^>]*>/g, '') : html, prerenderedHtml)
+		assert.equal(etag !== '"home-v1"', monitored, 'the ETag follows the HTML that is served')
+		assert.equal(revalidated.status, 304)
 	})
 }

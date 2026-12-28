@@ -14,7 +14,7 @@ import type { ContentSecurityPolicy } from './csp'
 import type { ContextServices, ServerRuntime, ServerRuntimeDefinition, ServerServicesContext } from './definition'
 import type { DevAllowedHosts } from './dev-hosts'
 import type { ServerManifest } from './discovery'
-import type { DocumentMarkup, DocumentOptions, PageHandlerOptions, PageModule, PageRoute, PrerenderSource } from './framework-render'
+import type { DocumentMarkup, DocumentOptions, PageHandlerOptions, PageModule, PageRoute, PrerenderedPage, PrerenderSource } from './framework-render'
 import type { ErrorReporter } from './monitoring'
 import type { ServerPlatform } from './platform'
 import type { RequestContext } from './request-context'
@@ -729,7 +729,8 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 		}
 		// The page handler adds the `modulepreload` links of each document, with its nonce.
 		// With monitoring, the page says where the browser sends its errors.
-		const clientHead = manifest.client.css.map((href) => `<link rel="stylesheet" href="${escapeHtml(href)}">`).join('') + (clientErrors ? `<meta name="${MONITORING_META_NAME}" content="${CLIENT_ERRORS_PATH}">` : '') + (performanceMonitor ? `<meta name="${VITALS_META_NAME}" content="${performanceMonitor.sample}">` : '')
+		const monitoringTags = (clientErrors ? `<meta name="${MONITORING_META_NAME}" content="${CLIENT_ERRORS_PATH}">` : '') + (performanceMonitor ? `<meta name="${VITALS_META_NAME}" content="${performanceMonitor.sample}">` : '')
+		const clientHead = manifest.client.css.map((href) => `<link rel="stylesheet" href="${escapeHtml(href)}">`).join('') + monitoringTags
 		// The host's document configuration refines the one baked into the build.
 		const documentConfig = mergeDocumentConfigs(normalizeDocumentConfig(manifest.document, 'manifest.document'), options.document?.config)
 		const document: DocumentOptions = {
@@ -774,7 +775,7 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 		const policy = options.production ? manifest.contentSecurityPolicy : undefined
 		const servedPages: PageHandlerOptions = {
 			...pageOptions,
-			...(options.prerender ? { prerendered: options.prerender } : {}),
+			...(options.prerender ? { prerendered: withMonitoringTags(options.prerender, monitoringTags) } : {}),
 			...(policy ? { contentSecurityPolicy: policy } : {}),
 		}
 		const respond = responseHeaders(policy, manifest.headers, manifest.publicFileHeaders)
@@ -930,5 +931,32 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 			throw new AggregateError([error, cleanupError], 'Meeko application startup and cleanup failed', { cause: cleanupError })
 		}
 		throw error
+	}
+}
+
+/**
+ * The build stores prerendered HTML without the monitoring tags (it has no key and must not): the
+ * server that serves it adds them once per page, at the head offset, with the `ETag` of the result.
+ */
+function withMonitoringTags(source: PrerenderSource, tags: string): PrerenderSource {
+	if (tags === '') return source
+	const served = new Map<string, { readonly from: PrerenderedPage; readonly page: PrerenderedPage }>()
+	return {
+		async get(pathname) {
+			const page = await source.get(pathname)
+			if (!page || !Number.isSafeInteger(page.headOffset) || page.headOffset < 0 || page.headOffset > page.html.length) return page
+			const known = served.get(pathname)
+			if (known && known.from.html === page.html && known.from.etag === page.etag) return known.page
+			const html = page.html.slice(0, page.headOffset) + tags + page.html.slice(page.headOffset)
+			const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(html)))
+			const etag = `"${btoa(String.fromCharCode(...digest))
+				.replaceAll('+', '-')
+				.replaceAll('/', '_')
+				.replaceAll('=', '')
+				.slice(0, 27)}"`
+			const result: PrerenderedPage = { ...page, html, etag }
+			served.set(pathname, { from: page, page: result })
+			return result
+		},
 	}
 }
