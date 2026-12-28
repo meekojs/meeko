@@ -112,9 +112,24 @@ function fitName(name: string): string {
 	if (utf8Length(name) <= maxFileNameBytes) return name
 	const dot = name.lastIndexOf('.')
 	const extension = dot > 0 && name.length - dot <= 16 ? name.slice(dot) : ''
-	const stem = Array.from(extension ? name.slice(0, dot) : name)
-	while (stem.length && utf8Length(stem.join('') + extension) > maxFileNameBytes) stem.pop()
-	return stem.join('') + extension
+	let free = maxFileNameBytes - utf8Length(extension)
+	let stem = ''
+	for (const character of extension ? name.slice(0, dot) : name) {
+		free -= utf8Length(character)
+		if (free < 0) break
+		stem += character
+	}
+	return stem + extension
+}
+
+/** `text` without the dots and spaces at its ends. */
+function trimName(text: string): string {
+	const trimmed = (index: number) => text[index] === ' ' || text[index] === '.'
+	let start = 0
+	let end = text.length
+	while (start < end && trimmed(start)) start++
+	while (end > start && trimmed(end - 1)) end--
+	return text.slice(start, end)
 }
 
 /**
@@ -139,10 +154,7 @@ function fitName(name: string): string {
 export function safeFileName(name: string): string {
 	// Tabs and line breaks become spaces before the other invisible characters go.
 	const base = name.replace(/\s+/g, ' ').replace(invisible, '').normalize('NFC').split(/[/\\]/).at(-1)!
-	const cleaned = base
-		.replace(/[<>:"|?*]/g, '_')
-		.replace(/ {2,}/g, ' ')
-		.replace(/^[ .]+|[ .]+$/g, '')
+	const cleaned = trimName(base.replace(/[<>:"|?*]/g, '_').replace(/ {2,}/g, ' '))
 	const named = reservedWindowsName.test(cleaned) ? `_${cleaned}` : cleaned
 	return fitName(named) || 'file'
 }

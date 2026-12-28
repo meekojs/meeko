@@ -72,6 +72,13 @@ test('safeFileName cuts a long name to 255 bytes of UTF-8 and keeps its extensio
 	assert.ok(name.endsWith('ñ.pdf'))
 })
 
+test('safeFileName reads a very long name at once', () => {
+	const started = performance.now()
+	assert.equal(safeFileName(`${'a'.repeat(80_000)}.pdf`), `${'a'.repeat(251)}.pdf`)
+	assert.equal(safeFileName(`a${'.'.repeat(80_000)}b`), `a${'.'.repeat(253)}b`)
+	assert.ok(performance.now() - started < 5000)
+})
+
 // The server side: declared rules per file field of a native form.
 
 type Upload = { avatar?: File; docs?: File[]; title?: string }

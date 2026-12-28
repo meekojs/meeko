@@ -4,7 +4,7 @@
 
 Corrección de seguridad de los formularios nativos. Actualiza si alguna ruta de API declara `form`.
 
-- **Leer un envío nativo cuesta en proporción a su tamaño.** Vale para la lectura de los campos y para los errores y valores de `form.echo` que no caben en la cookie. Lo que vuelve al formulario es lo mismo que antes.
+- **Leer un envío nativo cuesta en proporción a su tamaño.** Vale para la lectura de los campos, el nombre de los archivos de `form.files` (también con `safeFileName`) y los errores y valores de `form.echo` que no caben en la cookie. Los resultados son los mismos que antes.
 - **`server.secureDefaults` ya no bloquea el icono vacío de una página sin icono propio.** Su política incluye `img-src 'self' data:`; una directiva `img-src` del proyecto la sigue sustituyendo ([#983](https://github.com/meekojs/meeko/issues/983)).
 - **La monitorización ya no envía como error una petición cancelada.** Un `AbortError` sin atender, como el de una navegación que reemplaza a otra, sigue llegando a `onError` de la aplicación ([#1054](https://github.com/meekojs/meeko/issues/1054)).
 
