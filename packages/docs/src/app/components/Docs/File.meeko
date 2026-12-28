@@ -1,0 +1,42 @@
+<script lang="ts">
+	import { useI18n } from '@meekojs/i18n'
+
+	import * as DocsCode from './Code.meeko'
+
+	// <DocsFile>: a whole file of the site, to copy. The page only writes its path: the `meeko-docs:examples` plugin of the
+	// module reads it, and gives it in `highlighted` (`open`) or in `load`, which brings it when this is mounted.
+	const props = defineProps<{
+		/** The file, from the root of the site. */
+		path: string
+		/** Its code is written in the page. For one that is in sight from the start. */
+		open?: boolean
+		/** Written by the plugin: where the file goes in the site of who copies it. */
+		file?: string
+		/** Written by the plugin, by language. */
+		highlighted?: Readonly<Record<string, string>>
+		/** Written by the plugin, by language. */
+		load?: Readonly<Record<string, () => Promise<{ default: string }>>>
+	}>()
+
+	const { locale } = useI18n()
+
+	const code = signal(props.highlighted?.[locale])
+
+	onMounted(() => {
+		if (code.value === undefined) void props.load?.[locale]?.().then((module) => (code.value = module.default))
+	})
+</script>
+
+<template>
+	<DocsCode
+		if="code.value !== undefined"
+		bind:highlighted="code.value"
+		bind:label="props.file"
+	/>
+	<!-- As tall as a long file, so nothing below moves much when it comes. -->
+	<UISkeleton
+		else
+		height="20rem"
+		width="100%"
+	/>
+</template>

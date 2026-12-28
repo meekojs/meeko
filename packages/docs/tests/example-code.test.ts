@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
-import { exampleCode, exampleTags } from '../src/example-code.ts'
+import { copiedPath, exampleCode, exampleTags, fileCode, fileTags } from '../src/example-code.ts'
 
 const messages: Readonly<Record<string, string>> = {
 	'badge.count': 'Quedan {n} de {total}',
@@ -136,4 +136,156 @@ test('exampleTags lists the examples of a page and says which one is open', () =
 	expect(others).toEqual([])
 	expect(tag).toMatchObject({ id: 'one', open: true })
 	expect(source.slice(0, tag!.attributesAt)).toEndWith('<DocsExample')
+})
+
+describe('fileCode', () => {
+	const screen = `<script server lang="ts">
+	export const route = definePage({ headers: { frameAncestors: 'self' } })
+
+	const { t } = await usePageI18n()
+
+	export const head = { title: t('badge.draft') }
+</script>
+
+<script lang="ts">
+	const { localePath, t } = useI18n()
+
+	// Not part of the texts.
+	const next = () => navigate({ to: '/demo/access/code' })
+	const label = t('badge.count', { n: 3, total: 5 })
+</script>
+
+<template>
+	<!-- A note that stays. -->
+	<UIButton
+		bind:href="localePath('/demo/access/forgot')"
+		bind:title="t('badge.draft')"
+	>
+		{t('badge.draft')}
+	</UIButton>
+	<MeekoLink to="/demo/access">{label}</MeekoLink>
+</template>
+
+<style scoped>
+	.access {
+		max-width: 30rem;
+	}
+</style>
+`
+
+	test('shows a whole file as of who copies it: its texts, its own links and nothing of the site', () => {
+		expect(fileCode(screen, 'page.meeko', text, 'demo')).toBe(`<script server lang="ts">
+	export const head = { title: 'Borrador' }
+</script>
+
+<script lang="ts">
+	// Not part of the texts.
+	const next = () => navigate({ to: '/access/code' })
+	const label = \`Quedan \${3} de \${5}\`
+</script>
+
+<template>
+	<!-- A note that stays. -->
+	<UIButton
+		bind:href="href('/access/forgot')"
+		title="Borrador"
+	>
+		Borrador
+	</UIButton>
+	<MeekoLink to="/access">{label}</MeekoLink>
+</template>
+
+<style scoped>
+	.access {
+		max-width: 30rem;
+	}
+</style>`)
+	})
+
+	test.each([
+		[
+			'leaves out a block that was only of the site',
+			`<script server lang="ts">
+	export const route = definePage({ headers: { frameAncestors: 'self' } })
+</script>
+
+<template>
+	<p />
+</template>`,
+			`<template>
+	<p />
+</template>`,
+		],
+		[
+			'keeps the options of a route that are not the headers of the site',
+			`<script server lang="ts">
+	export const route = definePage({ headers: { frameAncestors: 'self' }, layout: 'bare' })
+</script>
+
+<template>
+	<p />
+</template>`,
+			`<script server lang="ts">
+	export const route = definePage({ layout: 'bare' })
+</script>
+
+<template>
+	<p />
+</template>`,
+		],
+		[
+			'keeps of the languages what something else reads',
+			`<script lang="ts">
+	const { locale, t } = useI18n()
+</script>
+
+<template>
+	<p bind:lang="locale">{t('badge.draft')}</p>
+</template>`,
+			`<script lang="ts">
+	const { locale } = useI18n()
+</script>
+
+<template>
+	<p bind:lang="locale">Borrador</p>
+</template>`,
+		],
+		[
+			'moves the pages that a layout claims',
+			`<script lang="ts">
+	defineLayout({ pages: ['demo/access/**', '!demo/access/aside'] })
+
+	const { t } = useI18n()
+</script>
+
+<template>
+	<p>{t('badge.draft')}</p>
+</template>`,
+			`<script lang="ts">
+	defineLayout({ pages: ['access/**', '!access/aside'] })
+</script>
+
+<template>
+	<p>Borrador</p>
+</template>`,
+		],
+	])('%s', (_, source, code) => {
+		expect(fileCode(source, 'page.meeko', text, 'demo')).toBe(code)
+	})
+
+	test('moves only the links of a file that is not a component', () => {
+		expect(fileCode("export const home = '/demo/access'\n", 'home.ts', text, 'demo')).toBe("export const home = '/access'")
+	})
+
+	test('names the file where who copies it puts it', () => {
+		expect(copiedPath('app/pages/demo/access/index.meeko', 'demo')).toBe('app/pages/access/index.meeko')
+	})
+})
+
+test('fileTags lists the files that a page shows', () => {
+	const source = '<template>\n\t<DocsFile\n\t\topen\n\t\tpath="app/layouts/access.meeko"\n\t/>\n\t<DocsFile path="app/pages/demo/access/index.meeko" />\n</template>\n'
+	expect(fileTags(source, 'page.meeko').map(({ open, path }) => [path, open])).toEqual([
+		['app/layouts/access.meeko', true],
+		['app/pages/demo/access/index.meeko', false],
+	])
 })

@@ -18,6 +18,14 @@ export interface ExampleTag {
 	readonly attributesAt: number
 }
 
+/** A `<DocsFile>` of a page: a whole file of the site to copy. */
+export interface FileTag {
+	/** The file, from the root of the site. */
+	readonly path: string
+	readonly open: boolean
+	readonly attributesAt: number
+}
+
 interface Edit {
 	readonly start: number
 	readonly end: number
@@ -25,6 +33,7 @@ interface Edit {
 }
 
 const exampleComponent = 'DocsExample'
+const fileComponent = 'DocsFile'
 
 /** Attributes without a colon whose value is an expression. */
 const expressionAttributes = new Set(['args', 'bind', 'else-if', 'html', 'if', 'is', 'model', 'snippet'])
@@ -49,13 +58,20 @@ function* descendants(node: TemplateNode): Generator<TemplateNode> {
 
 const attributeOf = (node: TemplateNode, name: string): TemplateAttribute | undefined => node.attrs?.find((attribute) => attribute.name === name)
 
-const exampleNodes = (source: string, filename: string): TemplateNode[] => [...descendants(parseTemplate(source, parseSfc(source, filename).template, filename))].filter((node) => node.componentName === exampleComponent)
+const componentNodes = (source: string, filename: string, component: string): TemplateNode[] => [...descendants(parseTemplate(source, parseSfc(source, filename).template, filename))].filter((node) => node.componentName === component)
 
-function idOf(node: TemplateNode, filename: string): string {
-	const id = attributeOf(node, 'id')?.value
-	if (!id) throw new Error(`${filename}: every <${exampleComponent}> needs a written id, the one of its address.`)
-	return id
+function writtenAttribute(node: TemplateNode, name: string, filename: string, why: string): string {
+	const value = attributeOf(node, name)?.value
+	if (!value) throw new Error(`${filename}: every <${node.componentName}> needs a written ${name}, ${why}.`)
+	return value
 }
+
+const idOf = (node: TemplateNode, filename: string): string => writtenAttribute(node, 'id', filename, 'the one of its address')
+
+const tagOf = (node: TemplateNode, component: string) => ({
+	open: attributeOf(node, 'open') !== undefined,
+	attributesAt: node.start + 1 + component.length,
+})
 
 /**
  * The examples of a page, in its order.
@@ -64,11 +80,17 @@ function idOf(node: TemplateNode, filename: string): string {
  * @param filename Its path, for the errors.
  */
 export function exampleTags(source: string, filename: string): ExampleTag[] {
-	return exampleNodes(source, filename).map((node) => ({
-		id: idOf(node, filename),
-		open: attributeOf(node, 'open') !== undefined,
-		attributesAt: node.start + 1 + exampleComponent.length,
-	}))
+	return componentNodes(source, filename, exampleComponent).map((node) => ({ id: idOf(node, filename), ...tagOf(node, exampleComponent) }))
+}
+
+/**
+ * The files that a page shows whole, in its order.
+ *
+ * @param source Text of the `.meeko` file.
+ * @param filename Its path, for the errors.
+ */
+export function fileTags(source: string, filename: string): FileTag[] {
+	return componentNodes(source, filename, fileComponent).map((node) => ({ path: writtenAttribute(node, 'path', filename, 'the file it shows'), ...tagOf(node, fileComponent) }))
 }
 
 /** A JavaScript string that also fits in an attribute between double quotes. */
@@ -300,7 +322,7 @@ function importOnly(code: string, needed: ReadonlySet<string>): string {
 /** What a page takes from `useI18n()`, with only what something reads, such as `localePath`. */
 const i18nOnly = (code: string, needed: ReadonlySet<string>): string =>
 	code.replace(
-		/\{([^{}]*)\}(?= = useI18n\(\))/,
+		/\{([^{}]*)\}(?= = (?:useI18n|await usePageI18n)\(\))/,
 		(_, names: string) =>
 			`{ ${names
 				.split(',')
@@ -362,7 +384,7 @@ function readComponent(source: string, children: readonly TemplateNode[], text: 
  * @param components The components of the examples.
  */
 export function exampleCode(source: string, filename: string, id: string, text: ExampleText, components: ExampleComponents = () => undefined): string {
-	const example = exampleNodes(source, filename).find((node) => idOf(node, filename) === id)
+	const example = componentNodes(source, filename, exampleComponent).find((node) => idOf(node, filename) === id)
 	if (!example) throw new Error(`${filename} has no example ${id}.`)
 	const children = childrenOf(example)
 	if (!children.some((child) => source.slice(child.start, child.end).trim())) throw new Error(`${filename}: the example ${id} is empty.`)
@@ -381,4 +403,100 @@ export function exampleCode(source: string, filename: string, id: string, text: 
 	const [only] = /^<(\w+) \/>$/.exec(code) ? files.values() : []
 	if (only !== undefined && files.size === 1) return only
 	return [code, ...[...files].map(([name, own]) => `<!-- ${name}.meeko -->\n${own}`)].join('\n\n')
+}
+
+/** Where the file of a screen goes in the site of who copies it: without the folder they are in here. */
+export const copiedPath = (path: string, screens: string): string => path.replace(`/${screens}/`, '/')
+
+/** The same for what is written inside: a link, `'/demo/access'`, or a pattern of pages, `'!demo/access/**'`. */
+const outsideScreens = (code: string, screens: string): string => code.replace(new RegExp(`(['"\`]!?/?)${screens}/`, 'g'), '$1')
+
+/** Who copies a page has no languages: their links are those of `href()`. */
+const withoutLocalePath = (code: string): string => code.replace(/\b(?:i18n\.)?localePath\(/g, 'href(')
+
+/** Names that a file takes from the languages and that stop being read with its texts in their place. */
+const translatorNames = new Set(['i18n', 'localePath', 't'])
+
+/** `const { t } = useI18n()`, `const { t } = await usePageI18n()` or `const { t } = i18n`. */
+function isTranslator(statement: ts.Statement): boolean {
+	return (
+		ts.isVariableStatement(statement) &&
+		statement.declarationList.declarations.some(({ initializer }) => {
+			const value = initializer && ts.isAwaitExpression(initializer) ? initializer.expression : initializer
+			if (!value) return false
+			return ts.isCallExpression(value) ? /^use(?:Page)?I18n$/.test(value.expression.getText()) : value.getText() === 'i18n'
+		})
+	)
+}
+
+/** The headers of a route are those of the site, such as who can frame it: they go, and the route with them if that was all. */
+function headersEdit(statement: ts.Statement): Edit | undefined {
+	if (!ts.isVariableStatement(statement)) return undefined
+	const call = statement.declarationList.declarations[0]?.initializer
+	if (!call || !ts.isCallExpression(call) || call.expression.getText() !== 'definePage') return undefined
+	const [options] = call.arguments
+	if (!options || !ts.isObjectLiteralExpression(options)) return undefined
+	const headers = options.properties.find((property) => property.name?.getText() === 'headers')
+	if (!headers) return undefined
+	if (options.properties.length === 1) return lineEdit(statement)
+	const rest = options.properties.filter((property) => property !== headers).map((property) => property.getText())
+	return { start: options.getStart(), end: options.end, text: `{ ${rest.join(', ')} }` }
+}
+
+/** Takes out a statement with its lines, and the empty ones after it. */
+function lineEdit(statement: ts.Statement): Edit {
+	const code = statement.getSourceFile().text
+	const start = code.lastIndexOf('\n', statement.getStart()) + 1
+	return { start, end: statement.end + /^[^\S\n]*(?:\n(?:[^\S\n]*(?=\n))*)?\n?/.exec(code.slice(statement.end))![0].length, text: '' }
+}
+
+/**
+ * A whole file of a screen as who copies it has it: its texts are those of one language instead of keys, its links are
+ * theirs, and what is only of the site is left out.
+ *
+ * @param source Text of the file.
+ * @param filename Its path, for the errors.
+ * @param text The messages of the language.
+ * @param screens The folder of `app/pages` that has the screens, such as `demo`.
+ */
+export function fileCode(source: string, filename: string, text: ExampleText, screens: string): string {
+	const unix = source.replaceAll('\r\n', '\n')
+	if (!filename.endsWith('.meeko')) return outsideScreens(unix, screens).trimEnd()
+	const sfc = parseSfc(unix, filename)
+	const messages = createMessages(text, filename)
+	const template = parseTemplate(unix, sfc.template, filename)
+	const { markup, expressions } = readMarkup(unix, childrenOf(template), text, filename)
+	const scripts = [sfc.server, sfc.script]
+		.filter((section) => section !== undefined && !section.implicit)
+		.map((section) => {
+			const code = withoutLocalePath(messages.resolve(section!.content))
+			return { section: section!, code, statements: parseCode(code).statements }
+		})
+	const needed = new Set<string>()
+	const read = (node: ts.Node) => {
+		for (const name of readNames(node)) needed.add(name)
+	}
+	for (const { statements } of scripts) for (const statement of statements) if (!isTranslator(statement)) read(statement)
+	for (const expression of expressions) read(parseCode(`(${withoutLocalePath(expression)})`))
+
+	const edits: Edit[] = [{ start: sfc.template.contentStart, end: sfc.template.contentEnd, text: `\n${indent(withoutLocalePath(markup))}\n` }]
+	for (const { section, code, statements } of scripts) {
+		const own = statements.flatMap((statement): Edit[] => {
+			if (!isTranslator(statement)) {
+				const headers = headersEdit(statement)
+				return headers ? [headers] : []
+			}
+			const names = [...declaredNames(statement)]
+			const kept = new Set(names.filter((name) => needed.has(name) && (name === 'i18n' || !translatorNames.has(name))))
+			if (!kept.size) return [lineEdit(statement)]
+			return [{ start: statement.getStart(), end: statement.end, text: i18nOnly(statement.getText(), kept) }]
+		})
+		const result = applyEdits(code, own)
+			.replace(/^\n(?:[^\S\n]*\n)+/, '\n')
+			.replace(/\n(?:[^\S\n]*\n)+$/, '\n')
+		if (result.trim()) edits.push({ start: section.contentStart, end: section.contentEnd, text: result })
+		// An empty block goes with the lines that set it apart.
+		else edits.push({ start: section.start, end: section.end + /^\s*/.exec(unix.slice(section.end))![0].length, text: '' })
+	}
+	return outsideScreens(applyEdits(unix, edits), screens).trimEnd()
 }
