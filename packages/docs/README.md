@@ -6,6 +6,7 @@
 - `src/app/components/Docs/` contiene el Shell, su adaptador, la navegación, la página, los bloques de código y la tabla de API, todos sobre `@meekojs/ui`.
 - `src/runtime/shell.ts` declara `DocsShellView`, el contrato del Shell (`meeko-docs/shell`).
 - `src/app/styles/docs.css` sólo dispone las guías: `DocsPreview` (el marco de una demo), `.docs-actions`, `.docs-stack`, `.docs-grid` y `.docs-showcase`. **Esta base no tiene diseño propio:** ni paleta, ni fuentes, ni tema. Los colores y los tamaños son las variables de [`@meekojs/ui`](https://github.com/meekojs/ui) (`--color-text-muted`, `--color-border`, `--text-section`…), que también sirve la fuente.
+- `src/app/styles/article.css` viste el HTML que escribe el render de `meeko-docs-content` (código, avisos, tablas y enlaces de los títulos) dentro de un `ui-prose`. La cargan `apps/meeko`, con `@import "meeko-docs/article.css"`, y la vista previa del dashboard, como texto.
 - `scripts/assets.ts` copia el logo y los iconos de `assets/brand/` (raíz del repositorio) al `public/brand/` de la aplicación que lo ejecuta.
 - `scripts/build.ts` genera declaraciones adyacentes de los componentes externos mediante la CLI de Meeko y el rebase común del monorepo. Las declaraciones se ignoran y se actualizan sólo si cambia su contenido.
 
