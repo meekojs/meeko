@@ -26,7 +26,12 @@ async function mountedPage(t: test.TestContext, monitored: boolean) {
 	t.mock.method(console, 'error', () => {})
 	await mountClientApp({ routes, root: browser.document.getElementById('app') as unknown as Element, payload: browser.document.getElementById('meeko-payload')!.textContent!, loadPage: async () => home, browser: browser as unknown as Window })
 	const fail = (error: Error) => browser.dispatchEvent(new browser.ErrorEvent('error', { cancelable: true, error, message: error.message, filename: 'https://example.test/app.js' }))
-	return { beacons, fail }
+	const reject = (reason: unknown) => {
+		const event = new browser.Event('unhandledrejection', { cancelable: true })
+		Object.defineProperty(event, 'reason', { value: reason })
+		browser.dispatchEvent(event)
+	}
+	return { beacons, fail, reject }
 }
 
 test('an uncaught error of a monitored page is sent to the server without the query, and still logged', async (t) => {
@@ -81,6 +86,26 @@ test('an error of the application that an extension called into is sent', async 
 	const { beacons, fail } = await mountedPage(t, true)
 
 	fail(thrown('boom', 'Error: boom\n    at save (https://example.test/app.js:1:5)\n    at chrome-extension://abcdef/content.js:1:20'))
+
+	assert.equal(beacons.length, 1)
+})
+
+test('an unattended AbortError rejection is not sent, but any other rejection is', async (t) => {
+	const { beacons, reject } = await mountedPage(t, true)
+
+	reject(new DOMException('This operation was aborted', 'AbortError'))
+	reject(Object.assign(new Error('aborted'), { name: 'AbortError' }))
+	assert.equal(beacons.length, 0)
+
+	reject(new DOMException('The operation timed out', 'TimeoutError'))
+	reject(new TypeError('x is undefined'))
+	assert.equal(beacons.length, 2)
+})
+
+test('an AbortError thrown as an uncaught error is still sent', async (t) => {
+	const { beacons, fail } = await mountedPage(t, true)
+
+	fail(Object.assign(new Error('aborted'), { name: 'AbortError' }))
 
 	assert.equal(beacons.length, 1)
 })
