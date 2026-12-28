@@ -2148,6 +2148,7 @@ function initialAt(initial: unknown, path: readonly string[]): unknown {
 function emptyAs(initial: unknown): unknown {
 	if (typeof initial === 'string') return ''
 	if (Array.isArray(initial)) return []
+	if (initial === null) return null
 	return typeof initial === 'boolean' ? false : undefined
 }
 

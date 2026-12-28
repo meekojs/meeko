@@ -134,18 +134,19 @@ const projectInput: Schema<unknown, Project> = {
 	},
 }
 
-type Contact = { name: string; email?: string; tags?: string[]; meta?: { note?: string }; rows?: { note?: string; qty?: number; done?: boolean }[] }
+type Contact = { name: string; email?: string; when?: string | null; tags?: string[]; meta?: { note?: string }; rows?: { note?: string; qty?: number; done?: boolean }[] }
 /** Optional fields that read an empty text as not given, as a transform of `""` to `undefined` does. */
 const contactInput: Schema<unknown, Contact> = {
 	'~standard': {
 		version: 1,
 		validate(value) {
-			const input = (value ?? {}) as { email?: unknown; tags?: unknown; meta?: { note?: unknown }; rows?: { note?: unknown; qty?: unknown }[] }
+			const input = (value ?? {}) as { email?: unknown; when?: unknown; tags?: unknown; meta?: { note?: unknown }; rows?: { note?: unknown; qty?: unknown }[] }
 			const issues: Issue[] = []
 			const reject = (found: unknown, ...path: PropertyKey[]) => {
 				if (found === '') issues.push({ message: 'Vacío.', path: path.map((key) => ({ key })) })
 			}
 			reject(input.email, 'email')
+			reject(input.when, 'when')
 			reject(input.tags, 'tags')
 			reject(input.meta?.note, 'meta', 'note')
 			for (const [index, row] of (input.rows ?? []).entries()) {
@@ -156,14 +157,14 @@ const contactInput: Schema<unknown, Contact> = {
 		},
 	},
 }
-const contactInitial = { name: '', email: '', tags: [] as string[], meta: { note: '' }, rows: [{ note: '', qty: 1 as number | undefined }] }
+const contactInitial = { name: '', email: '', when: null as string | null, tags: [] as string[], meta: { note: '' }, rows: [{ note: '', qty: 1 as number | undefined }] }
 /** A page that reads the length of its text and list fields, as a character counter does. */
 const contactPage = {
 	renderWithState() {
 		const form = useForm({ initial: contactInitial, action: '/api/contact', submit: async () => undefined })
-		const { email, tags, meta, rows } = form.fields
+		const { email, when, tags, meta, rows } = form.fields
 		const lengths = [email.value.length, tags.value.length, meta.value.note.length, ...rows.value.map((row) => row.note.length)]
-		return { html: `<p id="values">${JSON.stringify({ email: email.value, tags: tags.value, meta: meta.value, rows: rows.value, lengths })}</p>`, state: {} }
+		return { html: `<p id="values">${JSON.stringify({ email: email.value, when: when.value, tags: tags.value, meta: meta.value, rows: rows.value, lengths })}</p>`, state: {} }
 	},
 }
 
@@ -325,7 +326,7 @@ const modules: Record<string, unknown> = {
 		default: defineApiRoute({
 			body: contactInput,
 			status: 204,
-			form: { echo: ['name', 'email', 'tags', 'meta', 'rows'] },
+			form: { echo: ['name', 'email', 'when', 'tags', 'meta', 'rows'] },
 			handler: () => {
 				throw new ApiError('TAKEN', 409)
 			},
@@ -1146,11 +1147,11 @@ test('a value dropped because the cookie does not fit is not taken for one that 
 
 test('a field sent empty comes back empty the way initial says, inside objects and rows too', async () => {
 	const server = await app()
-	const response = await server.fetch(post('/api/contact', 'name=Web&email=&tags=&meta.note=&rows.0.note=&rows.0.qty=&rows.1.note=&rows.1.qty=&return=%2Fcontact'))
+	const response = await server.fetch(post('/api/contact', 'name=Web&email=&when=&tags=&meta.note=&rows.0.note=&rows.0.qty=&rows.1.note=&rows.1.qty=&return=%2Fcontact'))
 	const page = await server.fetch(new Request(`${origin}/contact`, { headers: { cookie: flashCookie(response) } }))
 	assert.equal(page.status, 200)
 	const shown = JSON.parse(/<p id="values">(.*?)<\/p>/.exec(await page.text())![1]!) as unknown
-	assert.deepEqual(shown, { email: '', tags: [], meta: { note: '' }, rows: [{ note: '' }, { note: '' }], lengths: [0, 0, 0, 0, 0] })
+	assert.deepEqual(shown, { email: '', when: null, tags: [], meta: { note: '' }, rows: [{ note: '' }, { note: '' }], lengths: [0, 0, 0, 0, 0] })
 	await server.close()
 })
 
