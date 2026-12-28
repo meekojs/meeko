@@ -4,7 +4,7 @@ import type { AnyApiOperation, ApiMutationArguments, ApiMutationInput, ClientErr
 import type { MutationOptions, RetrySafeMutation, RetrySafeOptions } from '../../runtime/mutations'
 
 import { batch, createContext, effect, findContext, isSignal, onCleanup, provide, signal, untrack } from '../../../core/reactivity'
-import { isClientError } from '../../../shared/clients'
+import { isClientError, isNetworkFailure } from '../../../shared/clients'
 import { checkDataKey, checkDataKeys, registerDataDependent } from '../../../shared/invalidation'
 import { currentBoundary } from '../../runtime/boundary'
 /**
@@ -153,12 +153,14 @@ export interface DataResourceOptions {
 	 */
 	readonly keys?: readonly DataKey[] | ReadonlySignal<readonly DataKey[]> | (() => readonly DataKey[])
 	/**
-	 * Con `true`, un recurso esperado con `await` cuya petición responde un error no hace fallar la
-	 * página (desde `2.0`): `data` vale `null` y `error`, el `ClientError`. Sirve para un dato que sólo
+	 * Con `true`, un recurso esperado con `await` cuya petición falla no hace fallar la página (desde
+	 * `2.0`): `data` vale `null` y `error`, el `ClientError` de la respuesta o, si en el navegador no
+	 * llega ninguna por falta de conexión, el `TypeError` de `fetch`. Sirve para un dato que sólo
 	 * algunos usuarios pueden leer (`403`) o sin el que la página sigue teniendo sentido. El error viaja
 	 * en el payload y la hidratación no repite la petición; `refresh()` sí. Sin esta opción, un `await`
-	 * que falla muestra la página de error. Sólo cuenta la respuesta del servidor: un fallo de red o del
-	 * propio código sigue lanzándose. Sin `await` no cambia nada, porque un fallo sólo actualiza `error`.
+	 * que falla muestra la página de error. Una petición cancelada, un fallo del propio código y los de
+	 * un `fetch` propio en `ClientOptions` siguen lanzándose. Sin `await` no cambia nada, porque un
+	 * fallo sólo actualiza `error`.
 	 * @since 2.0.0
 	 */
 	readonly optional?: false
@@ -198,7 +200,7 @@ export interface DataResourceOptions {
  * ```
  */
 export interface OptionalDataResourceOptions extends Omit<DataResourceOptions, 'optional'> {
-	/** Un error de la respuesta deja `data` en `null` y `error` relleno en lugar de hacer fallar la página. */
+	/** Un error de la respuesta, o quedarse sin ella en el navegador, deja `data` en `null` y `error` relleno en lugar de hacer fallar la página. */
 	readonly optional: true
 }
 
@@ -488,8 +490,8 @@ export class ResourceScope {
 		readonly mode: 'collect' | 'read',
 		initial: Readonly<Record<string, unknown>> = {},
 		readonly signal?: AbortSignal,
-		/** Answers that failed before this render, which its optional resources show. */
-		failures: ResourceFailures = {},
+		/** Requests that failed before this render, which its optional resources show. */
+		failures: Readonly<Record<string, Error>> = {},
 	) {
 		for (const [key, value] of Object.entries(initial)) this.#entries.set(key, { status: 'resolved', value })
 		for (const [key, error] of Object.entries(failures)) this.#entries.set(key, { status: 'rejected', error })
@@ -536,12 +538,21 @@ export class ResourceScope {
 		return result
 	}
 
-	/** The failures that the optional resources of the last pass show, for the hydration payload. */
+	/** The error answers that the optional resources of the last pass show, for the hydration payload. */
 	usedFailures(): ResourceFailures {
-		const result: Record<string, ClientError> = Object.create(null)
+		return this.#failures(isClientError)
+	}
+
+	/** What the optional resources of the last pass show, also a request without an answer, to commit it. */
+	toleratedFailures(): Readonly<Record<string, Error>> {
+		return this.#failures(isTolerable)
+	}
+
+	#failures<E extends Error>(accepts: (error: unknown) => error is E): Record<string, E> {
+		const result: Record<string, E> = Object.create(null)
 		for (const key of this.#used) {
 			const entry = this.#entries.get(key)
-			if (entry?.status === 'rejected' && isClientError(entry.error)) result[key] = entry.error
+			if (entry?.status === 'rejected' && accepts(entry.error)) result[key] = entry.error
 		}
 		return result
 	}
@@ -552,6 +563,11 @@ export class ResourceScope {
 		for (const [key, entry] of this.#entries) if (entry.status === 'resolved') result.set(key, entry.value)
 		return result
 	}
+}
+
+/** Whether an optional resource shows `failure`: an error answer or, in the browser, no answer. */
+function isTolerable(failure: unknown): failure is Error {
+	return isClientError(failure) || isNetworkFailure(failure)
 }
 
 let activeScope: ResourceScope | undefined
@@ -622,7 +638,7 @@ provideDeferredData((signal) => {
 			scope.beginPass()
 			return withResourceScope(scope, work)
 		},
-		read: (work) => withResourceScope((loaded ??= new ResourceScope('read', Object.fromEntries(scope.loadedData()), undefined, scope.usedFailures())), work),
+		read: (work) => withResourceScope((loaded ??= new ResourceScope('read', Object.fromEntries(scope.loadedData()), undefined, scope.toleratedFailures())), work),
 		keep: () => cache?.merge(scope.loadedData()),
 	}
 })
@@ -840,9 +856,9 @@ export function createResource<T>(source: ResourceSource, options: DataResourceO
 		return view
 	}
 	/** Whether an awaited failure stays in `error` instead of failing the page. */
-	const tolerates = (failure: unknown): failure is ClientError => optional && isClientError(failure)
-	/** The view of an optional resource whose request answered an error. */
-	const failed = (failure: ClientError): LoadedResource<T> => {
+	const tolerates = (failure: unknown): failure is Error => optional && isTolerable(failure)
+	/** The view of an optional resource whose request failed. */
+	const failed = (failure: Error): LoadedResource<T> => {
 		batch(() => {
 			error.value = failure
 			pending.value = false

@@ -1118,7 +1118,7 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 		}
 		if (context.signal.aborted || disposed) return
 		stream.data?.('ready')
-		const committedData = new ResourceScope('read', Object.fromEntries(pageData.loadedData()), undefined, pageData.usedFailures())
+		const committedData = new ResourceScope('read', Object.fromEntries(pageData.loadedData()), undefined, pageData.toleratedFailures())
 		// A region that the loaded data does not cover, such as an if: that an onMounted shows, mounts once its own data loads.
 		// onMounted callbacks of the new tree run once the commit has finished.
 		const commit = () =>
