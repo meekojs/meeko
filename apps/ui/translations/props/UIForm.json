@@ -1,0 +1,10 @@
+{
+	"danger": {
+		"es": "Lo que hace no se puede deshacer: su botón es rojo.",
+		"en": "What it does cannot be undone: its button is red."
+	},
+	"submitLabel": {
+		"es": "El botón que aparece cuando no tiene un `footer` propio.",
+		"en": "The button that comes without a `footer` of its own."
+	}
+}

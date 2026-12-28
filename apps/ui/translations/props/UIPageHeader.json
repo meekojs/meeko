@@ -1,22 +1,10 @@
 {
-	"title": {
-		"es": "El texto del `<h1>`; para un título con marcado, el snippet `title`, que lo sustituye.",
-		"en": "The text of the `<h1>`; for a title with markup, the `title` snippet, which replaces it."
+	"size": {
+		"es": "El tamaño del título, cuando no es el que indica su nivel.",
+		"en": "How big the title is, when it is not what its level says."
 	},
-	"headingId": {
-		"es": "`id` del `<h1>`, para enlazarlo con `aria-labelledby`.",
-		"en": "`id` of the `<h1>`, to reference it with `aria-labelledby`."
-	},
-	"description": {
-		"es": "Texto bajo el título.",
-		"en": "Text under the title."
-	},
-	"layout": {
-		"es": "Disposición de la página, que fija el tamaño del título y el borde; `\"docs\"` por defecto.",
-		"en": "Layout of the page, which sets the size of the title and the border; `\"docs\"` by default."
-	},
-	"class": {
-		"es": "Clases adicionales del elemento raíz; equivale a `ui.base`.",
-		"en": "Additional classes of the root element; the same as `ui.base`."
+	"titleId": {
+		"es": "Para dar nombre con él a aquello que titula, con `aria-labelledby`.",
+		"en": "To name with it what it is the title of, with `aria-labelledby`."
 	}
 }

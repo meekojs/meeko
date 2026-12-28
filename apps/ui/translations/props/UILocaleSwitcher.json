@@ -1,14 +1,26 @@
 {
-	"items": {
-		"es": "Los idiomas, cada uno con su `code`, su `label` y el destino de esta página (`href` o `to`); `current` marca el de la página.",
-		"en": "The languages, each one with its `code`, its `label` and the destination of this page (`href` or `to`); `current` marks the one of the page."
+	"align": {
+		"es": "La de su menú.",
+		"en": "That of its menu."
+	},
+	"border": {
+		"es": "El del botón de su menú.",
+		"en": "That of the button of its menu."
+	},
+	"compact": {
+		"es": "Solo los códigos, donde no caben los nombres. El lector de pantalla sigue diciendo los nombres.",
+		"en": "Only the codes, where the names do not fit. A screen reader still says the names."
+	},
+	"current": {
+		"es": "El código del idioma de esta página, cuando no está en `model`.",
+		"en": "The code of the one of this page, when it is not in `model`."
 	},
 	"label": {
-		"es": "Nombre accesible de la navegación (`aria-label`), en lugar del de los mensajes de UI.",
-		"en": "Accessible name of the navigation (`aria-label`), instead of the one of the UI messages."
+		"es": "Como lo llama el lector de pantalla.",
+		"en": "What a screen reader calls it."
 	},
-	"class": {
-		"es": "Clases adicionales del elemento raíz; equivale a `ui.base`.",
-		"en": "Additional classes of the root element; the same as `ui.base`."
+	"variant": {
+		"es": "El del botón de su menú.",
+		"en": "That of the button of its menu."
 	}
 }

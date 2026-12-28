@@ -1,46 +1,30 @@
 {
-	"autoGrow": {
-		"es": "Hace que el área crezca con su texto, sin barra de desplazamiento, y que no pueda alargarse a mano. Usa `field-sizing: content` donde el navegador lo conoce y, donde no, mide el texto con script; `rows` y `min-height` siguen dando el alto mínimo y `maxRows` o `max-height` el máximo, a partir del cual se desplaza; `false` por defecto.",
-		"en": "Makes the area grow with its text, without a scrollbar, and keeps it from being resized by hand. It uses `field-sizing: content` where the browser supports it and, where it does not, measures the text with a script; `rows` and `min-height` still set the minimum height and `maxRows` or `max-height` the maximum, past which it scrolls; `false` by default."
+	"counter": {
+		"es": "Cuántos caracteres caben, y muestra cuántos hay. Se pueden escribir más para que no se corte nada de lo pegado: lo comprueba el esquema del formulario.",
+		"en": "How many characters fit: it says how many there are. More can be written, so nothing that is pasted is cut: the schema of the form checks it."
 	},
-	"invalid": {
-		"es": "Estado de validación: pone `aria-invalid=\"true\"`.",
-		"en": "Validation state: sets `aria-invalid=\"true\"`."
+	"description": {
+		"es": "La ayuda bajo el control.",
+		"en": "The help under the control."
 	},
-	"describedBy": {
-		"es": "Identificadores de los mensajes de ayuda o de error: el `aria-describedby` del área; gana al atributo y al de `field`.",
-		"en": "Identifiers of the help or error messages: the `aria-describedby` of the area; it wins over the attribute and that of `field`."
+	"error": {
+		"es": "Qué está mal. Ocupa el lugar de la ayuda, así que nada se mueve.",
+		"en": "What is wrong; it takes the place of the help, so nothing moves."
 	},
 	"field": {
-		"es": "El campo de `useForm` (`form.field('x')`): su señal sustituye al modelo, y da el `id`, el `name`, `aria-invalid` y `aria-describedby` que no lleguen por props.",
-		"en": "The `useForm` field (`form.field('x')`): its signal replaces the model, and it gives the `id`, the `name`, `aria-invalid` and `aria-describedby` that do not arrive through props."
+		"es": "Un campo de `useForm`: aporta el valor, el nombre y el error. Sin él, usa `model`.",
+		"en": "A field of `useForm`: it brings the value, the name and the error. Without it, use `model`."
 	},
-	"class": {
-		"es": "Clases adicionales del `<textarea>`.",
-		"en": "Additional classes of the `<textarea>`."
-	},
-	"atributos": {
-		"es": "Los demás atributos, como `lang` o `dir`, llegan a la raíz.",
-		"en": "The other attributes, such as `lang` or `dir`, reach the root."
-	},
-	"variant": {
-		"es": "Tratamiento visual: `outline` (el campo de siempre), `surface`, `soft` o `ghost` (sin caja hasta el puntero o el foco); `\"outline\"` por defecto.",
-		"en": "Visual treatment: `outline` (the usual field), `surface`, `soft` or `ghost` (no box until the pointer or the focus); `\"outline\"` by default."
-	},
-	"color": {
-		"es": "Color del fondo y del texto: `primary`, `secondary`, `neutral`, `success`, `info`, `warning`, `danger` o `auto`, el acento de la superficie en la que está el campo; `\"neutral\"` por defecto. El borde sigue siendo el de los controles de su contexto.",
-		"en": "Background and text color: `primary`, `secondary`, `neutral`, `success`, `info`, `warning`, `danger` or `auto`, the accent of the surface the field is on; `\"neutral\"` by default. The border is still that of the controls of its context."
-	},
-	"size": {
-		"es": "Relleno y texto de un campo de ese tamaño, de `xs` a `xl`, sobre los tokens `--ui-control-*`, sin su alto; `\"md\"` por defecto.",
-		"en": "Padding and text of a field of that size, from `xs` to `xl`, on the `--ui-control-*` tokens, without its height; `\"md\"` by default."
-	},
-	"radius": {
-		"es": "Radio del contorno, de `none` a `full`; `\"md\"` por defecto.",
-		"en": "Radius of the outline, from `none` to `full`; `\"md\"` by default."
+	"hideLabel": {
+		"es": "La etiqueta solo la recibe el lector de pantalla: para una búsqueda, donde el icono ya lo dice.",
+		"en": "Only a screen reader gets the label: for a search, where the icon already says it."
 	},
 	"maxRows": {
-		"es": "Con `autoGrow`, las líneas a las que deja de crecer; a partir de ahí se desplaza. Un entero de al menos uno; sin él, el alto sólo lo limita un `max-height`.",
-		"en": "With `autoGrow`, the lines at which it stops growing; from there on it scrolls. An integer of at least one; without it, only a `max-height` limits the height."
+		"es": "Hasta cuántas líneas crece, y a partir de ahí se desplaza. Si es igual que `rows`, no crece.",
+		"en": "The lines it grows up to; from there on it scrolls. The same as `rows`, it does not grow."
+	},
+	"rows": {
+		"es": "Las líneas que tiene cuando está vacío.",
+		"en": "The lines it has when it is empty."
 	}
 }

@@ -1,42 +1,26 @@
 {
-	"listLabel": {
-		"es": "Nombre accesible del panel de la lista, una `<section>`.",
-		"en": "Accessible name of the list pane, a `<section>`."
+	"fixed": {
+		"es": "Una línea que no se puede mover.",
+		"en": "A line that cannot be moved."
 	},
-	"detailLabel": {
-		"es": "Nombre accesible del panel del detalle, una `<section>`.",
-		"en": "Accessible name of the detail pane, a `<section>`."
+	"height": {
+		"es": "Cualquier longitud de CSS, y `100%` llena su contenedor. Por defecto, 24rem, o todo el panel en el que está.",
+		"en": "Any length of CSS; `100%` fills its owner. By default, 24rem, or all of the pane it is in."
 	},
-	"backLabel": {
-		"es": "Texto del botón que vuelve a la lista cuando sólo se ve un panel; por defecto, el texto `splitView.back` de los mensajes.",
-		"en": "Text of the button that goes back to the list when only one pane is shown; by default, the `splitView.back` text of the messages."
+	"label": {
+		"es": "Como llama el lector de pantalla a la barra.",
+		"en": "What a screen reader calls the bar."
 	},
-	"selected": {
-		"es": "Hay algo elegido: el detalle pinta `detailHeader`, `detail` y `detailFooter`. Con `false`, pinta `empty`. `true` por defecto.",
-		"en": "Something is chosen: the detail paints `detailHeader`, `detail` and `detailFooter`. With `false`, it paints `empty`. `true` by default."
+	"max": {
+		"es": "El máximo y el mínimo que ocupa el primer panel, en porcentaje.",
+		"en": "The most and the least that the first pane takes, in percent."
 	},
-	"loading": {
-		"es": "El detalle está cargando: lleva `aria-busy` y pinta el snippet `loading` o, sin él, unos marcadores de `<UISkeleton>`.",
-		"en": "The detail is loading: it has `aria-busy` and paints the `loading` snippet or, without it, some `<UISkeleton>` placeholders."
+	"orientation": {
+		"es": "`horizontal` es uno al lado del otro y `vertical`, uno encima del otro.",
+		"en": "`horizontal` is one beside the other; `vertical`, one over the other."
 	},
-	"columns": {
-		"es": "Reparto del ancho desde `lg`: `\"balanced\"`, `\"list-narrow\"` (por defecto) o `\"list-wide\"`.",
-		"en": "How the width is shared from `lg`: `\"balanced\"`, `\"list-narrow\"` (default) or `\"list-wide\"`."
-	},
-	"padding": {
-		"es": "Espacio de las cabeceras, el cuerpo del detalle y el pie: `\"sm\"`, `\"md\"` o `\"lg\"`, el `padding` de la card; por defecto, el de la card (`\"md\"`, o el de `ui.defaults.card`).",
-		"en": "Space of the headers, the body of the detail and the footer: `\"sm\"`, `\"md\"` or `\"lg\"`, the `padding` of the card; by default, the one of the card (`\"md\"`, or the one of `ui.defaults.card`)."
-	},
-	"class": {
-		"es": "Clases adicionales del elemento raíz, la card, como su altura; equivale a `ui.base`.",
-		"en": "Additional classes of the root element, the card, such as its height; the same as `ui.base`."
-	},
-	"ui": {
-		"es": "Clases adicionales de cada slot: `base`, `body`, `list`, `listHeader`, `listBody`, `detail`, `detailHeader`, `detailBody`, `detailFooter`, `empty` y `back`.",
-		"en": "Additional classes of each slot: `base`, `body`, `list`, `listHeader`, `listBody`, `detail`, `detailHeader`, `detailBody`, `detailFooter`, `empty` and `back`."
-	},
-	"backIconOnly": {
-		"es": "Muestra sólo la flecha del botón que vuelve a la lista, con el texto de `backLabel` como nombre accesible y como `title`. Sirve en una pantalla estrecha, donde el texto quita sitio a la cabecera del detalle. `false` por defecto.",
-		"en": "Shows only the arrow of the button that returns to the list, with the text of `backLabel` as its accessible name and its `title`. Useful on a narrow screen, where the text takes room from the header of the detail. `false` by default."
+	"storageKey": {
+		"es": "Recuerda su tamaño con este nombre, uno para cada sitio.",
+		"en": "It remembers its size with this name, one for each place."
 	}
 }

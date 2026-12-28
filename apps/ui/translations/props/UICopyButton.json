@@ -1,54 +1,42 @@
 {
-	"value": {
-		"es": "El texto que se copia.",
-		"en": "The text that is copied."
+	"danger": {
+		"es": "Lo que hace no se puede deshacer. Relleno con `inverted`, para el botón que lo hace. Sin él, para el que lo pide.",
+		"en": "What it does cannot be undone. Filled in with `inverted`, for the one that does it; without it, for the one that asks."
+	},
+	"href": {
+		"es": "Adónde lleva cuando además es un enlace, que copia su propia dirección: se puede abrir en otra pestaña y funciona sin JavaScript.",
+		"en": "Where it goes when it is a link too, which copies its own address: it can be opened in another tab, and works without JavaScript."
 	},
 	"label": {
-		"es": "Texto del botón y, con `iconOnly`, su nombre accesible y su tooltip; por defecto, `copyButton.copy`.",
-		"en": "Text of the button and, with `iconOnly`, its accessible name and its tooltip; `copyButton.copy` by default."
+		"es": "Su nombre cuando solo muestra el icono. Si hay varios a la vista, di qué copia cada uno.",
+		"en": "Its name when it only shows the icon. With several in sight, say what each one copies."
 	},
-	"copiedLabel": {
-		"es": "Texto y aviso tras copiar; por defecto, `copyButton.copied`.",
-		"en": "Text and announcement after copying; `copyButton.copied` by default."
-	},
-	"failedLabel": {
-		"es": "Texto y aviso si la copia falla; por defecto, `copyButton.failed`.",
-		"en": "Text and announcement if the copy fails; `copyButton.failed` by default."
-	},
-	"iconOnly": {
-		"es": "Sólo icono, con el aspecto de `<UIIconButton>`.",
-		"en": "Icon only, with the look of `<UIIconButton>`."
-	},
-	"tooltip": {
-		"es": "Con `iconOnly` y `false`, sin tooltip. `true` por defecto.",
-		"en": "With `iconOnly` and `false`, no tooltip. `true` by default."
-	},
-	"placement": {
-		"es": "Con `iconOnly`, dónde se abre el tooltip; `\"top\"` por defecto.",
-		"en": "With `iconOnly`, where the tooltip opens; `\"top\"` by default."
-	},
-	"disabled": {
-		"es": "Desactiva el botón nativo.",
-		"en": "Disables the native button."
-	},
-	"class": {
-		"es": "Clases adicionales del botón; equivale a `ui.base`.",
-		"en": "Additional classes of the button; the same as `ui.base`."
-	},
-	"variant": {
-		"es": "Tratamiento visual, como el de `<UIIconButton>`; `\"surface\"` por defecto, `\"ghost\"` con `iconOnly`. Sin `solid` con `iconOnly`.",
-		"en": "Visual treatment, as in `<UIIconButton>`; `\"surface\"` by default, `\"ghost\"` with `iconOnly`. No `solid` with `iconOnly`."
-	},
-	"color": {
-		"es": "Color: `primary`, `secondary`, `neutral`, `success`, `info`, `warning`, `danger` o `auto`, el acento de la superficie en la que está, como en `<UIButton>`; `\"neutral\"` por defecto.",
-		"en": "Color: `primary`, `secondary`, `neutral`, `success`, `info`, `warning`, `danger` or `auto`, the accent of the surface it is on, as in `<UIButton>`; `\"neutral\"` by default."
+	"rounded": {
+		"es": "Un círculo cuando solo muestra un icono, y una píldora si tiene texto.",
+		"en": "A circle when it only shows an icon, and with a text a pill."
 	},
 	"size": {
-		"es": "Tamaño del control, de `xs` a `xl`; `\"md\"` por defecto.",
-		"en": "Size of the control, from `xs` to `xl`; `\"md\"` by default."
+		"es": "`sm` para una superficie pequeña, como un aviso: se dibuja más pequeño, pero se pulsa igual de bien que cualquier otro.",
+		"en": "`sm` for a small surface, such as a notice: drawn smaller, but as big to press as any other."
 	},
-	"radius": {
-		"es": "Radio del contorno, de `none` a `full`; `\"md\"` por defecto.",
-		"en": "Radius of the outline, from `none` to `full`; `\"md\"` by default."
+	"tooltip": {
+		"es": "Lo que hace, cuando su texto o su icono no bastan. No puede ser el único sitio donde se diga.",
+		"en": "What it does, when its text or its icon is not enough. It cannot be the only place that says it."
+	},
+	"unavailable": {
+		"es": "Como `disabled`, pero conserva el foco: para lo que deja de funcionar mientras se pulsa.",
+		"en": "As `disabled`, but it keeps the focus: for what stops working while it is being pressed."
+	},
+	"value": {
+		"es": "Lo que copia, o cómo obtenerlo al pulsarlo.",
+		"en": "What it copies, or how to get it when it is pressed."
+	},
+	"snippet:default": {
+		"es": "Su texto.",
+		"en": "Its text."
+	},
+	"snippet:icon": {
+		"es": "En lugar del de copiar.",
+		"en": "In place of that of copying."
 	}
 }

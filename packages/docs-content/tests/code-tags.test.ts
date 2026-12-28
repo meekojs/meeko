@@ -12,7 +12,7 @@ test('a block without a language takes it from the file that names it or from it
 		['sh', 'pnpm add @meekojs/ui'],
 		['sh', '# Comment\npnpm exec meeko check .\nnpx meeko build'],
 		['json', '{\n  "greeting": "Hello"\n}'],
-		['css', '.workspace {\n  --ui-container-gutter: 1rem;\n}'],
+		['css', '.workspace {\n  --page-gutter: 1rem;\n}'],
 		['css', ':root {\n  color: red;\n}'],
 		['css', '/* A brand */\n@layer ui, app;'],
 		['css', 'a:hover {\n  color: red;\n}'],

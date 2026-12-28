@@ -12,7 +12,9 @@ import { contentHash, createOverlay } from '../src/sources/overlay'
 
 const components = uiComponentNames()
 const translations = readUIPropTranslations()
-const { tables, missing, outdated, members, shapes, styles } = uiPropTables(components, translations)
+const { tables, members, missing, outdated, stale } = uiPropTables(components, translations)
+
+const prop = (locale: 'en' | 'es', component: string, name: string) => tables[locale][component]!.find((row) => row.name === name)
 
 test('the package is found without links and with the separators of every system', () => {
 	const folder = uiPackageFolder()
@@ -20,57 +22,75 @@ test('the package is found without links and with the separators of every system
 	assert.ok(existsSync(`${folder}/api.json`))
 })
 
-test('every prop of a documented UI component has JSDoc', () => {
-	const empty = Object.entries(tables.es).flatMap(([component, rows]) => rows.filter((row) => !row.description).map((row) => `${component}.${row.name}`))
-	assert.deepEqual(empty, [], 'write the JSDoc of these props in the types.ts of their component')
+test('every description has a current translation, and no translation is left over', () => {
+	assert.deepEqual(missing, [], `add them to ${uiPropsTranslationsPath}, with the text they translate`)
+	assert.deepEqual(outdated, [], `their JSDoc changed: update the es and en of each one in ${uiPropsTranslationsPath}`)
+	assert.deepEqual(stale, [], `${uiPropsTranslationsPath} translates what no documented component describes`)
 })
 
-test('every description has a current English translation', () => {
-	assert.deepEqual(missing, [], `add them to ${uiPropsTranslationsPath}, with the Spanish they translate`)
-	assert.deepEqual(outdated, [], `their JSDoc changed: update the es and en of each one in ${uiPropsTranslationsPath}`)
-	const stale = Object.entries(translations).flatMap(([component, props]) =>
-		Object.keys(props)
-			.filter((name) => !tables.es[component]?.some((row) => row.name === name))
-			.map((name) => `${component}.${name}`),
+test('the same English text is translated the same way everywhere', () => {
+	const spanish = new Map<string, Set<string>>()
+	for (const keys of Object.values(translations)) for (const { en, es } of Object.values(keys)) spanish.set(en, (spanish.get(en) ?? new Set()).add(es))
+	assert.deepEqual(
+		[...spanish].filter(([, texts]) => texts.size > 1).map(([en]) => en),
+		[],
 	)
-	assert.deepEqual(stale, [], `${uiPropsTranslationsPath} translates props that no documented component has`)
+})
+
+test('what the package does not describe needs no translation', () => {
+	const none = uiPropTables(['UITable'], {})
+	assert.ok(none.missing.includes('UITable.emptyText'))
+	assert.ok(!none.missing.includes('UITable.columns'))
+	assert.equal(none.tables.es.UITable!.find((row) => row.name === 'columns')!.description, 'Obligatoria.')
+})
+
+test('the text of each package is the one of its language, and the other comes from its translation', () => {
+	assert.equal(prop('en', 'UINavbar', 'title')!.description, 'Required. The name of the site: it goes to its home page.')
+	assert.equal(prop('es', 'UINavbar', 'title')!.description, `Obligatoria. ${translations.UINavbar!.title!.es}`)
+	assert.equal(prop('es', 'UIMarkdownEditor', 'readonly')!.description, 'Se puede leer y seleccionar, pero no cambiar.')
+	assert.equal(prop('en', 'UIMarkdownEditor', 'readonly')!.description, translations.UIMarkdownEditor!.readonly!.en)
+})
+
+test('a translation of another text is outdated, and what is not translated stays in the language of the package', () => {
+	const old = uiPropTables(['UINavbar'], { UINavbar: { title: { en: 'Another text.', es: 'Otro texto.' } } })
+	assert.deepEqual(old.outdated, ['UINavbar.title'])
+	assert.equal(old.tables.es.UINavbar!.find((row) => row.name === 'width')!.description, prop('en', 'UINavbar', 'width')!.description)
 })
 
 test('the module of the site of UI has both languages, in the style of the repository', () => {
-	const module = uiPropsModule(tables, styles)
-	for (const locale of ['en', 'es']) assert.match(module, new RegExp(`^\\t${locale}: \\{$`, 'm'))
-	for (const component of components) assert.equal(module.split('\n').filter((line) => line === `\t\t${component}: [`).length, 2)
-	// Single quotes and escapes: a description with a quote stays one string.
-	const lines = uiPropsModule({ en: {}, es: { UIX: [{ name: 'a', type: 'string', description: "it's `a\\b`" }] } }, {}).split('\n')
-	assert.ok(lines.includes("\t\t\t{ description: 'it\\'s `a\\\\b`', name: 'a', type: 'string' },"))
+	const module = uiPropsModule({ tables, members })
+	for (const name of ['uiComponentProps', 'uiComponentMembers']) assert.match(module, new RegExp(`^export const ${name}\\b`, 'm'))
+	for (const locale of ['en', 'es']) assert.equal(module.split('\n').filter((line) => line === `\t${locale}: {`).length, 2)
+	for (const component of components) assert.equal(module.split('\n').filter((line) => line.startsWith(`\t\t${component}: `)).length, 4)
 	assert.ok(uiPropsModulePath.endsWith('.generated.ts'), 'git ignores it: apps/ui generates it before dev, build and check')
 })
 
-test('a table has the type, the default and the parts of the component', () => {
-	const page = new Map(tables.es.UIPage!.map((row) => [row.name, row]))
-	assert.equal(page.get('as')?.type, 'main | div', 'a union of literals is written out, not by the name of its alias')
-	assert.equal(page.get('as')?.default, 'main', 'the default of a destructuring in defineProps')
-	assert.equal(page.get('class')?.default, undefined)
-	assert.match(tables.es.UILayoutDocs!.find((row) => row.name === 'ui')?.type ?? '', /^\{ base\?, skip\?, .*aside\? \}$/)
-	assert.ok(!page.has('lang') && !page.has('onClick'), 'the attributes of the element are one row, not hundreds')
-	assert.equal(tables.es.UIPage!.at(-1)?.name, 'atributos')
-	assert.equal(tables.en.UIPage!.at(-1)?.name, 'attributes')
-	const header = new Map(tables.es.UIHeader!.map((row) => [row.name, row]))
-	assert.equal(header.get('sticky')?.default, 'true', 'the default of the argument of defineProps')
-	assert.equal(header.get('brand')?.type, 'UIBrand', 'a type that is no union of literals keeps the name its declaration writes')
-	assert.match(tables.en.UIHeader!.find((row) => row.name === 'sticky')?.description ?? '', /^Stays fixed/)
+test('the module escapes its texts and writes each member as it is called', () => {
+	const lines = uiPropsModule({
+		tables: { en: {}, es: { UIX: [{ name: 'a', type: 'string', description: "it's `a\\b`" }] } },
+		members: { en: {}, es: { UIX: { events: [], snippets: [{ name: 'row', params: ['row', 'index'], description: 'One.' }] } } },
+	}).split('\n')
+	// Quotes and escapes: a description with a quote stays one string.
+	assert.ok(lines.includes("\t\t\t{ description: \"it's `a\\\\b`\", name: 'a', type: 'string' },"))
+	assert.ok(lines.includes("\t\t\t\t{ description: 'One.', signature: 'row(row, index)' },"))
+	assert.ok(lines.includes('\t\t\tevents: [],'))
+})
+
+test('a table has the type and the default of each prop, and one row for the attributes of its element', () => {
+	assert.equal(prop('es', 'UIPage', 'as')?.type, "'div' | 'main'", 'a union of literals is written out, not by the name of its alias')
+	assert.equal(prop('es', 'UIPage', 'as')?.default, "'main'")
+	assert.equal(prop('es', 'UIPage', 'class')?.default, undefined)
+	assert.equal(prop('es', 'UIButton', 'lang'), undefined, 'the attributes of the element are one row, not hundreds')
+	assert.equal(tables.es.UIButton!.at(-1)?.name, 'atributos')
+	assert.equal(tables.en.UIButton!.at(-1)?.name, 'attributes')
+	assert.ok(!tables.en.UIApp!.some((row) => row.type === 'HTML'), 'UIApp takes none')
 })
 
 test('a table lists the models of the component and marks only the props every alternative requires', () => {
-	const modal = tables.es.UIModal!.find((row) => row.name === 'model')
-	assert.deepEqual([modal?.type, modal?.default], ['boolean', 'false'], 'defineModel<boolean>({ default: false })')
-	assert.ok(
-		tables.en.UICommandPalette!.some((row) => row.name === 'model:query' && row.description.includes('`model:query`')),
-		'a named model binds with model:name',
-	)
-	const ariaLabel = tables.es.UIButton!.find((row) => row.name === 'aria-label')
-	assert.ok(ariaLabel && !ariaLabel.description.startsWith('Obligatoria'), 'aria-label is required in one alternative of UIButtonProps only')
-	assert.ok(tables.es.UICopyButton!.find((row) => row.name === 'value')?.description.startsWith('Obligatoria.'))
+	assert.deepEqual([prop('es', 'UIDrawer', 'model')?.type, prop('es', 'UIDrawer', 'model')?.description], ['boolean', 'Modelo: enlaza una señal con `model`.'])
+	assert.match(prop('en', 'UIMessageList', 'model:atEnd')!.description, /`model:atEnd`/, 'a named model binds with model:name')
+	assert.ok(prop('es', 'UICopyButton', 'value')?.description.startsWith('Obligatoria. '))
+	assert.ok(!prop('es', 'UIButton', 'label')?.description.startsWith('Obligatoria.'))
 })
 
 const guide = catalogEntry('ui-api')!
@@ -100,32 +120,17 @@ for (const [locale, heading] of [
 		assert.doesNotMatch(doc.html, /ui-props/, 'the marker does not reach the page')
 		const id = doc.toc.find((entry) => entry.text === heading)!.id
 		assert.ok(await withSourceContext(createSourceContext(guideDocuments, locale), async () => (await documentHeadings(guide.source)).has(id)), 'a link to a generated section finds its anchor')
-		const sticky = tables[locale].UIHeader!.find((prop) => prop.name === 'sticky')!.description
-		assert.ok(doc.html.includes(/^[^`<&>]{12,}/.exec(sticky)![0]), 'the descriptions are those of the language')
+		assert.ok(doc.html.includes(tables[locale].UINavbar!.find((row) => row.name === 'title')!.description), 'the descriptions are those of the language')
+		assert.doesNotMatch(doc.html, /<img/, 'an element that a description names is text')
 	})
 }
 
-test('the props that are arrays of objects have their shape, and no other prop does', () => {
-	assert.equal(shapes.UISteps!.items, '{title, description?, date?, icon?, status?}[]')
-	assert.equal(shapes.UITabs!.items, '{value, label, disabled?}[]')
-	assert.equal(shapes.UIResizable!.panels, '{id, defaultSize, minSize?, maxSize?, collapsible?, label?}[]')
-	assert.equal(shapes.UICarousel?.items, undefined, 'a generic element has no known keys')
-	assert.equal(shapes.UIButton?.size, undefined)
-})
-
-test('the reference lists the snippets and events of each component, also those a named type declares', () => {
-	const names = (component: string, kind: 'events' | 'snippets') => members[component]![kind].map((entry) => (entry.params.length ? `${entry.name}(${entry.params.join(', ')})` : entry.name))
-	assert.deepEqual(names('UIDrawer', 'snippets'), ['default(ready)', 'footer(ready)', 'loading', 'error(error, retry)', 'trigger(id)'], 'written inline')
-	assert.deepEqual(names('UIPagination', 'events'), ['loadMore', 'change(page)'])
-	assert.ok(names('UITooltip', 'snippets').includes('anchor(trigger)'), 'TooltipSnippets, a type of its types.ts')
-	assert.ok(names('UITable', 'snippets').includes('cell-<key>(row, value)'), 'one per key of the row, from a mapped type')
-	assert.deepEqual(names('UIThemeToggle', 'snippets'), ['<key>'], 'one per theme, from a type of the core')
-	assert.ok(names('UITabs', 'snippets').includes('panel-<value>'), 'one per tab, named after the key of its index')
-	assert.ok(names('UIResizable', 'snippets').includes('panel-<id>(panel, size)'), 'one per panel, named after the key of its index')
-	const reference = uiApiReference({ tables, members, styles }, 'es')
+test('the reference lists the snippets and events of each component, with what each one is when the package says it', () => {
+	const reference = uiApiReference({ tables, members }, 'es')
 	assert.match(reference, /### Props de UIPage\n\n\| Prop \| Tipo \| Por defecto \| Descripción \|/)
-	assert.match(reference, /\| `as` \| `main \\\| div` \| `main` \|/, 'a pipe of a type is escaped in the table')
-	assert.match(reference, /Clases: `\.ui-card`, `\.ui-card__header`/)
-	assert.match(reference, /Variables CSS: `--ui-card-description-size`/)
-	assert.match(reference, /Snippets: `default`, `header`, `notices`/)
+	assert.match(reference, /\| `as` \| `'div' \\\| 'main'` \| `'main'` \|/, 'a pipe of a type is escaped in the table')
+	assert.match(reference, /Snippets: `default\(data\)`, `footer\(data\)`\./, 'in a line when none says what it is')
+	assert.match(reference, /- `action`: Sus botones, al final\./)
+	assert.match(reference, /- `leave`: El foco ha salido de él y de sus acciones\./)
+	assert.match(reference, /Eventos: `more`, `reorder\(rows\)`\./)
 })

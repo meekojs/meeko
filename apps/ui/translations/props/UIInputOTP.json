@@ -1,38 +1,30 @@
 {
-	"length": {
-		"es": "Número de casillas del código; `6` por defecto, o la suma de `groups` si sólo se da ésta.",
-		"en": "Number of boxes of the code; `6` by default, or the sum of `groups` if only that is given."
+	"autoSubmit": {
+		"es": "Envía su formulario con el último carácter, como haría Intro. Solo si no hay nada más que rellenar.",
+		"en": "It sends its form with the last character, as Enter would. Only if there is nothing else to fill in."
 	},
-	"type": {
-		"es": "De qué se compone el código: `numeric` (cifras, con el teclado numérico) o `alphanumeric` (letras y cifras); `\"numeric\"` por defecto. Lo que no encaja se descarta al escribir y al pegar.",
-		"en": "What the code is made of: `numeric` (digits, with the numeric keyboard) or `alphanumeric` (letters and digits); `\"numeric\"` by default. Whatever does not fit is dropped when typing and pasting."
+	"description": {
+		"es": "La ayuda bajo el control.",
+		"en": "The help under the control."
 	},
-	"pattern": {
-		"es": "Expresión regular de un solo carácter del código (`[A-Z0-9]`), que sustituye a la de `type`. También es el `pattern` nativo del campo: `length` caracteres que la cumplen. Si no es una expresión válida se usa `type`.",
-		"en": "Regular expression of a single character of the code (`[A-Z0-9]`), which replaces the one of `type`. It is also the native `pattern` of the field: `length` characters that match it. If it is not a valid expression, `type` is used."
-	},
-	"groups": {
-		"es": "Tamaños de los grupos de casillas, con una línea entre ellos (`[3, 3]` para `123–456`). Lo que la lista no cubre forma un último grupo; sin ella, un solo grupo.",
-		"en": "Sizes of the groups of boxes, with a line between them (`[3, 3]` for `123–456`). What the list does not cover makes a last group; without it, a single group."
-	},
-	"size": {
-		"es": "Tamaño de las casillas: `sm`, `md` o `lg`, sobre las alturas de control; `\"md\"` por defecto.",
-		"en": "Size of the boxes: `sm`, `md` or `lg`, on the control heights; `\"md\"` by default."
-	},
-	"invalid": {
-		"es": "Marca el código como inválido: `aria-invalid` y los bordes de peligro; `false` por defecto.",
-		"en": "Marks the code as invalid: `aria-invalid` and the danger borders; `false` by default."
-	},
-	"describedBy": {
-		"es": "Identificadores de los mensajes de ayuda (`aria-describedby`).",
-		"en": "Identifiers of the help messages (`aria-describedby`)."
+	"error": {
+		"es": "Qué está mal. Ocupa el lugar de la ayuda, así que nada se mueve.",
+		"en": "What is wrong; it takes the place of the help, so nothing moves."
 	},
 	"field": {
-		"es": "El campo de `useForm` (`form.field('x')`): su señal sustituye al modelo, y da el `id`, el `name`, `aria-invalid` y `aria-describedby` que no lleguen por props.",
-		"en": "The field of `useForm` (`form.field('x')`): its signal replaces the model, and it gives the `id`, the `name`, `aria-invalid` and `aria-describedby` that do not come as props."
+		"es": "Un campo de `useForm`: aporta el valor, el nombre y el error. Sin él, usa `model`.",
+		"en": "A field of `useForm`: it brings the value, the name and the error. Without it, use `model`."
 	},
-	"class": {
-		"es": "Clases adicionales del elemento raíz; equivale a `ui.base`.",
-		"en": "Additional classes of the root element; the same as `ui.base`."
+	"groupSize": {
+		"es": "Un espacio cada tantos, como llega en el mensaje: 123 456.",
+		"en": "A space after each so many, as it comes in the message: 123 456."
+	},
+	"hideLabel": {
+		"es": "La etiqueta solo la recibe el lector de pantalla: para una búsqueda, donde el icono ya lo dice.",
+		"en": "Only a screen reader gets the label: for a search, where the icon already says it."
+	},
+	"letters": {
+		"es": "También con letras, siempre en mayúsculas.",
+		"en": "With letters too, always as capitals."
 	}
 }

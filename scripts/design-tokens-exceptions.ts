@@ -8,11 +8,37 @@ export interface DesignException {
 	reason: string
 }
 
+const inlineCode = 'Inline code is a little smaller than the text around it, whatever its size: no variable of UI is relative.'
+
 export const designExceptions: DesignException[] = [
+	{
+		file: 'apps/dashboard/app/styles/main.css',
+		rule: 'font-size',
+		value: 'font-size: 0.875em',
+		reason: inlineCode,
+	},
+	{
+		file: 'apps/meeko/app/components/ReferenceArticle.meeko',
+		rule: 'font-size',
+		value: 'font-size: 0.9em',
+		reason: inlineCode,
+	},
+	{
+		file: 'apps/meeko/app/pages/docs/reference/[symbol].meeko',
+		rule: 'font-size',
+		value: 'font-size: 0.9em',
+		reason: inlineCode,
+	},
 	{
 		file: 'apps/meeko/app/styles/main.css',
 		rule: 'font',
-		value: 'font: var(--ui-font-weight-medium) var(--fig-text, 9px) var(--ui-font-mono)',
-		reason: 'Image: the labels of the isometric drawings (.iso text) are sized in the units of each SVG viewBox, which no rem token can express.',
+		value: 'font: 500 var(--fig-text, 9px) var(--font-mono)',
+		reason: 'Image: the labels of the isometric drawings (.iso text) are sized in the units of each SVG viewBox, which no rem variable can express.',
+	},
+	{
+		file: 'packages/docs/src/app/styles/article.css',
+		rule: 'font-size',
+		value: 'font-size: 0.875em',
+		reason: inlineCode,
 	},
 ]

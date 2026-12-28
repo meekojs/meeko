@@ -1,50 +1,26 @@
 {
-	"label": {
-		"es": "Etiqueta visible y accesible.",
-		"en": "Visible and accessible label."
-	},
 	"description": {
-		"es": "Ayuda asociada al control.",
-		"en": "Help associated with the control."
-	},
-	"invalid": {
-		"es": "Marca el control como inválido (`aria-invalid`), sin mensaje; para explicar por qué, `error`.",
-		"en": "Marks the control as invalid (`aria-invalid`), without a message; to explain why, `error`."
-	},
-	"describedBy": {
-		"es": "`id` de otros textos de ayuda de la app, que se suman a `aria-describedby`.",
-		"en": "`id` of other help texts of the app, which are added to `aria-describedby`."
-	},
-	"field": {
-		"es": "El campo de `useForm` (`form.field('x')`): su señal sustituye al modelo, y da el `id`, el `name`, `aria-invalid` y `aria-describedby` que no lleguen por props. Admite el campo de una clave opcional (`boolean | undefined`), que se pinta desmarcado mientras vale `undefined`.",
-		"en": "The `useForm` field (`form.field('x')`): its signal replaces the model, and it gives the `id`, the `name`, `aria-invalid` and `aria-describedby` that do not arrive through props. It accepts the field of an optional key (`boolean | undefined`), which is painted unchecked while it is `undefined`."
-	},
-	"class": {
-		"es": "Clases adicionales del elemento raíz (`<label>`); equivale a `ui.base`.",
-		"en": "Additional classes of the root element (`<label>`); the same as `ui.base`."
-	},
-	"ui": {
-		"es": "Clases adicionales de cada slot: `content`, `description`, `error`, `base`, `input`.",
-		"en": "Additional classes of each slot: `content`, `description`, `error`, `base`, `input`."
-	},
-	"atributos": {
-		"es": "Los demás atributos, como `lang` o `dir`, llegan a la raíz.",
-		"en": "The other attributes, such as `lang` or `dir`, reach the root."
-	},
-	"indeterminate": {
-		"es": "Estado mixto: ni marcada ni desmarcada, con una raya. Pone la propiedad `indeterminate` del `<input>` (que ningún atributo expresa) y `aria-checked=\"mixed\"`, que ya viene en el HTML del servidor. Pulsar la casilla lo resuelve como el control nativo: la marca o la desmarca y el estado mixto desaparece, hasta que la prop vuelva a ponerlo.",
-		"en": "Mixed state: neither checked nor unchecked, with a dash. It sets the `indeterminate` property of the `<input>` (which no attribute expresses) and `aria-checked=\"mixed\"`, which already comes in the HTML from the server. Clicking the checkbox resolves it like the native control: it checks or unchecks it and the mixed state goes away, until the prop sets it again."
-	},
-	"hideLabel": {
-		"es": "Oculta el texto de `label`: no se escribe en el DOM y pasa a ser el `aria-label` del control, que sigue teniendo nombre accesible, como en una casilla de una fila de tabla (así `textContent` y Ctrl+F de la tabla no lo recogen). La `description`, si hay, se sigue viendo.",
-		"en": "Hides the text of `label`: it is not written to the DOM and becomes the `aria-label` of the control, which still has an accessible name, as in a checkbox in a table row (so the `textContent` and Ctrl+F of the table do not pick it up). The `description`, if any, is still visible."
-	},
-	"size": {
-		"es": "Tamaño de la fila, la casilla o la pista, de `xs` a `xl`, sobre los tokens `--ui-control-*`; `\"md\"` por defecto.",
-		"en": "Size of the row, the box or the track, from `xs` to `xl`, on the `--ui-control-*` tokens; `\"md\"` by default."
+		"es": "La ayuda bajo el control.",
+		"en": "The help under the control."
 	},
 	"error": {
-		"es": "Mensaje de validación, debajo del texto; marca el control como inválido. Sin él se muestra el de `field`, salvo con `describedBy` o `hideLabel`, que indican que el mensaje ya está en otro sitio (un `<UIField>`, por ejemplo).",
-		"en": "Validation message, under the text; it marks the control invalid. Without it the one of `field` shows, except with `describedBy` or `hideLabel`, which say the message is already somewhere else (a `<UIField>`, for example)."
+		"es": "Qué está mal. Ocupa el lugar de la ayuda, así que nada se mueve.",
+		"en": "What is wrong; it takes the place of the help, so nothing moves."
+	},
+	"field": {
+		"es": "Un campo de `useForm`: aporta el valor, el nombre y el error. Sin él, usa `model`.",
+		"en": "A field of `useForm`: it brings the value, the name and the error. Without it, use `model`."
+	},
+	"hideLabel": {
+		"es": "La etiqueta solo la recibe el lector de pantalla: para una búsqueda, donde el icono ya lo dice.",
+		"en": "Only a screen reader gets the label: for a search, where the icon already says it."
+	},
+	"indeterminate": {
+		"es": "Ni marcada ni sin marcar, como cuando representa a otras que no coinciden. Solo cambia su aspecto.",
+		"en": "Neither on nor off, as when it stands for others that do not agree. It is only how it looks."
+	},
+	"invalid": {
+		"es": "Una de varias que están mal en conjunto: el error lo dice una sola vez aquello que las contiene.",
+		"en": "One of several that are wrong together: the error is said once, by what they are in."
 	}
 }

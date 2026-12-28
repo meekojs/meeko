@@ -1,38 +1,26 @@
 {
-	"label": {
-		"es": "Nombre del control, visible sobre la pista.",
-		"en": "Name of the control, visible above the track."
+	"description": {
+		"es": "La ayuda bajo el control.",
+		"en": "The help under the control."
+	},
+	"error": {
+		"es": "Qué está mal. Ocupa el lugar de la ayuda, así que nada se mueve.",
+		"en": "What is wrong; it takes the place of the help, so nothing moves."
 	},
 	"field": {
-		"es": "El campo de `useForm` (`form.field('x')`): su señal sustituye al modelo, y da el `id`, el `name`, `aria-invalid` y `aria-describedby` que no lleguen por props.",
-		"en": "The `useForm` field (`form.field('x')`): its signal replaces the model, and it gives the `id`, the `name`, `aria-invalid` and `aria-describedby` that do not arrive through props."
+		"es": "Un campo de `useForm`: aporta el valor, el nombre y el error. Sin él, usa `model`.",
+		"en": "A field of `useForm`: it brings the value, the name and the error. Without it, use `model`."
 	},
-	"class": {
-		"es": "Clases adicionales del `<label>`; equivale a `ui.base`.",
-		"en": "Additional classes of the `<label>`; the same as `ui.base`."
+	"format": {
+		"es": "Cómo se dice un valor, también al lector de pantalla: `20 €`. Por defecto, el número.",
+		"en": "How a value is said, also to a screen reader: `20 €`. By default, the number."
 	},
-	"ui": {
-		"es": "Clases adicionales de cada slot: `base`, `header`, `label`, `value`, `input`, `bubble`.",
-		"en": "Additional classes of each slot: `base`, `header`, `label`, `value`, `input`, `bubble`."
+	"hideLabel": {
+		"es": "La etiqueta solo la recibe el lector de pantalla: para una búsqueda, donde el icono ya lo dice.",
+		"en": "Only a screen reader gets the label: for a search, where the icon already says it."
 	},
-	"atributos": {
-		"es": "Los demás atributos, como `lang` o `dir`, llegan a la raíz.",
-		"en": "The other attributes, such as `lang` or `dir`, reach the root."
-	},
-	"invalid": {
-		"es": "Estado de validación: pone `aria-invalid=\"true\"` en el rango, como el campo de `field` cuando es inválido.",
-		"en": "Validation state: sets `aria-invalid=\"true\"` on the range, as the `field` one when it is invalid."
-	},
-	"describedBy": {
-		"es": "Identificadores de los mensajes de ayuda: el `aria-describedby` del rango; gana al atributo y al de `field`.",
-		"en": "Identifiers of the help messages: the `aria-describedby` of the range; it wins over the attribute and over the one of `field`."
-	},
-	"size": {
-		"es": "Altura de la fila y del rango, y grosor de la pista y el pulgar, de `xs` a `xl`, sobre los tokens `--ui-control-*`; `\"md\"` por defecto.",
-		"en": "Height of the row and of the range, and thickness of the track and the thumb, from `xs` to `xl`, on the `--ui-control-*` tokens; `\"md\"` by default."
-	},
-	"showValue": {
-		"es": "Muestra el valor junto a la etiqueta: `true` para el número o una función que le da formato (`(value) => value + ' %'`), que también lo dice a los lectores de pantalla (`aria-valuetext`). Mientras se arrastra el pulgar, una burbuja (`bubble`) repite el valor sobre él.",
-		"en": "Shows the value next to the label: `true` for the number or a function that formats it (`(value) => value + ' %'`), which also says it to screen readers (`aria-valuetext`). While the thumb is dragged, a bubble (`bubble`) repeats the value over it."
+	"range": {
+		"es": "De uno a otro: su valor es un par.",
+		"en": "From one to another: its value is a pair."
 	}
 }

@@ -1,0 +1,10 @@
+{
+	"label": {
+		"es": "Su nombre, cuando no hay al lado un texto que lo diga.",
+		"en": "Its name, when there is no text beside it that says it."
+	},
+	"loading": {
+		"es": "`lazy` en una lista larga. Si está a la vista desde el principio, parpadearía en cada carga de la página.",
+		"en": "`lazy` in a long list. In sight from the start it would blink each time that the page loads."
+	}
+}

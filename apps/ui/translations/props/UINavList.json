@@ -1,0 +1,6 @@
+{
+	"iconsOnly": {
+		"es": "Solo se ven los iconos, así que UITooltip dice el nombre de cada uno.",
+		"en": "Only the icons are seen, so UITooltip says the name of each one."
+	}
+}

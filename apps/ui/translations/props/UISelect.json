@@ -1,130 +1,46 @@
 {
+	"clearable": {
+		"es": "Con algo elegido, un botón lo quita, igual que la tecla Suprimir.",
+		"en": "With something chosen, a button takes it away, as Delete does."
+	},
+	"description": {
+		"es": "La ayuda bajo el control.",
+		"en": "The help under the control."
+	},
+	"error": {
+		"es": "Qué está mal. Ocupa el lugar de la ayuda, así que nada se mueve.",
+		"en": "What is wrong; it takes the place of the help, so nothing moves."
+	},
 	"field": {
-		"es": "El campo de `useForm` (`form.field('x')`): su `id`, su `name`, su valor, `aria-invalid` y `aria-describedby`.",
-		"en": "The `useForm` field (`form.field('x')`): its `id`, its `name`, its value, `aria-invalid` and `aria-describedby`."
+		"es": "Un campo de `useForm`: aporta el valor, el nombre y el error. Sin él, usa `model`.",
+		"en": "A field of `useForm`: it brings the value, the name and the error. Without it, use `model`."
+	},
+	"hideLabel": {
+		"es": "La etiqueta solo la recibe el lector de pantalla: para una búsqueda, donde el icono ya lo dice.",
+		"en": "Only a screen reader gets the label: for a search, where the icon already says it."
 	},
 	"multiple": {
-		"es": "Con `true`, el modelo es un array, cada opción se alterna y la lista sigue abierta al elegir.",
-		"en": "With `true`, the model is an array, each option toggles and the list stays open after a choice."
-	},
-	"searchable": {
-		"es": "No existe aquí: usa `<UICombobox searchable>`.",
-		"en": "It does not exist here: use `<UICombobox searchable>`."
-	},
-	"filter": {
-		"es": "No existe aquí: usa `<UICombobox filter>`.",
-		"en": "It does not exist here: use `<UICombobox filter>`."
-	},
-	"max": {
-		"es": "Con `multiple`, cuántas opciones se pueden elegir como mucho; el resto se deshabilita al llegar.",
-		"en": "With `multiple`, how many options can be chosen at most; the rest are disabled once reached."
-	},
-	"loading": {
-		"es": "No existe aquí: el estado de carga es de `<UICombobox filter>`.",
-		"en": "It does not exist here: the loading state belongs to `<UICombobox filter>`."
-	},
-	"options": {
-		"es": "Las opciones, primitivos u objetos. Es reactiva: una lista nueva actualiza la lista abierta.",
-		"en": "The options, primitives or objects. It is reactive: a new list updates the open list."
-	},
-	"by": {
-		"es": "Cómo se comparan las opciones con el valor: una clave (`by=\"id\"`) o una función; por defecto, `Object.is`.",
-		"en": "How options are compared with the value: a key (`by=\"id\"`) or a function; `Object.is` by default."
-	},
-	"labelBy": {
-		"es": "Etiqueta de cada opción: una clave o una función; por defecto, el texto del primitivo o `label`/`name` del objeto.",
-		"en": "Label of each option: a key or a function; by default, the text of the primitive or the `label`/`name` of the object."
-	},
-	"disabledBy": {
-		"es": "Qué opciones están deshabilitadas: una clave o una función; por defecto, las que tienen `disabled: true`.",
-		"en": "Which options are disabled: a key or a function; by default, those with `disabled: true`."
-	},
-	"groupBy": {
-		"es": "Grupo de cada opción, con un encabezado por grupo: una clave (`groupBy=\"category\"`) o una función.",
-		"en": "Group of each option, with a heading per group: a key (`groupBy=\"category\"`) or a function."
+		"es": "Varias opciones: su valor es una lista y el popover sigue abierto mientras se eligen.",
+		"en": "Several options: its value is a list, and the popover stays open while they are chosen."
 	},
 	"placeholder": {
-		"es": "Texto del disparador sin valor elegido.",
-		"en": "Text of the trigger when no value is chosen."
-	},
-	"name": {
-		"es": "`name` con el que se envía al `<form>`.",
-		"en": "`name` with which it is sent to the `<form>`."
+		"es": "Lo que dice hasta que se elige algo, mientras su valor es `''`, `null` o una lista vacía.",
+		"en": "What it says until something is chosen, while its value is `''`, `null` or an empty list."
 	},
 	"required": {
-		"es": "Exige un valor al enviar el `<form>`.",
-		"en": "Requires a value when the `<form>` is submitted."
+		"es": "Solo lo indica: quien lo comprueba es el esquema del formulario.",
+		"en": "It only says so: the one that checks it is the schema of the form."
 	},
-	"disabled": {
-		"es": "Deshabilita el control; no se envía con el `<form>`.",
-		"en": "Disables the control; it is not sent with the `<form>`."
+	"snippet:chosen": {
+		"es": "Lo que dice la caja de la opción elegida, cuando no es lo mismo que en la lista. De varias, dice sus etiquetas.",
+		"en": "What the box says of the chosen one, when it is not the same as in the list. Of several, it says their labels."
 	},
-	"clearable": {
-		"es": "Añade un botón junto al disparador que quita la selección y devuelve el foco al disparador. Sólo se muestra mientras hay algo elegido.",
-		"en": "Adds a button next to the trigger that clears the selection and returns focus to the trigger. It only shows while something is chosen."
+	"snippet:list": {
+		"es": "Lo que se abre, en lugar de la lista: UICombobox añade un buscador. `id` es el de su raíz, y `pinned`, las que van primero.",
+		"en": "What opens, in place of the list: UICombobox adds a search. `id` is that of its root, and `pinned` those that go first."
 	},
-	"clearLabel": {
-		"es": "`aria-label` del botón de `clearable`; por defecto, `select.clear` de `ui.messages` («Quitar selección» en español).",
-		"en": "`aria-label` of the `clearable` button; by default, `select.clear` of `ui.messages` (“Clear selection” in English)."
-	},
-	"id": {
-		"es": "`id` del disparador, para un `<label for>`; por defecto, el del campo o uno de `useId`.",
-		"en": "`id` of the trigger, for a `<label for>`; by default, the one of the field or one from `useId`."
-	},
-	"label": {
-		"es": "`aria-label` del disparador y de la lista, sin `<label>`.",
-		"en": "`aria-label` of the trigger and the list, without a `<label>`."
-	},
-	"describedBy": {
-		"es": "`aria-describedby` del disparador.",
-		"en": "`aria-describedby` of the trigger."
-	},
-	"invalid": {
-		"es": "Marca el disparador con `aria-invalid=\"true\"`.",
-		"en": "Marks the trigger with `aria-invalid=\"true\"`."
-	},
-	"class": {
-		"es": "Clases del elemento raíz.",
-		"en": "Classes of the root element."
-	},
-	"listClass": {
-		"es": "Clases de la caja flotante de la lista, el contenido del `<UIPopover>`.",
-		"en": "Classes of the floating box of the list, the content of the `<UIPopover>`."
-	},
-	"placement": {
-		"es": "Dónde se abre la lista; `\"bottom-start\"` por defecto.",
-		"en": "Where the list opens; `\"bottom-start\"` by default."
-	},
-	"offset": {
-		"es": "Separación en píxeles entre el disparador y la lista; por defecto, 4 en `<UISelect>` y 0 en `<UICombobox>`.",
-		"en": "Gap in pixels between the trigger and the list; by default, 4 in `<UISelect>` and 0 in `<UICombobox>`."
-	},
-	"ui": {
-		"es": "Clases adicionales de cada slot: `trigger`, `value`, `placeholder`, `chevron`, `groupLabel`, `option`, `indicator`, `base`, `list`, `group`, `clear`.",
-		"en": "Additional classes of each slot: `trigger`, `value`, `placeholder`, `chevron`, `groupLabel`, `option`, `indicator`, `base`, `list`, `group`, `clear`."
-	},
-	"surface": {
-		"es": "Superficie de un color cualquiera (un color CSS: `#7c3aed`, `oklch(…)`, `var(--marca)`) en lugar de la superficie elevada de la caja de la lista, el contenido del `<UIPopover>`. Va en `--ui-surface-source`.",
-		"en": "Surface of any color (a CSS color: `#7c3aed`, `oklch(…)`, `var(--brand)`) instead of the raised surface of the list box, the content of the `<UIPopover>`. It goes in `--ui-surface-source`."
-	},
-	"variant": {
-		"es": "Tratamiento visual del disparador, el de `<UIInput>`: `outline` (el campo de siempre), `surface`, `soft` o `ghost`; `\"outline\"` por defecto, o `ui.defaults.select` (`ui.defaults.combobox`).",
-		"en": "Visual treatment of the trigger, the one of `<UIInput>`: `outline` (the usual field), `surface`, `soft` or `ghost`; `\"outline\"` by default, or `ui.defaults.select` (`ui.defaults.combobox`)."
-	},
-	"color": {
-		"es": "Color del fondo y del texto del disparador, el de `<UIInput>`; `\"neutral\"` por defecto. El borde sigue siendo el de los controles de su contexto.",
-		"en": "Color of the trigger's background and text, the one of `<UIInput>`; `\"neutral\"` by default. The border is still that of the controls of its context."
-	},
-	"size": {
-		"es": "Alto y relleno del disparador, de `xs` a `xl`, sobre los tokens `--ui-control-*` y con el mismo alto y texto que un `<UIInput>` de ese tamaño; el botón de `clearable` y la flecha lo siguen. `\"md\"` por defecto.",
-		"en": "Height and padding of the trigger, from `xs` to `xl`, on the `--ui-control-*` tokens and with the same height and text as a `<UIInput>` of that size; the `clearable` button and the arrow follow it. `\"md\"` by default."
-	},
-	"radius": {
-		"es": "Radio del contorno del disparador, de `none` a `full`; `\"md\"` por defecto.",
-		"en": "Radius of the trigger's outline, from `none` to `full`; `\"md\"` by default."
-	},
-	"emptyText": {
-		"es": "Texto de la caja cuando no hay opciones, como `emptyText` de `<UITable>`; sin él, `select.noOptions` de `ui.messages` («No hay opciones» en español).",
-		"en": "Text of the box when there are no options, like `emptyText` of `<UITable>`; without it, `select.noOptions` of `ui.messages` («No options» in English)."
+	"snippet:option": {
+		"es": "Una opción, en la lista y en la caja, cuando es algo más que su etiqueta.",
+		"en": "An option, in the list and in the box, when it is more than its label."
 	}
 }

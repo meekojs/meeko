@@ -1,5 +1,5 @@
 // Writes the two catalogs that an agent reads: the one of the components of @meekojs/ui
-// (src/content/ui-components.md, see src/content/ui-catalog.ts), from the installed package, and the manifest of
+// (src/content/ui-components.md, see src/content/ui-catalog.ts), from the installed packages, and the manifest of
 // @meekojs/meeko with a line per module (packages/meeko/catalog.json, see src/content/package-catalog.ts), which needs
 // the tags of the repository.
 //

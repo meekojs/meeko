@@ -1,46 +1,42 @@
 {
-	"align": {
-		"es": "Lado del autor: `start` o `end`; `\"start\"` por defecto.",
-		"en": "Side of the author: `start` or `end`; `\"start\"` by default."
-	},
 	"author": {
-		"es": "Nombre del autor: se ve en la cabecera, da las iniciales del avatar y nombra el artículo.",
-		"en": "Name of the author: shown in the header, gives the initials of the avatar and names the article."
-	},
-	"avatar": {
-		"es": "URL de la foto del avatar; sin ella, las iniciales de `author`.",
-		"en": "URL of the photo of the avatar; without it, the initials of `author`."
-	},
-	"time": {
-		"es": "Fecha y hora del mensaje, en ISO 8601 (`2026-12-04T14:03:00Z`) o un `Date`.",
-		"en": "Date and time of the message, in ISO 8601 (`2026-12-04T14:03:00Z`) or a `Date`."
-	},
-	"timeFormat": {
-		"es": "Cómo se escribe `time`: `time` (por defecto), `date`, `datetime` o `relative` («hace 5 minutos»; se calcula al hidratar).",
-		"en": "How `time` is written: `time` (the default), `date`, `datetime` or `relative` (\"5 minutes ago\"; computed on hydration)."
-	},
-	"timeZone": {
-		"es": "Zona horaria IANA con la que se escribe `time` (`Europe/Madrid`); sin ella, UTC en el servidor y la del navegador al hidratar.",
-		"en": "IANA time zone `time` is written in (`Europe/Madrid`); without it, UTC on the server and that of the browser on hydration."
-	},
-	"status": {
-		"es": "Estado de entrega, para el propio mensaje: `sending`, `sent`, `delivered`, `read` o `failed`. Se escribe en el pie.",
-		"en": "Delivery state, for your own message: `sending`, `sent`, `delivered`, `read` or `failed`. It is written in the footer."
+		"es": "Quién lo dice. En los ajenos se ve encima. En los tuyos, donde es «Tú» si falta, solo se oye.",
+		"en": "Who says it. It is seen over theirs; yours, «Tú» without it, is only heard."
 	},
 	"continued": {
-		"es": "Mensaje que sigue a otro del mismo autor: sin avatar (deja su hueco) y con la cabecera sólo para los lectores de pantalla; `false` por defecto.",
-		"en": "A message that follows another one of the same author: no avatar (its space is kept) and the header only for screen readers; `false` by default."
+		"es": "Sigue a otro del mismo autor: no se repiten el nombre ni la foto.",
+		"en": "It follows one of the same author: the name and the picture are not repeated."
 	},
-	"label": {
-		"es": "Nombre accesible del artículo cuando no hay `author`.",
-		"en": "Accessible name of the article when there is no `author`."
+	"plain": {
+		"es": "Sin burbuja y tan ancho como la conversación, como las respuestas de un asistente.",
+		"en": "Without a bubble and as wide as the conversation, as the answers of an assistant."
 	},
-	"class": {
-		"es": "Clases adicionales del `<article>`; equivale a `ui.base`.",
-		"en": "Additional classes of the `<article>`; the same as `ui.base`."
+	"status": {
+		"es": "Cómo va uno de los tuyos.",
+		"en": "How one of yours is doing."
 	},
-	"ui": {
-		"es": "Clases adicionales de cada slot: `base`, `avatar`, `body`, `header`, `author`, `time`, `content`, `footer`, `status`, `actions`.",
-		"en": "Additional classes of each slot: `base`, `avatar`, `body`, `header`, `author`, `time`, `content`, `footer`, `status`, `actions`."
+	"time": {
+		"es": "Cuándo se dijo: una fecha ISO o milisegundos.",
+		"en": "When it was said: an ISO date or milliseconds."
+	},
+	"timeZone": {
+		"es": "Dónde se lee su hora. Sin ella, donde está el navegador.",
+		"en": "Where its hour is read. Without it, where the browser is."
+	},
+	"typing": {
+		"es": "Aún se está escribiendo: tres puntos en el lugar de lo que va a decir.",
+		"en": "It is still being written: three dots in the place of what it will say."
+	},
+	"snippet:actions": {
+		"es": "Sus botones, como el de copiarlo: con `size=\"sm\"`.",
+		"en": "Its buttons, such as copying it: with `size=\"sm\"`."
+	},
+	"snippet:attachments": {
+		"es": "Encima del texto, como un UIFileList.",
+		"en": "Over the text, such as a UIFileList."
+	},
+	"snippet:avatar": {
+		"es": "La foto de quien lo dice, como un UIAvatar.",
+		"en": "The picture of who says it, such as a UIAvatar."
 	}
 }

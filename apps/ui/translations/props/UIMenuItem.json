@@ -1,0 +1,22 @@
+{
+	"danger": {
+		"es": "Lo que hace no se puede deshacer. Relleno con `inverted`, para el botón que lo hace. Sin él, para el que lo pide.",
+		"en": "What it does cannot be undone. Filled in with `inverted`, for the one that does it; without it, for the one that asks."
+	},
+	"href": {
+		"es": "Lleva a alguna parte: entonces es un enlace, que se puede abrir en otra pestaña.",
+		"en": "It goes somewhere: it is then a link, which can be opened in another tab."
+	},
+	"size": {
+		"es": "`sm` para una superficie pequeña, como un aviso: se dibuja más pequeño, pero se pulsa igual de bien que cualquier otro.",
+		"en": "`sm` for a small surface, such as a notice: drawn smaller, but as big to press as any other."
+	},
+	"tooltip": {
+		"es": "Lo que hace, cuando su texto o su icono no bastan. No puede ser el único sitio donde se diga.",
+		"en": "What it does, when its text or its icon is not enough. It cannot be the only place that says it."
+	},
+	"unavailable": {
+		"es": "Como `disabled`, pero conserva el foco: para lo que deja de funcionar mientras se pulsa.",
+		"en": "As `disabled`, but it keeps the focus: for what stops working while it is being pressed."
+	}
+}

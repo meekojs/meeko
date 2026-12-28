@@ -45,7 +45,7 @@ for (const name of ['meeko', 'ui', 'editor', 'i18n', 'icon']) {
   for (const key of Object.keys(metadata.exports)) {
     if (key.includes('*')) continue;
     const specifier = '@meekojs/' + name + (key === '.' ? '' : key.slice(1));
-    // The target decides, not the key: @meekojs/ui/hues is a stylesheet and @meekojs/meeko/grammar a JSON file.
+    // The target decides, not the key: @meekojs/ui/styles/layers.css is a stylesheet and @meekojs/meeko/grammar a JSON file.
     const target = String(metadata.exports[key]);
     // Node cannot import a stylesheet: it must resolve to a file of the tarball, for the bundler.
     if (target.endsWith('.css')) assert.ok(existsSync(require.resolve(specifier)), specifier);
@@ -90,28 +90,31 @@ const formatting: MeekoPrettierOptions = { meekoIndentSections: true };
 export const smoke = { state: signal(1), ui, i18n, useModal, formatting, module: defineMeekoModule({ meta: { name: 'smoke' }, setup() {} }) };
 `
 
-const meekoConfig = 'export default { modules: ["@meekojs/ui", "@meekojs/editor", "@meekojs/i18n", "@meekojs/icon"], viewTransitions: true, icon: { collections: ["lucide"] }, i18n: { defaultLocale: "en", catalogs: { en: "app/locales/en.json" } }, ui: { tokens: { primary: "var(--consumer-primary)" }, defaults: { link: { radius: "full" } } } };'
+const meekoConfig = 'export default { modules: ["@meekojs/ui", "@meekojs/editor", "@meekojs/i18n", "@meekojs/icon"], theme: true, viewTransitions: true, icon: { collections: ["lucide"] }, i18n: { defaultLocale: "en", catalogs: { en: "app/locales/en.json" } }, ui: { tokens: { primary: "var(--consumer-primary)" } } };'
 
 const indexPage = String.raw`<script lang="ts">
   import { signal } from '@meekojs/meeko';
+  import type { UITableColumn } from '@meekojs/ui/runtime';
+  type Row = { id: number; name: string };
   const markdown = signal('# Installed editor');
-  import type { TableColumn } from '@meekojs/ui/runtime';
-  const rows = [{ id: 1, name: 'Packaged component' }];
-  const columns = [{ key: 'name', label: 'Name', footer: (rows) => rows.length }] satisfies TableColumn<typeof rows[number]>[];
+  const rows: Row[] = [{ id: 1, name: 'Packaged component' }];
+  const columns: UITableColumn<Row>[] = [{ key: 'name', label: 'Name' }];
 </script>
 <template>
-  <UICard title="Installed card" variant="soft"><UIButton>Styled package</UIButton></UICard>
-  <p class="bg-ui-surface">Utility of the consumer</p>
+  <UICard title="Installed card" variant="page"><UIButton variant="inverted">Styled package</UIButton></UICard>
+  <p class="consumer-text">Text of the consumer</p>
   <UIIcon name="lucide:house" />
+  <UIInput label="Packaged field" />
   <UIMarkdownEditor model="markdown" label="Installed editor" />
-  <UILink href="/#packaged">Packaged link defaults</UILink>
-  <UILinkCard to="/" title="Packaged link card" />
-  <UITable caption="Installed table" layout="grid" bind:columns="columns" bind:rows="rows" rowKey="id" />
+  <UITable label="Installed table" bind:columns="columns" bind:rows="rows" rowKey="id" />
 </template>
 `
 
+// The consumer's own sheet reads the variables of UI, and its PostCSS runs over the sheets of UI.
+const mainCss = '.consumer-text { color: var(--color-text-muted); }\n'
+
 const postcssConfig = String.raw`export default { plugins: [{ postcssPlugin: 'consumer-ui-colors', Declaration(node) {
-  if (node.prop === '--ui-color-info-9') node.value = '#123456';
+  if (node.prop === '--color-info') node.value = '#123456';
 } }] };
 `
 
@@ -121,14 +124,12 @@ const directory = '.meeko/output/node/client/assets';
 const files = (await readdir(directory)).filter((file) => file.endsWith('.css'));
 assert.ok(files.length, 'UI emits production CSS');
 const css = (await Promise.all(files.map((file) => readFile(directory + '/' + file, 'utf8')))).join('\n');
-// The module adds the sheets of UI, in layers of its own: the components of the page and none that it does not use.
+// The module adds the sheets of UI, in layers of its own.
 assert.match(css, /@layer ui\.components\{[\s\S]*\.ui-button\{/);
 assert.match(css, /\.ui-table\b/);
-assert.doesNotMatch(css, /\.ui-carousel\b/);
-// The consumer's own Tailwind reads the tokens of UI through the bridge.
-assert.match(css, /\.bg-ui-surface\{/);
-assert.match(css, /--ui-color-info-9:\s*#123456/);
-assert.match(css, /--ui-color-primary:\s*var\(--consumer-primary\)/);
+assert.match(css, /\.consumer-text[^{]*\{color:var\(--color-text-muted\)/);
+assert.match(css, /--color-info:\s*#123456/);
+assert.match(css, /--color-primary:\s*var\(--consumer-primary\)/);
 assert.doesNotMatch(css, /@import/);
 console.log('Installed UI CSS uses consumer PostCSS and ships as a production asset.');
 `
@@ -168,8 +169,6 @@ function check(consumerRoot: string, { offline, keep }: { offline: boolean; keep
 		typescript: '7.0.2',
 		'@types/node': '24.19.2',
 		'@iconify-json/lucide': '1.2.149',
-		// The consumer uses UI with its own Tailwind: `@import 'tailwindcss'` resolves from it.
-		tailwindcss: '4.3.5',
 	}
 	run('bun', ['pm', 'pack', '--cwd', join(workspace, core), '--destination', tarballs], { env, failure: `Packing failed: ${core}` })
 	dependencies['@meekojs/meeko'] = `file:../tarballs/meekojs-meeko-${readManifest(join(workspace, core, 'package.json')).version}.tgz`
@@ -183,7 +182,7 @@ function check(consumerRoot: string, { offline, keep }: { offline: boolean; keep
 	write(join(consumer, 'smoke.ts'), exportsSmoke)
 	write(join(consumer, 'component-declarations.mjs'), componentDeclarations)
 	write(join(consumer, 'main.ts'), mainTs)
-	write(join(consumer, 'app/styles/main.css'), "@import 'tailwindcss';\n@import '@meekojs/ui/tailwind.css';\n")
+	write(join(consumer, 'app/styles/main.css'), mainCss)
 	write(join(consumer, 'app/locales/en.json'), '{"hello":"Hello"}')
 	write(join(consumer, 'meeko.config.mjs'), meekoConfig)
 	write(join(consumer, 'app/pages/index.meeko'), indexPage)

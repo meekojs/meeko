@@ -1,14 +1,10 @@
 {
-	"as": {
-		"es": "Etiqueta raíz: `div`, `article` o `section`; `\"div\"` por defecto.",
-		"en": "Root tag: `div`, `article` or `section`; `\"div\"` by default."
+	"size": {
+		"es": "`sm` para un chat o un panel.",
+		"en": "`sm` for a chat or a panel."
 	},
-	"html": {
-		"es": "HTML de confianza; sin él, se pinta el snippet `default`.",
-		"en": "Trusted HTML; without it, the `default` snippet is painted."
-	},
-	"class": {
-		"es": "Clases adicionales, tras la del componente.",
-		"en": "Additional classes, after that of the component."
+	"wide": {
+		"es": "Todo el ancho disponible, y no solo el que resulta cómodo de leer.",
+		"en": "All the width there is, and not only what is comfortable to read."
 	}
 }

@@ -1,86 +1,42 @@
 {
+	"headingLevel": {
+		"es": "Su título es entonces un encabezado, para saltar de uno a otro con un lector de pantalla.",
+		"en": "Its title is then a heading, to go from one to another with a screen reader."
+	},
 	"href": {
-		"es": "La URL del enlace, interna o externa.",
-		"en": "The URL of the link, internal or external."
+		"es": "Lleva a alguna parte y se pulsa toda la fila. Lo que hay en `actions` se sigue pulsando por separado.",
+		"en": "It goes somewhere, and the whole row is pressed. What it has in `actions` is still pressed by itself."
 	},
-	"to": {
-		"es": "Ruta de la aplicación a la que navega con `<MeekoLink>`, tipada con las rutas del proyecto; sin `to`, `href`.",
-		"en": "Route of the application it navigates to with `<MeekoLink>`, typed with the routes of the project; without `to`, `href`."
-	},
-	"params": {
-		"es": "Parámetros de la ruta dinámica (`/users/[id]`); obligatorios cuando los tiene.",
-		"en": "Params of the dynamic route (`/users/[id]`); required when it has them."
-	},
-	"search": {
-		"es": "Parámetros de búsqueda de la ruta (`?tab=actividad`), tipados con los que declara.",
-		"en": "Search params of the route (`?tab=activity`), typed with the ones it declares."
-	},
-	"resolve": {
-		"es": "Si el `href` pasa por los resolvedores de enlaces de la aplicación, como el prefijo de idioma de `@meekojs/i18n`. `true` por defecto; `bind:resolve=\"false\"` deja el `href` de la ruta tal cual, como `<MeekoLink bind:resolve=\"false\">`.",
-		"en": "Whether the `href` goes through the link resolvers of the application, such as the language prefix of `@meekojs/i18n`. `true` by default; `bind:resolve=\"false\"` leaves the `href` of the route as it is, as in `<MeekoLink bind:resolve=\"false\">`."
-	},
-	"type": {
-		"es": "Con `\"button\"`, el título es un `<button type=\"button\">` que se extiende sobre la fila y emite `click`: una lista de la que se elige una fila. Excluye `href` y `to`.",
-		"en": "With `\"button\"`, the title is a `<button type=\"button\">` that stretches over the row and emits `click`: a list where a row is chosen. It excludes `href` and `to`."
-	},
-	"target": {
-		"es": "Dónde se abre el enlace. Con `\"_blank\"` y sin `rel`, añade `rel=\"noopener noreferrer\"`.",
-		"en": "Where the link opens. With `\"_blank\"` and no `rel`, it adds `rel=\"noopener noreferrer\"`."
-	},
-	"rel": {
-		"es": "Relación con el destino; gana sobre el valor por defecto de `target=\"_blank\"`.",
-		"en": "Relationship with the destination; wins over the default value of `target=\"_blank\"`."
-	},
-	"download": {
-		"es": "Descarga el destino, con el nombre de archivo indicado o el del servidor con `true`.",
-		"en": "Downloads the destination, with the given file name or the server's with `true`."
-	},
-	"title": {
-		"es": "Texto principal de la fila; con `href`, `to` o `type=\"button\"`, el del enlace o el botón. El snippet `title` lo sustituye.",
-		"en": "Main text of the row; with `href`, `to` or `type=\"button\"`, the text of the link or the button. The `title` snippet replaces it."
-	},
-	"description": {
-		"es": "Texto de apoyo, bajo el título. El snippet `description` lo sustituye.",
-		"en": "Supporting text, under the title. The `description` snippet replaces it."
-	},
-	"variant": {
-		"es": "Tratamiento: `default`, sin fondo ni borde, `outline`, con borde, o `muted`, con un fondo discreto; `\"default\"` por defecto.",
-		"en": "Treatment: `default`, with no background or border, `outline`, with a border, or `muted`, with a quiet background; `\"default\"` by default."
-	},
-	"size": {
-		"es": "Tamaño: `sm` (compacto), `md` o `lg`, la fila holgada de una lista editorial; `\"md\"` por defecto.",
-		"en": "Size: `sm` (compact), `md` or `lg`, the roomy row of an editorial list; `\"md\"` by default."
-	},
-	"orientation": {
-		"es": "Disposición del texto: `row`, en una columna, o `split`, el título a la izquierda y la descripción, el contenido libre y el pie a la derecha desde `sm`; `\"row\"` por defecto.",
-		"en": "Arrangement of the text: `row`, in one column, or `split`, the title on the left and the description, the free content and the footer on the right from `sm`; `\"row\"` by default."
-	},
-	"mediaVariant": {
-		"es": "Aspecto del medio: `default`, una caja del tamaño de `size` en texto atenuado; `plain`, a su tamaño y en el color del texto; `icon`, un chip cuadrado con borde, para un número o un icono, o `avatar`, un recorte redondo; `\"default\"` por defecto.",
-		"en": "Look of the medium: `default`, a box of the size of `size` in muted text; `plain`, at its own size and in the color of the text; `icon`, a square chip with a border, for a number or an icon, or `avatar`, a round crop; `\"default\"` by default."
+	"pressable": {
+		"es": "Hace algo en esta página, como abrir sus detalles: emite `click`.",
+		"en": "It does something in this page, such as opening its details: it emits `click`."
 	},
 	"selected": {
-		"es": "Marca la fila como la elegida, con el fondo de la selección. Con `href` o `to` el enlace lleva `aria-current=\"true\"`, y con `type=\"button\"` el botón lleva `aria-pressed`; sin la prop, ninguno de los dos. `false` por defecto.",
-		"en": "Marks the row as the chosen one, with the background of the selection. With `href` or `to` the link takes `aria-current=\"true\"`, and with `type=\"button\"` the button takes `aria-pressed`; without the prop, neither of them. `false` by default."
+		"es": "Es el que se está viendo, entre otros.",
+		"en": "It is the one that is being seen, among others."
 	},
-	"color": {
-		"es": "Color de la selección: `primary`, `secondary`, `neutral`, `success`, `info`, `warning`, `danger` o `auto`. Sin él, una fila elegida usa el fondo neutro de la selección.",
-		"en": "Color of the selection: `primary`, `secondary`, `neutral`, `success`, `info`, `warning`, `danger` or `auto`. Without it, a chosen row uses the neutral background of the selection."
+	"snippet:actions": {
+		"es": "Sus botones, al final.",
+		"en": "Its buttons, at the end."
 	},
-	"headingLevel": {
-		"es": "Nivel del encabezado (`2` a `6`) del título, para que cada fila aparezca en la lista de encabezados. Sin él, el título es un `<p>`: elige el nivel que sigue al de la sección donde está la lista.",
-		"en": "Level of the heading (`2` to `6`) of the title, so that each row shows in the list of headings. Without it, the title is a `<p>`: choose the level that follows the one of the section where the list is."
+	"snippet:default": {
+		"es": "Bajo el texto, como unos UIBadge.",
+		"en": "Under the text, such as some UIBadge."
 	},
-	"as": {
-		"es": "Elemento de la fila: `div`, `li` o `article`; `\"div\"` por defecto. Dentro de un `<UIItemGroup>` o de un `<ul>` propio, `li`.",
-		"en": "Element of the row: `div`, `li` or `article`; `\"div\"` by default. Inside a `<UIItemGroup>` or a `<ul>` of your own, `li`."
+	"snippet:description": {
+		"es": "En lugar de `description`, cuando es algo más que un texto.",
+		"en": "In place of `description`, when it is more than a text."
 	},
-	"class": {
-		"es": "Clases adicionales de la fila; equivale a `ui.base`.",
-		"en": "Additional classes of the row; the same as `ui.base`."
+	"snippet:media": {
+		"es": "Al principio: un UIAvatar, un UIIcon o un <img>.",
+		"en": "At the start: a UIAvatar, a UIIcon or an <img>."
 	},
-	"prefetch": {
-		"es": "Con `href` o `to`, precarga los datos de la ruta al pasar el puntero (`data-meeko-prefetch=\"data\"`), como `prefetch` de `<UILink>`.",
-		"en": "With `href` or `to`, preloads the data of the route when the pointer passes over it (`data-meeko-prefetch=\"data\"`), as the `prefetch` of `<UILink>` does."
+	"snippet:meta": {
+		"es": "Junto al título, como una fecha o su estado.",
+		"en": "Beside the title, such as a date or how it is."
+	},
+	"snippet:title": {
+		"es": "En lugar de `title`, cuando es algo más que un texto.",
+		"en": "In place of `title`, when it is more than a text."
 	}
 }

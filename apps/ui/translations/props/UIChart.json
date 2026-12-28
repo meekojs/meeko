@@ -1,98 +1,62 @@
 {
-	"data": {
-		"es": "Filas de datos, una por categoría, en el orden en que se dibujan.",
-		"en": "Rows of data, one per category, in the order they are drawn."
+	"emptyText": {
+		"es": "Lo que dice sin datos. Si se puede hacer algo al respecto, usa el snippet `empty`.",
+		"en": "What it says without data. With something to do about it, use the `empty` snippet."
 	},
-	"x": {
-		"es": "Propiedad de cada fila con su categoría: un texto, un número o una `Date` (que se escribe con `xFormat`, en UTC).",
-		"en": "Property of each row with its category: a text, a number or a `Date` (written with `xFormat`, in UTC)."
+	"format": {
+		"es": "El texto de sus valores. El del eje es mejor que sea corto: una serie puede tener uno más largo.",
+		"en": "The text of its values. That of the axis is better short: a series can have a longer one."
 	},
-	"series": {
-		"es": "Series que se dibujan, cada una con su clave numérica, su nombre y su color opcional. Un gráfico circular usa la primera.",
-		"en": "Series that are drawn, each with its numeric key, its name and its optional color. A pie chart uses the first one."
+	"height": {
+		"es": "La del dibujo, sin sus textos: cualquier longitud de CSS. Con `horizontal` es la de sus filas.",
+		"en": "Of the plot, without its texts: any length of CSS. With `horizontal` it is that of its rows."
 	},
-	"type": {
-		"es": "Tipo de gráfico: `bar` (por defecto), `line`, `area` o `pie`.",
-		"en": "Type of chart: `bar` (the default), `line`, `area` or `pie`."
-	},
-	"stacked": {
-		"es": "Apila las series de barras o áreas: las positivas hacia arriba y las negativas hacia abajo.",
-		"en": "Stacks the series of bars or areas: the positive ones upward and the negative ones downward."
-	},
-	"orientation": {
-		"es": "Barras verticales (`vertical`, por defecto) u horizontales, con las categorías en el eje izquierdo.",
-		"en": "Vertical bars (`vertical`, the default) or horizontal ones, with the categories on the left axis."
-	},
-	"donut": {
-		"es": "Con `type=\"pie\"`, un anillo en lugar de un círculo lleno.",
-		"en": "With `type=\"pie\"`, a ring instead of a full circle."
-	},
-	"size": {
-		"es": "Altura del área del gráfico, de los tokens `--ui-chart-height-*`: `sm`, `md` (por defecto) o `lg`.",
-		"en": "Height of the plot, from the `--ui-chart-height-*` tokens: `sm`, `md` (the default) or `lg`."
-	},
-	"min": {
-		"es": "Mínimo del eje de valores; por defecto, el menor valor redondeado (y 0 en barras y áreas).",
-		"en": "Minimum of the value axis; by default, the lowest value rounded (and 0 for bars and areas)."
-	},
-	"max": {
-		"es": "Máximo del eje de valores; por defecto, el mayor valor redondeado.",
-		"en": "Maximum of the value axis; by default, the highest value rounded."
-	},
-	"ticks": {
-		"es": "Número aproximado de intervalos del eje de valores; 5 por defecto.",
-		"en": "Approximate number of intervals of the value axis; 5 by default."
-	},
-	"valueFormat": {
-		"es": "Formato de los valores, opciones de `Intl.NumberFormat`, como `{ style: 'currency', currency: 'EUR' }`.",
-		"en": "Format of the values, options of `Intl.NumberFormat`, such as `{ style: 'currency', currency: 'EUR' }`."
-	},
-	"locale": {
-		"es": "Idioma (etiqueta BCP 47, como `es-BO`) con el que se escriben los números, los porcentajes y las fechas del gráfico (`valueFormat` y `xFormat`); por defecto, el idioma de la app. Importa cuando el símbolo de una moneda depende de la región: con `es`, `BOB` sale como `250 BOB` y con `es-BO`, como `Bs 250`. No cambia los textos del gráfico.",
-		"en": "Language (a BCP 47 tag, such as `es-BO`) used to write the numbers, percentages and dates of the chart (`valueFormat` and `xFormat`); by default, the language of the app. It matters when the symbol of a currency depends on the region: with `es`, `BOB` comes out as `250 BOB` and with `es-BO`, as `Bs 250`. It does not change the texts of the chart."
-	},
-	"xFormat": {
-		"es": "Formato de las categorías: opciones de `Intl.DateTimeFormat` si son fechas (`{ month: 'short' }`) o de `Intl.NumberFormat` si son números.",
-		"en": "Format of the categories: options of `Intl.DateTimeFormat` if they are dates (`{ month: 'short' }`) or of `Intl.NumberFormat` if they are numbers."
-	},
-	"legend": {
-		"es": "Muestra la leyenda; por defecto, con dos series o más y en los gráficos circulares.",
-		"en": "Shows the legend; by default, with two series or more and in pie charts."
-	},
-	"grid": {
-		"es": "Dibuja la rejilla de los valores; `true` por defecto.",
-		"en": "Draws the grid of the values; `true` by default."
-	},
-	"markers": {
-		"es": "Marca cada punto de líneas y áreas; por defecto, sólo en líneas, con varias series o hasta 16 puntos.",
-		"en": "Marks each point of lines and areas; by default, only in lines, with several series or up to 16 points."
-	},
-	"table": {
-		"es": "Ofrece la tabla de los datos en un `<UIDisclosure>` bajo el gráfico; `true` por defecto.",
-		"en": "Offers the table of the data in a `<UIDisclosure>` under the chart; `true` by default."
-	},
-	"xLabel": {
-		"es": "Cabecera de la columna de las categorías en la tabla; por defecto, el mensaje `chart.category`.",
-		"en": "Header of the column of the categories in the table; by default, the `chart.category` message."
+	"horizontal": {
+		"es": "Con `bar`, las barras van de lado a lado y una debajo de otra: para nombres largos.",
+		"en": "With `bar`, from side to side and one under another: for names that are long."
 	},
 	"label": {
-		"es": "Nombre accesible; por defecto, un resumen con el tipo, las series, las categorías y el rango de valores.",
-		"en": "Accessible name; by default, a summary with the type, the series, the categories and the range of the values."
-	},
-	"class": {
-		"es": "Clases adicionales del `<figure>`; equivale a `ui.base`.",
-		"en": "Additional classes of the `<figure>`; the same as `ui.base`."
-	},
-	"ui": {
-		"es": "Clases adicionales de cada slot: `base`, `frame`, `yAxis`, `xAxis`, `tick`, `plot`, `svg`, `grid`, `baseline`, `band`, `bar`, `area`, `line`, `marker`, `cursor`, `slice`, `tooltip`, `tooltipTitle`, `tooltipRow`, `swatch`, `legend`, `legendItem`, `table`.",
-		"en": "Additional classes of each slot: `base`, `frame`, `yAxis`, `xAxis`, `tick`, `plot`, `svg`, `grid`, `baseline`, `band`, `bar`, `area`, `line`, `marker`, `cursor`, `slice`, `tooltip`, `tooltipTitle`, `tooltipRow`, `swatch`, `legend`, `legendItem`, `table`."
-	},
-	"emptyText": {
-		"es": "Texto visible cuando no hay valores que dibujar, en lugar de los ejes; por defecto, el mensaje `chart.noData`. El snippet `empty` lo sustituye por contenido propio.",
-		"en": "Text shown when there are no values to draw, instead of the axes; by default, the `chart.noData` message. The `empty` snippet replaces it with your own content."
+		"es": "Lo que muestra, para el lector de pantalla.",
+		"en": "What it shows, for a screen reader."
 	},
 	"loading": {
-		"es": "Carga los datos: dibuja un esqueleto de la altura del área, sin ejes, leyenda ni tabla, y marca el gráfico con `aria-busy`. Cargar no es estar vacío: con `loading` no se muestra el texto de «sin datos». Respeta `prefers-reduced-motion`.",
-		"en": "Loads the data: draws a skeleton the height of the area, without axes, legend or table, and marks the chart with `aria-busy`. Loading is not being empty: with `loading` the “no data” text is not shown. Respects `prefers-reduced-motion`."
+		"es": "Sin datos, algo de la misma altura ocupa su lugar. Con ellos, se quedan hasta que llegan los nuevos.",
+		"en": "Without data, there is something as tall in their place; with them, they stay until the new ones come."
+	},
+	"loadingRows": {
+		"es": "Con `horizontal`, cuántos van a llegar más o menos, para que nada se mueva.",
+		"en": "With `horizontal`, about how many will come, so nothing moves."
+	},
+	"max": {
+		"es": "El eje llega al menos hasta aquí, como hasta 100 con porcentajes.",
+		"en": "The axis gets at least here, such as to 100 with percentages."
+	},
+	"min": {
+		"es": "El eje empieza al menos aquí. El de las barras y las áreas incluye siempre el cero.",
+		"en": "The axis starts at least here. That of the bars and the areas always has the zero."
+	},
+	"series": {
+		"es": "Hasta seis: con más, nadie distingue sus colores.",
+		"en": "Up to six: with more, nobody tells their colors apart."
+	},
+	"stacked": {
+		"es": "Con `bar` y `area`, cada serie va sobre la anterior: lo que importa es el total.",
+		"en": "With `bar` and `area`, each series over the previous one: what matters is the total."
+	},
+	"x": {
+		"es": "La propiedad que dice de qué dato se trata, como su día.",
+		"en": "The property that says which datum it is, such as its day."
+	},
+	"xFormat": {
+		"es": "El texto de esa propiedad, cuando no es el valor tal cual.",
+		"en": "The text of that property, when it is not the value as it is."
+	},
+	"xLabel": {
+		"es": "Qué es esa propiedad, para la tabla del lector de pantalla.",
+		"en": "What that property is, for the table of a screen reader."
+	},
+	"snippet:empty": {
+		"es": "Sin datos, en lugar de `emptyText`: un UIEmpty que diga por qué y qué hacer.",
+		"en": "Without data, in place of `emptyText`: a UIEmpty that says why, and what to do about it."
 	}
 }

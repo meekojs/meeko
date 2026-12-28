@@ -1,70 +1,18 @@
 {
-	"code": {
-		"es": "Texto del bloque y lo que se copia. Sin él, se copia el texto pintado.",
-		"en": "Text of the block and what is copied. Without it, the painted text is copied."
-	},
-	"html": {
-		"es": "Un `<pre>` ya resaltado, en lugar de pintar `code`.",
-		"en": "An already highlighted `<pre>`, instead of painting `code`."
+	"highlight": {
+		"es": "Las líneas que se marcan, contando desde 1.",
+		"en": "The lines that are marked, from 1."
 	},
 	"label": {
-		"es": "Título del bloque, en la cabecera; también nombra el `<pre>` que se pinta desde `code`.",
-		"en": "Title of the block, in the header; it also names the `<pre>` that is painted from `code`."
+		"es": "Su nombre cuando no tiene título.",
+		"en": "Its name when it has no title."
 	},
-	"lang": {
-		"es": "Nombre del lenguaje que se escribe en la cabecera; no resalta el código.",
-		"en": "Name of the language written in the header; it does not highlight the code."
-	},
-	"verdict": {
-		"es": "Veredicto del ejemplo.",
-		"en": "Verdict of the example."
-	},
-	"verdictLabel": {
-		"es": "Texto del veredicto, en lugar del de los mensajes de UI.",
-		"en": "Text of the verdict, instead of the one of the UI messages."
-	},
-	"mode": {
-		"es": "Presentación; `\"code\"` por defecto.",
-		"en": "Presentation; `\"code\"` by default."
-	},
-	"copy": {
-		"es": "Muestra el botón de copiar; por defecto, salvo en `mode=\"log\"`.",
-		"en": "Shows the copy button; by default, except in `mode=\"log\"`."
-	},
-	"copyLabel": {
-		"es": "Texto del botón antes de copiar, en lugar del de los mensajes de UI.",
-		"en": "Text of the button before copying, instead of the one of the UI messages."
-	},
-	"copyAriaLabel": {
-		"es": "Nombre accesible del botón de copiar, si el texto visible no basta.",
-		"en": "Accessible name of the copy button, if the visible text is not enough."
-	},
-	"copiedLabel": {
-		"es": "Texto del botón y del aviso cuando se ha copiado.",
-		"en": "Text of the button and of the notice once it is copied."
-	},
-	"copyFailedLabel": {
-		"es": "Texto del botón y del aviso si la copia falla.",
-		"en": "Text of the button and of the notice if the copy fails."
-	},
-	"uiLang": {
-		"es": "Idioma del botón de copiar y de su aviso, si no es el del documento.",
-		"en": "Language of the copy button and its announcement, if not the document's."
-	},
-	"labelLang": {
-		"es": "Idioma del título, si no es el del documento.",
-		"en": "Language of the title, if not the document's."
-	},
-	"textLang": {
-		"es": "Idioma del texto de `code`, si es lenguaje natural, como un log o un Markdown.",
-		"en": "Language of the text of `code`, if it is natural language, such as a log or Markdown."
-	},
-	"class": {
-		"es": "Clases adicionales del elemento raíz; equivale a `ui.base`.",
-		"en": "Additional classes of the root element; the same as `ui.base`."
+	"numbers": {
+		"es": "Números de línea, que ni se copian ni se leen.",
+		"en": "Line numbers, which are neither copied nor read."
 	},
 	"wrap": {
-		"es": "Parte las líneas largas en lugar de desplazarlas en horizontal. Es independiente de `mode`: no cambia el rol ni el botón de copiar.",
-		"en": "Wraps the long lines instead of scrolling them horizontally. It is independent of `mode`: it does not change the role or the copy button."
+		"es": "Las líneas largas siguen debajo en vez de desplazarse.",
+		"en": "Long lines go on below instead of scrolling."
 	}
 }

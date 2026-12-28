@@ -1,54 +1,46 @@
 {
-	"size": {
-		"es": "Alto y relleno del control, de `xs` a `xl`, sobre los tokens `--ui-control-*`; `\"md\"` por defecto.",
-		"en": "Height and padding of the control, from `xs` to `xl`, on the `--ui-control-*` tokens; `\"md\"` by default."
+	"clearLabel": {
+		"es": "El nombre de ese botón.",
+		"en": "The name of that button."
 	},
-	"type": {
-		"es": "Tipo nativo del campo. Con `number`, `time` y `month`, el modelo sigue siendo el texto del control (`'42'`, `'09:30'`, `'2026-11'`, o `''` vacío o a medio escribir), como el `model` de un `<input>`: conviértelo donde lo uses. `min`, `max`, `step` e `inputmode` son los atributos nativos.",
-		"en": "Native type of the field. With `number`, `time` and `month`, the model is still the text of the control (`'42'`, `'09:30'`, `'2026-11'`, or `''` empty or half-typed), like the `model` of an `<input>`: convert it where you use it. `min`, `max`, `step` and `inputmode` are the native attributes."
+	"clearable": {
+		"es": "Con algo escrito, un botón lo vacía.",
+		"en": "With something written, a button empties it."
 	},
-	"variant": {
-		"es": "Tratamiento visual: `outline` (el campo de siempre), `surface`, `soft` o `ghost` (sin caja hasta el puntero o el foco); `\"outline\"` por defecto.",
-		"en": "Visual treatment: `outline` (the usual field), `surface`, `soft` or `ghost` (no box until the pointer or the focus); `\"outline\"` by default."
+	"counter": {
+		"es": "Cuántos caracteres caben, y muestra cuántos hay. Se pueden escribir más para que no se corte nada de lo pegado: lo comprueba el esquema del formulario.",
+		"en": "How many characters fit: it says how many there are. More can be written, so nothing that is pasted is cut: the schema of the form checks it."
 	},
-	"color": {
-		"es": "Color del fondo y del texto: `primary`, `secondary`, `neutral`, `success`, `info`, `warning`, `danger` o `auto`, el acento de la superficie en la que está el campo; `\"neutral\"` por defecto. El borde sigue siendo el de los controles de su contexto.",
-		"en": "Color of the background and the text: `primary`, `secondary`, `neutral`, `success`, `info`, `warning`, `danger` or `auto`, the accent of the surface the field is on; `\"neutral\"` by default. The border is still the one of the controls of its context."
+	"description": {
+		"es": "La ayuda bajo el control.",
+		"en": "The help under the control."
 	},
-	"radius": {
-		"es": "Radio del contorno, de `none` a `full`; `\"md\"` por defecto.",
-		"en": "Radius of the outline, from `none` to `full`; `\"md\"` by default."
-	},
-	"invalid": {
-		"es": "Marca el campo como inválido: `aria-invalid` y el borde de error.",
-		"en": "Marks the field as invalid: `aria-invalid` and the error border."
-	},
-	"describedBy": {
-		"es": "Identificadores de los mensajes de ayuda.",
-		"en": "Identifiers of the help messages."
+	"error": {
+		"es": "Qué está mal. Ocupa el lugar de la ayuda, así que nada se mueve.",
+		"en": "What is wrong; it takes the place of the help, so nothing moves."
 	},
 	"field": {
-		"es": "El campo de `useForm` (`form.field('x')`): su señal sustituye al modelo, y da el `id`, el `name`, `aria-invalid` y `aria-describedby` que no lleguen por props.",
-		"en": "The `useForm` field (`form.field('x')`): its signal replaces the model, and it gives the `id`, the `name`, `aria-invalid` and `aria-describedby` that do not arrive through props."
+		"es": "Un campo de `useForm`: aporta el valor, el nombre y el error. Sin él, usa `model`.",
+		"en": "A field of `useForm`: it brings the value, the name and the error. Without it, use `model`."
 	},
-	"reveal": {
-		"es": "Con `type=\"password\"`, un botón (`type=\"button\"`) al final del campo que lo cambia entre contraseña y texto; su nombre accesible cambia con el estado y no lleva `aria-pressed`. Espera invisible hasta hidratar. Con otro `type` no hace nada; `false` por defecto.",
-		"en": "With `type=\"password\"`, a button (`type=\"button\"`) at the end of the field that switches it between password and text; its accessible name changes with the state and it has no `aria-pressed`. It waits invisible until hydration. With another `type` it does nothing; `false` by default."
-	},
-	"showLabel": {
-		"es": "Nombre accesible del botón de `reveal` con la contraseña oculta; por defecto, el mensaje `input.show`.",
-		"en": "Accessible name of the `reveal` button while the password is hidden; by default, the `input.show` message."
+	"formField": {
+		"es": "El campo que hay detrás cuando su valor no es lo que se escribe: aporta todo menos el valor, que llega en `model`.",
+		"en": "The one that is behind it, when its value is not what is written: it brings all but the value, which comes in `model`."
 	},
 	"hideLabel": {
-		"es": "Nombre accesible del botón de `reveal` con la contraseña a la vista; por defecto, el mensaje `input.hide`.",
-		"en": "Accessible name of the `reveal` button while the password is visible; by default, the `input.hide` message."
+		"es": "La etiqueta solo la recibe el lector de pantalla: para una búsqueda, donde el icono ya lo dice.",
+		"en": "Only a screen reader gets the label: for a search, where the icon already says it."
 	},
-	"class": {
-		"es": "Clases adicionales del `<input>`.",
-		"en": "Additional classes of the `<input>`."
+	"snippet:action": {
+		"es": "Sus botones, al final.",
+		"en": "Its buttons, at the end."
 	},
-	"atributos": {
-		"es": "Los demás atributos, como `lang` o `dir`, llegan a la raíz.",
-		"en": "The other attributes, such as `lang` or `dir`, reach the root."
+	"snippet:popover": {
+		"es": "Lo que abre una acción.",
+		"en": "What an action opens."
+	},
+	"on:leave": {
+		"es": "El foco ha salido de él y de sus acciones.",
+		"en": "The focus went out of it, and of its actions."
 	}
 }

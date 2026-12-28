@@ -16,19 +16,19 @@
 		"en": "Like `readonly`, and it also looks disabled."
 	},
 	"describedBy": {
-		"es": "`id` del texto que describe el editor, como el de `<UIField>`.",
-		"en": "`id` of the text that describes the editor, like the one of `<UIField>`."
+		"es": "`id` del texto que describe el editor.",
+		"en": "`id` of the text that describes the editor."
 	},
 	"placeholder": {
 		"es": "Texto del documento vacío, si no se quiere el de `editor.messages`.",
 		"en": "Text of the empty document, if you do not want the one of `editor.messages`."
 	},
 	"class": {
-		"es": "Clases adicionales del elemento raíz; equivale a `ui.base`.",
-		"en": "Additional classes of the root element; the same as `ui.base`."
+		"es": "Clases adicionales del elemento raíz.",
+		"en": "Additional classes of the root element."
 	},
-	"ui": {
-		"es": "Clases adicionales de cada slot: `base`, `bar`, `label`, `tools`, `modes`, `mode`, `notice`, `surface`, `marker`, `markerText`, `markerLine`, `host`, `code`.",
-		"en": "Additional classes of each slot: `base`, `bar`, `label`, `tools`, `modes`, `mode`, `notice`, `surface`, `marker`, `markerText`, `markerLine`, `host`, `code`."
+	"snippet:tools": {
+		"es": "Controles propios en la barra del editor, entre la etiqueta y los botones de modo.",
+		"en": "Controls of your own in the editor bar, between the label and the mode buttons."
 	}
 }

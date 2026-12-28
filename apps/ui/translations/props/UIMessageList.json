@@ -1,0 +1,50 @@
+{
+	"emptyText": {
+		"es": "Lo que dice sin filas. Si se puede hacer algo al respecto, usa el snippet `empty`.",
+		"en": "What it says without rows. With something to do about it, use the `empty` snippet."
+	},
+	"hasMore": {
+		"es": "Hay otros más antiguos: se piden al llegar arriba.",
+		"en": "There are older ones: they are asked for on reaching the top."
+	},
+	"label": {
+		"es": "Su nombre para el lector de pantalla, como con quién es.",
+		"en": "Its name for a screen reader, such as with whom it is."
+	},
+	"loading": {
+		"es": "Sin filas, otras ocupan su lugar.",
+		"en": "Without rows, there are others in their place."
+	},
+	"loadingMore": {
+		"es": "Los más antiguos están en camino.",
+		"en": "The older ones are on their way."
+	},
+	"rowAuthor": {
+		"es": "Quién dice una fila. Las de un mismo autor que van seguidas se agrupan.",
+		"en": "Who says a row. Those of one author that come one after another go together."
+	},
+	"rowKey": {
+		"es": "La propiedad que distingue una fila de las demás. Dos filas con la misma son un error: las antiguas pueden repetir alguna.",
+		"en": "The property that tells a row from the others. Two rows with the same one are an error: older ones may repeat some."
+	},
+	"rowTime": {
+		"es": "Cuándo se dijo una fila: una fecha ISO o milisegundos. Con ella, cada día lleva su nombre encima de la primera.",
+		"en": "When a row was said: an ISO date or milliseconds. With it, each day has its name over its first one."
+	},
+	"timeZone": {
+		"es": "Dónde se separan los días. Sin ella, donde está el navegador. Pasa la misma a cada UIMessage.",
+		"en": "Where the days are told apart. Without it, where the browser is. Give each UIMessage the same one."
+	},
+	"snippet:empty": {
+		"es": "Sin filas, en lugar de `emptyText`.",
+		"en": "Without rows, in place of `emptyText`."
+	},
+	"snippet:row": {
+		"es": "Un UIMessage. `continued` indica que sigue a otro del mismo autor.",
+		"en": "A UIMessage. `continued` says that it follows one of the same author."
+	},
+	"snippet:waiting": {
+		"es": "Lo que espera, cuando no son unos pocos mensajes de una o dos líneas.",
+		"en": "What waits, when it is not a few messages of a line or two."
+	}
+}
