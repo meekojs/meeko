@@ -638,7 +638,8 @@ interface FormOptions<Values, Output, Result> extends FormBaseOptions<Values, Re
 	 * `errors`, `error` y `failure` de un error, o `submitted` de un envío correcto, y los valores de
 	 * los campos que el endpoint lista en `form.echo` (por defecto ninguno: los demás campos parten
 	 * de `initial`), convertidos como al validar, con `false` en una casilla que llegó sin marcar y
-	 * `[]` en una lista sin nada elegido. La hidratación los conserva. Desde 1.15 se tipa con las rutas de API que
+	 * `[]` en una lista sin nada elegido. Lo mismo vuelve en una casilla o lista que el formulario no
+	 * pinta o que está `disabled`, porque un envío nativo no las distingue. La hidratación los conserva. Desde 1.15 se tipa con las rutas de API que
 	 * declaran `form` ({@link FormAction}): el editor la completa y `meeko check` rechaza una ruta
 	 * que no existe o que no acepta formularios nativos.
 	 * @since 1.7.0
@@ -2119,16 +2120,35 @@ function echoedField(flash: FormFlash, key: string, initial: unknown): unknown {
 	const write = (path: readonly string[], next: unknown): void => {
 		value = path.length ? writeAtPath(value, path, 0, next, key) : next
 	}
-	for (const path of under(flash.echo)) {
-		// Only where the value can be written: a submitted text may stand where `initial` has an object.
+	// Only where the value can be written: a submitted text may stand where `initial` has an object.
+	const writable = (path: readonly string[]): boolean => {
 		const parent = valueAtPath(value, path.slice(0, -1))
-		if (path.length && !(isPlainObject(parent) || (Array.isArray(parent) && arrayIndex(path.at(-1)!)! < parent.length))) continue
+		return !path.length || isPlainObject(parent) || (Array.isArray(parent) && arrayIndex(path.at(-1)!)! < parent.length)
+	}
+	for (const path of under(flash.echo)) {
+		if (!writable(path)) continue
 		const current = valueAtPath(value, path)
 		const next = completeEchoed(current, valueAtPath(initial, path), valueAtPath(sent, path))
 		if (next !== current) write(path, next)
 	}
-	for (const path of under(flash.blank)) if (valueAtPath(value, path) !== undefined) write(path, undefined)
+	for (const path of under(flash.blank)) {
+		if (!writable(path)) continue
+		const next = emptyAs(initialAt(initial, path))
+		if (next !== valueAtPath(value, path)) write(path, next)
+	}
 	return value
+}
+
+/** What `initial` has at `path`; a row that it does not have is like its first one. */
+function initialAt(initial: unknown, path: readonly string[]): unknown {
+	return path.reduce((current, segment) => (Array.isArray(current) ? (valueAtPath(current, [segment]) ?? current[0]) : valueAtPath(current, [segment])), initial)
+}
+
+/** The empty value of a field that starts as `initial`. */
+function emptyAs(initial: unknown): unknown {
+	if (typeof initial === 'string') return ''
+	if (Array.isArray(initial)) return []
+	return typeof initial === 'boolean' ? false : undefined
 }
 
 /**

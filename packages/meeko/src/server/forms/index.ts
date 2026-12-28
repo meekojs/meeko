@@ -159,7 +159,7 @@ export function formObject(entries: Iterable<[string, FormDataEntryValue]>, file
 	return { fields, csrf, returnTo, rejectedFile }
 }
 
-const numberText = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/
+const numberText = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/
 
 function convertText(text: string): unknown {
 	if (text === '') return undefined
@@ -219,6 +219,8 @@ export function planFormConversion(fields: Record<string, FormNode>, paths: Iter
 	const value: Record<string, unknown> = Object.assign(Object.create(null), fields)
 	const copies = new Map<unknown, Record<string, unknown> | unknown[]>([[fields, value]])
 	const converted = new Set<string>()
+	// Each field is read once: a list may have an issue for every item.
+	const read = new Set<string>()
 	for (const path of paths) {
 		if (!path) continue
 		const segments = path.split('.')
@@ -238,7 +240,8 @@ export function planFormConversion(fields: Record<string, FormNode>, paths: Iter
 		}
 		if (!isFieldValue(node)) continue
 		const leafPath = segments.slice(0, length).join('.')
-		if (converted.has(leafPath)) continue
+		if (read.has(leafPath)) continue
+		read.add(leafPath)
 		const next = convertFormValue(node)
 		if (sameValue(next, node)) continue
 		// Copy the containers from the root to the field's parent, once each.
@@ -311,8 +314,9 @@ function echoNode(value: unknown, depth: number, path: string, blank: string[]):
  * of a nested object, if it holds only text, numbers and booleans (in objects and arrays), no file
  * and no name that looks like a credential at any level; otherwise the entry is skipped. An array is
  * kept whole, and a path through an index of an array (`items.1.name`) keeps the index as a key.
- * `echo` lists the entries that `values` answers for, so that what they lack was not sent (an
- * unchecked box), and `blank` the paths sent empty that the schema reads as not given.
+ * `echo` lists only the entries that the form has to complete: those not sent (an unchecked box),
+ * objects and lists, which may lack something, and a checked box that no schema read (`"on"`).
+ * `blank` lists the paths sent empty that the schema reads as not given.
  */
 export function echoForm(values: Readonly<Record<string, unknown>>, names: readonly string[]): { readonly values: Record<string, unknown>; readonly echo: string[]; readonly blank: string[] } {
 	const result: Record<string, unknown> = Object.create(null)
@@ -334,7 +338,6 @@ export function echoForm(values: Readonly<Record<string, unknown>>, names: reado
 			}
 		}
 		if (source === undefined) {
-			echo.push(name)
 			blank.push(name)
 			continue
 		}
@@ -344,7 +347,7 @@ export function echoForm(values: Readonly<Record<string, unknown>>, names: reado
 			blank.length = blanks
 			continue
 		}
-		echo.push(name)
+		if (typeof value === 'object' || value === 'on') echo.push(name)
 		let target = result
 		for (const segment of segments.slice(0, -1)) {
 			const existing = target[segment]
@@ -411,24 +414,89 @@ function encodeFlash(flash: FormFlash, path: string): string {
 	return encodeBase64Url(new TextEncoder().encode(JSON.stringify({ v: 1, p: path, ...flash })))
 }
 
-/** A copy of `values` without its last leaf (arrays and scalars are leaves; an emptied object goes too), and the path of that leaf. */
-function withoutLastValue(values: Record<string, unknown>): { readonly rest: Record<string, unknown>; readonly removed: string } {
-	const key = Object.keys(values).at(-1)!
-	const rest: Record<string, unknown> = Object.assign(Object.create(null), values)
-	const child = values[key]
-	if (isEchoObject(child) && Object.keys(child).length) {
-		const nested = withoutLastValue(child)
-		if (Object.keys(nested.rest).length) rest[key] = nested.rest
-		else delete rest[key]
-		return { rest, removed: `${key}.${nested.removed}` }
-	}
-	delete rest[key]
-	return { rest, removed: key }
+/** A scalar, a list or an empty object of the echoed values, and its keys from the top. */
+interface EchoLeaf {
+	readonly keys: readonly string[]
+	readonly value: unknown
 }
 
-/** Whether one of two paths is the other or lies under it. */
-function overlaps(left: string, right: string): boolean {
-	return left === right || left.startsWith(`${right}.`) || right.startsWith(`${left}.`)
+/** The leaves of `values`, in the order of its keys. */
+function echoLeaves(values: Readonly<Record<string, unknown>>, parents: readonly string[] = [], leaves: EchoLeaf[] = []): EchoLeaf[] {
+	for (const [key, value] of Object.entries(values)) {
+		const keys = [...parents, key]
+		if (isEchoObject(value) && Object.keys(value).length) echoLeaves(value, keys, leaves)
+		else leaves.push({ keys, value })
+	}
+	return leaves
+}
+
+/** The object that holds `leaves`, or `undefined` without any. */
+function fromLeaves(leaves: readonly EchoLeaf[]): Record<string, unknown> | undefined {
+	if (!leaves.length) return undefined
+	const values: Record<string, unknown> = Object.create(null)
+	for (const { keys, value } of leaves) {
+		let target = values
+		for (const key of keys.slice(0, -1)) target = (target[key] ??= Object.create(null)) as Record<string, unknown>
+		target[keys.at(-1)!] = value
+	}
+	return values
+}
+
+/**
+ * For a path of `echo` or `blank`, how many of the first `leaves` must stay for it to keep its own:
+ * the leaf it is or lies in, and every one under it.
+ */
+function leavesNeeded(leaves: readonly EchoLeaf[]): (path: string) => number {
+	const under = new Map<string, number>()
+	const exact = new Map<string, number>()
+	leaves.forEach(({ keys }, index) => {
+		let path = ''
+		for (const key of keys) {
+			path = path ? `${path}.${key}` : key
+			under.set(path, index + 1)
+		}
+		exact.set(path, index + 1)
+	})
+	return (path) => {
+		let needed = under.get(path) ?? 0
+		for (let end = path.indexOf('.'); end !== -1; end = path.indexOf('.', end + 1)) needed = Math.max(needed, exact.get(path.slice(0, end)) ?? 0)
+		return needed
+	}
+}
+
+/**
+ * `flash` with as many of its first values as fit in the cookie, searched by halves. An entry of
+ * `echo`, or a path of `blank`, that loses a value goes with it: it no longer answers for what it
+ * lacks. When not even the paths fit, they go too.
+ */
+function fitValues(flash: FormFlash, path: string): FormFlash {
+	const { values = {}, echo = [], blank = [], ...others } = flash
+	const leaves = echoLeaves(values)
+	const needed = leavesNeeded(leaves)
+	const needs = (paths: readonly string[]) => paths.map((name) => [name, needed(name)] as const)
+	const echoNeeds = needs(echo)
+	const blankNeeds = needs(blank)
+	const kept = (entries: typeof echoNeeds, count: number) => {
+		const names = entries.filter(([, least]) => least <= count).map(([name]) => name)
+		return names.length ? names : undefined
+	}
+	const first = (count: number): FormFlash => ({ ...others, values: fromLeaves(leaves.slice(0, count)), echo: kept(echoNeeds, count), blank: kept(blankNeeds, count) })
+	// The paths alone are measured before encoding: there may be many more than a cookie holds.
+	const fits = (candidate: FormFlash): boolean => [...(candidate.echo ?? []), ...(candidate.blank ?? [])].reduce((size, name) => size + name.length, 0) <= maxCookieValue && encodeFlash(candidate, path).length <= maxCookieValue
+	// No more leaves than those whose own text could fit.
+	let low = 0
+	let high = 0
+	for (let size = 0; high < leaves.length; high++) {
+		size += JSON.stringify(leaves[high]!.value).length
+		if (size > maxCookieValue) break
+	}
+	while (low < high) {
+		const middle = Math.ceil((low + high) / 2)
+		if (fits(first(middle))) low = middle
+		else high = middle - 1
+	}
+	const fitted = first(low)
+	return fits(fitted) ? fitted : others
 }
 
 /**
@@ -441,16 +509,8 @@ export function formFlashCookie(request: Request, flash: FormFlash, location: st
 	const path = new URL(location, request.url).pathname
 	let current: FormFlash = flash
 	let value = encodeFlash(current, path)
-	while (value.length > maxCookieValue && current.values && Object.keys(current.values).length) {
-		const { rest, removed } = withoutLastValue(current.values as Record<string, unknown>)
-		const { values: _values, ...others } = current
-		// An entry that lost a value no longer answers for what it lacks.
-		current = { ...others, ...(Object.keys(rest).length ? { values: rest } : {}), echo: current.echo?.filter((name) => !overlaps(name, removed)), blank: current.blank?.filter((name) => !overlaps(name, removed)) }
-		value = encodeFlash(current, path)
-	}
-	if (value.length > maxCookieValue) {
-		const { values: _values, echo: _echo, blank: _blank, ...others } = current
-		current = others
+	if (value.length > maxCookieValue && (current.values || current.echo || current.blank)) {
+		current = fitValues(current, path)
 		value = encodeFlash(current, path)
 	}
 	while (value.length > maxCookieValue && current.issues?.length) {
