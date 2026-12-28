@@ -105,6 +105,12 @@ const reservedWindowsName = /^(con|prn|aux|nul|conin\$|conout\$|com[0-9¹²³]|l
 /** Control, format (bidirectional overrides, zero-width) and separator characters, and lone surrogates. */
 const invisible = /[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/gu
 
+/**
+ * More combining marks in a row than the 30 of the Unicode Stream-Safe Text Format. No language needs
+ * them, and Node takes a time that grows with the square of their number to normalize them.
+ */
+const extraMarks = /(\p{M}{30})\p{M}+/gu
+
 const utf8Length = (text: string): number => new TextEncoder().encode(text).length
 
 /** Shortens the stem, by whole code points, until the name fits; the extension stays if it is short. */
@@ -137,7 +143,7 @@ function trimName(text: string): string {
  * `../`, `/` ni `\`), normalizado a NFC, sin caracteres de control, de formato (como los que
  * invierten el sentido del texto) ni `<>:"|?*`, sin puntos ni espacios al principio o al final, con
  * `_` delante de un nombre reservado de Windows (`CON`, `NUL`, `COM1`…) y con 255 bytes de UTF-8
- * como mucho. Si no queda nada, `file`. No garantiza que el nombre sea único: no lo uses como
+ * y 30 marcas combinantes seguidas como mucho. Si no queda nada, `file`. No garantiza que el nombre sea único: no lo uses como
  * ruta sin añadirle un identificador propio.
  *
  * @param name Nombre que envió el cliente.
@@ -153,7 +159,7 @@ function trimName(text: string): string {
  */
 export function safeFileName(name: string): string {
 	// Tabs and line breaks become spaces before the other invisible characters go.
-	const base = name.replace(/\s+/g, ' ').replace(invisible, '').normalize('NFC').split(/[/\\]/).at(-1)!
+	const base = name.replace(/\s+/g, ' ').replace(invisible, '').replace(extraMarks, '$1').normalize('NFC').split(/[/\\]/).at(-1)!
 	const cleaned = trimName(base.replace(/[<>:"|?*]/g, '_').replace(/ {2,}/g, ' '))
 	const named = reservedWindowsName.test(cleaned) ? `_${cleaned}` : cleaned
 	return fitName(named) || 'file'
