@@ -86,7 +86,7 @@ function formatId(at: IdBase, index: number): string {
 }
 
 /** Two 32-bit FNV-1a hashes with different offsets: 64 bits, so distinct rows do not collide. */
-function hashPath(path: string): string {
+export function hashPath(path: string): string {
 	let first = 0x811c9dc5
 	let second = 0x01000193 ^ 0x5bd1e995
 	for (let index = 0; index < path.length; index++) {

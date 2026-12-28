@@ -6,6 +6,7 @@
 - **`useLinkHref()` da la dirección final de una ruta, para quien pinta su propio enlace.** Se llama en el setup y devuelve una función con el destino de `navigate()`: `resolve({ to: "/guide" })` es `"/en/guide"` en una página en inglés. `href()` sigue sin aplicar los resolvedores ([#1127](https://github.com/meekojs/meeko/issues/1127)).
 - **`<MeekoLink to="/" match="prefix">` sólo se marca en la portada, también con prefijo de idioma.** Con `@meekojs/i18n`, el enlace apunta a `/en` y salía con `aria-current="true"` en todas las páginas en inglés ([#1130](https://github.com/meekojs/meeko/issues/1130)).
 - **`optional: true` de `useApi` y `useRpcQuery` cubre también quedarse sin conexión.** Un `await` cuya petición no recibía respuesta en el navegador hacía fallar la página o impedía abrir el modal. Ahora `data` queda en `null` y `error`, relleno, como con un 500. Siguen lanzándose una petición cancelada y un error del propio código, también el de un `fetch` propio en `ClientOptions` ([#1062](https://github.com/meekojs/meeko/issues/1062)).
+- **Un formulario nativo conserva su resultado al volver a una página de ruta muy larga.** La ruta de `return` iba entera en la cookie de un solo uso: con unos 3000 caracteres pasaba de los 4 KiB que guarda el navegador y se perdían el resultado y los errores ([#1112](https://github.com/meekojs/meeko/issues/1112)).
 
 ## 2.15.1 — 2026-12-28
 

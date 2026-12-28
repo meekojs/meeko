@@ -175,6 +175,7 @@ const manifest: AppManifest = {
 	version: 1,
 	routes: [
 		{ id: '/docs', file: '/app/pages/docs.meeko', layouts: [] },
+		{ id: '/filters/[...path]', file: '/app/pages/filters.meeko', layouts: [] },
 		{ id: '/other', file: '/app/pages/other.meeko', layouts: [] },
 		{ id: '/nested', file: '/app/pages/nested.meeko', layouts: [] },
 		{ id: '/outline', file: '/app/pages/outline.meeko', layouts: [] },
@@ -376,6 +377,7 @@ const modules: Record<string, unknown> = {
 		}),
 	},
 	'/app/pages/docs.meeko': docsPage,
+	'/app/pages/filters.meeko': docsPage,
 	'/app/pages/other.meeko': { renderWithState: () => ({ html: '<p>other</p>', state: {} }) },
 	'/server/api/feedback.post.ts': {
 		default: defineApiRoute({
@@ -560,6 +562,23 @@ test('return arrives the same raw, encoded, multipart or absolute; a Windows pat
 	// Git Bash rewrites `return=/docs` into this before curl sends it: a `c:` scheme, so `/`.
 	for (const hostile of ['C:/Program Files/Git/docs', '//evil.example/x', '/\\evil.example', '/./docs/../..//evil.example', '/%2e%2e//evil.example', 'https:evil.example']) {
 		await expect(await server.fetch(post('/api/feedback', `page=%2Fdocs&rating=1&return=${hostile}`)), '/', hostile)
+	}
+	await server.close()
+})
+
+test('a long return keeps the errors of the form, and only its own page shows them', async () => {
+	const server = await app()
+	const page = (path: string, cookie: string) => server.fetch(new Request(`${origin}${path}`, { headers: { cookie } })).then((response) => response.text())
+	const long = 'a'.repeat(3000)
+	for (const to of [`/docs?filter=${long}`, `/filters/${long}`, `/filters/${encodeURIComponent('ñ'.repeat(500))}`]) {
+		const response = await server.fetch(post('/api/feedback', `page=%2Fdocs&rating=9&comment=hola&return=${encodeURIComponent(to)}`))
+		assert.equal(response.headers.get('location'), to)
+		const cookie = flashCookie(response)
+		assert.ok(cookie.length < 4096, `the browser keeps the cookie: ${cookie.length}`)
+		const html = await page(to, cookie)
+		assert.match(html, /<p id="errors">\{"rating":"Elige de 1 a 5\."\}<\/p>/)
+		assert.match(html, /"comment":"hola"/)
+		assert.match(await page(`/filters/${long}b`, cookie), /<p id="errors">\{\}<\/p>/, 'another long page does not take it')
 	}
 	await server.close()
 })
