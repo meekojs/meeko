@@ -3406,7 +3406,7 @@ export function compile(source: string, filename = 'anonymous.meeko', options: C
 	context.currentNames = currentNames
 	const usesRefs = scriptParts.usedRefs.size > 0
 	// A component ref outside a list takes its exposed value from a copy of the tag check, so a
-	// generic child's type parameters come from the props; the copy is never called.
+	// generic child's type parameters come from the props and the models; the copy is never called.
 	const tags = taggedRefs(bindingsForTemplate, context.narrow)
 	const refHelpers: string[] = []
 	const refEntry = (name: string): string => {
@@ -3420,7 +3420,8 @@ export function compile(source: string, filename = 'anonymous.meeko', options: C
 		// Like the tag check in the render paths, behind the `if` conditions around the tag.
 		const guarded = (code: string, offset: number, length: number): string => (guards.length ? markSource(narrowed(code, guards), offset, length) : code)
 		const props = entry.props.map((prop) => `${markSource(quote(prop.name), prop.nameOffset, prop.nameLength)}: ${guarded(markSource(prop.expression, prop.offset), prop.offset, prop.expression.length)}`)
-		refHelpers.push(`const __meeko_exposed_${ref.id} = () => __meeko.componentTag(() => ${guarded(markSource(entry.reference, entry.referenceOffset), entry.referenceOffset, entry.reference.length)})(${markSource(`{ ${props.join(', ')} }`, entry.offset, 1)}, null!, null!, null!);\n`)
+		const models = entry.models.map((model) => `${markSource(quote(model.name), model.nameOffset, model.nameLength)}: ${guarded(markSource(model.expression, model.offset), model.offset, model.expression.length)}`)
+		refHelpers.push(`const __meeko_exposed_${ref.id} = () => __meeko.componentTag(() => ${guarded(markSource(entry.reference, entry.referenceOffset), entry.referenceOffset, entry.reference.length)})(${markSource(`{ ${props.join(', ')} }`, entry.offset, 1)}, null!, ${models.length ? markSource(`{ ${models.join(', ')} }`, entry.offset, entry.tagLength) : 'null!'}, null!);\n`)
 		return `${quote(name)}: __meeko.TagExposed<ReturnType<typeof __meeko_exposed_${ref.id}>>`
 	}
 	// Types of the refs the script reads, declared in the setup so a component ref can name a setup binding.

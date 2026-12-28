@@ -50,7 +50,9 @@ export function emitComponentChannels(scriptParts: ChannelSource, generic: Gener
 	const tag = modelTagTypes(scriptParts.models, modelValue, { unbound: '__meeko.ModelUnbound', bound: '__meeko.BoundModel' })
 	const tagParameters = [...(generic ? [markSource(generic.declaration, generic.offset)] : []), ...tag.parameters]
 	const tagGenerics = tagParameters.length ? `<${tagParameters.join(', ')}>` : ''
-	const tagModels = scriptParts.models.length ? `NoInfer<__meeko.TagModels<ComponentModels${A}, ${tag.bound}>>` : '__meeko.NoModels'
+	// A generic component infers its parameters from the signal of a model too, as from its prop.
+	const models = `__meeko.TagModels<ComponentModels${A}, ${tag.bound}>`
+	const tagModels = !scriptParts.models.length ? '__meeko.NoModels' : generic ? models : `NoInfer<${models}>`
 	const tagSnippets = scriptParts.snippets ? `NoInfer<ComponentSnippets${A}>` : '__meeko.NoSnippets'
 	const tagPropsType = 'type __MeekoTagProps<P> = P extends unknown ? { [K in keyof P]: {} extends Record<K, unknown> ? P[K] : {} extends Pick<P, K> ? P[K] | undefined : P[K] } : never;\n'
 	const tagDeclaration = `${tagPropsType}export declare const __meekoTag: ${tagGenerics}(props: __MeekoTagProps<__MeekoComponentProps${A}> & __meeko.ExtraProps${tag.props}, events: NoInfer<__meeko.EventNames<__MeekoComponentProps${A}>>, models: ${tagModels}, snippets: ${tagSnippets}) => __meeko.TagInput<ComponentExposed${A}>;\n`

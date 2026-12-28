@@ -548,6 +548,15 @@ export function createVirtualComponent(source: string, filename: string, options
 		return `{ ${entries.join(', ')} }`
 	}
 
+	/** The attributes of a component tag that pass a model, with their names as written: `model` or `model:name`. */
+	const modelAttributes = (attrs: NonNullable<TemplateNode['attrs']>) => attrs.map((attribute) => ({ attribute, rawName: /^[^\s=]+/.exec(source.slice(attribute.start, attribute.end))?.[0] ?? attribute.name })).filter(({ rawName }) => rawName === 'model' || rawName.startsWith('model:'))
+
+	/** The models of a component tag for the copy that gives a ref its type; `null!` without any. */
+	const tagModels = (attrs: NonNullable<TemplateNode['attrs']>): string => {
+		const entries = modelAttributes(attrs).flatMap(({ attribute, rawName }) => (attribute.value.trim() ? [`${rawName === 'model' ? '"default"' : JSON.stringify(rawName.slice(6))}: (${attribute.value})`] : []))
+		return entries.length ? `{ ${entries.join(', ')} }` : 'null!'
+	}
+
 	/**
 	 * The key that `on:event` sets on a tag: `onEvent`, with the event name on its own span. A key with
 	 * a `:`, `onUpdate:modelValue`, is written as a string.
@@ -769,9 +778,9 @@ export function createVirtualComponent(source: string, filename: string, options
 				refHelpers.push(`const ${helper} = () => (${reference});\n`)
 				type = `__MeekoElementOf<Extract<ReturnType<typeof ${helper}>, string>, false> | __MeekoExposedOf<Exclude<ReturnType<typeof ${helper}>, string>>`
 			} else if (reference !== undefined && !listed && snippetDepth === 0 && reference.trim()) {
-				// Like the compiled component, the exposed value comes from the tag check and its props.
+				// Like the compiled component, the exposed value comes from the tag check, its props and its models.
 				const helper = `__meeko_ref_${refHelpers.length}`
-				refHelpers.push(`const ${helper} = () => __meeko_tag((${reference}))(${tagProps(attrs)}, null!, null!, null!);\n`)
+				refHelpers.push(`const ${helper} = () => __meeko_tag((${reference}))(${tagProps(attrs)}, null!, ${tagModels(attrs)}, null!);\n`)
 				type = `__MeekoTagExposed<ReturnType<typeof ${helper}>>`
 			} else type = reference !== undefined ? (/^[A-Za-z_$][\w$]*(?:\s*\.\s*[A-Za-z_$][\w$]*)*$/.test(reference) ? `__MeekoExposedOf<typeof ${reference}>` : 'unknown') : `__MeekoElementOf<${JSON.stringify(builtin ? (builtin.element ?? '') : (node.tagName ?? ''))}, ${node.namespaceURI === 'http://www.w3.org/2000/svg'}>`
 			if (validIdentifier(name)) refNames.push({ name, sourceStart: refDirective.start + 4, sourceEnd: refDirective.start + 4 + name.length, generatedStart: 0, generatedEnd: 0 })
@@ -1072,9 +1081,8 @@ export function createVirtualComponent(source: string, filename: string, options
 
 	/** `model` y `model:nombre` de una etiqueta de componente: el argumento de modelos de su comprobación. */
 	const visitModels = (attrs: NonNullable<TemplateNode['attrs']>): void => {
-		const models = attrs.map((attribute) => ({ attribute, rawName: /^[^\s=]+/.exec(source.slice(attribute.start, attribute.end))?.[0] ?? attribute.name })).filter(({ rawName }) => rawName === 'model' || rawName.startsWith('model:'))
 		code += '{ '
-		for (const { attribute, rawName } of models) {
+		for (const { attribute, rawName } of modelAttributes(attrs)) {
 			if (rawName === 'model') code += '"default"'
 			else {
 				// The name after `model:` keeps its span for completion and hover.
@@ -1262,10 +1270,11 @@ export function createVirtualComponent(source: string, filename: string, options
 	code += `export type ComponentSnippets${G} = ${snippetsTypeText && usesSnippets ? `__MeekoSnippetMap<${snippetsTypeText}>` : 'null'};\n`
 	code += generic ? `declare function __meeko_channels${G}(): { readonly models: ComponentModels${A}; readonly snippets: ComponentSnippets${A} };\nexport declare const __meekoChannels: ReturnType<typeof __meeko_channels>;\nexport declare const __meekoGeneric: true;\n` : 'export declare const __meekoChannels: { readonly models: ComponentModels; readonly snippets: ComponentSnippets };\n'
 	// The check of a parent's tag, like the compiled component's: the parameters come from the props
-	// alone. Its result lets the editor show the child with them resolved.
+	// and the models. Its result lets the editor show the child with them resolved.
 	const typeArguments = generic ? generic.names.map((name) => `${name}: ${name}`).join('; ') : ''
 	const tagParameters = [...(generic ? [generic.declaration] : []), ...tagTypes.parameters]
-	code += `export declare const __meekoTag: ${tagParameters.length ? `<${tagParameters.join(', ')}>` : ''}(props: __MeekoTagProps<__MeekoComponentProps${A}> & __MeekoExtraProps${tagTypes.props}, events: NoInfer<__MeekoEventNames<__MeekoComponentProps${A}>>, models: NoInfer<__MeekoTagModels<ComponentModels${A}, ${tagTypes.bound}>>, snippets: NoInfer<__MeekoTagSnippets<ComponentSnippets${A}>>) => { readonly typeArguments: { ${typeArguments} }; readonly props: __MeekoComponentProps${A}; readonly events: ${emitsTypeText || modelTypes ? `__MeekoEmits${A}` : '{}'}; readonly models: ComponentModels${A}; readonly snippets: ComponentSnippets${A}; readonly exposed: ComponentExposed${A}; readonly defaults: ComponentDefaults };\n`
+	const tagModelInputs = `__MeekoTagModels<ComponentModels${A}, ${tagTypes.bound}>`
+	code += `export declare const __meekoTag: ${tagParameters.length ? `<${tagParameters.join(', ')}>` : ''}(props: __MeekoTagProps<__MeekoComponentProps${A}> & __MeekoExtraProps${tagTypes.props}, events: NoInfer<__MeekoEventNames<__MeekoComponentProps${A}>>, models: ${generic ? tagModelInputs : `NoInfer<${tagModelInputs}>`}, snippets: NoInfer<__MeekoTagSnippets<ComponentSnippets${A}>>) => { readonly typeArguments: { ${typeArguments} }; readonly props: __MeekoComponentProps${A}; readonly events: ${emitsTypeText || modelTypes ? `__MeekoEmits${A}` : '{}'}; readonly models: ComponentModels${A}; readonly snippets: ComponentSnippets${A}; readonly exposed: ComponentExposed${A}; readonly defaults: ComponentDefaults };\n`
 	code += `export declare function hydrateScope${G}(scope: object, props: __MeekoComponentProps${A}, state?: Record<string, unknown>): { (): void; readonly exposed?: ComponentExposed${A} };\n`
 	code += `export declare function hydrate${G}(root: object, props: __MeekoComponentProps${A}, state?: Record<string, unknown>): () => void;\n`
 	code += 'export declare const css: string;\n'
