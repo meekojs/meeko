@@ -18,12 +18,23 @@
 		load?: Readonly<Record<string, () => Promise<{ default: string }>>>
 	}>()
 
-	const { locale } = useI18n()
+	const { locale, t } = useI18n()
 
 	const code = signal(props.highlighted?.[locale])
 
+	const hasFailed = signal(false)
+
+	const bring = async () => {
+		hasFailed.value = false
+		try {
+			code.value = (await props.load?.[locale]?.())?.default
+		} catch {
+			hasFailed.value = true
+		}
+	}
+
 	onMounted(() => {
-		if (code.value === undefined) void props.load?.[locale]?.().then((module) => (code.value = module.default))
+		if (code.value === undefined) void bring()
 	})
 </script>
 
@@ -32,6 +43,12 @@
 		if="code.value !== undefined"
 		bind:highlighted="code.value"
 		bind:label="props.file"
+	/>
+	<UIAlert
+		else-if="hasFailed.value"
+		status="danger"
+		bind:action="{ label: t('shell.example.retry'), run: bring }"
+		bind:title="t('shell.example.failed')"
 	/>
 	<!-- As tall as a long file, so nothing below moves much when it comes. -->
 	<UISkeleton

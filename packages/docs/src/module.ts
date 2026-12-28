@@ -14,6 +14,7 @@ import type * as ExampleCode from './example-code'
 import type * as ImportedValues from './imported-values'
 
 import { screenMatcher } from './screens'
+import { siteFile } from './site-file'
 
 /** Opciones del módulo en `meeko.config.ts`: `modules: ['meeko-docs']` y `docs: { site: 'ui' }`. */
 export interface DocsModuleOptions {
@@ -181,7 +182,7 @@ function addExamples(meeko: MeekoModuleContext, screens: ExampleCode.Screens): v
 	/** A whole file of the site, highlighted, and the files whose change changes it. */
 	async function highlightFile(path: string, locale: string) {
 		const { blockLanguage, createHighlight, fileCode } = await (tools ??= loadExampleTools())
-		const file = resolve(meeko.rootDir, path)
+		const file = siteFile(meeko.rootDir, path)
 		const { files, text } = readTexts(locale)
 		const code = fileCode(readFileSync(file, 'utf8'), file, text, screens, locale)
 		const html = String((await createHighlight())(code, blockLanguage(extname(path).slice(1), code).lang))
@@ -200,7 +201,7 @@ function addExamples(meeko: MeekoModuleContext, screens: ExampleCode.Screens): v
 			}
 			if (!id.startsWith(`\0${examplesModule}`)) return undefined
 			const [locale, ...path] = id.slice(examplesModule.length + 1).split('/')
-			const file = resolve(meeko.rootDir, `${path.join('/')}.meeko`)
+			const file = siteFile(meeko.rootDir, `${path.join('/')}.meeko`)
 			const source = readFileSync(file, 'utf8')
 			const { files, text } = readTexts(locale!)
 			const { exampleTags } = await (tools ??= loadExampleTools())

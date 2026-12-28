@@ -11,7 +11,9 @@
 			"framework": "Framework"
 		},
 		"example": {
-			"code": "Código"
+			"code": "Código",
+			"failed": "No se pudo cargar el código",
+			"retry": "Reintentar"
 		},
 		"search": {
 			"label": "Buscar en la documentación"
