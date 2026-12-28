@@ -107,6 +107,14 @@ const status = () => notes.error.value instanceof ClientError ? notes.error.valu
 </script>
 <template><p class="notes">{notes.data.value ? notes.data.value.join(",") : "none"}</p><p class="status">{status()}</p><button class="refresh" on:click="() => notes.refresh()">r</button></template>`
 
+/** Optional data requested with the options of a generated project, which send the global `fetch`. */
+const offlinePage = `<script lang="ts">
+import { createBrowserClientOptions, createUseApi } from "@meekojs/meeko/framework";
+const useApi = createUseApi({ api: [{ clientKey: "notes", pathname: "/api/notes", method: "GET" }], rpc: [] }, { ...createBrowserClientOptions(), baseUrl: "https://example.test" });
+const notes = await useApi("/api/notes", {}, { optional: true });
+</script>
+<template><p class="notes">{notes.data.value ? "data" : "none"}:{notes.error.value?.message}</p></template>`
+
 const homePage = `<script lang="ts">
 import { useNavigation } from "@meekojs/meeko/framework";
 const navigation = useNavigation();
@@ -137,6 +145,7 @@ const pages: Record<string, string> = {
 	'me.meeko': mePage,
 	'broken.meeko': brokenPage,
 	'private.meeko': optionalPage('private'),
+	'offline.meeko': offlinePage,
 	'optional-broken.meeko': optionalPage('boom'),
 	'optional-limited.meeko': optionalPage('limited'),
 	'home.meeko': homePage,
@@ -177,6 +186,7 @@ const routes: readonly RouteRecord[] = createRouteManifest([
 	{ id: '/spa-broken', file: 'broken.meeko', layouts: [], sidecar: 'client.route.ts', render: 'client', error: 'error.meeko' },
 	{ id: '/private', file: 'private.meeko', layouts: [], error: 'error.meeko' },
 	{ id: '/private-cached', file: 'private.meeko', layouts: [], sidecar: 'cached.route.ts' },
+	{ id: '/offline', file: 'offline.meeko', layouts: [] },
 	{ id: '/broken-cached', file: 'optional-broken.meeko', layouts: [], sidecar: 'cached.route.ts' },
 	{ id: '/limited-cached', file: 'optional-limited.meeko', layouts: [], sidecar: 'cached.route.ts' },
 	{ id: '/mutation', file: 'mutation.meeko', layouts: [] },
@@ -322,6 +332,24 @@ for (const serverData of [true, false]) {
 		}
 	})
 }
+
+test('optional: a navigation without connection commits the page with the network error', async (t) => {
+	installDataServer()
+	const { modules, cleanup } = await loadPages()
+	try {
+		const { app, browser, root } = await boot(modules, 'https://example.test/', false)
+		t.mock.method(globalThis, 'fetch', () => Promise.reject(new TypeError('Failed to fetch')))
+		Object.defineProperty(globalThis, 'document', { configurable: true, value: browser.document })
+		assert.equal(await app.navigate('/offline'), true)
+		await flush()
+		assert.equal(text(root, '.notes'), 'none:Failed to fetch')
+		app.dispose()
+		browser.happyDOM.abort()
+	} finally {
+		Reflect.deleteProperty(globalThis, 'document')
+		await cleanup()
+	}
+})
 
 test('optional: a cached page keeps an answer such as 403 but never a failure of the server nor the rate limit of one visitor', async () => {
 	installDataServer()

@@ -144,6 +144,7 @@ import { signal } from "@meekojs/meeko";
 import * as MeekoLinkComponent from "@meekojs/meeko/builtins/link";
 const attrs = { hreflang: "fr" };
 const lang = signal<string | undefined>(undefined);
+const home = signal("/");
 </script>
 <template><nav>
 <MeekoLink to="/docs" class="current">Docs</MeekoLink>
@@ -154,10 +155,15 @@ const lang = signal<string | undefined>(undefined);
 <MeekoLink to="/docs" bind:hreflang="lang.value" class="bound">Bound</MeekoLink>
 <component is="MeekoLinkComponent" to="/docs" hreflang="es" class="component">Component</component>
 <component is="true ? 'MeekoLink' : 'a'" to="/docs" bind:resolve="false" class="branch">Branch</component>
+<MeekoLink to="/" match="prefix" class="home">Home</MeekoLink>
+<MeekoLink bind:to="home.value" match="prefix" class="home-bound">Home</MeekoLink>
+<component is="MeekoLinkComponent" to="/" match="prefix" class="home-component">Home</component>
 <i class="switch" on:click="() => lang.value = 'es'"></i>
+<i class="section" on:click="() => home.value = '/docs'"></i>
 </nav></template>`
 
 const routes = createRouteManifest([
+	{ id: '/', file: 'home.meeko', layouts: [] },
 	{ id: '/docs', file: 'docs.meeko', layouts: [] },
 	{ id: '/users/[id]', file: 'user.meeko', layouts: [] },
 ])
@@ -185,9 +191,13 @@ test("resolved links render, hydrate and update with the resolver's href and ari
 			expect('params', '/en/users/7', null)
 			expect('component', '/es/docs', null, 'es')
 			expect('branch', '/docs', null)
+			// "/en/" is above every page in English: "/" with match="prefix" stays exact.
+			expect('home', '/en/', null)
+			expect('home-component', '/en/', null)
 		}
 		all()
 		expect('bound', '/en/docs', 'page')
+		expect('home-bound', '/en/', null)
 		const anchors = [...root.querySelectorAll('a')]
 		const release = component.hydrate(root as unknown as Element, {}, rendered.state)
 		// Hydration keeps the server's <a> and their hrefs: both sides resolve the same way.
@@ -195,6 +205,8 @@ test("resolved links render, hydrate and update with the resolver's href and ari
 		all()
 		;(link('switch') as unknown as HTMLElement).click()
 		expect('bound', '/es/docs', null, 'es')
+		;(link('section') as unknown as HTMLElement).click()
+		expect('home-bound', '/en/docs', 'page')
 		release()
 	} finally {
 		manifest()
@@ -204,7 +216,7 @@ test("resolved links render, hydrate and update with the resolver's href and ari
 })
 
 test('isActive compares with the resolved href, reading the resolver on each call', () => {
-	const manifest = activateRouteManifest(createRouteManifest([{ id: '/', file: 'home.meeko', layouts: [] }, ...routes]))
+	const manifest = activateRouteManifest(routes)
 	try {
 		let resolver: Parameters<typeof linkHref>[0]
 		const at = (path: string) => fixedRoute(routeSnapshot(new URL(path, 'https://meeko.test'), null, {}, {}, false), () => resolver)

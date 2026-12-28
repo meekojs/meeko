@@ -117,6 +117,15 @@ props.errors.push(\`resolved:\${String(kid)}\`);
 </script>
 <template><Plain ref:kid bind:label="'k'" /></template>`
 
+/** Optional data requested as a generated project does, or with a `fetch` of its own. */
+const optionalNotes = (options: string): string => `<script lang="ts">
+import { createBrowserClientOptions, createUseApi } from "@meekojs/meeko/framework";
+const useApi = createUseApi({ api: [{ clientKey: "notes", pathname: "/api/notes", method: "GET" }], rpc: [] }, ${options});
+const props = defineProps<{ q: string; log: string[] }>();
+const notes = await useApi("/api/notes", {}, { optional: true });
+</script>
+<template><span class="notes">{notes.data.value ? "data" : "none"}:{notes.error.value?.message}</span></template>`
+
 /** Compiles components inside the repository against the source runtime. */
 async function load(sources: Record<string, string>, hot = false): Promise<{ modules: Record<string, TestComponent>; cleanup: () => Promise<void> }> {
 	await mkdir(resolve('.meeko'), { recursive: true })
@@ -255,6 +264,36 @@ test('a failed load of a component that mounts later reaches the nearest provide
 		await cleanup()
 	}
 })
+
+for (const { name, options = '{ ...createBrowserClientOptions(), baseUrl: "https://example.test" }', failure = new TypeError('Failed to fetch'), browser = true, shown, reported } of [
+	{ name: 'a request without an answer leaves data empty and the component mounts', shown: 'none:Failed to fetch', reported: [] },
+	{ name: 'a cancelled request still fails', failure: new DOMException('Cancelled', 'AbortError'), shown: undefined, reported: ['mounted:Cancelled'] },
+	{ name: 'an error of the project in its own fetch still fails', options: '{ baseUrl: "https://example.test", fetch: async () => undefined.missing }', shown: undefined, reported: [/^mounted:.*undefined/] },
+	{ name: 'a request without an answer on the server still fails', browser: false, shown: undefined, reported: ['mounted:Failed to fetch'] },
+] as { name: string; options?: string; failure?: Error; browser?: boolean; shown: string | undefined; reported: (string | RegExp)[] }[]) {
+	test(`optional: ${name}`, async (t) => {
+		const { modules, cleanup } = await load({ Notes: optionalNotes(options), Host: host })
+		const window = new HappyWindow()
+		t.mock.method(globalThis, 'fetch', () => Promise.reject(failure))
+		if (browser) Object.defineProperty(globalThis, 'document', { configurable: true, value: window.document })
+		try {
+			const { errors, root, release } = await hydrateHost(modules, window)
+			click(root, '.toggle')
+			await flush()
+			assert.equal(root.querySelector('.notes')?.textContent, shown)
+			assert.equal(errors.length, reported.length)
+			for (const [index, expected] of reported.entries()) {
+				if (typeof expected === 'string') assert.equal(errors[index], expected)
+				else assert.match(errors[index]!, expected)
+			}
+			release()
+		} finally {
+			Reflect.deleteProperty(globalThis, 'document')
+			await window.happyDOM.close()
+			await cleanup()
+		}
+	})
+}
 
 test('a component released before its data arrives is cancelled without effects', async () => {
 	const data = installDataServer()

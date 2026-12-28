@@ -158,7 +158,7 @@ type LooseTag = (props: { readonly [name: string]: AnyPropValue }, events: unkno
 /**
  * Comprobación de una etiqueta de componente. Un módulo compilado declara la suya en `__meekoTag`,
  * genérica si el componente lo es: una sola llamada infiere sus parámetros de tipo a partir de las
- * props y con ellos tipa los manejadores `on:evento`, los modelos, los snippets y el valor expuesto.
+ * props y de los modelos, y con ellos tipa los manejadores `on:evento`, los snippets y el valor expuesto.
  * Una unión de componentes, un valor tipado como `Component<Props>` o `any` reciben una construida
  * a partir de la forma del módulo.
  */

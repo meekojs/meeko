@@ -445,6 +445,27 @@ export function isClientError<const Code extends string = string>(error: unknown
 	return code === undefined || (error as ClientError).code === code
 }
 
+const networkFailures = new WeakSet<object>()
+
+/** Whether `error` is a request of the browser that got no answer: no connection, DNS, a cut. Internal. */
+export function isNetworkFailure(error: unknown): error is Error {
+	return typeof error === 'object' && error !== null && networkFailures.has(error)
+}
+
+/**
+ * The platform's `fetch`, which remembers the requests that got no answer in the browser (see
+ * {@link isNetworkFailure}). Only its own rejection counts: a `TypeError` of the code around it is
+ * an error of the project, and a cancelled request is not a failure. Internal.
+ */
+export async function networkFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+	try {
+		return await fetch(input, init)
+	} catch (error) {
+		if (typeof document !== 'undefined' && error instanceof TypeError && !init?.signal?.aborted) networkFailures.add(error)
+		throw error
+	}
+}
+
 /**
  * Opciones de transporte de los clientes de API y RPC y de los composables de datos. Las que
  * aceptan una función la evalúan en cada petición.
@@ -708,7 +729,7 @@ export async function requestApi(endpoint: PublicApiEndpoint, input: ApiRequestI
 	}
 	// A route that answers its own `Response` hands it to the caller, so it keeps `fetch`.
 	const transport = endpoint.contentType === 'response' ? undefined : localTransports.get(options)
-	const request = transport ? transport(url, init) : (options.fetch ?? fetch)(url, init)
+	const request = transport ? transport(url, init) : (options.fetch ?? networkFetch)(url, init)
 	const response = endpoint.method === 'GET' ? await request : await writeSettled(request)
 	return responseValue(response, endpoint.contentType)
 }
@@ -738,7 +759,7 @@ export async function requestRpc(endpoint: PublicRpcEndpoint, input: unknown, re
 		...(request.signal ? { signal: request.signal } : {}),
 	}
 	const transport = localTransports.get(options)
-	const sent = transport ? transport(url, init) : (options.fetch ?? fetch)(url, init)
+	const sent = transport ? transport(url, init) : (options.fetch ?? networkFetch)(url, init)
 	const response = read ? await sent : await writeSettled(sent)
 	return responseValue(response)
 }

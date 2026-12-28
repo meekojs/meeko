@@ -42,6 +42,13 @@ const emit = defineEmits<{ change: [value: T] }>();
 </script>
 <template><button type="button" on:click="() => emit('change', props.value)">{props.value}:{props.tone}</button></template>`
 
+/** A generic child whose T comes only from its model. */
+const choices = `<script lang="ts" generic="T extends { id: string } = { id: string; size: number }">
+const model = defineModel<readonly T[]>({ default: [] });
+defineExpose({ first: (): T | undefined => model.value[0] });
+</script>
+<template><p>{model.value.length}</p></template>`
+
 const valid = page(`<DataTable ref:table bind:rows="users.value" on:select="(u) => console.log(u.email)" model:current="picked"><snippet name="row" params="user">{user.email}</snippet></DataTable>`)
 
 describe('language server: generic components', () => {
@@ -57,6 +64,7 @@ describe('language server: generic components', () => {
 		await writeFile(join(root, 'DataTable.meeko'), table)
 		await writeFile(join(root, 'Users.meeko'), valid)
 		await writeFile(join(root, 'Chip.meeko'), chip)
+		await writeFile(join(root, 'Choices.meeko'), choices)
 		project = new MeekoProject(root, { trusted: false })
 		await project.ready()
 	})
@@ -136,6 +144,23 @@ describe('language server: generic components', () => {
 			[['row', 'User']],
 		)
 		assert.match(hoverText(parent, parent.at('first = ')), /const first: User \| undefined/)
+	})
+
+	test('model= gives T to a child that has no other place to infer it from', () => {
+		const parent = open(
+			'Models.meeko',
+			`<script lang="ts">
+import { signal } from "@meekojs/meeko";
+import * as Choices from "./Choices.meeko";
+interface User { id: string; email: string }
+const users = signal<readonly User[]>([]);
+const ref = useElementRef("choices");
+const first = ref.value?.first();
+</script>
+<template><p>{first?.email}</p><Choices ref:choices model="users" /></template>`,
+		)
+		assert.deepEqual(virtualErrors(parent), [])
+		assert.match(hoverText(parent, parent.at('<Choices ref', 2)), /<Choices<T = User>/)
 	})
 
 	test('diagnostics cover both sides of a generic component', { timeout: 120_000 }, async () => {

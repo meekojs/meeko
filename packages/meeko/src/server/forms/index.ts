@@ -4,6 +4,7 @@ import type { FormFlash } from '../../shared/form-flash'
 
 import { definePlugin } from '../../app/definitions/define-plugin'
 import { formFlashKey } from '../../app/runtime/form-flash'
+import { hashPath } from '../../app/runtime/ids'
 /**
  * Native HTML forms against API routes (Meeko 1.7): the body of a `<form method="post">` as an
  * object, the conversion of its text guided by the route's schema, the destination of the `303`
@@ -422,7 +423,15 @@ function cookieName(request: Request): { readonly name: string; readonly secure:
 /** A cookie a little under the 4 KiB that browsers keep. */
 const maxCookieValue = 3600
 
-/** The flash of a page as JSON: `p` is the pathname of the page that may read it. */
+/** A pathname longer than this goes in the cookie as a hash, so it leaves room for the messages. */
+const maxFlashPath = 256
+
+/** What names in the cookie the page that may read the flash: its pathname, or a hash of a long one. */
+function flashPage(url: URL): string {
+	return url.pathname.length <= maxFlashPath ? url.pathname : `#${hashPath(url.pathname)}`
+}
+
+/** The flash of a page as JSON: `p` is its {@link flashPage}. */
 function flashJson(flash: FormFlash, path: string): string {
 	return JSON.stringify({ v: 1, p: path, ...flash })
 }
@@ -451,10 +460,10 @@ function couldFit(items: readonly unknown[]): number {
  * `flash` without the issues that cannot fit, from the first one that does not. The echoed values go
  * with them, as they only stay with every issue.
  */
-function withoutLongIssues(flash: FormFlash, path: string): FormFlash {
+function withoutLongIssues(flash: FormFlash): FormFlash {
 	const { issues = [] } = flash
-	const count = path.length > maxCookieValue ? 0 : couldFit(issues)
-	if (count === issues.length && path.length <= maxCookieValue) return flash
+	const count = couldFit(issues)
+	if (count === issues.length) return flash
 	const { action, ok, code, status, requestId } = flash
 	return { action, ok, code, status, requestId, issues: flash.issues && issues.slice(0, count) }
 }
@@ -546,8 +555,8 @@ function fitValues(flash: FormFlash, path: string): FormFlash {
  */
 export function formFlashCookie(request: Request, flash: FormFlash, location: string): string {
 	const { name, secure } = cookieName(request)
-	const path = new URL(location, request.url).pathname
-	let current = withoutLongIssues(flash, path)
+	const path = flashPage(new URL(location, request.url))
+	let current = withoutLongIssues(flash)
 	if ((current.values || current.echo || current.blank) && !fits(current, path)) current = fitValues(current, path)
 	while (current.issues?.length && !fits(current, path)) current = { ...current, issues: current.issues.slice(0, -1) }
 	return `${name}=${encodeFlash(flashJson(current, path))}; Path=/; Max-Age=60; HttpOnly; SameSite=Lax${secure ? '; Secure' : ''}`
@@ -594,7 +603,7 @@ export function readFormFlash(request: Request): FormFlash | undefined {
 	}
 	if (decoded === null || typeof decoded !== 'object') return undefined
 	const { v, p } = decoded as { v?: unknown; p?: unknown }
-	if (v !== 1 || p !== new URL(request.url).pathname) return undefined
+	if (v !== 1 || p !== flashPage(new URL(request.url))) return undefined
 	const flash = parseFormFlash(decoded)
 	return flash ? { ...flash, action: actionPathname(flash.action) } : undefined
 }

@@ -1528,7 +1528,9 @@ function renderNodeContent(node: TemplateNode, bindings: TemplateBindings, conte
 		const constant = fixed !== undefined && !link.resolve && !spread && (link.hreflang === undefined || link.hreflang.literal !== undefined)
 		if (constant) attrs.push({ kind: 'dynamic', expression: `__meeko.renderAttribute("href", ${resolved((expression, offset) => markSource(expression, offset))})` })
 		// `match="prefix"` passes its value; the default, `"exact"`, passes nothing.
-		const match = link.match?.literal === 'exact' ? undefined : link.match
+		// The link to "/" is always exact, as in isActive(): a resolver may turn it into "/en", which
+		// every page of that language is below.
+		const match = link.match?.literal === 'exact' || (link.to.literal === '/' && !context.narrow) ? undefined : link.match
 		// An aria-current of its own wins: `aria-current` or `bind:aria-current`, then the key of the
 		// spread. The type check reads the spread where it is written, and the value of the attribute here.
 		const own = (map: (expression: string, offset: number) => string): string | undefined => {
@@ -1538,7 +1540,8 @@ function renderNodeContent(node: TemplateNode, bindings: TemplateBindings, conte
 		// aria-current compares the resolved href, so `/guide` is current at `/en/guide` in English.
 		const current = (map: (expression: string, offset: number) => string): string => {
 			const explicit = own(map)
-			const mode = match ? (match.literal === undefined ? map(match.expression, match.offset) : match.expression) : undefined
+			const asked = match ? (match.literal === undefined ? map(match.expression, match.offset) : match.expression) : undefined
+			const mode = asked && link.to.literal === undefined && !context.narrow ? `(${map(link.to.expression, link.to.offset)}) === "/" ? undefined : ${asked}` : asked
 			return `__meeko.linkCurrent(__meeko_route, ${resolved(map)}${mode || explicit ? `, ${mode ?? 'undefined'}` : ''}${explicit ? `, ${explicit}` : ''})`
 		}
 		const marked = (expression: string, offset: number): string => markSource(expression, offset)
@@ -3403,7 +3406,7 @@ export function compile(source: string, filename = 'anonymous.meeko', options: C
 	context.currentNames = currentNames
 	const usesRefs = scriptParts.usedRefs.size > 0
 	// A component ref outside a list takes its exposed value from a copy of the tag check, so a
-	// generic child's type parameters come from the props; the copy is never called.
+	// generic child's type parameters come from the props and the models; the copy is never called.
 	const tags = taggedRefs(bindingsForTemplate, context.narrow)
 	const refHelpers: string[] = []
 	const refEntry = (name: string): string => {
@@ -3417,7 +3420,8 @@ export function compile(source: string, filename = 'anonymous.meeko', options: C
 		// Like the tag check in the render paths, behind the `if` conditions around the tag.
 		const guarded = (code: string, offset: number, length: number): string => (guards.length ? markSource(narrowed(code, guards), offset, length) : code)
 		const props = entry.props.map((prop) => `${markSource(quote(prop.name), prop.nameOffset, prop.nameLength)}: ${guarded(markSource(prop.expression, prop.offset), prop.offset, prop.expression.length)}`)
-		refHelpers.push(`const __meeko_exposed_${ref.id} = () => __meeko.componentTag(() => ${guarded(markSource(entry.reference, entry.referenceOffset), entry.referenceOffset, entry.reference.length)})(${markSource(`{ ${props.join(', ')} }`, entry.offset, 1)}, null!, null!, null!);\n`)
+		const models = entry.models.map((model) => `${markSource(quote(model.name), model.nameOffset, model.nameLength)}: ${guarded(markSource(model.expression, model.offset), model.offset, model.expression.length)}`)
+		refHelpers.push(`const __meeko_exposed_${ref.id} = () => __meeko.componentTag(() => ${guarded(markSource(entry.reference, entry.referenceOffset), entry.referenceOffset, entry.reference.length)})(${markSource(`{ ${props.join(', ')} }`, entry.offset, 1)}, null!, ${models.length ? markSource(`{ ${models.join(', ')} }`, entry.offset, entry.tagLength) : 'null!'}, null!);\n`)
 		return `${quote(name)}: __meeko.TagExposed<ReturnType<typeof __meeko_exposed_${ref.id}>>`
 	}
 	// Types of the refs the script reads, declared in the setup so a component ref can name a setup binding.

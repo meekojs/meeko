@@ -126,10 +126,10 @@ test('generic gives the compiled module generic types and functions', () => {
 	assert.ok(code.includes(`export function hydrateScope<${parameters}>(__scope: __meeko.DomScope, __inputProps: __MeekoComponentProps<T>, __state?: __meeko.HotState): __meeko.ComponentRelease<ComponentExposed<T>>`))
 	assert.ok(code.includes('return hydrateScope<T>(__scope, __inputProps, __state);'))
 	assert.ok(code.includes('() => __setup<T>(__inputProps)'))
-	// The tag check that a parent calls: T comes from the props, the rest only uses it.
+	// The tag check that a parent calls: T comes from the props and the models, the rest only uses it.
 	// Since 1.8 a required model also takes a parameter, from its prop: with it the tag needs no signal.
 	const bound = `__MeekoBound0 extends __MeekoModels<T>["current"] | __meeko.ModelUnbound | undefined = __meeko.ModelUnbound`
-	assert.ok(code.includes(`export declare const __meekoTag: <${parameters}, ${bound}>(props: __MeekoTagProps<__MeekoComponentProps<T>> & __meeko.ExtraProps & { readonly current?: __MeekoBound0 }, events: NoInfer<__meeko.EventNames<__MeekoComponentProps<T>>>, models: NoInfer<__meeko.TagModels<ComponentModels<T>, __meeko.BoundModel<__MeekoBound0, __MeekoModels<T>["current"], "current">>>, snippets: NoInfer<ComponentSnippets<T>>) => __meeko.TagInput<ComponentExposed<T>>;`))
+	assert.ok(code.includes(`export declare const __meekoTag: <${parameters}, ${bound}>(props: __MeekoTagProps<__MeekoComponentProps<T>> & __meeko.ExtraProps & { readonly current?: __MeekoBound0 }, events: NoInfer<__meeko.EventNames<__MeekoComponentProps<T>>>, models: __meeko.TagModels<ComponentModels<T>, __meeko.BoundModel<__MeekoBound0, __MeekoModels<T>["current"], "current">>, snippets: NoInfer<ComponentSnippets<T>>) => __meeko.TagInput<ComponentExposed<T>>;`))
 	assert.ok(code.includes(`declare function __meeko_channels<${parameters}>(): { readonly models: ComponentModels<T>; readonly snippets: ComponentSnippets<T> };`))
 	// Inside the setup, the macros use the parameters of __setup.
 	assert.match(code, /const current: __meeko\.Signal<__MeekoModels<T>\["current"\]> = __meeko\.useModel<__MeekoModels<T>\["current"\]>/)
@@ -154,7 +154,7 @@ test('a component tag is one generic call; a component ref reuses it for its exp
 	assert.match(code, /__meeko\.renderComponent<any>\(0, DataTable, __meeko\.componentTag\(\(\) => DataTable\)\(\{ "rows": users\.value, "onSelect": \(u\) => log\.value = \[\.\.\.log\.value, u\.email\] \}, \{ "onSelect": true \}, \{ "current": picked \}, \{ "row": __meeko\.snippet\(\(user\) => /)
 	assert.match(code, /__meeko\.bindComponent<any>\(__scope, 0, \(\) => \(DataTable\), \(\) => \(__meeko\.componentTag\(\(\) => \(DataTable\)\)\(/)
 	assert.match(code, /type __MeekoRefs = \{ "table": __meeko\.TagExposed<ReturnType<typeof __meeko_exposed_0>> \};/)
-	assert.match(code, /const __meeko_exposed_0 = \(\) => __meeko\.componentTag\(\(\) => DataTable\)\(\{ "rows": users\.value, "onSelect": \(u\) => log\.value = \[\.\.\.log\.value, u\.email\] \}, null!, null!, null!\);/)
+	assert.match(code, /const __meeko_exposed_0 = \(\) => __meeko\.componentTag\(\(\) => DataTable\)\(\{ "rows": users\.value, "onSelect": \(u\) => log\.value = \[\.\.\.log\.value, u\.email\] \}, null!, \{ "current": picked \}, null!\);/)
 	assert.doesNotMatch(code, /checkComponent(?:Events|Models|Snippets)|SnippetArgs/)
 })
 
@@ -284,6 +284,55 @@ function read(): "draft" | undefined { return chip.value?.value(); }
 			assert.equal(found!.code, item.code, `${item.name}: ${messages}`)
 			assert.equal(found!.location.offset, source.indexOf(item.at!, source.indexOf('<template>')), `${item.name}: ${messages}`)
 			assert.match(found!.message, item.message!, item.name)
+		}
+	} finally {
+		await cleanup()
+	}
+})
+
+/** A generic child whose T appears only in its model, with a default that must not win over the signal. */
+const choices = (model: string): string => `<script lang="ts" generic="T extends { id: string } = { id: string; size: number }">
+const model = defineModel<readonly T[]>(${model});
+const props = defineProps<{ extra?: readonly T[] }>();
+const emit = defineEmits<{ pick: [item: T] }>();
+defineExpose({ first: (): T | undefined => model.value[0] ?? props.extra?.[0] });
+</script>
+<template><button type="button" on:click="() => model.value.forEach((item) => emit('pick', item))">{model.value.length}</button></template>`
+
+test('a generic tag infers T from model= as from the prop of the model', { timeout: 120_000 }, async () => {
+	const { root, cleanup } = await typeProject({ 'Optional.meeko': choices('{ default: [] }'), 'Required.meeko': choices('') })
+	const parent = (tag: string, child = 'Optional'): string => `<script lang="ts">
+import { signal } from "@meekojs/meeko";
+import * as Choices from "./${child}.meeko";
+interface User { id: string; email: string }
+const users = signal<readonly User[]>([]);
+const names = signal<readonly { name: string }[]>([]);
+const choices = useElementRef("choices");
+function email(): string | undefined { return choices.value?.first()?.email; }
+</script>
+<template><p>{email()}</p>${tag}</template>`
+	const byModel = `<Choices ref:choices model="users" on:pick="(user) => console.log(user.email)" />`
+	const byProp = byModel.replace('model="users"', 'bind:modelValue="users.value" on:update:modelValue="(next) => { users.value = next; }"')
+	const cases: Array<{ name: string; tag: string; child?: string; code?: string; at?: string; message?: RegExp }> = [
+		{ name: 'ByProp', tag: byProp },
+		{ name: 'ByModel', tag: byModel },
+		{ name: 'ByRequiredModel', tag: byModel, child: 'Required' },
+		{ name: 'WithProp', tag: byModel.replace('on:pick', 'bind:extra="users.value" on:pick') },
+		{ name: 'Handler', tag: byModel.replace('user.email', 'user.size'), code: 'TS2339', at: 'size', message: /'size' does not exist on type 'User'/ },
+		{ name: 'Constraint', tag: '<Choices ref:choices model="names" />', code: 'TS2322', at: 'model=', message: /Signal<readonly \{ name: string; \}\[\]>' is not assignable/ },
+	]
+	try {
+		for (const item of cases) {
+			const source = parent(item.tag, item.child)
+			const diagnostics = await checkSource(source, join(root, `${item.name}.meeko`))
+			const messages = `${item.name}: ${JSON.stringify(diagnostics)}`
+			if (!item.code) {
+				assert.deepEqual(diagnostics, [], messages)
+				continue
+			}
+			const found = diagnostics.find((diagnostic) => diagnostic.code === item.code && diagnostic.location.offset === source.indexOf(item.at!, source.indexOf('<template>')))
+			assert.ok(found, messages)
+			assert.match(found.message, item.message!, item.name)
 		}
 	} finally {
 		await cleanup()

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import { createServer } from 'node:http'
+import { connect as connectTcp } from 'node:net'
 import test from 'node:test'
 import WebSocket from 'ws'
 
@@ -363,6 +364,48 @@ test('the Node peer refuses a message with SOCKET_DISCONNECTED once its WebSocke
 		await closed
 	} finally {
 		await adapter.close()
+		server.close()
+		await once(server, 'close')
+	}
+})
+
+test('closing tells each peer 1001, and cuts one that never answers', async () => {
+	const hub: SocketHub = {
+		async preflight() {},
+		async accept() {
+			return { async receive() {}, async emit() {}, close() {} }
+		},
+		async broadcast() {},
+	}
+	const server = createServer()
+	server.listen(0, '127.0.0.1')
+	await once(server, 'listening')
+	const address = server.address()
+	assert.ok(address && typeof address !== 'string')
+	const host = `127.0.0.1:${address.port}`
+	const adapter = attachNodeWebSocketServer({ server, hub, publicOrigin: `http://${host}` })
+	const client = new WebSocket(`ws://${host}/_meeko/socket/chat`, { headers: { origin: `http://${host}` } })
+	await once(client, 'open')
+	// A peer that reads the close frame and never sends its own.
+	const silent = connectTcp(address.port, '127.0.0.1')
+	silent.write(`GET /_meeko/socket/chat HTTP/1.1\r\nHost: ${host}\r\nOrigin: http://${host}\r\nConnection: Upgrade\r\nUpgrade: websocket\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: ${Buffer.alloc(16).toString('base64')}\r\n\r\n`)
+	const [handshake] = (await once(silent, 'data')) as [Buffer]
+	assert.match(handshake.toString(), /^HTTP\/1\.1 101 /)
+	const received: Buffer[] = []
+	silent.on('data', (chunk: Buffer) => received.push(chunk))
+	const cut = once(silent, 'close')
+	const closed = once(client, 'close')
+	const startedAt = Date.now()
+	try {
+		await adapter.close()
+		assert.ok(Date.now() - startedAt < 5_000, `closed in ${Date.now() - startedAt} ms`)
+		const [code, reason] = (await closed) as [number, Buffer]
+		assert.deepEqual([code, reason.toString()], [1001, 'Server shutting down'])
+		await cut
+		// The frame of the close: FIN and opcode 8, its length and the code.
+		assert.equal(Buffer.concat(received).readUInt16BE(2), 1001)
+	} finally {
+		silent.destroy()
 		server.close()
 		await once(server, 'close')
 	}

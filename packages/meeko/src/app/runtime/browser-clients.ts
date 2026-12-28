@@ -1,5 +1,7 @@
 import type { ClientOptions } from '../../shared/clients'
 
+import { networkFetch } from '../../shared/clients'
+
 /**
  * Opciones de cliente para el navegador: leen el token CSRF de la meta `meeko-csrf-token` en cada
  * llamada, también tras navegar, y la actualizan con la cabecera `x-meeko-csrf-token` de las
@@ -20,7 +22,7 @@ export function createBrowserClientOptions(): ClientOptions {
 		fetch: async (input, init) => {
 			const sourceDocument = typeof document === 'undefined' ? undefined : document
 			const csrfTokenAtStart = currentCsrfToken()
-			const response = await fetch(input, init)
+			const response = await networkFetch(input, init)
 			const token = response.headers.get('x-meeko-csrf-token')
 			// Navigation or a newer response may have rotated or cleared the token.
 			if (token !== null && sourceDocument && document === sourceDocument && currentCsrfToken() === csrfTokenAtStart) {
