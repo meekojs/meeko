@@ -5,10 +5,13 @@ import type { ContentSecurityPolicy } from '../server/runtime/csp'
  * The policy of `server.secureDefaults`. Meeko adds to it the nonce or the hashes of each page, so
  * its own inline scripts and `<style>` elements run. `style-src` keeps `'unsafe-inline'` because
  * components write `style="…"` attributes, which no hash allows; scripts get no such exception.
+ * `img-src` admits `data:` for the empty icon (`data:,`) that Meeko writes in a page without its own,
+ * which `default-src 'self'` alone would block with an error in the console.
  */
 export const secureDefaultPolicy: ContentSecurityPolicy = Object.freeze({
 	'default-src': ["'self'"],
 	'style-src': ["'self'", "'unsafe-inline'"],
+	'img-src': ["'self'", 'data:'],
 	'object-src': ["'none'"],
 	'base-uri': ["'none'"],
 	'frame-ancestors': ["'none'"],

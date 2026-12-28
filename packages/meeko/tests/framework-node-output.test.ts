@@ -185,7 +185,7 @@ export default defineApiRoute({ contentType: "response", async handler({ context
 	// replaces the one of the base policy of `secureDefaults`, which the starter turns on.
 	assert.equal(home.headers.get('x-frame-options'), 'SAMEORIGIN')
 	const policy = home.headers.get('content-security-policy') ?? ''
-	assert.match(policy, /^default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'self'; form-action 'self'; script-src 'self'( 'sha256-[A-Za-z0-9+/]+={0,2}')+$/)
+	assert.match(policy, /^default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'self'; form-action 'self'; script-src 'self'( 'sha256-[A-Za-z0-9+/]+={0,2}')+$/)
 	assert.equal(home.headers.get('x-content-type-options'), 'nosniff')
 	const etag = home.headers.get('etag')
 	assert.ok(etag)

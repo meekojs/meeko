@@ -552,7 +552,7 @@ test('with server.secureDefaults, an SSR page carries the base policy with its n
 		const policy = about.headers.get('content-security-policy') ?? ''
 		const nonce = /'nonce-([^']+)'/.exec(policy)?.[1]
 		assert.ok(nonce, policy)
-		assert.equal(policy, `default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'nonce-${nonce}'`)
+		assert.equal(policy, `default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'nonce-${nonce}'`)
 		assert.match(await about.text(), new RegExp(`<script[^>]* nonce="${nonce}"`), 'the inline scripts of Meeko carry the nonce')
 		for (const [name, value] of Object.entries({ ...secureDefaultHeaders, 'Referrer-Policy': 'no-referrer' })) assert.equal(about.headers.get(name), value, name)
 		assert.equal(about.headers.get('strict-transport-security'), null, 'without an HTTPS site, no HSTS')
