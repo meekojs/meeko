@@ -7,7 +7,10 @@ import { defineMeekoModule } from '@meekojs/meeko/framework'
 import { docsLocales } from 'meeko-docs-content/locale'
 import { moderationEndpoint } from 'meeko-docs-content/moderation/shared'
 import { importTypeScript } from 'meeko-docs/import-typescript'
+import { existsSync, readFileSync } from 'node:fs'
+import { relative, resolve } from 'node:path'
 
+import type * as ExampleCode from './example-code'
 import type * as ImportedValues from './imported-values'
 
 /** Opciones del módulo en `meeko.config.ts`: `modules: ['meeko-docs']` y `docs: { site: 'ui' }`. */
@@ -36,6 +39,7 @@ export default defineMeekoModule<DocsModuleOptions>({
 		meeko.addComponentsDir(new URL('./app/components', import.meta.url), { exclude: ['**/internal/**'] })
 		meeko.addStylesheet(new URL('./app/styles/docs.css', import.meta.url))
 		addCodeHighlighting(meeko)
+		addExamples(meeko)
 		const site = options?.site
 		if (site !== undefined) {
 			if (site !== 'ui' && site !== 'i18n') throw new TypeError(`meeko-docs: site must be "ui" or "i18n", not ${String(site)}`)
@@ -118,6 +122,93 @@ async function loadCodeTools() {
 	const parent = import.meta.url
 	const [{ blockLanguage, createHighlight }, { codeAliases, codeLanguage, transformCodeTags }, { importedValues }] = (await Promise.all([importTypeScript('meeko-docs-content/content/highlight', parent), importTypeScript('meeko-docs-content/content/code-tags', parent), importTypeScript(new URL('./imported-values.ts', parent).href, parent)])) as [typeof Highlight, typeof CodeTags, typeof ImportedValues]
 	return { blockLanguage, codeAliases, codeLanguage, createHighlight, importedValues, transformCodeTags }
+}
+
+const examplesModule = 'virtual:meeko-docs/examples/'
+
+/**
+ * The code of each `<DocsExample>`, taken while building from the page that shows it (`./example-code`), so the page never
+ * writes it twice. An `open` one goes in the page. The others are a module per page and language, which only comes when a
+ * reader asks for the code of one: highlighted, the examples of a page weigh more than the page.
+ */
+function addExamples(meeko: MeekoModuleContext): void {
+	const { catalogs = {} } = meeko.config.i18n ?? {}
+	const locales = Object.keys(catalogs)
+	let tools: ReturnType<typeof loadExampleTools> | undefined
+
+	/** The messages of a language, from the catalogs of the site, and the files they come from. */
+	function readTexts(locale: string) {
+		const files = (catalogs as Readonly<Record<string, Readonly<Record<string, string>>>>)[locale] ?? {}
+		const read = new Map<string, unknown>()
+		const text = (key: string): string | undefined => {
+			const [namespace] = key.split('.')
+			const file = resolve(meeko.rootDir, files[namespace!] ?? files.common ?? '')
+			if (!read.has(file)) read.set(file, existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {})
+			const value = key.split('.').reduce<unknown>((messages, part) => (messages as Record<string, unknown> | undefined)?.[part], read.get(file))
+			return typeof value === 'string' ? value : undefined
+		}
+		return { files: read, text }
+	}
+
+	async function highlightExample(source: string, file: string, id: string, text: ExampleCode.ExampleText): Promise<string> {
+		const { blockLanguage, createHighlight, exampleCode } = await (tools ??= loadExampleTools())
+		const code = exampleCode(source, file, id, text)
+		return String((await createHighlight())(code, blockLanguage('html', code).lang))
+	}
+
+	meeko.addVitePlugin({
+		name: 'meeko-docs:examples',
+		resolveId: (id: string) => (id.startsWith(examplesModule) ? `\0${id}` : undefined),
+		async load(this: { addWatchFile(file: string): void }, id: string) {
+			if (!id.startsWith(`\0${examplesModule}`)) return undefined
+			const [locale, ...path] = id.slice(examplesModule.length + 1).split('/')
+			const file = resolve(meeko.rootDir, `${path.join('/')}.meeko`)
+			const source = readFileSync(file, 'utf8')
+			const { files, text } = readTexts(locale!)
+			const { exampleTags } = await (tools ??= loadExampleTools())
+			const examples: Record<string, string> = {}
+			for (const tag of exampleTags(source, file)) if (!tag.open) examples[tag.id] = await highlightExample(source, file, tag.id, text)
+			for (const watched of [file, ...files.keys()]) this.addWatchFile(watched)
+			return `export default ${JSON.stringify(examples)}`
+		},
+		// Before Meeko compiles the component, as the plugin above.
+		transform: {
+			order: 'pre',
+			async handler(this: { addWatchFile(file: string): void }, code: string, id: string) {
+				const file = id.split('?')[0]!
+				if (!file.endsWith('.meeko') || !code.includes('<DocsExample')) return undefined
+				const { exampleTags } = await (tools ??= loadExampleTools())
+				const path = relative(meeko.rootDir, file).replaceAll('\\', '/').slice(0, -'.meeko'.length)
+				// What a reader sees is what the page says, without what another plugin (the icons) has already written in `code`.
+				const source = readFileSync(file, 'utf8')
+				let result = code
+				for (const tag of exampleTags(code, file).reverse()) {
+					let attribute: string
+					if (tag.open) {
+						const blocks = await Promise.all(
+							locales.map(async (locale) => {
+								const { files, text } = readTexts(locale)
+								const html = await highlightExample(source, file, tag.id, text)
+								for (const watched of files.keys()) this.addWatchFile(watched)
+								return `${JSON.stringify(locale)}: ${JSON.stringify(html)}`
+							}),
+						)
+						attribute = `bind:highlighted="${attributeText(`{ ${blocks.join(', ')} }`)}"`
+					} else attribute = `bind:load="{ ${locales.map((locale) => `'${locale}': () => import('${examplesModule}${locale}/${path}')`).join(', ')} }"`
+					result = `${result.slice(0, tag.attributesAt)} ${attribute}${result.slice(tag.attributesAt)}`
+				}
+				return result === code ? undefined : { code: result, map: null }
+			},
+		},
+	})
+}
+
+const attributeText = (value: string): string => value.replaceAll('&', '&amp;').replaceAll('"', '&quot;')
+
+async function loadExampleTools() {
+	const parent = import.meta.url
+	const [{ blockLanguage, createHighlight }, { exampleCode, exampleTags }] = (await Promise.all([importTypeScript('meeko-docs-content/content/highlight', parent), importTypeScript(new URL('./example-code.ts', parent).href, parent)])) as [typeof Highlight, typeof ExampleCode]
+	return { blockLanguage, createHighlight, exampleCode, exampleTags }
 }
 
 const sitemapModule = 'virtual:meeko-docs-sitemap'

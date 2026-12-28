@@ -5,9 +5,9 @@
 
 	// `code` is what a page writes; the `meeko-docs:code` plugin of the module replaces it, at build time, with
 	// `highlighted` and `lang` when it can read the text. What is copied then comes from there.
-	const props = defineProps<{ code: string; highlighted?: string; label?: string; lang?: string }>()
+	const props = defineProps<{ code?: string; highlighted?: string; label?: string; lang?: string }>()
 
-	const code = computed(() => (props.highlighted === undefined ? props.code : codeText(props.highlighted)))
+	const code = computed(() => (props.highlighted === undefined ? (props.code ?? '') : codeText(props.highlighted)))
 
 	/** What is inside of the `<pre>` of Shiki: <UICodeBlock> has its own. */
 	const lines = computed(() => trustHtml((props.highlighted ?? '').replace(/^\s*<pre[^>]*>\s*<code[^>]*>|<\/code>\s*<\/pre>\s*$/g, '')))

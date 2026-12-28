@@ -10,6 +10,9 @@
 			"docs": "Documentation",
 			"framework": "Framework"
 		},
+		"example": {
+			"code": "Code"
+		},
 		"search": {
 			"label": "Search the documentation"
 		},

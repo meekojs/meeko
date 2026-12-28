@@ -8,7 +8,8 @@
 	// `locale`: the language the page's prose is written in. A page without it is in the default locale
 	// (Spanish), so under /en/… it is an untranslated page: it shows the note and marks its content with
 	// lang. A translated page (app/pages/en/…) declares `locale="en"`. The only <main> is <DocsShell>'s.
-	const props = defineProps<{ description: string; landing?: boolean; locale?: string; product?: string; title: string }>({ product: 'Meeko UI' })
+	// `sections`: the page is made of <UISection> or <DocsExample>, which make the contents by themselves, instead of prose.
+	const props = defineProps<{ description: string; landing?: boolean; locale?: string; product?: string; sections?: boolean; title: string }>({ product: 'Meeko UI' })
 
 	const snippets = defineSnippets<{ default: [] }>()
 
@@ -25,7 +26,7 @@
 	// The titles are in the content of each page, so they are only known once it is there. The page keeps the place of
 	// its contents from the start, and nothing moves.
 	onMounted(() => {
-		if (!toc) return
+		if (!toc || props.sections) return
 		const titles = document.getElementById(article)?.querySelectorAll('h2[id], h3[id]') ?? []
 		toc.value = [...titles].map((title) => ({ id: title.id, level: Number(title.localName.slice(1)), text: title.textContent.trim() }))
 		return () => {
@@ -51,7 +52,12 @@
 			bind:title="props.title"
 			bind:description="props.description"
 		/>
+		<render
+			if="props.sections"
+			snippet="snippets.default"
+		/>
 		<UIProse
+			else
 			as="article"
 			wide
 			bind:id="article"

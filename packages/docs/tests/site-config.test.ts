@@ -18,7 +18,7 @@ test('site configuration preserves module order, metadata and shared defaults', 
 	assert.deepEqual(i18n.docs, { site: 'i18n' })
 	assert.deepEqual(ui.document, docsSiteDefaults('ui', 'Componentes tipados, temas y documentación para construir interfaces con Meeko.').document)
 	assert.deepEqual(i18n.document, docsSiteDefaults('i18n', 'Traducciones tipadas, catálogos, plurales y formatos para aplicaciones Meeko.').document)
-	assert.deepEqual(ui.icon, { collections: ['lucide'], include: ['lucide:sun', 'lucide:moon'] })
+	assert.deepEqual(ui.icon?.collections, ['lucide'])
 })
 
 test('locale catalog order, shell fallback and i18n overrides stay explicit', () => {

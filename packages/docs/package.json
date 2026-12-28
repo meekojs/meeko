@@ -32,7 +32,8 @@
 		"@meekojs/icon": "catalog:",
 		"@meekojs/meeko": "workspace:*",
 		"@meekojs/ui": "catalog:",
-		"meeko-docs-content": "workspace:*"
+		"meeko-docs-content": "workspace:*",
+		"typescript": "catalog:typescript6"
 	},
 	"devDependencies": {
 		"tsx": "catalog:"

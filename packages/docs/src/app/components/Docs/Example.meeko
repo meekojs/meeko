@@ -1,0 +1,77 @@
+<script lang="ts">
+	import { useI18n } from '@meekojs/i18n'
+
+	import * as DocsCode from './Code.meeko'
+
+	// <DocsExample>: a section of the page of a component, with something working and its code. The page only writes what
+	// works: the `meeko-docs:examples` plugin of the module takes the code from there, and gives it in `highlighted`
+	// (`open`) or in `load`, which brings it when a reader asks for it.
+	const props = defineProps<{
+		/** What comes after the `#`, the same in every language. */
+		id: string
+		title: string
+		description?: string
+		/** Its code is in sight from the start. For the first one of a page. */
+		open?: boolean
+		/** Written by the plugin, by language. */
+		highlighted?: Readonly<Record<string, string>>
+		/** Written by the plugin, by language. */
+		load?: Readonly<Record<string, () => Promise<{ default: Readonly<Record<string, string>> }>>>
+	}>()
+
+	const snippets = defineSnippets<{ default: [] }>()
+
+	const i18n = useI18n()
+	const { t } = i18n
+
+	const codeId = useId()
+
+	const isOpen = signal(props.open === true)
+	const isLoading = signal(false)
+	const code = signal(props.highlighted?.[i18n.locale])
+
+	const toggle = async () => {
+		if (code.value === undefined) {
+			isLoading.value = true
+			try {
+				code.value = (await props.load?.[i18n.locale]?.())?.default[props.id]
+			} finally {
+				isLoading.value = false
+			}
+		}
+		isOpen.value = code.value !== undefined && !isOpen.value
+	}
+</script>
+
+<template>
+	<UISection
+		bind:id="props.id"
+		bind:title="props.title"
+		bind:description="props.description"
+	>
+		<render snippet="snippets.default" />
+		<div class="docs-row">
+			<UIButton
+				size="sm"
+				variant="ghost"
+				bind:aria-controls="codeId"
+				bind:aria-expanded="isOpen.value ? 'true' : 'false'"
+				bind:loading="isLoading.value"
+				on:click="toggle"
+			>
+				<UIIcon name="lucide:code" />
+				{t('shell.example.code')}
+			</UIButton>
+		</div>
+		<div
+			class="docs-example-code"
+			bind:hidden="!isOpen.value"
+			bind:id="codeId"
+		>
+			<DocsCode
+				if="code.value !== undefined"
+				bind:highlighted="code.value"
+			/>
+		</div>
+	</UISection>
+</template>
