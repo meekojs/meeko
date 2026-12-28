@@ -637,7 +637,7 @@ async function renderPageTree(
 	// The content of the `<MeekoTeleport>` tags of the last pass, which the document places in their targets.
 	const teleports = new TeleportCollector()
 	// useRoute() in the page, its layouts and app.meeko reads the route of this request.
-	const routeState = fixedRoute(route)
+	const routeState = fixedRoute(route, () => plugins.resolveLink)
 	let baseline: Record<string, unknown> | undefined
 	let store = initial
 	// The CSS of the child components of the last pass, the one whose HTML the document sends.
@@ -1317,7 +1317,7 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 		let pluginRun: Promise<PluginState> | undefined
 		let plugins: PluginState = emptyPluginState
 		const startPlugins = async (): Promise<PluginState> => {
-			pluginRun ??= runPlugins(options.plugins, { side: 'server', route: fixedRoute(route!), request, auth: () => (currentServerAuth() ?? anonymousServerAuth).read() })
+			pluginRun ??= runPlugins(options.plugins, { side: 'server', route: fixedRoute(route!, () => plugins.resolveLink), request, auth: () => (currentServerAuth() ?? anonymousServerAuth).read() })
 			plugins = await pluginRun
 			return plugins
 		}
