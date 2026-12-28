@@ -66,6 +66,10 @@
 			"store": "Tienda",
 			"password": "Contraseña",
 			"phone": "Teléfono",
+			"emailSample": "hola@ejemplo.com",
+			"urlSample": "https://ejemplo.com",
+			"longUrlSample": "https://ejemplo.com/una-direccion-muy-larga-que-no-cabe-en-la-caja",
+			"keySample": "clave-de-ejemplo",
 			"seoSample": "Plantas de interior con envío en el día | Tienda de ejemplo en tu ciudad",
 			"writeEmail": "Escribe un correo como nombre@dominio.com.",
 			"writeName": "Escribe tu nombre."

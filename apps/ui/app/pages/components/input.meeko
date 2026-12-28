@@ -8,10 +8,10 @@
 
 	const types = [
 		{ label: t('input.demo.text'), type: 'text', value: t('input.demo.store') },
-		{ label: t('input.demo.email'), type: 'email', value: 'hola@ejemplo.com' },
+		{ label: t('input.demo.email'), type: 'email', value: t('input.demo.emailSample') },
 		{ label: t('input.demo.password'), type: 'password', value: 'ejemplo' },
 		{ label: t('input.demo.phone'), type: 'tel', value: '600 000 000' },
-		{ label: t('input.demo.webAddress'), type: 'url', value: 'https://ejemplo.com' },
+		{ label: t('input.demo.webAddress'), type: 'url', value: t('input.demo.urlSample') },
 	] as const
 
 	const isVisible = signal(false)
@@ -142,15 +142,15 @@
 				/>
 				<UIInput
 					clearable
-					modelValue="https://ejemplo.com/una-direccion-muy-larga-que-no-cabe-en-la-caja"
 					type="url"
+					bind:modelValue="t('input.demo.longUrlSample')"
 					bind:label="t('input.demo.webAddress')"
 				>
 					<snippet name="icon"><UIIcon name="lucide:link" /></snippet>
 				</UIInput>
 				<UIInput
 					clearable
-					modelValue="clave-de-ejemplo"
+					bind:modelValue="t('input.demo.keySample')"
 					bind:type="isVisible.value ? 'text' : 'password'"
 					bind:label="t('input.demo.apiKey')"
 				>

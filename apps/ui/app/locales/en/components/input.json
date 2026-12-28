@@ -66,6 +66,10 @@
 			"store": "Store",
 			"password": "Password",
 			"phone": "Phone",
+			"emailSample": "hello@example.com",
+			"urlSample": "https://example.com",
+			"longUrlSample": "https://example.com/a-very-long-address-that-does-not-fit-in-the-box",
+			"keySample": "sample-key",
 			"seoSample": "Indoor plants with same-day delivery | Sample store in your city",
 			"writeEmail": "Write an email like name@domain.com.",
 			"writeName": "Write your name."

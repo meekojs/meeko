@@ -17,7 +17,7 @@
 	const archive = (name: string) => {
 		const before = projects.value
 		projects.value = before.filter((project) => project !== name)
-		add({ action: { label: t('useToast.demo.undo'), run: () => (projects.value = before) }, title: `${name} archivado` })
+		add({ action: { label: t('useToast.demo.undo'), run: () => (projects.value = before) }, title: t('useToast.demo.archived', { name }) })
 	}
 
 	const isSaving = signal(false)

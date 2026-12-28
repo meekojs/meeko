@@ -259,13 +259,13 @@
 				bind:title="t('copyButton.demo.exampleKey')"
 			>
 				<UIInput
-					modelValue="clave-de-ejemplo-1042"
 					readonly
+					bind:modelValue="t('copyButton.demo.keySample')"
 					bind:label="t('copyButton.demo.key')"
 				>
 					<snippet name="action">
 						<UICopyButton
-							value="clave-de-ejemplo-1042"
+							bind:value="t('copyButton.demo.keySample')"
 							bind:label="t('copyButton.demo.copyKey')"
 						/>
 					</snippet>

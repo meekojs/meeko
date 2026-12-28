@@ -2,7 +2,7 @@
 	// The adapter of a site written in .meeko pages (UI and i18n): it builds the view of <DocsShell> from its
 	// navigation, the moderation of the request, the language and the metrics. <DocsShell> knows none of them.
 	import { useI18n } from '@meekojs/i18n'
-	import { matchesText } from '@meekojs/ui/runtime'
+	import { matchesText, type UICommand } from '@meekojs/ui/runtime'
 
 	import type { DocsShellView } from '../../../runtime/shell'
 
@@ -36,7 +36,13 @@
 	const groups = computed(() => moderateNavigation(localized.value, moderation.value))
 	const commands = computed(() => groups.value.flatMap((group) => group.items.map(({ description, href, label }) => ({ description, group: group.title, href, label }))))
 
-	const search = async (query: string) => commands.value.filter(({ description, label }) => matchesText(`${label} ${description}`, query.trim()))
+	/** The pages called so go first, then those that have it in their name, and last those that only talk about it. */
+	const search = async (query: string) => {
+		const text = query.trim()
+		const isName = ({ label }: UICommand) => matchesText(label, text) && matchesText(text, label)
+		const rank = (command: UICommand) => (isName(command) ? 0 : matchesText(command.label, text) ? 1 : 2)
+		return commands.value.filter(({ description, label }) => matchesText(`${label} ${description}`, text)).sort((first, second) => rank(first) - rank(second))
+	}
 
 	// The reader's language as a suggestion, never a redirect: computed in the browser after hydration
 	// (cookie, then navigator.languages) and only for a version this page has. Staying keeps the current

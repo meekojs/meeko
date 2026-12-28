@@ -34,6 +34,7 @@
 			"teamSees": "The whole team will see it in a few minutes.",
 			"published": "Changes published",
 			"withDescription": "With a description",
+			"archived": "{name} archived",
 			"archiveProject": "Archive {project}",
 			"noneLeft": "There are none left.",
 			"addAnother": "Add another",

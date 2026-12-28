@@ -45,7 +45,7 @@
 			/>
 		</UISection>
 		<UISection
-			id="app"
+			id="wrap-app"
 			bind:title="t('installation.app.title')"
 		>
 			<UIProse

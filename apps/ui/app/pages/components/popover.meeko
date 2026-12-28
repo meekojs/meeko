@@ -143,10 +143,10 @@
 			bind:title="t('popover.examples.blocking.title')"
 		>
 			<div class="docs-row"
-				><UIButton popovertarget="blocking">{t('popover.demo.open')}</UIButton></div
+				><UIButton popovertarget="blocking-popover">{t('popover.demo.open')}</UIButton></div
 			>
 			<UIPopover
-				id="blocking"
+				id="blocking-popover"
 				blocking
 			>
 				<snippet name="default">{t('popover.demo.clickOutside')}</snippet>

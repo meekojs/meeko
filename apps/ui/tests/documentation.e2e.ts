@@ -26,6 +26,9 @@ test('every page renders its title and description, without errors and without a
 				assert.equal(await page.locator('main h1:not(article h1)').count(), 1, route)
 				assert.match(await page.title(), / · Meeko UI$/, route)
 				assert.ok(await page.locator('meta[name="description"]').getAttribute('content'), route)
+				// Two with the same id, and a button of an example opens nothing.
+				const repeated = await page.evaluate(() => [...globalThis.document.querySelectorAll('[id]')].map(({ id }) => id).filter((id, index, ids) => ids.indexOf(id) !== index))
+				assert.deepEqual(repeated, [], route)
 				if (await page.evaluate(() => globalThis.document.documentElement.scrollWidth > globalThis.innerWidth)) wide.push(route)
 			}
 			assert.deepEqual(wide, [])

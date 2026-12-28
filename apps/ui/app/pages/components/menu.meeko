@@ -25,7 +25,7 @@
 			<div class="docs-row">
 				<UIButton
 					aria-haspopup="menu"
-					popovertarget="actions"
+					popovertarget="client-actions"
 				>
 					{t('menu.demo.actions')}
 					<UIIcon name="lucide:chevron-down" />
@@ -41,7 +41,7 @@
 			</div>
 			<p role="status">{t('menu.demo.chosen', { chosen: chosen.value })}</p>
 			<UIMenu
-				id="actions"
+				id="client-actions"
 				bind:label="t('menu.demo.actions')"
 			>
 				<snippet name="default">

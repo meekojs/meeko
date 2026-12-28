@@ -34,6 +34,7 @@
 			"teamSees": "Lo verá todo el equipo en unos minutos.",
 			"published": "Cambios publicados",
 			"withDescription": "Con descripción",
+			"archived": "Has archivado {name}",
 			"archiveProject": "Archivar {project}",
 			"noneLeft": "No queda ninguno.",
 			"addAnother": "Añadir otro",
