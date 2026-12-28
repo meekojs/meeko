@@ -10,7 +10,7 @@ import { repositoryRoot, sourceCache } from './repository'
  * their classes. This is the only module that knows where the packages are.
  */
 
-/** The packages whose components the documentation describes. A later one wins: UI 3 still has the editor, deprecated. */
+/** The packages whose components the documentation describes. */
 const componentPackages = ['@meekojs/ui', '@meekojs/editor'] as const
 
 /** A prop as the package declares it, in Spanish. */
