@@ -8,7 +8,7 @@ import { jsonCopy, serializeJson } from '../../core/server'
 import { LocalReply } from '../../shared/clients'
 import { defaultMaxBodyBytes, enforceRouteRateLimit, errorResponse, finish, finishedJson, guard, readBounded, readJson, validate } from '../contract-runtime'
 import { ApiError, InvalidInputError, issuePath, maxPublicIssues, normalizeServerError, publicIssues, reportServerError, sentIssues } from '../errors'
-import { convertedPrefix, defaultMaxFormIndex, echoValues, formEncoding, formFlashCookie, formObject, formReturnPath, InvalidFormError, planFormConversion, sameOriginPath, seeOther } from '../forms/index'
+import { convertedPrefix, defaultMaxFormIndex, echoValues, formEncoding, formFlashCookie, formObject, formReturnPath, InvalidFormError, planFormConversion, sameOriginPath, seeOther, urlencodedEntries } from '../forms/index'
 import { invalidationOf, recordInvalidates } from '../invalidation'
 import { sessionOf } from '../runtime/request-context'
 import { isSessionOriginAllowed, type SessionManager } from '../runtime/sessions'
@@ -22,7 +22,7 @@ async function readForm(request: Request, encoding: 'urlencoded' | 'multipart', 
 	const bytes = (await readBounded(request, maxBytes)) ?? new Uint8Array()
 	let entries: Iterable<[string, FormDataEntryValue]>
 	if (encoding === 'urlencoded') {
-		entries = new URLSearchParams(new TextDecoder().decode(bytes))
+		entries = urlencodedEntries(new TextDecoder().decode(bytes))
 	} else {
 		try {
 			entries = (await new Response(bytes, { headers: { 'content-type': request.headers.get('content-type')! } }).formData()) as unknown as Iterable<[string, FormDataEntryValue]>

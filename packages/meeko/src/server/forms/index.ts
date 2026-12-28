@@ -33,6 +33,19 @@ export function formEncoding(request: Request): 'urlencoded' | 'multipart' | und
 	return undefined
 }
 
+/**
+ * The entries of an urlencoded body. A name without `=` gets one, which reads the same: Node takes a
+ * time that grows with the square of their number to read them without it.
+ */
+export function urlencodedEntries(body: string): URLSearchParams {
+	return new URLSearchParams(
+		body
+			.split('&')
+			.map((pair) => (pair === '' || pair.includes('=') ? pair : `${pair}=`))
+			.join('&'),
+	)
+}
+
 /** The fields of a native form, and the reserved `_csrf` and `return` fields apart. */
 export interface ParsedForm {
 	readonly fields: Record<string, FormNode>
@@ -153,7 +166,7 @@ export function formObject(entries: Iterable<[string, FormDataEntryValue]>, file
 	return { fields, csrf, returnTo, rejectedFile }
 }
 
-const numberText = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/
+const numberText = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/
 
 function convertText(text: string): unknown {
 	if (text === '') return undefined
@@ -213,6 +226,8 @@ export function planFormConversion(fields: Record<string, FormNode>, paths: Iter
 	const value: Record<string, unknown> = Object.assign(Object.create(null), fields)
 	const copies = new Map<unknown, Record<string, unknown> | unknown[]>([[fields, value]])
 	const converted = new Set<string>()
+	// Each field is read once: a list may have an issue for every item.
+	const read = new Set<string>()
 	for (const path of paths) {
 		if (!path) continue
 		const segments = path.split('.')
@@ -232,7 +247,8 @@ export function planFormConversion(fields: Record<string, FormNode>, paths: Iter
 		}
 		if (!isFieldValue(node)) continue
 		const leafPath = segments.slice(0, length).join('.')
-		if (converted.has(leafPath)) continue
+		if (read.has(leafPath)) continue
+		read.add(leafPath)
 		const next = convertFormValue(node)
 		if (sameValue(next, node)) continue
 		// Copy the containers from the root to the field's parent, once each.
@@ -375,26 +391,83 @@ function cookieName(request: Request): { readonly name: string; readonly secure:
 /** A cookie a little under the 4 KiB that browsers keep. */
 const maxCookieValue = 3600
 
-/** The flash of a page, base64url JSON: `p` is the pathname of the page that may read it. */
-function encodeFlash(flash: FormFlash, path: string): string {
-	return encodeBase64Url(new TextEncoder().encode(JSON.stringify({ v: 1, p: path, ...flash })))
+/** The flash of a page as JSON: `p` is the pathname of the page that may read it. */
+function flashJson(flash: FormFlash, path: string): string {
+	return JSON.stringify({ v: 1, p: path, ...flash })
 }
 
-/** A copy of `values` without its last leaf (arrays and scalars are leaves; an emptied object goes too). */
-function withoutLastValue(values: Record<string, unknown>): Record<string, unknown> {
-	const key = Object.keys(values).at(-1)
-	if (key === undefined) return values
-	const copy: Record<string, unknown> = Object.assign(Object.create(null), values)
-	const child = values[key]
-	if (isEchoObject(child)) {
-		const rest = withoutLastValue(child)
-		if (Object.keys(rest).length) {
-			copy[key] = rest
-			return copy
-		}
+function encodeFlash(json: string): string {
+	return encodeBase64Url(new TextEncoder().encode(json))
+}
+
+/** Whether the cookie of `flash` fits. Its JSON, never longer than the cookie, is measured before encoding it. */
+function fits(flash: FormFlash, path: string): boolean {
+	const json = flashJson(flash, path)
+	return json.length <= maxCookieValue && encodeFlash(json).length <= maxCookieValue
+}
+
+/** How many of the first `items` could fit in the cookie, by the size of their own JSON. */
+function couldFit(items: readonly unknown[]): number {
+	let count = 0
+	for (let size = 0; count < items.length; count++) {
+		size += JSON.stringify(items[count]).length
+		if (size > maxCookieValue) break
 	}
-	delete copy[key]
-	return copy
+	return count
+}
+
+/**
+ * `flash` without the issues that cannot fit, from the first one that does not. The echoed values go
+ * with them, as they only stay with every issue.
+ */
+function withoutLongIssues(flash: FormFlash, path: string): FormFlash {
+	const { issues = [] } = flash
+	const count = path.length > maxCookieValue ? 0 : couldFit(issues)
+	if (count === issues.length && path.length <= maxCookieValue) return flash
+	const { action, ok, code, status, requestId } = flash
+	return { action, ok, code, status, requestId, issues: flash.issues && issues.slice(0, count) }
+}
+
+/** A scalar, a list or an empty object of the echoed values, and its keys from the top. */
+interface EchoLeaf {
+	readonly keys: readonly string[]
+	readonly value: unknown
+}
+
+/** The leaves of `values`, in the order of its keys. */
+function echoLeaves(values: Readonly<Record<string, unknown>>, parents: readonly string[] = [], leaves: EchoLeaf[] = []): EchoLeaf[] {
+	for (const [key, value] of Object.entries(values)) {
+		const keys = [...parents, key]
+		if (isEchoObject(value) && Object.keys(value).length) echoLeaves(value, keys, leaves)
+		else leaves.push({ keys, value })
+	}
+	return leaves
+}
+
+/** The object that holds `leaves`. */
+function fromLeaves(leaves: readonly EchoLeaf[]): Record<string, unknown> {
+	const values: Record<string, unknown> = Object.create(null)
+	for (const { keys, value } of leaves) {
+		let target = values
+		for (const key of keys.slice(0, -1)) target = (target[key] ??= Object.create(null)) as Record<string, unknown>
+		target[keys.at(-1)!] = value
+	}
+	return values
+}
+
+/** `flash` with as many of its first values as fit in the cookie, searched by halves; without `values` if none does. */
+function fitValues(flash: FormFlash, path: string): FormFlash {
+	const { values = {}, ...others } = flash
+	const leaves = echoLeaves(values)
+	const first = (count: number): FormFlash => (count ? { ...others, values: fromLeaves(leaves.slice(0, count)) } : others)
+	let low = 0
+	let high = couldFit(leaves.map(({ value }) => value))
+	while (low < high) {
+		const middle = Math.ceil((low + high) / 2)
+		if (fits(first(middle), path)) low = middle
+		else high = middle - 1
+	}
+	return first(low)
 }
 
 /**
@@ -405,23 +478,10 @@ function withoutLastValue(values: Record<string, unknown>): Record<string, unkno
 export function formFlashCookie(request: Request, flash: FormFlash, location: string): string {
 	const { name, secure } = cookieName(request)
 	const path = new URL(location, request.url).pathname
-	let current: FormFlash = flash
-	let value = encodeFlash(current, path)
-	while (value.length > maxCookieValue && current.values) {
-		const rest = withoutLastValue(current.values as Record<string, unknown>)
-		if (Object.keys(rest).length) {
-			current = { ...current, values: rest }
-		} else {
-			const { values: _values, ...others } = current
-			current = others
-		}
-		value = encodeFlash(current, path)
-	}
-	while (value.length > maxCookieValue && current.issues?.length) {
-		current = { ...current, issues: current.issues.slice(0, -1) }
-		value = encodeFlash(current, path)
-	}
-	return `${name}=${value}; Path=/; Max-Age=60; HttpOnly; SameSite=Lax${secure ? '; Secure' : ''}`
+	let current = withoutLongIssues(flash, path)
+	if (current.values && !fits(current, path)) current = fitValues(current, path)
+	while (current.issues?.length && !fits(current, path)) current = { ...current, issues: current.issues.slice(0, -1) }
+	return `${name}=${encodeFlash(flashJson(current, path))}; Path=/; Max-Age=60; HttpOnly; SameSite=Lax${secure ? '; Secure' : ''}`
 }
 
 /** The `303 See Other` of a native form, never cached. */
