@@ -1,6 +1,7 @@
 <script lang="ts">
-	// The content of a screen: its title, what can be done with it and its sections. `width` is that of UIPage.
-	const props = defineProps<{ title: string; description: string; width?: 'default' | 'full' | 'narrow' }>()
+	// The content of a screen: its title, what can be done with it and its sections. Almost all of them have wide tables, so a
+	// screen takes the whole width and the title does not move from one section to the next. A form asks for `narrow`.
+	const props = defineProps<{ title: string; description: string; width?: 'full' | 'narrow' }>()
 
 	const snippets = defineSnippets<{ default: []; actions?: [] }>()
 
@@ -10,7 +11,7 @@
 </script>
 
 <template>
-	<UIPage bind:width="props.width ?? 'default'">
+	<UIPage bind:width="props.width ?? 'full'">
 		<UIPageHeader
 			bind:title="props.title"
 			bind:description="props.description"

@@ -472,7 +472,6 @@
 			on:submit="(event) => event.preventDefault()"
 		>
 			<UISelect
-				class="dash-grow"
 				model="listLocale"
 				bind:description="t('moderation.filterHint')"
 				bind:label="t('moderation.filter')"
