@@ -192,7 +192,7 @@ test('the site hides, features and announces what the dashboard moderates', { sk
 		)
 		const englishHtml = await (await fetch(base + '/en/docs')).text()
 		assert.ok(englishHtml.includes(everywhere.message) && !englishHtml.includes(warning.message), 'English and global announcements only')
-		assert.ok(!englishHtml.includes('Cerrar aviso') && englishHtml.includes('Close notice'))
+		assert.ok(!englishHtml.includes('aria-label="Cerrar"') && englishHtml.includes('aria-label="Close"'))
 		// The rest of the test counts the Spanish announcements alone.
 		await moderate(load, schema, async (db, { deleteAnnouncement }) => deleteAnnouncement(db, everywhere.id))
 		await cacheWait()
@@ -237,8 +237,9 @@ test('the site hides, features and announces what the dashboard moderates', { sk
 
 		// A translation older than its original stays published, with a warning and a link to the original.
 		await page.goto(base + '/en' + featured, { waitUntil: 'networkidle' })
-		const outdated = page.locator('.docs-untranslated')
-		assert.equal((await outdated.locator('p').first().textContent())?.trim(), 'This translation may be out of date')
+		// The notice is the only alert with a link to the page in another language.
+		const outdated = page.locator('.ui-alert:has(a[hreflang])')
+		assert.equal((await outdated.locator('.ui-card-title').textContent())?.trim(), 'This translation may be out of date')
 		assert.equal(await outdated.locator('a').getAttribute('href'), featured)
 		assert.equal(await outdated.locator('a').getAttribute('hreflang'), 'es')
 		assert.equal(await page.locator('main article').evaluate((element) => element.closest('[lang]')?.getAttribute('lang')), 'en', 'its text is the translation')
@@ -250,12 +251,12 @@ test('the site hides, features and announces what the dashboard moderates', { sk
 		// The sidebar and the index: no hidden page, one featured badge.
 		const guide = await page.goto(base + '/docs/framework', { waitUntil: 'networkidle' })
 		assert.equal(guide?.status(), 200)
-		const sidebar = page.locator('#docs-navigation')
+		const sidebar = page.locator('.ui-sidebar')
 		assert.equal(await sidebar.locator(`a[href="${hidden}"]`).count(), 0, 'not in the sidebar')
 		assert.equal(await sidebar.locator(`a[href="${featured}"]`).getByText('Destacado', { exact: true }).count(), 1)
 		await page.goto(base + '/docs', { waitUntil: 'networkidle' })
 		assert.equal(await page.locator(`main a[href="${hidden}"]`).count(), 0, 'not in /docs')
-		assert.equal(await page.locator(`main a[href="${featured}"] .featured`).count(), 1)
+		assert.equal(await page.locator(`main .docs-link-card:has(a[href="${featured}"]) .featured`).count(), 1)
 
 		// Client navigation to the hidden page shows the error page too.
 		await page.goto(base + '/docs/framework', { waitUntil: 'networkidle' })
@@ -279,14 +280,14 @@ test('the site hides, features and announces what the dashboard moderates', { sk
 		const fresh = await moderate(load, schema, async (db, { createAnnouncement }) => createAnnouncement(db, { site: 'site', message: 'Aviso nuevo durante la sesión.', tone: 'success', active: true, author: 'e2e' }))
 		await cacheWait()
 		assert.equal(await page.getByRole('status').filter({ hasText: fresh.message }).count(), 0, 'not before a navigation')
-		await page.locator(`#docs-navigation a[href="${featured}"]`).first().click()
+		await page.locator(`.ui-sidebar a[href="${featured}"]`).first().click()
 		await page.waitForURL(base + featured)
 		await page.getByRole('status').filter({ hasText: fresh.message }).waitFor({ timeout: 10_000 })
 		assert.equal(await page.evaluate(() => globalThis.__e2eSession), 'same document', 'it arrived without a reload')
 		// And it leaves on the next navigation once the dashboard deletes it.
 		await moderate(load, schema, async (db, { deleteAnnouncement }) => deleteAnnouncement(db, fresh.id))
 		await cacheWait()
-		await page.locator('#docs-navigation a[href="/docs/framework"]').first().click()
+		await page.locator('.ui-sidebar a[href="/docs/framework"]').first().click()
 		await page.waitForURL(base + '/docs/framework')
 		await page.getByRole('status').filter({ hasText: fresh.message }).waitFor({ state: 'detached', timeout: 10_000 })
 		assert.equal(await page.evaluate(() => globalThis.__e2eSession), 'same document')
@@ -301,10 +302,10 @@ test('the site hides, features and announces what the dashboard moderates', { sk
 		await status.waitFor()
 		await alert.waitFor()
 		await page.screenshot({ path: join(app, '.meeko', 'screenshots', 'moderation-desktop.png') })
-		await status.getByRole('button', { name: 'Cerrar aviso' }).click()
+		await status.getByRole('button', { name: 'Cerrar' }).click()
 		await status.waitFor({ state: 'detached' })
 		// The focus stays in the banner, on the close button of the next announcement.
-		await page.waitForFunction(() => globalThis.document.activeElement?.getAttribute('aria-label') === 'Cerrar aviso')
+		await page.waitForFunction(() => globalThis.document.activeElement?.getAttribute('aria-label') === 'Cerrar')
 		const cookies = await page.context().cookies(base)
 		assert.equal(cookies.find((cookie) => cookie.name === 'meeko-docs-notices')?.value, String(warning.id))
 		const reloaded = await page.goto(base + '/docs', { waitUntil: 'networkidle' })
@@ -319,10 +320,10 @@ test('the site hides, features and announces what the dashboard moderates', { sk
 		await alert.waitFor()
 		assert.ok(await page.evaluate(() => globalThis.document.documentElement.scrollWidth <= globalThis.innerWidth), 'no horizontal scroll at 390 px')
 		await page.screenshot({ path: join(app, '.meeko', 'screenshots', 'moderation-mobile.png') })
-		await alert.getByRole('button', { name: 'Cerrar aviso' }).click()
+		await alert.getByRole('button', { name: 'Cerrar' }).click()
 		await alert.waitFor({ state: 'detached' })
 		// After the last one, the focus goes to the content.
-		await page.waitForFunction(() => globalThis.document.activeElement?.id === 'contenido')
+		await page.waitForFunction(() => globalThis.document.activeElement?.id === 'content')
 		assert.deepEqual(errors, [])
 	} catch (error) {
 		throw new Error(

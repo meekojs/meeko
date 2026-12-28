@@ -50,9 +50,6 @@
 		return groups.map((group) => ({ ...group, entries: group.entries.filter((entry) => entry.name.toLocaleLowerCase().includes(name)) })).filter((group) => group.entries.length > 0)
 	})
 	const visibleCount = computed(() => visible.value.reduce((count, group) => count + group.entries.length, 0))
-	function onFilterKeydown(event: KeyboardEvent): void {
-		if (event.key === 'Escape') query.value = ''
-	}
 </script>
 
 <template>
@@ -63,45 +60,40 @@
 			class="reference-filter"
 			role="search"
 			data-pagefind-ignore
-			on:keydown="onFilterKeydown"
 		>
-			<UIField
+			<UISearchInput
 				id="reference-filter"
+				model="query"
 				bind:label="t('docs.exports.filter')"
+				bind:placeholder="t('docs.exports.placeholder')"
+			/>
+			<p
+				class="count"
+				aria-live="polite"
 			>
-				<snippet
-					name="default"
-					params="id, describedBy"
-				>
-					<UIInput
-						type="search"
-						autocomplete="off"
-						model="query"
-						bind:id="id"
-						bind:describedBy="describedBy"
-						bind:placeholder="t('docs.exports.placeholder')"
-					/>
-				</snippet>
-			</UIField>
-			<p aria-live="polite">{visibleCount.value === total ? t('docs.exports.total', { total }) : t('docs.exports.partial', { count: visibleCount.value, total })}</p>
+				{visibleCount.value === total ? t('docs.exports.total', { total }) : t('docs.exports.partial', { count: visibleCount.value, total })}
+			</p>
 		</div>
 		<UIEmpty if="visibleCount.value === 0">
-			<snippet name="title">
-				<I18nT
-					key="docs.exports.empty"
-					bind:values="{ query: query.value.trim() }"
-				>
-					<snippet
-						name="kbd"
-						params="text"
+			<UIProse size="sm">
+				<p>
+					<I18nT
+						key="docs.exports.empty"
+						bind:values="{ query: query.value.trim() }"
 					>
-						<kbd>{text}</kbd>
-					</snippet>
-				</I18nT>
-			</snippet>
+						<snippet
+							name="kbd"
+							params="text"
+						>
+							<kbd>{text}</kbd>
+						</snippet>
+					</I18nT>
+				</p>
+			</UIProse>
 		</UIEmpty>
 		<ul
-			class="cards"
+			class="docs-grid"
+			role="list"
 			bind:aria-label="t('docs.reference.groups')"
 		>
 			<li
@@ -109,22 +101,24 @@
 				each:as="group"
 				each:key="group.anchor"
 			>
-				<UILinkCard
+				<DocsLinkCard
 					bind:href="'#' + group.anchor"
 					bind:title="group.title"
 				>
-					<span
-						class="card-description"
-						html="group.description"
-					/>
-					<UIBadge class="card-count">{group.entries.length}</UIBadge>
-				</UILinkCard>
+					<!-- The description of a group is HTML. -->
+					<snippet name="description">
+						<span html="group.description" />
+					</snippet>
+					<snippet name="meta">
+						<span>{group.entries.length}</span>
+					</snippet>
+				</DocsLinkCard>
 			</li>
 			<li if="exportsLink">
-				<UILinkCard
+				<DocsLinkCard
+					bind:description="t('docs.reference.allExportsCard')"
 					bind:href="exportsLink!"
 					bind:title="t('docs.reference.allExports')"
-					bind:description="t('docs.reference.allExportsCard')"
 				/>
 			</li>
 		</ul>
@@ -135,7 +129,7 @@
 			each:key="group.anchor"
 		>
 			<h2
-				class="group-title"
+				data-group-title
 				bind:id="group.anchor"
 			>
 				<svg
@@ -156,7 +150,7 @@
 				</a>
 			</h2>
 			<p html="group.description" />
-			<ul class="entries">
+			<ul data-entries>
 				<li
 					each:of="group.entries"
 					each:as="entry"
@@ -168,14 +162,13 @@
 						</a>
 						<UIBadge
 							if="entry.featured"
-							color="primary"
 							class="featured"
 						>
 							{t('docs.layout.featured')}
 						</UIBadge>
 					</span>
 					<span
-						class="summary"
+						data-summary
 						html="entry.description"
 					/>
 				</li>
@@ -185,7 +178,7 @@
 		<section if="exportsLink && modules.length">
 			<h2
 				id="todos-los-exports"
-				class="group-title"
+				data-group-title
 			>
 				<svg
 					class="line-icon"
@@ -214,7 +207,7 @@
 					</snippet>
 				</I18nT>
 			</p>
-			<ul class="modules">
+			<ul data-modules>
 				<li
 					each:of="modules"
 					each:as="module"
@@ -232,78 +225,66 @@
 </template>
 
 <style scoped>
-	.cards {
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
-		gap: var(--ui-space-3);
-		margin-block: var(--ui-space-8) var(--ui-space-4);
-		padding: 0;
-		max-width: none;
-		list-style: none;
-	}
 	.reference-filter {
-		margin-block: var(--ui-space-6);
+		display: grid;
+		gap: 0.75rem;
 	}
-	.cards li {
+	.count {
+		margin: 0;
+		color: var(--color-text-muted);
+		font-size: var(--text-md);
+		font-variant-numeric: tabular-nums;
+	}
+	.docs-grid {
+		padding: 0;
+	}
+	.docs-grid li {
 		display: grid;
 		margin: 0;
-		padding: 0;
 	}
-	.cards :global(.card-count) {
-		align-self: flex-start;
-	}
-	/* The description of a group is HTML, so the card gets it in its snippet, with the look of its own. */
-	.card-description {
-		color: var(--ui-color-text-soft);
-		font-size: var(--ui-font-size-sm);
-		line-height: var(--ui-line-height-normal);
-	}
-	.group-title {
+	[data-group-title] {
 		display: flex;
 		align-items: center;
-		gap: var(--ui-space-2);
+		gap: 0.5rem;
 	}
-	.entries {
+	[data-entries] {
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
-		column-gap: var(--ui-space-8);
-		margin: 0;
-		border-block-start: var(--ui-border-width) solid var(--ui-color-border);
+		column-gap: 2rem;
+		border-block-start: 1px solid var(--color-border);
 		padding: 0;
-		max-width: none;
 		list-style: none;
 	}
-	.entries li {
+	[data-entries] li {
 		display: flex;
 		flex-direction: column;
-		gap: var(--ui-space-0-5);
+		gap: 0.125rem;
 		margin: 0;
-		border-block-end: var(--ui-border-width) solid var(--ui-color-border);
-		padding: var(--ui-space-2) 0;
+		border-block-end: 1px solid var(--color-border);
+		padding: 0.5rem 0;
 	}
-	.entries a {
+	[data-entries] a {
 		overflow-wrap: anywhere;
 	}
-	.summary {
-		font-size: var(--ui-font-size-md);
+	[data-summary] {
+		color: var(--color-text-muted);
+		font-size: var(--text-md);
 	}
-	.modules {
+	[data-modules] {
 		display: flex;
 		flex-wrap: wrap;
-		gap: var(--ui-space-1-5);
+		gap: 0.25rem 1rem;
 		padding: 0;
-		max-width: none;
 		list-style: none;
 	}
-	.modules li {
+	[data-modules] li {
 		margin: 0;
-		padding: 0;
 	}
-	.modules li:target a {
-		background: var(--ui-color-primary-soft);
+	[data-modules] li:target a {
+		background: color-mix(in srgb, var(--color-text) 12%, transparent);
 	}
-	@media (max-width: 48rem) {
-		.entries {
+	@media (width < 48rem) {
+		[data-entries] {
 			grid-template-columns: minmax(0, 1fr);
 		}
 	}

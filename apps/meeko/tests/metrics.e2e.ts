@@ -147,7 +147,7 @@ test('the site counts views, confirmed searches and «¿Te sirvió?» without co
 		await page.evaluate(() => {
 			globalThis.__e2eDocument = 'same'
 		})
-		await page.locator(`#docs-navigation a[href="${second}"]`).first().click()
+		await page.locator(`.ui-sidebar a[href="${second}"]`).first().click()
 		await page.waitForURL(base + second)
 		await until(async () => (await views(second)) === 1, `one view of ${second} after a client navigation`)
 		assert.equal(await page.evaluate(() => globalThis.__e2eDocument), 'same', 'it was a client navigation')
@@ -159,10 +159,10 @@ test('the site counts views, confirmed searches and «¿Te sirvió?» without co
 		assert.deepEqual([await views(first), await views(second)], [1, 1], 'a hash change is not a view')
 
 		// A search without results is stored once, normalized, after it settles; its prefixes are not.
-		await page.keyboard.press('/')
-		const input = page.getByLabel('Texto de búsqueda')
+		await page.keyboard.press('Control+K')
+		const input = page.getByRole('combobox', { name: 'Buscar en la documentación', exact: true })
 		await input.pressSequentially(nothing.toUpperCase(), { delay: 40 })
-		await page.getByText(`Sin resultados para «${nothing.toUpperCase()}».`).waitFor()
+		await page.getByRole('status').filter({ hasText: 'Sin resultados.' }).waitFor()
 		const searches = await until(async () => {
 			const rows = (await db.query('SELECT query, results FROM docs_searches ORDER BY id')).rows
 			return rows.length ? rows : null
@@ -170,8 +170,10 @@ test('the site counts views, confirmed searches and «¿Te sirvió?» without co
 		await new Promise((done) => setTimeout(done, 1500))
 		assert.deepEqual((await db.query('SELECT query, results FROM docs_searches ORDER BY id')).rows, [{ query: nothing, results: 0 }], 'one row, without its prefixes')
 		assert.deepEqual(searches, [{ query: nothing, results: 0 }])
-		await page.locator('dialog:has(> div > input[type="search"][role="combobox"])').getByRole('button', { name: 'Cerrar la búsqueda' }).click()
-		await page.locator('dialog:has(> div > input[type="search"][role="combobox"])').waitFor({ state: 'hidden' })
+		// Escape first empties a search field, if it has something, and then closes the dialog.
+		await input.fill('')
+		await page.keyboard.press('Escape')
+		await input.waitFor({ state: 'hidden' })
 
 		// «¿Te sirvió?» with JavaScript: «No» with a comment, then thanks.
 		const widget = page.locator('#docs-feedback')

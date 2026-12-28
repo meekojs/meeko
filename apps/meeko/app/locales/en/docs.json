@@ -17,7 +17,6 @@
 			"allExportsCard": "Every export of every module of the package, with its page generated from the JSDoc.",
 			"anchor": "Link to this section",
 			"modules": "The types, interfaces and low-level pieces that have no entry of their own above are still documented, one per page, in the <a>index by module</a>.",
-			"breadcrumb": "Breadcrumb",
 			"since": "Since {version}",
 			"sinceLower": "since {version}",
 			"noImport": "No import",
@@ -49,7 +48,7 @@
 			"all": "All",
 			"total": "{total} symbols",
 			"partial": "{count} of {total} symbols",
-			"empty": "No symbol matches “{query}”. The <kbd>/</kbd> key opens the search across the whole documentation."
+			"empty": "No symbol matches “{query}”. <kbd>Ctrl K</kbd> opens the search across the whole documentation."
 		}
 	}
 }

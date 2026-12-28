@@ -77,7 +77,7 @@ export default defineMeekoConfig({
 	// Light, dark or the system's, in the cookie and localStorage "meeko-theme" (the key the site
 	// used before, so earlier choices still apply). Dark until the visitor chooses. Every page is
 	// prerendered, so Meeko's inline script in <head> applies the stored theme before the first
-	// paint, and the UIThemeToggle of the shell follows it.
+	// paint, and the theme button of the shell follows it.
 	theme: { default: 'dark' },
 	// Documentation is rendered from PostgreSQL on each request.
 	server: {
@@ -135,7 +135,7 @@ export default defineMeekoConfig({
 				{ rel: 'apple-touch-icon', href: '/brand/apple-touch-icon.png' },
 			],
 			meta: [
-				{ name: 'theme-color', content: '#000000' },
+				{ name: 'theme-color', content: '#08090a' },
 				{ property: 'og:type', content: 'website' },
 				{ property: 'og:site_name', content: 'Meeko' },
 				{ property: 'og:image', content: 'https://meekojs.com/brand/apple-touch-icon.png' },

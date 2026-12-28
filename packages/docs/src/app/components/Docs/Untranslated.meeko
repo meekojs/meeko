@@ -10,6 +10,7 @@
 
 <template>
 	<UIAlert
+		class="docs-untranslated"
 		bind:description="props.kind === 'outdated' ? t('shell.outdated.message') : t('shell.untranslated.message')"
 		bind:lang="t('shell.meta.lang')"
 		bind:status="props.kind === 'outdated' ? 'warning' : 'info'"
