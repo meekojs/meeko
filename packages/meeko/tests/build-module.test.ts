@@ -165,7 +165,7 @@ test('two processes can build the same package at once', async (context) => {
 	// Of a build that was interrupted: no process has this number.
 	await writeProjectFiles(root, { '.dist-building-4194999/index.js': '' })
 	const cli = resolve('src/cli.ts')
-	const build = (): Promise<unknown> => promisify(execFile)(process.execPath, [cli, 'build-module', root], { windowsHide: true, timeout: 60_000 })
+	const build = (): Promise<unknown> => promisify(execFile)(process.execPath, ['--import', 'tsx', cli, 'build-module', root], { windowsHide: true, timeout: 60_000 })
 	await Promise.all([build(), build()])
 	assert.equal((await filesOf(join(root, 'dist'))).length, 15)
 	assert.deepEqual(
