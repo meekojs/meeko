@@ -1,5 +1,9 @@
 # Cambios de create-meeko
 
+## 2.15.0 — 2026-12-28
+
+- `npm create meeko` funciona desde el momento en que se publica una versión. Salía a la vez que el núcleo, y durante unos minutos el proyecto nuevo pedía una versión de `@meekojs/meeko` que npm aún no servía ([#1091](https://github.com/meekojs/meeko/issues/1091)).
+
 ## 2.14.0 — 2026-12-28
 
 - Publicación coordinada con `@meekojs/meeko` 2.14.0, sin cambios funcionales en este paquete.
