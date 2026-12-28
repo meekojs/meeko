@@ -7,12 +7,15 @@ import test from 'node:test'
 import { pathToFileURL } from 'node:url'
 
 import type { PageSchema } from '../src/app/definitions/define-page.ts'
+import type { PluginRegistration } from '../src/app/definitions/define-plugin.ts'
 import type { ClientComponent, ClientRoute } from '../src/app/runtime/client.ts'
 import type * as client_tsTypes from '../src/app/runtime/client.ts'
+import type { RouteState } from '../src/app/runtime/navigation.ts'
 import type { ErrorPageRecord, RouteRecord } from '../src/app/runtime/router.ts'
 import type * as prerender_tsTypes from '../src/framework/prerender.ts'
 import type * as framework_render_tsTypes from '../src/server/runtime/framework-render.ts'
 
+import { definePlugin } from '../src/app/definitions/define-plugin.ts'
 import { createRouteManifest } from '../src/app/runtime/router.ts'
 import { discoverAutoImports } from '../src/autoimports/registry.ts'
 import { applyAutoImports } from '../src/autoimports/transform.ts'
@@ -160,6 +163,8 @@ const routes: readonly RouteRecord[] = createRouteManifest([
 	{ id: '/dashboard', file: 'home.meeko', layouts: ['app.meeko', 'sections.meeko'] },
 	{ id: '/dashboard/[id]', file: 'home.meeko', layouts: ['app.meeko', 'sections.meeko'] },
 	{ id: '/dashboards', file: 'home.meeko', layouts: ['app.meeko', 'sections.meeko'] },
+	{ id: '/en/dashboard', file: 'home.meeko', layouts: ['app.meeko', 'sections.meeko'] },
+	{ id: '/en/dashboard/[id]', file: 'home.meeko', layouts: ['app.meeko', 'sections.meeko'] },
 ])
 const appError: ErrorPageRecord = { file: 'error.meeko', layouts: ['app.meeko'] }
 
@@ -189,12 +194,13 @@ type Root = { querySelector(selector: string): { textContent: string | null; get
 const text = (root: Root, selector: string): string | null | undefined => root.querySelector(selector)?.textContent
 const current = (root: Root, selector: string): string | null | undefined => root.querySelector(selector)?.getAttribute('aria-current')
 
-async function serve(modules: Record<string, ClientComponent>, gate: Gate) {
+async function serve(modules: Record<string, ClientComponent>, gate: Gate, plugins: readonly PluginRegistration[] = []) {
 	const { createFrameworkHandler } = await runtime()
 	const routeFiles = sidecars(gate)
 	return createFrameworkHandler({
 		routes,
 		errorPage: appError,
+		plugins,
 		loadPage: async (file) => modules[file]!,
 		loadRoute: async (file) => routeFiles[file]! as never,
 	})
@@ -213,10 +219,10 @@ function closeAll(): void {
 }
 
 /** Renders `url` on the server (without its fragment, which browsers never send) and hydrates it. */
-async function boot(modules: Record<string, ClientComponent>, url: string, options: { serverData?: boolean; document?: string; gate?: Gate } = {}) {
+async function boot(modules: Record<string, ClientComponent>, url: string, options: { serverData?: boolean; document?: string; gate?: Gate; plugins?: readonly PluginRegistration[] } = {}) {
 	const { mountClientApp } = await runtime()
 	const gate = options.gate ?? { promise: undefined }
-	const server = await serve(modules, gate)
+	const server = await serve(modules, gate, options.plugins)
 	const browser = new HappyWindow({ url })
 	const requested = new URL(url)
 	requested.hash = ''
@@ -230,6 +236,7 @@ async function boot(modules: Record<string, ClientComponent>, url: string, optio
 	const app = await mountClientApp({
 		routes,
 		errorPage: appError,
+		...(options.plugins ? { plugins: options.plugins } : {}),
 		root: root as unknown as Element,
 		payload: browser.document.getElementById('meeko-payload')!.textContent!,
 		loadPage: async (file) => modules[file]!,
@@ -309,6 +316,56 @@ test('<MeekoLink match> and isActive mark the page and its section in SSR, hydra
 		await flush()
 		assert.equal(browser.location.pathname, '/dashboard/r%201')
 		assert.deepEqual(state(), expected)
+		assert.deepEqual(errors, [])
+	} finally {
+		closeAll()
+		await cleanup()
+	}
+})
+
+test('isActive follows app.resolveLink in SSR, hydration, navigation and the route of the plugins', { timeout: 30_000 }, async () => {
+	globals.meekoRouteCalls = []
+	const { modules, cleanup } = await loadModules()
+	// Prefixes the links with the language of the URL, as @meekojs/i18n does, once per application start.
+	const seen: RouteState[] = []
+	const plugins: readonly PluginRegistration[] = [
+		{
+			plugin: definePlugin((app) => {
+				seen.push(app.route)
+				const prefix = app.route.path.value.startsWith('/en/') ? '/en' : ''
+				app.resolveLink(({ href }) => `${prefix}${href}`)
+				app.addHead(() => ({ meta: [{ name: 'section', content: String(app.route.isActive('/dashboard', { prefix: true })) }] }))
+			}),
+		},
+	]
+	const links = ['.dash', '.dash-exact', '.dash-bound', '.report', '.custom']
+	const state = (root: Root) => [...links.map((selector) => current(root, selector) ?? null), text(root, '.active')]
+	const report = ['true', null, 'true', 'page', 'true', 'page']
+	try {
+		// Two languages rendered at once by one server: each request resolves with its own resolver.
+		const server = await serve(modules, { promise: undefined }, plugins)
+		const paths = ['/en/dashboard/r%201', '/dashboard/r%201']
+		const documents = await Promise.all(paths.map(async (path) => (await server(new Request(`https://example.test${path}`, { headers: { accept: 'text/html' } }))).text()))
+		for (const [index, html] of documents.entries()) {
+			const window = new HappyWindow({ url: 'https://example.test/' })
+			window.document.write(html)
+			assert.deepEqual(state(window.document.getElementById('app') as unknown as Root), report, paths[index])
+			assert.equal(window.document.querySelector('meta[name="section"]')?.getAttribute('content'), 'true', `${paths[index]}: the route of the plugins`)
+			window.happyDOM.abort()
+		}
+
+		const { app, root, errors } = await boot(modules, 'https://example.test/en/dashboard/r 1', { plugins })
+		const plugin = seen.at(-1)!
+		assert.deepEqual(state(root), report, 'hydration')
+		assert.equal(plugin.isActive('/dashboard', { prefix: true }), 'true')
+		assert.equal(plugin.isActive('/', { prefix: true }), false, '/ stays exact under a prefix')
+		assert.equal(await app.navigate('/en/dashboard'), true)
+		assert.deepEqual(state(root), ['page', 'page', 'page', null, 'page', 'false'], 'kept layout')
+		assert.equal(plugin.isActive('/dashboard'), 'page')
+		// A new tree has a route of its own.
+		assert.equal(await app.navigate('/bare'), true)
+		assert.equal(await app.navigate('/en/dashboard/r 1'), true)
+		assert.deepEqual(state(root), report, 'replaced tree')
 		assert.deepEqual(errors, [])
 	} finally {
 		closeAll()
@@ -475,6 +532,7 @@ test('useRoute is a framework autoimport that a project composable of the same n
 		const filename = join(root, 'app', 'layouts', 'default.meeko')
 		const registry = await discoverAutoImports(root)
 		assert.match(applyAutoImports('const route = useRoute();', filename, registry, 'client'), /import \{ useRoute as useRoute \} from "@meekojs\/meeko\/framework"/)
+		assert.match(applyAutoImports('const resolve = useLinkHref();', filename, registry, 'client'), /import \{ useLinkHref as useLinkHref \} from "@meekojs\/meeko\/framework"/)
 		await mkdir(join(root, 'app', 'composables'), { recursive: true })
 		await writeFile(join(root, 'app', 'composables', 'route.ts'), 'export function useRoute() { return 1; }\n')
 		const own = await discoverAutoImports(root)
@@ -532,13 +590,14 @@ test('meeko check types the useRoute autoimport in a layout', { timeout: 120_000
 const sectionsLayout = (nav: string) => `<script lang="ts">
 const route = useRoute();
 const mode = signal<"exact" | "prefix">("prefix");
+const resolve = useLinkHref();
 const inUsers = computed(() => route.isActive("/users/[id]", { params: { id: "1" }, prefix: true }) !== false);
 const links = [{ to: "/", label: "Inicio" }, { to: "/settings", label: "Ajustes" }] as const;
 </script>
 <template><nav>${nav}</nav><p if="inUsers.value">Usuarios</p><main><MeekoOutlet /></main></template>
 `
 
-test('meeko check types match of <MeekoLink> and the route and params of isActive', { timeout: 180_000 }, async () => {
+test('meeko check types match of <MeekoLink>, the route and params of isActive and the target of useLinkHref', { timeout: 180_000 }, async () => {
 	const project = await createTempProject('route-active-check')
 	const root = project.root
 	try {
@@ -561,6 +620,8 @@ test('meeko check types match of <MeekoLink> and the route and params of isActiv
 			'<MeekoLink to="/users/[id]" bind:params="{ id: \'1\' }" bind:match="mode.value">Usuario</MeekoLink>' +
 			'<MeekoLink to="/" match="exact">Inicio</MeekoLink>' +
 			'<a href="/" bind:aria-current="route.isActive(\'/\')">Inicio</a>' +
+			"<a bind:href=\"resolve({ to: '/settings', search: { q: 1 }, hash: 'a', hreflang: 'en', resolve: false })\">Ajustes</a>" +
+			"<a bind:href=\"resolve({ to: '/users/[id]', params: { id: '1' } })\">Usuario</a>" +
 			// The list of docs/framework.md: a union of static routes.
 			'<a each:of="links" each:as="link" each:key="link.to" bind:href="href(link.to)" bind:aria-current="route.isActive(link.to, { prefix: true })">{link.label}</a>'
 		assert.deepEqual(await check(valid), [])
@@ -571,6 +632,9 @@ test('meeko check types match of <MeekoLink> and the route and params of isActiv
 			['<a bind:aria-current="route.isActive(\'/missing\')">x</a>', /\/missing/],
 			["<a bind:aria-current=\"route.isActive('/', { params: { id: '1' } })\">x</a>", /^TS2322:/],
 			["<a bind:aria-current=\"route.isActive('/', { prefix: 'yes' })\">x</a>", /^TS2322:/],
+			['<a bind:href="resolve({ to: \'/users/[id]\' })">x</a>', /^TS2345:/],
+			['<a bind:href="resolve({ to: \'/missing\' })">x</a>', /\/missing/],
+			["<a bind:href=\"resolve({ to: '/', params: { id: '1' } })\">x</a>", /^TS2322:/],
 		]
 		for (const [nav, message] of wrong) {
 			const diagnostics = await check(nav)
