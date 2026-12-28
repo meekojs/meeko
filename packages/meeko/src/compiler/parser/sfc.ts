@@ -159,6 +159,12 @@ export function isSelfClosableElement(name: string): boolean {
 	return name.includes('-') ? !hyphenatedStandardElements.has(name) : selfClosableHtml.has(name)
 }
 
+/**
+ * First letter of a masked tag that closes itself. No HTML, SVG or MathML element starts with it, and no
+ * end tag gets it: the `</Name>` of the element around a `<Name />` cannot close the inner one instead.
+ */
+export const selfClosingMask = 'z'
+
 /** What a `<` inside a text interpolation becomes for the HTML parser, at the same position. */
 const maskedLessThan = '_'
 
@@ -191,8 +197,9 @@ function startTagEnd(html: string, from: number): { end: number; selfClosing: bo
 /**
  * Prepara las etiquetas de componente (`<AppButton>`, nombre que empieza por mayúscula) para el
  * parser HTML sin mover ninguna posición. La inicial pasa a `j`, que no empieza ningún elemento
- * HTML, para que `<Table>`, `<Input>` o `<Title>` no reciban las reglas de esos elementos, y el
- * `/` de `<AppButton />` pasa a espacio. Quien analiza el árbol recupera el nombre original y
+ * HTML, para que `<Table>`, `<Input>` o `<Title>` no reciban las reglas de esos elementos. En una
+ * etiqueta autocerrada (`<AppButton />`) pasa a `z`, para que el cierre de otra igual que la
+ * contiene no la cierre a ella, y su `/` pasa a espacio. Quien analiza el árbol recupera el nombre original y
  * devuelve como hermanos los nodos que el parser metió dentro de una etiqueta autocerrada.
  * `blankComponents` borra cada etiqueta de componente cuando sólo interesan las secciones del
  * archivo: la plantilla valida después su cierre con mensajes propios. Un `{...}` del texto es
@@ -290,14 +297,15 @@ export function maskComponentTags(html: string, options: { blankComponents?: boo
 			// `<render ... />`, `<snippet ... />` and `<component is="..." />` close themselves like a component tag.
 			if (end?.selfClosing && (element![0] === '<render' || element![0] === '<snippet' || element![0] === '<component')) {
 				chars[end.end - 1] = ' '
+				chars[index + 1] = selfClosingMask
 				changed = true
 				selfClosing.add(index)
 				if (options.blankComponents) chars.fill(' ', index, end.end + 1)
 			} else if (empty) {
-				// The parser keeps it open and normalize closes it, as with `<Name />`. Renamed with a `j`,
+				// The parser keeps it open and normalize closes it, as with `<Name />`. Renamed like it,
 				// `<textarea />` reads no raw text and `<table />` moves no sibling out of it.
 				chars[end.end - 1] = ' '
-				if (!keepsNameWhenSelfClosing.has(element[2]!.toLowerCase())) chars[index + 1] = 'j'
+				if (!keepsNameWhenSelfClosing.has(element[2]!.toLowerCase())) chars[index + 1] = selfClosingMask
 				changed = true
 				selfClosing.add(index)
 				elements.add(index)
@@ -312,6 +320,7 @@ export function maskComponentTags(html: string, options: { blankComponents?: boo
 		const end = tag[1] ? { end: html.indexOf('>', componentTag.lastIndex), selfClosing: false } : startTagEnd(html, componentTag.lastIndex)
 		if (!end || end.end < 0) break
 		if (end.selfClosing) {
+			chars[index + 1] = selfClosingMask
 			chars[end.end - 1] = ' '
 			selfClosing.add(index)
 		}

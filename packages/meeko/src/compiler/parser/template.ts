@@ -2,7 +2,7 @@ import { parseFragment } from 'parse5'
 
 import type { SfcSection } from './sfc'
 
-import { compileError, hyphenatedStandardElements, maskComponentTags, maskedFormTag, maskedSelectTag, parseErrorMessage, snippetTableTags } from './sfc'
+import { compileError, hyphenatedStandardElements, maskComponentTags, maskedFormTag, maskedSelectTag, parseErrorMessage, selfClosingMask, snippetTableTags } from './sfc'
 
 /** Atributo normalizado de una etiqueta de plantilla. */
 export interface TemplateAttribute {
@@ -112,7 +112,7 @@ function normalizeChildren(nodes: readonly ParsedNode[], context: NormalizeConte
 /** Recupera el nombre original de una etiqueta de componente y valida su cierre. */
 function componentTagName(node: ParsedNode, context: NormalizeContext): string | undefined {
 	const location = node.sourceCodeLocation
-	if (!node.tagName || !location || !node.tagName.startsWith('j')) return undefined
+	if (!location || !(node.tagName?.startsWith('j') || node.tagName?.startsWith(selfClosingMask))) return undefined
 	const content = context.template.content
 	const name = /^<([A-Z][\w$]*)/.exec(content.slice(location.startOffset, location.startOffset + 256))?.[1]
 	if (!name) return undefined
@@ -187,8 +187,8 @@ function normalize(node: ParsedNode, context: NormalizeContext): TemplateNode {
 	}
 	// An implied `<tbody>` has a null location.
 	const element = location != null && context.elements.has(location.startOffset)
-	if (element) {
-		// `<div />` was read as `<jiv  >`; the source keeps its name.
+	if (element || (location && node.tagName?.startsWith(selfClosingMask))) {
+		// `<div />` was read as `<ziv  >`, and `<component />` as `<zomponent  >`; the source keeps their name.
 		const original = /^<([a-z][^\s/>]*)/i.exec(template.content.slice(location.startOffset, location.startOffset + 256))?.[1]?.toLowerCase()
 		if (original) {
 			result.nodeName = original
@@ -213,7 +213,7 @@ function normalize(node: ParsedNode, context: NormalizeContext): TemplateNode {
 	}
 	if (node.content !== undefined) result.content = { childNodes: normalizeChildren(node.content.childNodes ?? [], context) }
 	if (location !== undefined) result.sourceCodeLocation = location
-	if ((element || componentName !== undefined || node.tagName === 'render' || node.tagName === 'snippet' || node.tagName === 'component' || result.tagName === 'col') && location?.startTag && context.selfClosing.has(location.startOffset)) {
+	if ((element || componentName !== undefined || result.tagName === 'render' || result.tagName === 'snippet' || result.tagName === 'component' || result.tagName === 'col') && location?.startTag && context.selfClosing.has(location.startOffset)) {
 		// The parser kept `<Name />` or `<div />` open; the element ends with its start tag.
 		result.selfClosing = true
 		result.end = template.contentStart + location.startTag.endOffset
