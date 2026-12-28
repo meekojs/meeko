@@ -3,15 +3,13 @@ import { existsSync } from 'node:fs'
 import { mkdir, readdir, readFile, rename, symlink } from 'node:fs/promises'
 import { SourceMap } from 'node:module'
 import { join } from 'node:path'
-import test, { after } from 'node:test'
+import test from 'node:test'
 
 import { prepareFrameworkTypes } from '../src/framework/check-project.ts'
 import { buildProject } from '../src/framework/project.ts'
 import { listening, run, stopServers } from './helpers/cluster-project.ts'
 import { writeFrameworkApp } from './helpers/framework-app.ts'
 import { linkRepositoryPackages, tempProject, writeProjectFiles } from './helpers/temp-project.ts'
-
-after(stopServers)
 
 const attempt = "import { readFileSync } from 'node:fs'\nconst attempt = (url) => { try { return readFileSync(url, 'utf8') } catch (error) { return error.code } }\n"
 const answer = 'const answer = (worker) => new Promise((resolve, reject) => worker.once("message", resolve).once("error", reject))\n'
@@ -148,7 +146,7 @@ async function copiedFiles(output: string): Promise<string[]> {
 
 test('the bun output has the files that its bundled dependencies read beside their modules', { skip: process.versions.bun ? false : 'needs Bun', timeout: 120_000 }, async (context) => {
 	const root = await tempProject(context, 'dependency-files')
-	const deployed = await tempProject(context, 'dependency-files-deployed')
+	const deployed = await tempProject(context, 'dependency-files-deployed', stopServers)
 	await writeApp(root, {
 		...inFolder('node_modules/reader', reader),
 		...inFolder('node_modules/other', other),
@@ -217,7 +215,7 @@ test('the bun output has the files that its bundled dependencies read beside the
 })
 
 test('the node output has the files of a linked package that it bundles, and its source map still points to the module', { timeout: 120_000 }, async (context) => {
-	const root = await tempProject(context, 'dependency-files-linked')
+	const root = await tempProject(context, 'dependency-files-linked', stopServers)
 	await writeApp(root, {
 		...inFolder('packages/local', local),
 		'meeko.config.ts': 'export default { modules: ["./modules/sourcemap"] }\n',
