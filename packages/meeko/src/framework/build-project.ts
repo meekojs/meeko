@@ -21,6 +21,7 @@ import { clientCodeSplitting } from './client-chunks'
 import { cloudflareAssetsDirectory, cloudflarePrerenderDirectory, cloudflareTaskTrigger, wranglerConfig, wranglerSource } from './cloudflare-build'
 import { configuredListen, discoverConfiguredRoutes, loadConfiguredModules, resolveConfigSources } from './config'
 import { configuredContentSecurityPolicy, configuredSite, warnBlockedResources } from './csp-build-warnings'
+import { dependencyFiles } from './dependency-files'
 import { resolvedDocument, resolveSiteOrigin } from './module-loader'
 import { knownPublicFiles, writeModulePublicFiles } from './module-public-files'
 import { prepareProject } from './prepare-project'
@@ -253,7 +254,7 @@ export async function buildProject(projectRoot: string, options: BuildProjectOpt
 		build({
 			root,
 			configFile: false,
-			plugins: [meeko()],
+			plugins: [meeko(), dependencyFiles(root, { report: outDir === nodeOutput || adapter === 'static' })],
 			logLevel: 'warn',
 			ssr: { external: ['@meekojs/meeko'] },
 			build: {
@@ -315,7 +316,7 @@ export async function buildProject(projectRoot: string, options: BuildProjectOpt
 		await build({
 			root,
 			configFile: false,
-			plugins: [meeko()],
+			plugins: [meeko(), dependencyFiles(root)],
 			logLevel: 'warn',
 			// Bundle every dependency, including Meeko itself; only runtime built-ins stay external.
 			ssr: {
@@ -343,7 +344,7 @@ export async function buildProject(projectRoot: string, options: BuildProjectOpt
 		await build({
 			root,
 			configFile: false,
-			plugins: [meeko(), ...(configuredResponseSecurity(config).contentSecurityPolicy ? [] : [withoutDocumentHashes])],
+			plugins: [meeko(), dependencyFiles(root, { fileSystem: false }), ...(configuredResponseSecurity(config).contentSecurityPolicy ? [] : [withoutDocumentHashes])],
 			logLevel: 'warn',
 			// One self-contained module for workerd; only runtime modules stay external.
 			ssr: {

@@ -93,7 +93,8 @@ export function installedPackageDirectory(root: string, name: string): string | 
 	}
 }
 
-function readManifest(directory: string): Record<string, unknown> | undefined {
+/** The `package.json` of `directory`, or `undefined` if there is none that can be read. */
+export function readManifest(directory: string): Record<string, unknown> | undefined {
 	try {
 		const value = JSON.parse(readFileSync(join(directory, 'package.json'), 'utf8')) as unknown
 		return value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : undefined
@@ -882,8 +883,8 @@ async function warnConfigKeys(projectRoot: string, config: MeekoConfig, moduleKe
 
 let developmentMode = false
 
-/** Name of the nearest `package.json` above `directory` that has one, without leaving its `node_modules` folder. */
-function owningPackageName(directory: string): string | undefined {
+/** The nearest folder from `directory` up whose `package.json` has a name, and that name, without leaving its `node_modules` folder. */
+export function owningPackage(directory: string): { readonly name: string; readonly directory: string } | undefined {
 	for (let current = directory; basename(current) !== 'node_modules';) {
 		const manifest = join(current, 'package.json')
 		if (isFile(manifest)) {
@@ -894,7 +895,7 @@ function owningPackageName(directory: string): string | undefined {
 				name = undefined
 			}
 			// A nested manifest without a name (`{ "type": "module" }` in `dist/`) is not the package.
-			if (typeof name === 'string' && name) return name
+			if (typeof name === 'string' && name) return { name, directory: current }
 		}
 		const parent = dirname(current)
 		if (parent === current) return undefined
@@ -917,7 +918,7 @@ export function installedModulePackages(directories: readonly string[]): string[
 	const names = new Set<string>()
 	for (const directory of directories) {
 		if (!directory.replaceAll('\\', '/').split('/').includes('node_modules')) continue
-		const name = owningPackageName(directory)
+		const name = owningPackage(directory)?.name
 		if (name && name !== '@meekojs/meeko') names.add(name)
 	}
 	return [...names]

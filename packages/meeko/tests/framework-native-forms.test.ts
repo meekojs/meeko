@@ -8,7 +8,7 @@ import { collectMounted } from '../src/app/runtime/lifecycle.ts'
 import { hydrateWithStateStore, StateStore } from '../src/app/runtime/state.ts'
 import { ApiError, createServerApp, defineApiRoute, defineServerRuntime, MemorySessionStore, SessionManager } from '../src/framework-server.ts'
 import { useFieldArray, useForm } from '../src/framework.ts'
-import { echoValues, formFlashCookie, maxFormDepth } from '../src/server/forms/index.ts'
+import { echoForm, echoValues, formFlashCookie, maxFormDepth, planFormConversion } from '../src/server/forms/index.ts'
 import { maxFlashDepth, parseFormFlash } from '../src/shared/form-flash.ts'
 
 type Issue = { readonly message: string; readonly path?: readonly { readonly key: PropertyKey }[] }
@@ -108,6 +108,66 @@ const campusInput: Schema<unknown, Campus> = {
 	},
 }
 
+type Project = { name: string; notify?: boolean; qty?: number; tags?: string[]; options?: { news?: boolean }; rows?: { title: string; done?: boolean; qty?: number }[]; meta?: { agree?: boolean } }
+/** Optional typed fields that reject their text, as `v.optional(v.boolean())` and `v.optional(v.number())` do. */
+const projectInput: Schema<unknown, Project> = {
+	'~standard': {
+		version: 1,
+		validate(value) {
+			const input = (value ?? {}) as { name?: unknown; notify?: unknown; qty?: unknown; tags?: unknown; options?: { news?: unknown }; meta?: { agree?: unknown }; rows?: { done?: unknown; qty?: unknown }[] }
+			const issues: Issue[] = []
+			const optional = (found: unknown, type: 'boolean' | 'number', ...path: PropertyKey[]) => {
+				if (found !== undefined && typeof found !== type) issues.push({ message: `Se esperaba ${type}.`, path: path.map((key) => ({ key })) })
+			}
+			if (typeof input.name !== 'string' || !input.name) issues.push({ message: 'Falta el nombre.', path: [{ key: 'name' }] })
+			optional(input.notify, 'boolean', 'notify')
+			optional(input.qty, 'number', 'qty')
+			optional(input.options?.news, 'boolean', 'options', 'news')
+			optional(input.meta?.agree, 'boolean', 'meta', 'agree')
+			if (input.tags !== undefined && !Array.isArray(input.tags)) issues.push({ message: 'Una lista.', path: [{ key: 'tags' }] })
+			for (const [index, row] of (input.rows ?? []).entries()) {
+				optional(row.done, 'boolean', 'rows', index, 'done')
+				optional(row.qty, 'number', 'rows', index, 'qty')
+			}
+			return issues.length ? { issues } : { value: value as Project }
+		},
+	},
+}
+
+type Contact = { name: string; email?: string; when?: string | null; tags?: string[]; meta?: { note?: string }; rows?: { note?: string; qty?: number; done?: boolean }[] }
+/** Optional fields that read an empty text as not given, as a transform of `""` to `undefined` does. */
+const contactInput: Schema<unknown, Contact> = {
+	'~standard': {
+		version: 1,
+		validate(value) {
+			const input = (value ?? {}) as { email?: unknown; when?: unknown; tags?: unknown; meta?: { note?: unknown }; rows?: { note?: unknown; qty?: unknown }[] }
+			const issues: Issue[] = []
+			const reject = (found: unknown, ...path: PropertyKey[]) => {
+				if (found === '') issues.push({ message: 'Vacío.', path: path.map((key) => ({ key })) })
+			}
+			reject(input.email, 'email')
+			reject(input.when, 'when')
+			reject(input.tags, 'tags')
+			reject(input.meta?.note, 'meta', 'note')
+			for (const [index, row] of (input.rows ?? []).entries()) {
+				reject(row.note, 'rows', index, 'note')
+				reject(row.qty, 'rows', index, 'qty')
+			}
+			return issues.length ? { issues } : { value: value as Contact }
+		},
+	},
+}
+const contactInitial = { name: '', email: '', when: null as string | null, tags: [] as string[], meta: { note: '' }, rows: [{ note: '', qty: 1 as number | undefined }] }
+/** A page that reads the length of its text and list fields, as a character counter does. */
+const contactPage = {
+	renderWithState() {
+		const form = useForm({ initial: contactInitial, action: '/api/contact', submit: async () => undefined })
+		const { email, when, tags, meta, rows } = form.fields
+		const lengths = [email.value.length, tags.value.length, meta.value.note.length, ...rows.value.map((row) => row.note.length)]
+		return { html: `<p id="values">${JSON.stringify({ email: email.value, when: when.value, tags: tags.value, meta: meta.value, rows: rows.value, lengths })}</p>`, state: {} }
+	},
+}
+
 const origin = 'http://local.test'
 const received: unknown[] = []
 
@@ -119,6 +179,8 @@ const manifest: AppManifest = {
 		{ id: '/nested', file: '/app/pages/nested.meeko', layouts: [] },
 		{ id: '/outline', file: '/app/pages/outline.meeko', layouts: [] },
 		{ id: '/campus', file: '/app/pages/campus.meeko', layouts: [] },
+		{ id: '/project', file: '/app/pages/project.meeko', layouts: [] },
+		{ id: '/contact', file: '/app/pages/contact.meeko', layouts: [] },
 	],
 	server: {
 		api: [
@@ -133,6 +195,8 @@ const manifest: AppManifest = {
 			{ kind: 'api', file: '/server/api/nested.post.ts', pathname: '/api/nested', method: 'POST', clientKey: 'nested' },
 			{ kind: 'api', file: '/server/api/outline.post.ts', pathname: '/api/outline', method: 'POST', clientKey: 'outline' },
 			{ kind: 'api', file: '/server/api/campus.post.ts', pathname: '/api/campus', method: 'POST', clientKey: 'campus' },
+			{ kind: 'api', file: '/server/api/project.post.ts', pathname: '/api/project', method: 'POST', clientKey: 'project' },
+			{ kind: 'api', file: '/server/api/contact.post.ts', pathname: '/api/contact', method: 'POST', clientKey: 'contact' },
 			{ kind: 'api', file: '/server/api/small.post.ts', pathname: '/api/small', method: 'POST', clientKey: 'small' },
 			{ kind: 'api', file: '/server/api/zero.post.ts', pathname: '/api/zero', method: 'POST', clientKey: 'zero' },
 			{ kind: 'api', file: '/server/api/fraction.post.ts', pathname: '/api/fraction', method: 'POST', clientKey: 'fraction' },
@@ -216,7 +280,69 @@ const campusPage = {
 	},
 }
 
+/** Every box starts checked and every list with something, so what a native form leaves out shows. */
+const projectInitial = {
+	name: '',
+	notify: true,
+	qty: 5 as number | undefined,
+	tags: ['x'],
+	options: { news: true, label: 'Semanal' },
+	rows: [{ title: '', done: true, qty: 1 as number | undefined }],
+	meta: { agree: true, source: 'web' },
+}
+const projectValues = (form: Form<typeof projectInitial, unknown>) => Object.fromEntries(Object.entries(form.fields).map(([key, field]) => [key, (field as { value: unknown }).value]))
+const projectPage = {
+	renderWithState() {
+		const form = useForm({ schema: projectInput as Schema<typeof projectInitial, typeof projectInitial>, initial: projectInitial, action: '/api/project', submit: async () => undefined })
+		return { html: `<p id="values">${JSON.stringify(projectValues(form as never))}</p>`, state: {} }
+	},
+}
+
+/** A native submission of the project form: its flash, what the server render shows and the hydrated form. */
+async function submitProject(body: string, { schema = true } = {}) {
+	const server = await app()
+	const response = await server.fetch(post('/api/project', `${body}&return=%2Fproject`))
+	assert.equal(response.status, 303)
+	const page = await (await server.fetch(new Request(`${origin}/project`, { headers: { cookie: flashCookie(response) } }))).text()
+	const flash = flashOf(flashCookie(response))
+	await server.close()
+	const sent: unknown[] = []
+	return { flash, ssr: JSON.parse(/<p id="values">(.*?)<\/p>/.exec(page)![1]!) as Record<string, unknown>, form: hydrateProject(flash, sent, schema), sent }
+}
+
+function hydrateProject(flash: unknown, sent: unknown[], schema = true): Form<typeof projectInitial, unknown> {
+	let form!: Form<typeof projectInitial, unknown>
+	const options = { initial: projectInitial, action: '/api/project', submit: async (values: unknown) => void sent.push(values) } as const
+	hydrateWithStateStore(new StateStore({ 'meeko:form:/api/project': flash }), () => {
+		form = collectMounted([], () => (schema ? useForm({ ...options, schema: projectInput as Schema<typeof projectInitial, typeof projectInitial> }) : useForm(options))) as unknown as Form<typeof projectInitial, unknown>
+		return () => {}
+	})
+	return form
+}
+
 const modules: Record<string, unknown> = {
+	'/app/pages/contact.meeko': contactPage,
+	'/server/api/contact.post.ts': {
+		default: defineApiRoute({
+			body: contactInput,
+			status: 204,
+			form: { echo: ['name', 'email', 'when', 'tags', 'meta', 'rows'] },
+			handler: () => {
+				throw new ApiError('TAKEN', 409)
+			},
+		}),
+	},
+	'/app/pages/project.meeko': projectPage,
+	'/server/api/project.post.ts': {
+		default: defineApiRoute({
+			body: projectInput,
+			status: 204,
+			form: { echo: ['name', 'notify', 'qty', 'tags', 'options', 'rows', 'meta.agree'] },
+			handler: ({ body }) => {
+				if (body.name === 'Web') throw new ApiError('NAME_TAKEN', 409, { issues: [{ path: 'name', message: 'Ya existe.' }] })
+			},
+		}),
+	},
 	'/app/pages/campus.meeko': campusPage,
 	'/server/api/campus.post.ts': {
 		default: defineApiRoute({
@@ -952,4 +1078,147 @@ test('parseFormFlash keeps nested values safely and drops anything else', () => 
 	let chain: unknown = 'x'
 	for (let level = 0; level < 5000; level++) chain = { c: chain }
 	assert.deepEqual(plain(parse({ chain, keep: 'k' })), { keep: 'k' })
+})
+
+test('after a native failure echo returns each value as the server read it, and what was left unchecked or unchosen comes back empty', async (t) => {
+	const untouched = { options: { news: false, label: 'Semanal' }, meta: { agree: false, source: 'web' } }
+	const cases: [string, string, Record<string, unknown>][] = [
+		['a checked box is true, not "on"', 'name=Web&notify=on&qty=3&tags[]=a&options.news=on&rows.0.title=a&rows.0.done=on&rows.0.qty=2&meta.agree=on', { name: 'Web', notify: true, qty: 3, tags: ['a'], options: { news: true, label: 'Semanal' }, rows: [{ title: 'a', done: true, qty: 2 }], meta: { agree: true, source: 'web' } }],
+		[
+			'unchecked boxes are false and a list with nothing chosen is empty, at any depth',
+			'name=Web&qty=3&rows.0.title=a&rows.0.qty=2&rows.1.title=b',
+			{
+				...untouched,
+				name: 'Web',
+				notify: false,
+				qty: 3,
+				tags: [],
+				rows: [
+					{ title: 'a', done: false, qty: 2 },
+					{ title: 'b', done: false },
+				],
+			},
+		],
+		['a text that is not a number stays as written', 'name=Web&qty=abc&rows.0.title=a&rows.0.qty=muchas', { ...untouched, name: 'Web', notify: false, qty: 'abc', tags: [], rows: [{ title: 'a', done: false, qty: 'muchas' }] }],
+		['an emptied optional field is undefined and its row survives', 'name=Web&qty=&options.news=&rows.0.title=a&rows.0.qty=', { ...untouched, name: 'Web', notify: false, tags: [], rows: [{ title: 'a', done: false }] }],
+	]
+	for (const [label, body, expected] of cases)
+		await t.test(label, async () => {
+			const { ssr, form } = await submitProject(body)
+			assert.deepEqual(plain(projectValues(form)), expected)
+			assert.deepEqual(ssr, expected, 'the server render and the hydration paint the same')
+			assert.deepEqual(plain(projectValues((await submitProject(body, { schema: false })).form)), expected, 'the same without a client schema')
+		})
+})
+
+test('after a 409 the corrected form passes the schema of the browser, with the box checked or unchecked', async (t) => {
+	for (const [label, body, notify] of [
+		['checked', 'name=Web&notify=on', true],
+		['unchecked, although it starts checked', 'name=Web', false],
+	] as const)
+		await t.test(label, async () => {
+			const { form, sent } = await submitProject(body)
+			form.fields.name.value = 'Otro'
+			await form.submit()
+			assert.deepEqual(plain(form.errors.value), {})
+			assert.equal((sent[0] as { notify: unknown }).notify, notify)
+		})
+})
+
+test('a failure before the schema, which converts nothing, still reads "on" as a checked box', () => {
+	const form = hydrateProject({ action: '/api/project', ok: false, code: 'UNAUTHENTICATED', status: 401, values: { notify: 'on', name: 'on' }, echo: ['notify', 'name'] }, [])
+	assert.equal(form.fields.notify.value, true)
+	assert.equal(form.fields.name.value, 'on', 'a text field keeps its text')
+})
+
+test('a submitted value of another shape than initial does not break an entry listed inside it', () => {
+	// The route lists `meta` and `meta.agree`, and `meta` arrived as a text: nothing can be written in it.
+	const form = hydrateProject({ action: '/api/project', ok: false, values: { meta: 'x' }, echo: ['meta', 'meta.agree'] }, [])
+	assert.equal(form.fields.meta.value, 'x')
+})
+
+test('a value dropped because the cookie does not fit is not taken for one that was never sent', () => {
+	const request = new Request(`${origin}/api/project`, { method: 'POST' })
+	const big = 'x'.repeat(2000)
+	const flash = flashOf(formFlashCookie(request, { action: '/api/project', ok: false, values: { name: big, options: { label: big } }, echo: ['name', 'notify', 'options'], blank: ['qty'] }, '/project').split(';')[0]!)
+	assert.deepEqual(flash.echo, ['name', 'notify'])
+	assert.deepEqual(flash.blank, ['qty'])
+})
+
+test('a field sent empty comes back empty the way initial says, inside objects and rows too', async () => {
+	const server = await app()
+	const response = await server.fetch(post('/api/contact', 'name=Web&email=&when=&tags=&meta.note=&rows.0.note=&rows.0.qty=&rows.1.note=&rows.1.qty=&return=%2Fcontact'))
+	const page = await server.fetch(new Request(`${origin}/contact`, { headers: { cookie: flashCookie(response) } }))
+	assert.equal(page.status, 200)
+	const shown = JSON.parse(/<p id="values">(.*?)<\/p>/.exec(await page.text())![1]!) as unknown
+	assert.deepEqual(shown, { email: '', when: null, tags: [], meta: { note: '' }, rows: [{ note: '' }, { note: '' }], lengths: [0, 0, 0, 0, 0] })
+	await server.close()
+})
+
+test('the flash names only the entries of echo that the form has to complete', () => {
+	const echoed = echoForm({ text: 'a', flag: true, count: 3, box: 'on', list: ['x'], group: { a: 'b' }, emptied: undefined }, ['text', 'flag', 'count', 'box', 'list', 'group', 'emptied', 'missing', 'group.missing', 'group.a'])
+	assert.deepEqual(echoed.echo, ['box', 'list', 'group', 'missing', 'group.missing'])
+	assert.deepEqual(echoed.blank, ['emptied'])
+})
+
+test('the values that fit in the cookie are found at once, and they are the first ones', async (t) => {
+	const small = (count: number, value: unknown = 'v') => Object.fromEntries(Array.from({ length: count }, (_, index) => [`k${index}`, value]))
+	const paths = (count: number, prefix: string) => Array.from({ length: count }, (_, index) => `${prefix}.k${index}`)
+	const huge = 'x'.repeat(5000)
+	type Flash = { values?: Record<string, unknown>; echo?: string[]; blank?: string[] }
+	/** The cookie of `flash`, and how many times it had to be encoded. */
+	const fit = (flash: Flash) => {
+		const stringify = JSON.stringify
+		let encodings = 0
+		JSON.stringify = ((...args: Parameters<typeof stringify>) => {
+			if ((args[0] as { v?: unknown } | null)?.v === 1) encodings++
+			return stringify(...args)
+		}) as typeof stringify
+		try {
+			const cookie = formFlashCookie(new Request(`${origin}/api/project`, { method: 'POST' }), { action: '/api/project', ok: false, ...flash }, '/project').split(';')[0]!
+			return { sent: flashOf(cookie) as Flash, length: cookie.length - cookie.indexOf('=') - 1, encodings }
+		} finally {
+			JSON.stringify = stringify
+		}
+	}
+	const cases: [string, Flash, (sent: Flash, length: number) => void][] = [
+		...['profile', 'name'].map((name): [string, Flash, (sent: Flash, length: number) => void] => [
+			`many keys under the entry ${name}`,
+			{ values: { [name]: small(3000) }, echo: [name, 'box'] },
+			(sent, length) => {
+				const kept = Object.keys(sent.values![name] as object)
+				assert.deepEqual(kept, Object.keys(small(kept.length)), 'the first keys')
+				assert.ok(length > 3580 && length <= 3600, `as many as fit: ${length}`)
+				assert.deepEqual(sent.echo, ['box'], 'the entry that lost values no longer answers for what it lacks')
+			},
+		]),
+		['a first value too big and many small ones', { values: { first: huge, profile: small(3000) }, echo: ['first', 'profile', 'box'] }, (sent) => assert.deepEqual([sent.values, sent.echo], [undefined, ['box']])],
+		['many small values and a last one too big', { values: { profile: small(50), big: huge }, echo: ['profile', 'big'] }, (sent) => assert.deepEqual([plain(sent.values), sent.echo], [{ profile: small(50) }, ['profile']])],
+		['many lists', { values: small(3000, ['a', 'b']) }, (sent, length) => assert.ok(length > 3560 && length <= 3600 && Object.keys(sent.values!)[0] === 'k0', `as many as fit: ${length}`)],
+		['many paths sent empty under an entry', { values: { profile: {} }, echo: ['profile', 'box'], blank: paths(3000, 'profile') }, (sent) => assert.deepEqual([sent.values, sent.echo, sent.blank], [undefined, ['box'], undefined])],
+		['many paths sent empty under no value', { values: { a: '1' }, echo: ['box'], blank: paths(3000, 'other') }, (sent) => assert.deepEqual([sent.values, sent.echo, sent.blank], [undefined, undefined, undefined])],
+	]
+	for (const [label, flash, check] of cases)
+		await t.test(label, () => {
+			const { sent, length, encodings } = fit(flash)
+			check(sent, length)
+			assert.ok(encodings <= 20, `${encodings} encodings`)
+		})
+})
+
+test('a list is converted once, however many of its items the schema rejects', () => {
+	const tags = ['a', 'b', 'c']
+	let reads = 0
+	tags.map = ((...args: Parameters<typeof Array.prototype.map>) => {
+		reads++
+		return Array.prototype.map.apply(tags, args)
+	}) as typeof tags.map
+	assert.equal(planFormConversion({ tags }, ['tags.0', 'tags.1', 'tags.2']), undefined)
+	assert.equal(reads, 1)
+})
+
+test('a long text that is not a number is read at once', () => {
+	const started = performance.now()
+	assert.equal(planFormConversion({ qty: `${'1'.repeat(200_000)}x` }, ['qty']), undefined)
+	assert.ok(performance.now() - started < 5000)
 })

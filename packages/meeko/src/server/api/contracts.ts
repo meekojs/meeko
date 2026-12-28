@@ -109,6 +109,17 @@ export interface ApiFormOptions<Result = unknown, S = unknown> {
 	 * por un índice (`"items.0.name"`) sólo rellena esa fila si `initial` ya la tiene. Si la cookie no
 	 * cabe (unos 4 KiB), se descartan las entradas desde la última y después los `issues`.
 	 *
+	 * Cada valor vuelve como lo leyó el servidor al validar (un número es un número y una casilla
+	 * marcada, `true`) y un texto que no se pudo convertir, tal cual. Un campo opcional que llegó
+	 * vacío y el schema lee como no enviado vuelve vacío según `initial`: `''` si es texto, `[]` si es
+	 * lista, `false` si es booleano, `null` si es `null` y `undefined` en lo demás. Lo que una entrada no envió se completa
+	 * así: una casilla sin marcar es `false` y una lista sin nada elegido, `[]`, también dentro de
+	 * objetos y filas. Una fila que `initial` no tiene toma como ejemplo la primera; con
+	 * `initial: { rows: [] }` no hay ejemplo, y a una fila le faltan la casilla sin marcar y la lista
+	 * sin elegir, y sus campos vacíos quedan como `undefined`. Un envío nativo no distingue una casilla
+	 * sin marcar de una que el formulario no pinta o que está `disabled`: las tres vuelven `false` (y
+	 * una lista, `[]`).
+	 *
 	 * @since 1.15.0 Rutas con puntos y valores anidados.
 	 */
 	readonly echo?: readonly string[]

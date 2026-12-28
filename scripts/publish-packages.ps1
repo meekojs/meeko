@@ -17,7 +17,10 @@ param(
   [switch]$PackOnly,
   [string]$ExpectedVersion,
   [string]$ArtifactDirectory,
-  [string]$Registry = 'https://registry.npmjs.org/'
+  [string]$Registry = 'https://registry.npmjs.org/',
+  # How long a published package may take to be served before the next one goes out.
+  [ValidateRange(0, 3600)][int]$AvailabilityTimeoutSeconds = 900,
+  [ValidateRange(0, 60)][int]$AvailabilityPollSeconds = 10
 )
 $ErrorActionPreference = 'Stop'
 $env:NODE_OPTIONS = '--max-old-space-size=8192'
@@ -92,6 +95,21 @@ function Assert-Tarball([string]$Path, $Manifest) {
   if ($packed.name -ne $Manifest.name -or $packed.version -ne $Manifest.version) { throw "$Path contains $($packed.name)@$($packed.version), expected $($Manifest.name)@$($Manifest.version)." }
   if ($packed.private) { throw "$Path is private." }
   if ($raw -match '"(workspace|catalog):') { throw "$Path contains an unresolved workspace or catalog range." }
+}
+
+# `npm publish` ends before npm serves the version: until then, installing it is a 404. The registry may also fail
+# for a moment here, and the package is already published, so only the time limit ends the wait.
+function Wait-RegistryVersion([string]$Name, [string]$Version) {
+  $clock = [Diagnostics.Stopwatch]::StartNew()
+  while ($true) {
+    $state = try { Get-RegistryState $Name $Version } catch { 'unknown: the registry did not answer' }
+    if ($state -eq 'published') {
+      Write-Host "$Name@$Version can be installed after $([int]$clock.Elapsed.TotalSeconds) s."
+      return $true
+    }
+    if ($clock.Elapsed.TotalSeconds -ge $AvailabilityTimeoutSeconds) { return $false }
+    Start-Sleep -Seconds $AvailabilityPollSeconds
+  }
 }
 
 function Write-RegistryInventory($Items) {
@@ -189,7 +207,14 @@ try {
     return
   }
 
+  $retry = if ($Trusted) { 'rerun this workflow' } else { 'rerun with -Resume' }
+  $previous = $null
   foreach ($artifact in $artifacts) {
+    # The projects create-meeko makes pin the core of its version: it cannot go out before that core can be installed.
+    if ($Execute -and $previous -and !(Wait-RegistryVersion $previous.name $version)) {
+      throw "$($previous.name)@$version was published, but npm does not serve it after $AvailabilityTimeoutSeconds s, so $($artifact.name) was not published. Wait until $Registry$([uri]::EscapeDataString($previous.name))/$version answers and $retry."
+    }
+    $previous = $artifact
     $arguments = @('publish', $artifact.path, '--access', 'public', '--tag', $distTag, '--registry', $Registry)
     # publishConfig asks for provenance; only an explicit flag overrides it outside OIDC. A dry run gets no
     # OIDC token (that job has no id-token permission), so it never asks for provenance.
@@ -201,8 +226,7 @@ try {
       if (!$Execute) { throw "Dry run failed: $($artifact.name)@$version. Nothing was published." }
       Write-Host 'Publication stopped. Registry state:'
       Write-RegistryInventory $artifacts
-      $next = if ($Trusted) { 'rerun this workflow' } else { 'rerun with -Resume' }
-      throw "Publication failed: $($artifact.name)@$version. A published version is immutable: inspect the state above, fix the cause and $next."
+      throw "Publication failed: $($artifact.name)@$version. A published version is immutable: inspect the state above, fix the cause and $retry."
     }
   }
   $outcome = if ($Execute) { "published $($artifacts.Count) packages" } else { "dry run of $($artifacts.Count) packages, nothing was published" }

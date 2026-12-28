@@ -9,7 +9,7 @@ import { LocalReply } from '../../shared/clients'
 import { defaultMaxBodyBytes, enforceRouteRateLimit, errorResponse, finish, finishedJson, guard, isBodyLimit, isMutation, readBounded, readJson, routeRateLimit, validate, warnOriginNoneWithSession } from '../contract-runtime'
 import { ApiError, InvalidInputError, issuePath, maxPublicIssues, normalizeServerError, publicIssues, reportServerError, sentIssues } from '../errors'
 import { checkFileRules, checkFormFiles, type FormFileRules } from '../forms/files'
-import { convertedPrefix, defaultMaxFormIndex, echoValues, formEncoding, formFlashCookie, formObject, formReturnPath, InvalidFormError, planFormConversion, sameOriginPath, seeOther } from '../forms/index'
+import { convertedPrefix, defaultMaxFormIndex, echoForm, formEncoding, formFlashCookie, formObject, formReturnPath, InvalidFormError, planFormConversion, sameOriginPath, seeOther } from '../forms/index'
 import { invalidationOf, recordInvalidates } from '../invalidation'
 import { sessionOf } from '../runtime/request-context'
 import { isSessionOriginAllowed, type SessionManager } from '../runtime/sessions'
@@ -51,13 +51,17 @@ function restoreText(typed: Record<string, unknown>, fields: Record<string, Form
 	;(target as Record<string, unknown>)[segments.at(-1)!] = (source as Record<string, unknown>)[segments.at(-1)!]
 }
 
-async function validateForm(schema: Schema, fields: Record<string, FormNode>): Promise<{ value: unknown } | { issues: ApiErrorIssue[]; echo: Record<string, unknown> }> {
+/**
+ * Validates the fields of a form, with a second attempt that reads their text as typed values.
+ * `echo` is the form as it was read, which is what goes back to the page if the submission fails.
+ */
+async function validateForm(schema: Schema, fields: Record<string, FormNode>): Promise<{ value: unknown; echo: Record<string, unknown> } | { issues: ApiErrorIssue[]; echo: Record<string, unknown> }> {
 	const pending = schema['~standard'].validate(fields)
 	// An asynchronous schema may have side effects (a lookup, a uniqueness check): it runs once, so
 	// its form fields get no second attempt with the typed reading of their text.
 	const asynchronous = typeof (pending as Partial<PromiseLike<unknown>>).then === 'function'
 	const first = await pending
-	if (!('issues' in first && first.issues)) return { value: (first as { value: unknown }).value }
+	if (!('issues' in first && first.issues)) return { value: (first as { value: unknown }).value, echo: fields }
 	const firstIssues = publicIssues(first.issues)
 	const plan = asynchronous
 		? undefined
@@ -67,7 +71,7 @@ async function validateForm(schema: Schema, fields: Record<string, FormNode>): P
 			)
 	if (!plan) return { issues: firstIssues, echo: fields }
 	const second = await schema['~standard'].validate(plan.value)
-	if (!('issues' in second && second.issues)) return { value: (second as { value: unknown }).value }
+	if (!('issues' in second && second.issues)) return { value: (second as { value: unknown }).value, echo: plan.value }
 	// The converted fields the schema still rejects, and the issues that belong to one.
 	const failing = new Set<string>()
 	for (const issue of second.issues) {
@@ -261,8 +265,9 @@ async function dispatchApiForm<P extends Schema | undefined, Q extends Schema | 
 		let body: unknown
 		if (definition.body) {
 			const checked = await validateForm(definition.body, parsed.fields)
+			// Also for a later failure, such as a `409` of the handler.
+			echo = checked.echo
 			if ('issues' in checked) {
-				echo = checked.echo
 				const filePaths = new Set(fileIssues.map((issue) => issue.path))
 				throw new InvalidInputError('INVALID_BODY', [...fileIssues, ...checked.issues.filter((issue) => !filePaths.has(issue.path))].slice(0, maxPublicIssues))
 			}
@@ -300,7 +305,7 @@ async function dispatchApiForm<P extends Schema | undefined, Q extends Schema | 
 			requestId: context.requestId,
 			...(issues ? { issues } : {}),
 			// Only the fields the route lists in `form.echo` travel back; by default, none.
-			...(echo && echoNames.length ? { values: echoValues(echo, echoNames) } : {}),
+			...(echo && echoNames.length ? echoForm(echo, echoNames) : {}),
 		}
 		return finish(seeOther(location, formFlashCookie(request, flash, location)), context)
 	}
