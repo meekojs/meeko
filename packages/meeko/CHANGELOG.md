@@ -1,5 +1,9 @@
 # Cambios de Meeko
 
+## Sin publicar
+
+- **`MEEK160` avisa de `bind:html` en una etiqueta HTML nativa.** `html` no es un atributo de ningún elemento: el HTML de un elemento se pinta con `html="expr"`, y con `bind:html` salía un atributo literal y el elemento quedaba vacío sin ningún error, por ejemplo al mover la prop `html` de `UIProse` a un `<div>`. Ahora `meeko check` y el editor avisan y proponen `html="…"`. Los componentes, que sí reciben `html` como prop, no avisan ([#1154](https://github.com/meekojs/meeko/issues/1154)).
+
 ## 2.16.0 — 2026-12-29
 
 - **Formatear un `.meeko` al guardar ya no espera al proyecto de TypeScript.** Prettier sólo necesita el texto, pero el servidor de lenguaje esperaba a recargar el proyecto: en una aplicación de 448 componentes, guardar después de que otro proceso cambiara un archivo tardaba unos 10 s y ahora unos 0,4 s. Además, las comprobaciones esperan a que termine el formato y la de contratos cede el turno ([#1196](https://github.com/meekojs/meeko/issues/1196)).

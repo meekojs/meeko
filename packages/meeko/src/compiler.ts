@@ -43,6 +43,7 @@ import { extractSourceMappings, markSource, remapDecodedRegions } from './compil
 import { scanInterpolations } from './compiler/parser/interpolation'
 import { compileError, locate, parseSfc } from './compiler/parser/sfc'
 import { attributeValueStart, decodeTemplateExpression, decodeTemplateText, expressionSourceOffset, isCustomElementTag, parseTemplate, templateElements } from './compiler/parser/template'
+import { bindHtmlHints } from './compiler/transforms/bind-html'
 import { conditionalAliasHints, prepareConditionals } from './compiler/transforms/conditionals'
 import { contentModelHints } from './compiler/transforms/content-model'
 import { branchTakes, correlatedBind, importedComponents, isBranchCondition, isCandidates, isComponentName, isLeaves, scriptValueNames, typeOnlyImports } from './compiler/transforms/dynamic-tag'
@@ -3536,6 +3537,8 @@ export function compile(source: string, filename = 'anonymous.meeko', options: C
 		...contentModelHints(source, filename, parsed),
 		// MEEK155: a signal bound without `.value` in an HTML attribute or an `if`.
 		...signalWithoutValueHints(source, filename, script.content, script.contentStart, parsed),
+		// MEEK160: `bind:html` on a native tag, which paints nothing.
+		...bindHtmlHints(source, filename, parsed),
 		// MEEK159: `if:when`, the deprecated alias of `if`.
 		...conditionalAliasHints(source, filename, conditionalAliases),
 	]
