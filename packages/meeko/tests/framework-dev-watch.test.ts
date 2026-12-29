@@ -64,10 +64,10 @@ test("the plugin adds its watch and scan exclusions to the user's Vite config", 
 		const crawled = await resolveServe({ server: { watch: { ignored: ['**/custom/**'] } } })
 		const ignored = crawled.server.watch?.ignored
 		assert.ok(Array.isArray(ignored) && ignored.includes('**/custom/**') && ignored.some((matcher) => typeof matcher === 'function'), String(ignored))
-		// Vite's own HTML crawl, outside `.meeko`.
-		assert.deepEqual(crawled.environments.client!.optimizeDeps.entries, ['**/*.html', '!**/__tests__/**', '!**/coverage/**', '!**/.meeko/**'])
+		// Vite's own HTML crawl, outside `.meeko` except the generated entries.
+		assert.deepEqual(crawled.environments.client!.optimizeDeps.entries, ['**/*.html', '!**/__tests__/**', '!**/coverage/**', '!**/.meeko/!(generated)/**'])
 		const explicit = await resolveServe({ optimizeDeps: { entries: 'src/*.html' } })
-		assert.deepEqual(explicit.environments.client!.optimizeDeps.entries, ['src/*.html', '!**/.meeko/**'])
+		assert.deepEqual(explicit.environments.client!.optimizeDeps.entries, ['src/*.html', '!**/.meeko/!(generated)/**'])
 		// An input names the scan entries itself; explicit entries would replace it.
 		const input = await resolveServe({ build: { rolldownOptions: { input: 'main.js' } } })
 		assert.equal(input.environments.client!.optimizeDeps.entries, undefined)

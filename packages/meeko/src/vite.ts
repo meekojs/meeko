@@ -1,7 +1,7 @@
-import type { Plugin } from 'vite'
+import type { Plugin, ViteDevServer } from 'vite'
 
 import { createHash } from 'node:crypto'
-import { realpathSync } from 'node:fs'
+import { existsSync, realpathSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -20,9 +20,10 @@ import { moduleSpecifiers } from './compiler/import-graph'
 import { sourceMapForCompiled } from './compiler/sourcemap'
 import { assertRouteBlockPlacement, isPageFile, routeBlockFile, routeBlockId, routeBlockSource, withoutRouteBlock } from './compiler/transforms/route-block'
 import { resolveProjectAliases, resolveProjectAliasesSync } from './framework/aliases'
-import { clientMiddlewareSource, clientPluginsSource, clientRoutesSource, clientSidecarsSource, portableErrorPage, readBuildAppData, serverAppSource } from './framework/app-manifest'
+import { clientMiddlewareSource, clientPluginsSource, clientRoutesSource, clientSidecarsSource, frameworkClientEntry, portableErrorPage, readBuildAppData, serverAppSource } from './framework/app-manifest'
 import { generateAppTypeForFile, generateAppTypes } from './framework/check-app'
 import { componentDirectories, discoverConfiguredRoutes, loadConfiguredModules, loadMeekoConfig, resolveConfigSources } from './framework/config'
+import { dependencyScanPlugin } from './framework/dependency-scan'
 import { type ChangeEmitter, completeSaveEvents, devScanIgnored, invalidateDevModules, isComponentSource, isDevWatchIgnored, isDiscoverySource, isModuleScript, meekoOptimizeInclude } from './framework/dev-watch'
 import { editorBridgeDirectory } from './framework/editor-bridge'
 import { extractRouteRender } from './framework/routes-discovery'
@@ -166,6 +167,7 @@ export function meeko(options: { /** @internal La CLI ya generó las declaracion
 	let aliasState: Promise<ProjectAliases> | undefined
 	// Vite's `resolve.alias` (the project's and the modules') runs first: Meeko leaves out the prefixes it takes.
 	let viteAlias: unknown
+	let devServer: ViteDevServer | undefined
 	const projectAliases = (): Promise<ProjectAliases> =>
 		(aliasState ??= resolveProjectAliases(root, undefined, { viteAlias })
 			// A configuration that fails is reported where it is loaded; resolution keeps the static reading.
@@ -294,6 +296,14 @@ export function meeko(options: { /** @internal La CLI ya generó las declaracion
 		}
 		return null
 	}
+	const appDependencyScan = () =>
+		dependencyScanPlugin({
+			root: () => root,
+			registry: autoImportRegistry,
+			sourceRoots: async () => (await resolveConfigSources(root)).map((source) => source.root),
+			container: () => devServer?.environments.client.pluginContainer,
+			virtualModules: [clientPagesModule, clientSidecarsModule, clientPluginsModule, clientMiddlewareModule],
+		})
 	return {
 		name: 'meeko:components',
 		enforce: 'pre',
@@ -514,13 +524,13 @@ export function meeko(options: { /** @internal La CLI ya generó las declaracion
 		},
 		async config(config, env) {
 			if (env.command !== 'serve') return undefined
+			// configResolved replaces this with the resolved root before the watcher starts.
+			root = resolve(config.root ?? '')
 			// No page may fetch the editor bridge descriptors and their token. Vite appends
 			// this to the user's `server.fs.deny`; without one, its defaults must stay.
 			const deny = [...(config.server?.fs?.deny === undefined ? await defaultFsDeny() : []), editorBridgeFsDeny]
 			// `server.watch: null` turns the watcher off; a merged object would turn it back on.
 			if (config.server?.watch === null) return { server: { fs: { deny } } }
-			// configResolved replaces this with the resolved root before the watcher starts.
-			root = resolve(config.root ?? '')
 			// Checks, editor tooling and builds rewrite `.meeko` files that Vite never
 			// loads; Vite appends this matcher to the user's `server.watch.ignored`.
 			return { server: { fs: { deny }, watch: { ignored: [(file: string) => isDevWatchIgnored(file, root)] } } }
@@ -531,19 +541,24 @@ export function meeko(options: { /** @internal La CLI ya generó las declaracion
 			handler(name, config, env) {
 				if (env.command !== 'serve') return undefined
 				const include = name === 'client' ? meekoOptimizeInclude(runtimeDirectory, config.optimizeDeps?.exclude) : []
-				const included = include.length ? { include } : {}
+				// An application of the framework: the scan starts at its client entry and finds what every page
+				// imports. A linked Meeko is served as source, so a later optimization does not duplicate it.
+				const scansApp = include.length > 0 && existsSync(join(root, frameworkClientEntry))
+				const included = include.length ? { include, ...(scansApp ? { rolldownOptions: { plugins: [appDependencyScan()] } } : {}) } : {}
+				const appEntries = scansApp ? [frameworkClientEntry] : []
 				const entries = config.optimizeDeps?.entries
-				// Explicit entries stay; Vite appends the exclusion to them.
-				if (entries !== undefined) return { optimizeDeps: { entries: [...devScanIgnored], ...included } }
+				// Explicit entries stay; Vite appends these to them.
+				if (entries !== undefined) return { optimizeDeps: { entries: [...appEntries, ...devScanIgnored], ...included } }
 				// An input names the scan entries itself; explicit entries would replace it.
 				if (config.input !== undefined || config.build?.rolldownOptions?.input !== undefined || config.build?.rollupOptions?.input !== undefined) {
 					return include.length ? { optimizeDeps: included } : undefined
 				}
 				// Vite's default crawl, every HTML file except tests and coverage, now outside `.meeko`.
-				return { optimizeDeps: { entries: ['**/*.html', '!**/__tests__/**', '!**/coverage/**', ...devScanIgnored], ...included } }
+				return { optimizeDeps: { entries: [...appEntries, '**/*.html', '!**/__tests__/**', '!**/coverage/**', ...devScanIgnored], ...included } }
 			},
 		},
 		async configureServer(server) {
+			devServer = server
 			completeSaveEvents(server.watcher as ChangeEmitter)
 			// Registered before any other listener: a transform after the event reads the registry again.
 			server.watcher.on('all', resetAutoImportRegistry)

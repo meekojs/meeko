@@ -3,6 +3,7 @@
 ## Sin publicar
 
 - **`MEEK160` avisa de `bind:html` en una etiqueta HTML nativa.** `html` no es un atributo de ningún elemento: el HTML de un elemento se pinta con `html="expr"`, y con `bind:html` salía un atributo literal y el elemento quedaba vacío sin ningún error, por ejemplo al mover la prop `html` de `UIProse` a un `<div>`. Ahora `meeko check` y el editor avisan y proponen `html="…"`. Los componentes, que sí reciben `html` como prop, no avisan ([#1154](https://github.com/meekojs/meeko/issues/1154)).
+- **`meeko dev` encuentra al arrancar los paquetes que importa cada página,** y no en su primera visita. Con la caché de Vite vacía, abrir una página que importaba un paquete que las demás no usaban recargaba el navegador, y podía dejar dos copias del runtime: la navegación se perdía con «onMounted() must be called while a component script runs», o la página no hidrataba con «Missing Meeko context», como con `UIApp` si el WebSocket de HMR no conectaba. El primer arranque lee los componentes que alcanza el navegador, alrededor de 1 ms por archivo; los siguientes usan la caché. Un paquete que Vite no pueda empaquetar para el navegador falla ahora al arrancar: añádelo a `optimizeDeps.exclude` ([#704](https://github.com/meekojs/meeko/issues/704)).
 
 ## 2.16.0 — 2026-12-29
 

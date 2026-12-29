@@ -1,0 +1,122 @@
+import type { ChildProcess } from 'node:child_process'
+
+import assert from 'node:assert/strict'
+import { spawn } from 'node:child_process'
+import { once } from 'node:events'
+import { cp, readFile } from 'node:fs/promises'
+import { createServer } from 'node:net'
+import { join } from 'node:path'
+import { test } from 'node:test'
+
+import { writeFrameworkApp } from './helpers/framework-app.ts'
+import { repositoryRoot, stopChild, tempProject, writeProjectFiles } from './helpers/temp-project.ts'
+
+async function freePort(): Promise<number> {
+	const server = createServer().listen(0, '127.0.0.1')
+	await once(server, 'listening')
+	const address = server.address()
+	assert.ok(address && typeof address !== 'string')
+	server.close()
+	await once(server, 'close')
+	return address.port
+}
+
+/** A package that uses the runtime, as `@meekojs/utils/composables` does. */
+const runtimePackage = (name: string): Record<string, string> => ({
+	[`node_modules/${name}/package.json`]: JSON.stringify({ name, version: '1.0.0', type: 'module', exports: './index.js' }),
+	[`node_modules/${name}/index.js`]: 'import { onMounted } from "@meekojs/meeko";\nexport const useLate = () => onMounted(() => {});\n',
+})
+
+const page = (script: string, template = '<p>Page</p>', server = ''): string => `${server}<script lang="ts">\n${script}\n</script>\n<template>${template}</template>\n`
+
+/**
+ * Runs `meeko dev` without Vite's cache on an application with an installed copy of Meeko: a linked
+ * one is served as source, without the optimizer.
+ */
+async function startInstalledApp(context: { after(fn: () => Promise<void>): void }, files: Readonly<Record<string, string>>): Promise<{ root: string; origin: string; logs: () => string }> {
+	let child: ChildProcess | undefined
+	const root = await tempProject(context, 'dependency-scan', () => stopChild(child))
+	await writeFrameworkApp(root)
+	await writeProjectFiles(root, files)
+	const installed = join(root, 'node_modules', '@meekojs', 'meeko')
+	for (const entry of ['package.json', 'dist', 'bin']) await cp(join(repositoryRoot, entry), join(installed, entry), { recursive: true })
+	const port = await freePort()
+	const running = spawn(process.execPath, [join(installed, 'dist', 'cli.js'), 'dev', root], {
+		cwd: root,
+		env: { ...process.env, PORT: String(port), MEEKO_HMR_PORT: String(await freePort()), MEEKO_EDITOR_BRIDGE: '0', PORTLESS: '0' },
+		stdio: ['ignore', 'pipe', 'pipe'],
+		windowsHide: true,
+	})
+	child = running
+	let logs = ''
+	for (const stream of [running.stdout, running.stderr]) stream.on('data', (chunk: Buffer) => (logs += chunk.toString()))
+	const start = Date.now()
+	while (!logs.includes(`http://localhost:${port}\n`)) {
+		if (running.exitCode !== null || Date.now() - start > 30_000) throw new Error(`meeko dev did not listen: ${logs}`)
+		await new Promise((done) => setTimeout(done, 25))
+	}
+	return { root, origin: `http://127.0.0.1:${port}`, logs: () => logs }
+}
+
+const load = async (origin: string, path: string): Promise<string> => {
+	const response = await fetch(new URL(path, origin))
+	const code = await response.text()
+	assert.equal(response.status, 200, `${path}: ${code}`)
+	return code
+}
+
+/** The URL with which `code` imports the optimized dependency `name`. */
+function optimizedUrl(code: string, name: string): string {
+	const url = new RegExp(String.raw`"(/[^"]*/deps/${name}\.js\?v=[^"]+)"`).exec(code)?.[1]
+	assert.ok(url, `${name} is not an optimized import of: ${code}`)
+	return url
+}
+
+/** The version of the shared chunks, the runtime among them, that an optimized module imports. */
+const chunkVersions = (code: string): Set<string> => new Set(Array.from(code.matchAll(/from\s*"[^"]+\?v=([^"&]+)"/g), ([, version]) => version!))
+
+test('the first visit to a page whose package no other page imports keeps a single runtime', { timeout: 90_000 }, async (context) => {
+	const { origin, logs } = await startInstalledApp(context, {
+		...runtimePackage('late-package'),
+		'app/pages/later.meeko': page('import { useLate } from "late-package";\nuseLate();'),
+	})
+	const framework = await load(origin, optimizedUrl(await load(origin, '/.meeko/generated/entry-client.ts'), '@meekojs_meeko_framework'))
+	const late = await load(origin, optimizedUrl(await load(origin, '/app/pages/later.meeko?import'), 'late-package'))
+	assert.equal(chunkVersions(framework).size, 1, framework)
+	assert.deepEqual(chunkVersions(late), chunkVersions(framework), logs())
+})
+
+test('the dependency scan finds what the browser imports from every page, and nothing else', { timeout: 90_000 }, async (context) => {
+	const found = ['late-script', 'late-composable', 'late-template', 'late-component', 'late-sidecar', 'late-plugin']
+	const absent = ['server-only', 'only-types', 'excluded-package']
+	const { root, origin, logs } = await startInstalledApp(context, {
+		...Object.assign({}, ...[...found, ...absent].map(runtimePackage)),
+		'meeko.config.ts': 'import { defineMeekoConfig } from "@meekojs/meeko/framework";\n\nexport default defineMeekoConfig({ modules: ["./modules/exclude"] });\n',
+		'modules/exclude.ts': `import { defineMeekoModule } from "@meekojs/meeko/framework";
+
+export default defineMeekoModule({
+	meta: { name: "exclude" },
+	setup: (_options, meeko) => meeko.addVitePlugin({ name: "exclude", config: () => ({ optimizeDeps: { exclude: ["excluded-package"] } }) }),
+});
+`,
+		'app/pages/script.meeko': page('import { useLate } from "late-script";\nimport { useLate as other } from "excluded-package";\nimport type { Late } from "only-types";\nuseLate();\nother();\nconst late: Late | undefined = undefined;', '<p>{String(late)}</p>', '<script server lang="ts">\nimport { useLate } from "server-only";\nexport const data = String(useLate);\n</script>\n'),
+		// Autoimports: a composable from the script, a value and a component from the template.
+		'app/pages/autoimport.meeko': page('useComposed();', '<LateCard /><p>{lateLabel()}</p>'),
+		'app/composables/useComposed.ts': 'import { useLate } from "late-composable";\nexport const useComposed = () => useLate();\n',
+		'app/utils/lateLabel.ts': 'import { useLate } from "late-template";\nexport const lateLabel = () => typeof useLate;\n',
+		'app/components/LateCard.meeko': page('import { useLate } from "late-component";\nuseLate();'),
+		'app/pages/browser.meeko': page('const props = defineProps<{ data?: unknown }>();', '<p>{String(props.data)}</p>', '<script server lang="ts">\nimport { useLate } from "late-sidecar";\nexport const route = definePage({ render: "client", load: () => typeof useLate });\n</script>\n'),
+		'app/plugins/late.client.ts': 'import { useLate } from "late-plugin";\nexport default defineMeekoPlugin(() => void useLate);\n',
+		// A page that cannot load must not leave the others without their dependencies.
+		'app/pages/broken.meeko': page('import missing from "not-installed";\nimport { value } from "../utils/unfinished";\nconst label = String(missing) + value;', '<p>{label}</p>'),
+		'app/utils/unfinished.ts': 'export const value = (;\n',
+	})
+	// The optimizer answers once it has written its result.
+	await load(origin, optimizedUrl(await load(origin, '/.meeko/generated/entry-client.ts'), '@meekojs_meeko_framework'))
+	const { optimized } = JSON.parse(await readFile(join(root, 'node_modules', '.vite', 'deps', '_metadata.json'), 'utf8')) as { optimized: Record<string, unknown> }
+	assert.deepEqual(
+		Object.keys(optimized).filter((name) => !name.startsWith('@meekojs/')),
+		found.toSorted(),
+		logs(),
+	)
+})
