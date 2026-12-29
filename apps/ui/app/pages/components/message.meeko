@@ -336,7 +336,7 @@
 					compact
 					own
 					status="read"
-					style="--message-background: light-dark(#e3e8ff, #2b3163); --message-radius: 1rem 1rem 0.25rem 1rem; --quote-accent: var(--color-info)"
+					style="--message-background: color-mix(in srgb, var(--color-info) 20%, var(--color-bg-level-1)); --message-radius: 1rem 1rem 0.25rem 1rem; --quote-accent: var(--color-info)"
 					bind:time="TIME"
 				>
 					<snippet name="quote">
