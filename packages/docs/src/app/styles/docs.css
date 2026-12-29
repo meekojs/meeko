@@ -112,6 +112,8 @@
 	}
 	.docs-showcase > div {
 		display: grid;
+		/* A long line of code scrolls in its box: with an automatic column, the page would be wider than a phone. */
+		grid-template-columns: minmax(0, 1fr);
 		gap: 1.25rem;
 		min-width: 0;
 	}

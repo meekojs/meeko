@@ -66,6 +66,7 @@ test('production i18n documentation renders guides, translates, switches locale 
 					return Object.values(tops)
 				})
 				assert.ok(['1,1,1,1', '2,2'].includes(rows.join()), `the cards at ${width}: ${rows.join('+')}`)
+				assert.ok(await page.evaluate(() => globalThis.document.documentElement.scrollWidth <= globalThis.innerWidth), `no horizontal scroll at ${width}`)
 			}
 			await page.setViewportSize({ width: 1440, height: 1000 })
 			// The generated /en and /ar routes reuse the pages; each localized page declares its versions.
