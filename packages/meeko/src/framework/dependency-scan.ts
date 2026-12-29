@@ -11,6 +11,7 @@ import { applyAutoImports } from '../autoimports/transform'
 import { transformTypeScriptAutoImports } from '../autoimports/typescript'
 import { parseSfc } from '../compiler/parser/sfc'
 import { parseTemplate } from '../compiler/parser/template'
+import { checkDependency, dependencyScanName, packageImport, resolveWithoutOptimizer } from './dependency-bundle'
 
 /** The directives without `:` whose value is an expression; any other plain attribute is text. */
 const expressionAttributes: ReadonlySet<string> = new Set(['if', 'else-if', 'html', 'model', 'args', 'snippet'])
@@ -60,7 +61,7 @@ export interface DependencyScanOptions {
 	/** Folders of the project and its layers. */
 	readonly sourceRoots: () => Promise<readonly string[]>
 	/** Plugins of the browser environment, which resolve and load the modules that Meeko generates. */
-	readonly container: () => DevEnvironment['pluginContainer'] | undefined
+	readonly environment: () => DevEnvironment | undefined
 	/** Ids of the generated modules that import code of the application. */
 	readonly virtualModules: readonly string[]
 }
@@ -72,12 +73,13 @@ export interface DependencyScanOptions {
  * again and renames the shared chunks. The modules that load from then on import a second copy of the
  * runtime: `onMounted() must be called while a component script runs`, `Missing Meeko context`.
  *
- * A file that does not parse, or a package that is not installed, would stop the whole scan: they are
- * left out, and only the page that needs them fails, with its own error, when it loads.
+ * A file that does not parse, or a package that is not installed, would stop the whole scan, and a
+ * package that Vite cannot bundle, the whole optimization: they are left out, and only the page that
+ * needs them fails, with its own error, when it loads.
  *
  * Vite runs the same plugins when it bundles the dependencies; there this one does nothing.
  */
-export function dependencyScanPlugin({ root, registry, sourceRoots, container, virtualModules }: DependencyScanOptions): Rolldown.Plugin {
+export function dependencyScanPlugin({ root, registry, sourceRoots, environment, virtualModules }: DependencyScanOptions): Rolldown.Plugin {
 	const generated = virtualModules.map((id) => id.replace(/[^\w:-]/g, String.raw`\$&`)).join('|')
 	const routeBlock = String.raw`\.meeko\?meeko-route&lang\.ts$`
 	const crawled = new RegExp(String.raw`^\0?(?:${generated})$|\.meeko$|${routeBlock}`)
@@ -88,20 +90,20 @@ export function dependencyScanPlugin({ root, registry, sourceRoots, container, v
 		return transformTypeScriptAutoImports(source, id, root(), await registry(), await sourceRoots(), scope) ?? source
 	}
 	return {
-		name: 'meeko:dependency-scan',
+		name: dependencyScanName,
 		buildStart({ input }) {
 			// The scan has a list of entry files; the optimizer, a name for each dependency.
 			scanning = Array.isArray(input)
 		},
 		resolveId: {
 			// Those modules, and any package.
-			filter: { id: [crawled, /^[\w@][^:]/] },
+			filter: { id: [crawled, packageImport] },
 			async handler(id, importer) {
-				if (!scanning || !importer) return undefined
-				// `scan`, as Vite's own: the resolution must not register the dependency.
-				const resolved = await container()?.resolveId(id, importer, { scan: true } as object)
-				if (crawled.test(id)) return resolved?.id
-				return resolved ? undefined : { id, external: true }
+				const client = environment()
+				if (!scanning || !importer || !client) return undefined
+				const file = (await resolveWithoutOptimizer(client, id, importer))?.id
+				if (crawled.test(id)) return file
+				return file !== undefined && (await checkDependency(client, id, file)).bundles ? undefined : { id, external: true }
 			},
 		},
 		load: {
@@ -109,7 +111,7 @@ export function dependencyScanPlugin({ root, registry, sourceRoots, container, v
 			async handler(id) {
 				if (!scanning) return undefined
 				if (id.endsWith('.meeko')) return { code: await readFile(id, 'utf8'), moduleType: 'ts' }
-				const loaded = await container()?.load(id)
+				const loaded = await environment()?.pluginContainer.load(id)
 				const code = typeof loaded === 'string' ? loaded : loaded?.code
 				return code === undefined ? undefined : { code, moduleType: 'ts' }
 			},

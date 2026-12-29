@@ -120,3 +120,41 @@ export default defineMeekoModule({
 		logs(),
 	)
 })
+
+/** A package whose browser entry is `index.js`, with other files beside it. */
+const packageWith = (name: string, index: string, files: Readonly<Record<string, string>> = {}): Record<string, string> => ({
+	[`node_modules/${name}/package.json`]: JSON.stringify({ name, version: '1.0.0', type: 'module', exports: './index.js' }),
+	...Object.fromEntries(Object.entries({ 'index.js': index, ...files }).map(([file, content]) => [`node_modules/${name}/${file}`, content])),
+})
+
+test('a package that Vite cannot bundle leaves the rest of the application working', { timeout: 90_000 }, async (context) => {
+	const broken = {
+		'native-addon': packageWith('native-addon', 'import { createRequire } from "node:module";\nimport addon from "./addon.node";\nexport const value = addon ?? createRequire;\n', { 'addon.node': '\u007fELF\u0000\u0001 not JavaScript' }),
+		'component-reexport': packageWith('component-reexport', 'export { hydrate as value } from "./Card.meeko";\n', { 'Card.meeko': page('const label = "card";', '<p>{label}</p>') }),
+		'syntax-error': packageWith('syntax-error', 'export const value = (;\n'),
+		'missing-export': packageWith('missing-export', 'import { absent } from "./other.js";\nexport const value = absent;\n', { 'other.js': 'export const present = 1;\n' }),
+		'missing-file': packageWith('missing-file', 'export { value } from "./absent.js";\n'),
+	}
+	const { root, origin, logs } = await startInstalledApp(context, {
+		...runtimePackage('late-package'),
+		'app/pages/later.meeko': page('import { useLate } from "late-package";\nuseLate();'),
+		...Object.assign({}, ...Object.values(broken)),
+		...Object.fromEntries(Object.keys(broken).map((name) => [`app/pages/${name}.meeko`, page(`onMounted(async () => void (await import("${name}")));`)])),
+	})
+	// The optimizer answers with the runtime once it has bundled the other packages.
+	await load(origin, optimizedUrl(await load(origin, '/.meeko/generated/entry-client.ts'), '@meekojs_meeko_framework'))
+	const { optimized } = JSON.parse(await readFile(join(root, 'node_modules', '.vite', 'deps', '_metadata.json'), 'utf8')) as { optimized: Record<string, unknown> }
+	assert.deepEqual(
+		Object.keys(optimized).filter((name) => !name.startsWith('@meekojs/')),
+		['late-package'],
+		logs(),
+	)
+	// An import that the scan could not see, as with Vite's cache.
+	const added = packageWith('added-later', 'export const value = (;\n')
+	await writeProjectFiles(root, { ...added, 'app/utils/added.ts': 'export const added = () => import("added-later");\n' })
+	const importers = { ...Object.fromEntries(Object.keys(broken).map((name) => [name, `/app/pages/${name}.meeko?import`])), 'added-later': '/app/utils/added.ts' }
+	for (const [name, importer] of Object.entries(importers)) {
+		assert.match(await load(origin, importer), new RegExp(String.raw`"/node_modules/${name}/index\.js`), `${name} is not optimized`)
+		assert.match(logs(), new RegExp(String.raw`"${name}".*optimizeDeps\.exclude`), `the terminal names ${name}`)
+	}
+})

@@ -23,6 +23,7 @@ import { resolveProjectAliases, resolveProjectAliasesSync } from './framework/al
 import { clientMiddlewareSource, clientPluginsSource, clientRoutesSource, clientSidecarsSource, frameworkClientEntry, portableErrorPage, readBuildAppData, serverAppSource } from './framework/app-manifest'
 import { generateAppTypeForFile, generateAppTypes } from './framework/check-app'
 import { componentDirectories, discoverConfiguredRoutes, loadConfiguredModules, loadMeekoConfig, resolveConfigSources } from './framework/config'
+import { unoptimizedDependency } from './framework/dependency-bundle'
 import { dependencyScanPlugin } from './framework/dependency-scan'
 import { type ChangeEmitter, completeSaveEvents, devScanIgnored, invalidateDevModules, isComponentSource, isDevWatchIgnored, isDiscoverySource, isModuleScript, meekoOptimizeInclude } from './framework/dev-watch'
 import { editorBridgeDirectory } from './framework/editor-bridge'
@@ -168,6 +169,8 @@ export function meeko(options: { /** @internal La CLI ya generó las declaracion
 	// Vite's `resolve.alias` (the project's and the modules') runs first: Meeko leaves out the prefixes it takes.
 	let viteAlias: unknown
 	let devServer: ViteDevServer | undefined
+	// Whether Vite optimizes the packages of an application of the framework.
+	let scansApp = false
 	const projectAliases = (): Promise<ProjectAliases> =>
 		(aliasState ??= resolveProjectAliases(root, undefined, { viteAlias })
 			// A configuration that fails is reported where it is loaded; resolution keeps the static reading.
@@ -301,7 +304,7 @@ export function meeko(options: { /** @internal La CLI ya generó las declaracion
 			root: () => root,
 			registry: autoImportRegistry,
 			sourceRoots: async () => (await resolveConfigSources(root)).map((source) => source.root),
-			container: () => devServer?.environments.client.pluginContainer,
+			environment: () => devServer?.environments.client,
 			virtualModules: [clientPagesModule, clientSidecarsModule, clientPluginsModule, clientMiddlewareModule],
 		})
 	return {
@@ -325,7 +328,10 @@ export function meeko(options: { /** @internal La CLI ya generó las declaracion
 				return resolved ? routeBlockId(resolved.id) : null
 			}
 			// Path aliases. A `resolve.alias` of the project or of a module runs before this plugin and wins.
-			return importer ? resolveAlias(this, id, importer, Boolean(options?.ssr || ssrBuild), options) : null
+			if (!importer) return null
+			const aliased = await resolveAlias(this, id, importer, Boolean(options?.ssr || ssrBuild), options)
+			if (aliased || !scansApp || this.environment.name !== 'client' || this.environment.mode !== 'dev') return aliased
+			return unoptimizedDependency(this.environment, id, importer, options)
 		},
 		async load(id, options) {
 			const page = routeBlockFile(id)
@@ -435,8 +441,8 @@ export function meeko(options: { /** @internal La CLI ya generó las declaracion
 				for (const { value, typeOnly } of moduleSpecifiers(code, id)) {
 					// A type-only import (`import type { UIOptions } from "@meekojs/ui"`) is erased: it loads nothing.
 					if (typeOnly) continue
-					// `skipSelf` also skips this plugin's aliases: resolve them here.
-					const dependency = (await resolveAlias(this, value, id, false)) ?? (await this.resolve(value, id, { skipSelf: true }))
+					// As when it loads: with this plugin's aliases, and without optimizing a package that Vite cannot bundle.
+					const dependency = await this.resolve(value, id, { skipSelf: false })
 					if (dependency && serverOnly(normalizePath(dependency.id))) {
 						const names = autoimported.get(value)
 						throw new Error(names ? `Client module ${id} imports server-only module ${value} through autoimport ${names.join(', ')}` : `Client module ${id} imports server-only module ${value}`)
@@ -543,9 +549,10 @@ export function meeko(options: { /** @internal La CLI ya generó las declaracion
 				const include = name === 'client' ? meekoOptimizeInclude(runtimeDirectory, config.optimizeDeps?.exclude) : []
 				// An application of the framework: the scan starts at its client entry and finds what every page
 				// imports. A linked Meeko is served as source, so a later optimization does not duplicate it.
-				const scansApp = include.length > 0 && existsSync(join(root, frameworkClientEntry))
-				const included = include.length ? { include, ...(scansApp ? { rolldownOptions: { plugins: [appDependencyScan()] } } : {}) } : {}
-				const appEntries = scansApp ? [frameworkClientEntry] : []
+				const scansClient = include.length > 0 && existsSync(join(root, frameworkClientEntry))
+				const included = include.length ? { include, ...(scansClient ? { rolldownOptions: { plugins: [appDependencyScan()] } } : {}) } : {}
+				if (scansClient) scansApp = true
+				const appEntries = scansClient ? [frameworkClientEntry] : []
 				const entries = config.optimizeDeps?.entries
 				// Explicit entries stay; Vite appends these to them.
 				if (entries !== undefined) return { optimizeDeps: { entries: [...appEntries, ...devScanIgnored], ...included } }
