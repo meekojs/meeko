@@ -7,7 +7,11 @@ import { cp, readFile } from 'node:fs/promises'
 import { createServer } from 'node:net'
 import { join } from 'node:path'
 import { test } from 'node:test'
+import { transformWithOxc } from 'vite'
 
+import type { AutoImport } from '../src/autoimports/registry.ts'
+
+import { componentImports } from '../src/framework/dependency-scan.ts'
 import { writeFrameworkApp } from './helpers/framework-app.ts'
 import { repositoryRoot, stopChild, tempProject, writeProjectFiles } from './helpers/temp-project.ts'
 
@@ -182,4 +186,37 @@ test('the application gets its own version of a package that a component of node
 	for (const file of ['pages/layer', 'components/LayerCard']) {
 		assert.match(await load(origin, `/node_modules/layer/app/${file}.meeko?import`), /"\/node_modules\/layer\/node_modules\/layer-dependency\/index\.js/)
 	}
+})
+
+test('the imports of a component include every name that its template reads', async () => {
+	const entry = (name: string, scope: AutoImport['scope'], component = false, file = `/app/${name}`): AutoImport => ({ name, imported: name, file, scope, typeOnly: false, component })
+	const registry = [
+		...['late', 'other', 'get', 'type'].map((name) => entry(name, 'app')),
+		...['CardA', 'CardB', 'CardC'].map((name) => entry(name, 'app', true, `/app/${name}.meeko`)),
+		entry('database', 'server'),
+		entry('twice', 'app', false, '/app/one'),
+		entry('twice', 'app', false, '/app/two'),
+	]
+	const cases: readonly { name: string; template: string; script?: string; imports: readonly string[] }[] = [
+		{ name: 'the components of is', template: '<component is="late ? CardA : CardB" />', imports: ['late', 'CardA', 'CardB'] },
+		{ name: 'a component named by a string in is', template: `<component is="ok ? 'CardC' : 'a'" />`, script: 'const ok = true;', imports: ['CardC'] },
+		{ name: 'the object of bind', template: '<div bind="late()"></div>', imports: ['late'] },
+		{ name: 'an apostrophe between two expressions', template: "<p>{other} it's {late()}</p>", imports: ['late', 'other'] },
+		{ name: 'an expression with entities', template: '<p>{other &amp;&amp; late}</p>', imports: ['late', 'other'] },
+		{ name: 'the text between two expressions', template: '<p>{other} late {other}</p>', imports: ['other'] },
+		{ name: 'a contextual keyword', template: '<p>{get(type)}</p>', imports: ['get', 'type'] },
+		{ name: 'a reserved word', template: '<p>{typeof late === "string" ? true : this}</p>', imports: ['late'] },
+		{ name: 'a server name used as a key', template: '<p>{late({ database: 1 })}</p>', imports: ['late'] },
+		{ name: 'an ambiguous name used as a loop variable', template: '<p each:of="[1]" each:as="twice">{late(twice)}</p>', imports: ['late'] },
+		{ name: 'an import of the script that is also a server name', template: '<p>{database}</p>', script: 'import { database } from "package";', imports: ['database'] },
+	]
+	const wrong: string[] = []
+	for (const { name, template, script = '', imports } of cases) {
+		const code = componentImports(page(script, template), '/app/page.meeko', registry)
+		// As the scan reads it: without the imports that only types use.
+		const { code: output } = await transformWithOxc(code, 'page.ts', { lang: 'ts' })
+		const found = Array.from(output.matchAll(/^import (?:\* as (\w+)|\{ (\w+)[^}]*\}) from/gm), ([, namespace, named]) => namespace ?? named).toSorted()
+		if (found.join() !== imports.toSorted().join()) wrong.push(`${name}: ${found.join()}`)
+	}
+	assert.deepEqual(wrong, [])
 })

@@ -1,39 +1,64 @@
 import type { DevEnvironment, Rolldown } from 'vite'
 
-import ts from '@typescript/typescript6'
 import { readFile } from 'node:fs/promises'
 import { transformWithOxc } from 'vite'
 
 import type { AutoImport } from '../autoimports/registry'
 import type { TemplateNode } from '../compiler/parser/template'
 
-import { applyAutoImports } from '../autoimports/transform'
+import { autoImportsByName } from '../autoimports/registry'
+import { applyAutoImports, freeReferences } from '../autoimports/transform'
 import { transformTypeScriptAutoImports } from '../autoimports/typescript'
+import { scanInterpolations } from '../compiler/parser/interpolation'
 import { parseSfc } from '../compiler/parser/sfc'
-import { parseTemplate } from '../compiler/parser/template'
+import { decodeTemplateExpression, parseTemplate } from '../compiler/parser/template'
+import { isComponentName, isLeaves } from '../compiler/transforms/dynamic-tag'
 import { checkDependency, dependencyScanName, inNodeModules, packageImport, resolveWithoutOptimizer } from './dependency-bundle'
 
-/** The directives without `:` whose value is an expression; any other plain attribute is text. */
-const expressionAttributes: ReadonlySet<string> = new Set(['if', 'else-if', 'html', 'model', 'args', 'snippet'])
+/**
+ * The attributes without `:` whose value is an expression, on any tag: `is` belongs to `<component>`
+ * and `for` to `<MeekoAwait>`, and their text elsewhere names nothing. Any other plain attribute is text.
+ */
+const expressionAttributes: ReadonlySet<string> = new Set(['if', 'else-if', 'html', 'model', 'args', 'snippet', 'bind', 'is', 'for'])
 
-/** Adds to `names` the identifiers that `expression` reads, without the properties after a dot. */
-function addIdentifiers(expression: string, names: Set<string>): void {
-	const scanner = ts.createScanner(ts.ScriptTarget.Latest, true, ts.LanguageVariant.Standard, expression)
-	let previous = ts.SyntaxKind.Unknown
-	for (let token = scanner.scan(); token !== ts.SyntaxKind.EndOfFileToken; token = scanner.scan()) {
-		if (token === ts.SyntaxKind.Identifier && previous !== ts.SyntaxKind.DotToken && previous !== ts.SyntaxKind.QuestionDotToken) names.add(scanner.getTokenText())
-		previous = token
+/** Words that TypeScript reads as names, but that a module reserves. */
+const reservedInModules: ReadonlySet<string> = new Set(['await', 'implements', 'interface', 'let', 'package', 'private', 'protected', 'public', 'static', 'yield'])
+
+/** The expressions of a template node: its directives, its text and the component that it renders. */
+function nodeExpressions(node: TemplateNode, source: string): string[] {
+	const found = node.componentName === undefined ? [] : [node.componentName]
+	for (const { name, value } of node.attrs ?? []) {
+		if (!name.includes(':') && !expressionAttributes.has(name)) continue
+		found.push(value)
+		// `is="to ? 'MeekoLink' : 'a'"`: a string names a component too.
+		if (name === 'is') found.push(...isLeaves(value).flatMap(({ literal }) => (literal !== undefined && isComponentName(literal) ? [literal] : [])))
 	}
+	if (node.nodeName === '#text') for (const { expression } of scanInterpolations(source.slice(node.start, node.end)).segments) found.push(decodeTemplateExpression(expression).text)
+	return found
 }
 
-function addTemplateNames(node: TemplateNode, names: Set<string>): void {
-	if (node.componentName !== undefined) names.add(node.componentName.split('.')[0]!)
-	for (const { name, value } of node.attrs ?? []) if (name.includes(':') || expressionAttributes.has(name)) addIdentifiers(value, names)
-	if (node.nodeName === '#text') {
-		const expressions = /\{([^]*)\}/.exec(node.value ?? '')?.[1]
-		if (expressions) addIdentifiers(expressions, names)
+function addTemplateNames(node: TemplateNode, source: string, names: Set<string>): void {
+	for (const expression of nodeExpressions(node, source)) {
+		for (const { name, value } of freeReferences(`(${expression})`, 'expression.ts')) if (value && name && !reservedInModules.has(name)) names.add(name)
 	}
-	for (const child of [...(node.childNodes ?? []), ...(node.content?.childNodes ?? [])]) addTemplateNames(child, names)
+	for (const child of [...(node.childNodes ?? []), ...(node.content?.childNodes ?? [])]) addTemplateNames(child, source, names)
+}
+
+const browserRegistries = new WeakMap<readonly AutoImport[], readonly AutoImport[]>()
+
+/**
+ * The autoimports that a component can use in the browser. The template is read without its scopes,
+ * so a loop variable may look like one of the server or like an ambiguous one, which is an error.
+ */
+function browserAutoImports(registry: readonly AutoImport[]): readonly AutoImport[] {
+	let usable = browserRegistries.get(registry)
+	if (!usable) {
+		const browser = registry.filter(({ scope }) => scope !== 'server')
+		const names = autoImportsByName(browser)
+		usable = browser.filter(({ name }) => names.get(name)!.length === 1)
+		browserRegistries.set(registry, usable)
+	}
+	return usable
 }
 
 /**
@@ -44,14 +69,8 @@ function addTemplateNames(node: TemplateNode, names: Set<string>): void {
 export function componentImports(source: string, filename: string, registry: readonly AutoImport[]): string {
 	const sfc = parseSfc(source, filename)
 	const names = new Set<string>()
-	addTemplateNames(parseTemplate(source, sfc.template, filename), names)
-	const code = `${sfc.script.content}\nvoid [${[...names].join(', ')}];\n`
-	try {
-		return applyAutoImports(code, filename, registry, 'client')
-	} catch {
-		// An autoimport that the browser does not have, or an ambiguous one: the page reports it when it loads.
-		return code
-	}
+	addTemplateNames(parseTemplate(source, sfc.template, filename), source, names)
+	return applyAutoImports(`${sfc.script.content}\nvoid [${[...names].join(', ')}];\n`, filename, browserAutoImports(registry), 'client')
 }
 
 /** What {@link dependencyScanPlugin} reads of the Meeko plugin that adds it. */
