@@ -37,8 +37,16 @@ import { hasFrameworkTsconfigs, prepareFrameworkTypeDeclarations } from './type-
 import { usedComponents } from './used-components'
 import { withModules } from './vite-config'
 
-/** Bit de `light-dark()` en `lightningcss.Features`; debe conservarse para seguir el tema elegido. */
+/** Bit de `light-dark()` en `lightningcss.Features`; debe conservarse para seguir el `color-scheme` del elemento. */
 const lightningCssLightDark = 1 << 20
+
+/**
+ * Opciones de CSS del build del cliente. La bajada de Lightning CSS convierte `light-dark()` en variables
+ * que sólo siguen `prefers-color-scheme`, pero el tema explícito de Meeko y las superficies invertidas de UI
+ * cambian `color-scheme` en el propio elemento. Se excluye siempre, con o sin `theme`: la función nativa sí
+ * lo sigue y, sin `theme`, el resultado en producción coincide con el de `meeko dev`.
+ */
+export const clientCssOptions = (): { lightningcss: { exclude: number } } => ({ lightningcss: { exclude: lightningCssLightDark } })
 
 /** The module that replaces Meeko's HTML parser for CSP hashes in a Worker without `contentSecurityPolicy`. */
 const documentHashesStub = '\0meeko:document-hashes'
@@ -201,9 +209,7 @@ export async function buildProject(projectRoot: string, options: BuildProjectOpt
 	await build({
 		root,
 		configFile: false,
-		// La bajada de Lightning CSS sigue `prefers-color-scheme`, pero el tema explícito de Meeko
-		// cambia `color-scheme` en `<html>` aunque difiera del sistema. La función nativa sí lo sigue.
-		...(config.theme === undefined || config.theme === false ? {} : { css: { lightningcss: { exclude: lightningCssLightDark } } }),
+		css: clientCssOptions(),
 		plugins: [componentsInUse, meeko()],
 		logLevel: 'warn',
 		build: {
