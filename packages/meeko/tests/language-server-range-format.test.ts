@@ -4,7 +4,8 @@ import assert from 'node:assert/strict'
 import { after, before, describe, test } from 'node:test'
 import { TextDocument } from 'vscode-languageserver-textdocument'
 
-import type { LanguageProject } from './language-server-workspace.ts'
+import type { FormattingTarget } from '../src/language-server/features.ts'
+import type { LanguageProject, OpenedComponent } from './language-server-workspace.ts'
 
 import { formatting } from '../src/language-server/features.ts'
 import { editsWithin, rangeFormatting } from '../src/language-server/range-format.ts'
@@ -24,6 +25,8 @@ const lines = (start: number, end: number): Range => ({ start: { line: start, ch
 const options = { tabSize: 2, insertSpaces: true }
 /** The bundled Prettier with the editor's options: the repository's configuration does not count. */
 const bundled = { trusted: false }
+
+const target = (page: OpenedComponent): FormattingTarget => ({ document: page.document, filename: page.component.filename, context: () => Promise.resolve(page) })
 
 const apply = (source: string, edits: readonly TextEdit[]): string => TextDocument.applyEdits(TextDocument.create('file:///x', 'meeko', 1, source), [...edits])
 
@@ -125,14 +128,14 @@ describe('language server: range formatting', () => {
 
 	test('only the selected lines are formatted', async () => {
 		const page = await workspace.open('Page.meeko')
-		const edits = await rangeFormatting(page, lines(2, 3), options, {}, bundled)
+		const edits = await rangeFormatting(target(page), lines(2, 3), options, {}, bundled)
 		assert.equal(apply(messy, edits), messy.replace("const second   = 'b'", 'const second = "b";'))
 	})
 
 	for (const [name, source] of Object.entries(rearranged)) {
 		test(`no selection loses or repeats text: ${name}`, async () => {
 			const page = await workspace.open('Page.meeko', source)
-			const formatted = apply(source, await formatting(page, { tabSize: 4, insertSpaces: false }, {}, bundled))
+			const formatted = apply(source, await formatting(target(page), { tabSize: 4, insertSpaces: false }, {}, bundled))
 			const count = source.split('\n').length
 			for (let start = 0; start < count; start++) {
 				for (let end = start + 1; end <= count; end++) assert.equal(kept(partly(source, formatted, start, end)), kept(source), `lines ${start} to ${end}`)
@@ -178,7 +181,7 @@ describe('language server: range formatting', () => {
 		test(`the formatted lines keep the indentation around them: ${name}`, async () => {
 			const page = await workspace.open('Page.meeko', source)
 			const first = source.slice(0, source.indexOf(selected)).split('\n').length - 1
-			const edits = await rangeFormatting(page, lines(first, first + selected.split('\n').length - 1), { tabSize: 4, insertSpaces: false }, {}, bundled)
+			const edits = await rangeFormatting(target(page), lines(first, first + selected.split('\n').length - 1), { tabSize: 4, insertSpaces: false }, {}, bundled)
 			assert.equal(
 				apply(source, edits),
 				source.replace(selected, () => expected),
@@ -200,7 +203,7 @@ describe('language server: range formatting', () => {
 	test('without other nested lines, a level is the one of the editor', async () => {
 		const source = '<script lang="ts">\n  const a = () => { if (a) { return } };\n  const b = 1;\n</script>\n<template>\n<p>{b}</p>\n</template>\n'
 		// The project's Prettier configuration wins over the options of the editor, which come from the file.
-		const formatted = apply(source, await formatting(await workspace.open('Page.meeko', source), { tabSize: 4, insertSpaces: false }, {}, bundled))
+		const formatted = apply(source, await formatting(target(await workspace.open('Page.meeko', source)), { tabSize: 4, insertSpaces: false }, {}, bundled))
 		const edits = editsWithin(TextDocument.create('file:///x', 'meeko', 1, source), formatted, lines(1, 2), '  ')
 		assert.equal(apply(source, edits), source.replace('{ if (a) { return } };', '{\n    if (a) {\n      return;\n    }\n  };'))
 	})
@@ -215,19 +218,19 @@ describe('language server: range formatting', () => {
 		test(`a string with other quotes is formatted in a selection: ${source}`, async () => {
 			const file = (statement: string): string => messy.replace("const second   = 'b'", statement).replace('{second}', '')
 			const page = await workspace.open('Page.meeko', file(source))
-			assert.equal(apply(file(source), await rangeFormatting(page, lines(2, 3), options, {}, bundled)), file(expected))
+			assert.equal(apply(file(source), await rangeFormatting(target(page), lines(2, 3), options, {}, bundled)), file(expected))
 		})
 	}
 
 	test('an attribute with other quotes is formatted in a selection', async () => {
 		const source = messy.replace('title="x"', 'title="a &quot;b&quot;"')
 		const page = await workspace.open('Page.meeko', source)
-		assert.equal(apply(source, await rangeFormatting(page, lines(5, 6), options, {}, bundled)), source.replace('<p   title="a &quot;b&quot;">', '<p title=\'a "b"\'>'))
+		assert.equal(apply(source, await rangeFormatting(target(page), lines(5, 6), options, {}, bundled)), source.replace('<p   title="a &quot;b&quot;">', '<p title=\'a "b"\'>'))
 	})
 
 	test('a file that does not compile has no edits', async () => {
 		const page = await workspace.open('Page.meeko')
 		const broken = TextDocument.create(page.document.uri, 'meeko', 2, messy.replace("'b'", "'b"))
-		assert.deepEqual(await rangeFormatting({ ...page, document: broken }, lines(0, 6), options, {}, bundled), [])
+		assert.deepEqual(await rangeFormatting({ ...target(page), document: broken }, lines(0, 6), options, {}, bundled), [])
 	})
 })

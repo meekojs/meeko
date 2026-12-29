@@ -5,7 +5,7 @@ import postcss from 'postcss'
 import { TextDocument } from 'vscode-languageserver-textdocument'
 
 import type { TemplateNode } from '../compiler/parser/template'
-import type { FeatureContext, FormattingEnvironment, MeekoFormatSettings } from './features'
+import type { FormattingEnvironment, FormattingTarget, MeekoFormatSettings } from './features'
 
 import { scanInterpolations } from '../compiler/parser/interpolation'
 import { attributeValueStart, isCustomElementTag, parseTemplate, templateElements } from '../compiler/parser/template'
@@ -476,7 +476,7 @@ export function editsWithin(document: TextDocument, formatted: string, range: Ra
  * `textDocument/rangeFormatting`: el formato del documento (`formatting`), limitado a la selección.
  * Un archivo que no compila no devuelve ediciones.
  */
-export async function rangeFormatting(context: FeatureContext, range: Range, options: FormattingOptions, settings: MeekoFormatSettings = {}, environment: FormattingEnvironment = {}): Promise<TextEdit[]> {
-	const edits = await formatting(context, options, settings, environment)
-	return edits.length ? editsWithin(context.document, TextDocument.applyEdits(context.document, edits), range, options.insertSpaces ? ' '.repeat(options.tabSize) : '\t') : []
+export async function rangeFormatting(target: FormattingTarget, range: Range, options: FormattingOptions, settings: MeekoFormatSettings = {}, environment: FormattingEnvironment = {}): Promise<TextEdit[]> {
+	const edits = await formatting(target, options, settings, environment)
+	return edits.length ? editsWithin(target.document, TextDocument.applyEdits(target.document, edits), range, options.insertSpaces ? ' '.repeat(options.tabSize) : '\t') : []
 }

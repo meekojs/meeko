@@ -491,7 +491,7 @@ function formActionsDeclaration(api: readonly { readonly endpoint: ApiEndpoint; 
 }
 
 /** Generate public API/RPC declarations without importing handler modules. */
-export async function generateServerContracts(projectRoot: string): Promise<GeneratedServerContracts> {
+export async function generateServerContracts(projectRoot: string, turn?: () => Promise<void>): Promise<GeneratedServerContracts> {
 	const root = resolve(projectRoot)
 	await generateSocketContracts(root)
 	const sourceRoots = (await resolveConfigSources(root)).map((source) => source.root)
@@ -507,11 +507,20 @@ export async function generateServerContracts(projectRoot: string): Promise<Gene
 	// resolves to its shared/ file instead of an unknown global.
 	const read = files.length > 0 ? autoImportSourceReader(root, await discoverAutoImports(root), sourceRoots) : (file: string) => ts.sys.readFile(file)
 	const programOptions = { ...options, noEmit: true }
+	await turn?.()
 	const program = ts.createProgram({ rootNames: files, options: programOptions, host: autoImportCompilerHost(programOptions, read) })
 	const checker = program.getTypeChecker()
 	const composed = new Map<string, string>()
-	const api = discovered.api.map((endpoint) => ({ endpoint, shape: shapeFor(endpoint, checker, program, root, options, outputDir, read, composed, sourceRoots.slice(1)) }))
-	const rpc = discovered.rpc.map((endpoint) => ({ endpoint, shape: shapeFor(endpoint, checker, program, root, options, outputDir, read, composed, sourceRoots.slice(1)) }))
+	const shaped = async <T extends ApiEndpoint | RpcEndpoint>(endpoints: readonly T[]) => {
+		const found: { endpoint: T; shape: ReturnType<typeof shapeFor> }[] = []
+		for (const endpoint of endpoints) {
+			await turn?.()
+			found.push({ endpoint, shape: shapeFor(endpoint, checker, program, root, options, outputDir, read, composed, sourceRoots.slice(1)) })
+		}
+		return found
+	}
+	const api = await shaped(discovered.api)
+	const rpc = await shaped(discovered.rpc)
 	const apiMethods = new Map<string, string[]>()
 	for (const { endpoint, shape } of api) {
 		const methods = apiMethods.get(endpoint.clientKey) ?? []

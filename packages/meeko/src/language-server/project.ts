@@ -26,6 +26,7 @@ import { emptyAppIndex, loadAppIndex } from './app-index'
 import { t } from './l10n'
 import { createVirtualComponent, diskVersion, resolveProjectCompilerOptions, serverVirtualSuffix, virtualFilenameOf } from './model'
 import { completeUnfinishedTemplate } from './regions'
+import { type WorktreeLookup, worktreeLookup } from './worktrees'
 
 /** Políticas comunes a todos los proyectos de un servidor de lenguaje. */
 export interface WorkspaceOptions {
@@ -761,12 +762,13 @@ export class MeekoProject {
 	}
 
 	/** Atiende cambios del sistema de archivos y devuelve si afectan a este proyecto. */
-	filesChanged(paths: readonly string[]): boolean {
+	filesChanged(paths: readonly string[], worktreeOf: WorktreeLookup = worktreeLookup()): boolean {
 		let affected = false
 		let configuration = false
 		let sources = false
 		for (const path of paths) {
-			if (!this.codeRoots.some((root) => pathKey(path).startsWith(`${pathKey(root)}/`))) continue
+			// A git worktree inside the project (`.claude/worktrees/*`) is another copy, not its code.
+			if (!this.codeRoots.some((root) => pathKey(path).startsWith(`${pathKey(root)}/`) && worktreeOf(path, root) === undefined)) continue
 			affected = true
 			const name = basename(path)
 			if (!name.endsWith('.meeko')) this.typeTargets = undefined
@@ -1146,10 +1148,21 @@ export class MeekoWorkspace {
 		}
 	}
 
+	/**
+	 * Si un cambio está en un worktree de git dentro de una de las carpetas y ninguno de sus archivos
+	 * se abrió: nadie pidió comprobar esa copia.
+	 */
+	inUnusedWorktree(path: string, folders: readonly string[], worktreeOf: WorktreeLookup = worktreeLookup()): boolean {
+		return folders.some((folder) => {
+			const worktree = pathKey(path).startsWith(`${pathKey(folder)}/`) ? worktreeOf(path, folder) : undefined
+			return worktree !== undefined && !this.all().some((project) => `${pathKey(project.root)}/`.startsWith(`${pathKey(worktree)}/`))
+		})
+	}
+
 	/** Proyectos afectados por cambios en disco. */
-	filesChanged(paths: readonly string[]): MeekoProject[] {
-		for (const project of this.linked.values()) project.filesChanged(paths)
-		return [...this.projects.values()].filter((project) => project.filesChanged(paths))
+	filesChanged(paths: readonly string[], worktreeOf: WorktreeLookup = worktreeLookup()): MeekoProject[] {
+		for (const project of this.linked.values()) project.filesChanged(paths, worktreeOf)
+		return [...this.projects.values()].filter((project) => project.filesChanged(paths, worktreeOf))
 	}
 
 	all(): readonly MeekoProject[] {

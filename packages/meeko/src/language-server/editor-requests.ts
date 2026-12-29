@@ -1,7 +1,7 @@
 import type { TextDocument } from 'vscode-languageserver-textdocument'
 import type { Connection, ServerCapabilities } from 'vscode-languageserver/node'
 
-import type { FeatureContext, FormattingEnvironment, MeekoFormatSettings } from './features'
+import type { FeatureContext, FormattingEnvironment, FormattingTarget, MeekoFormatSettings } from './features'
 
 import { documentHighlights, implementation, typeDefinition } from './navigation'
 import { rangeFormatting } from './range-format'
@@ -22,6 +22,8 @@ export interface EditorRequestHost {
 	component(uri: string): { document: TextDocument; filename: string } | undefined
 	/** Ejecuta sobre el componente compilado; `null` si no compila. */
 	withContext<T>(uri: string, run: (context: FeatureContext) => T | undefined): Promise<T | null>
+	/** Un `.meeko` abierto, para formatearlo. */
+	formattingTarget(uri: string): FormattingTarget | undefined
 	formatSettings(uri: string): Promise<MeekoFormatSettings>
 	environment(): FormattingEnvironment
 }
@@ -43,7 +45,7 @@ export function registerEditorRequests(connection: Connection, host: EditorReque
 		return (await host.withContext(textDocument.uri, (context) => selectionRanges(document, filename, context, positions))) ?? selectionRanges(document, filename, undefined, positions)
 	})
 	connection.onDocumentRangeFormatting(async ({ textDocument, range, options }) => {
-		const settings = await host.formatSettings(textDocument.uri)
-		return host.withContext(textDocument.uri, (context) => rangeFormatting(context, range, options, settings, host.environment()))
+		const target = host.formattingTarget(textDocument.uri)
+		return target ? rangeFormatting(target, range, options, await host.formatSettings(textDocument.uri), host.environment()) : null
 	})
 }
