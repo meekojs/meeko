@@ -62,6 +62,8 @@ export interface Milestone<Item = { note: string; number: number }> {
 /** Una incidencia tal como la dan `gh` o el tablero; los datos son externos y pueden faltar. */
 interface RawIssue {
 	number?: unknown
+	/** Sólo en la exportación del tablero, que trae las de todos los repositorios. */
+	repo?: unknown
 	title?: unknown
 	state?: unknown
 	stateReason?: unknown
@@ -156,7 +158,7 @@ export function parsePullRequestVersions(log: string, versions: Map<string, stri
 export function normalizeIssues(raw: RawIssues, pullRequests = new Map<number, string>()): Issue[] {
 	const list = Array.isArray(raw) ? raw : (raw?.items ?? raw?.data?.items ?? [])
 	return list
-		.filter((item): item is RawIssue & { number: number } => typeof item.number === 'number')
+		.filter((item): item is RawIssue & { number: number } => typeof item.number === 'number' && (item.repo === undefined || item.repo === REPOSITORY))
 		.map((item) => {
 			const labels = (item.labels ?? []).map((label) => (typeof label === 'string' ? label : label.name))
 			const priority = labels.map((label) => PRIORITY_LABEL.exec(label)?.[1]).find(Boolean)

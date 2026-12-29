@@ -1,8 +1,14 @@
 # Incidencias y tablero
 
-Los errores, las mejoras y las propuestas de Meeko se registran en [GitHub Issues](https://github.com/meekojs/meeko/issues) y se planifican en el GitHub Project [**MeekoJS**](https://github.com/orgs/meekojs/projects/1) de la organización `meekojs` (privado). Sustituyen al antiguo `IDEAS.md`, que provocaba conflictos entre ramas, worktrees y agentes: una incidencia se crea con una llamada a la API, sin commits.
+Los errores, las mejoras y las propuestas de Meeko se registran en GitHub Issues, cada uno en el repositorio donde se corrige, y se planifican todos en el GitHub Project [**MeekoJS**](https://github.com/orgs/meekojs/projects/1) de la organización `meekojs` (privado). Sustituyen al antiguo `IDEAS.md`, que provocaba conflictos entre ramas, worktrees y agentes: una incidencia se crea con una llamada a la API, sin commits.
 
-El registro es único: las incidencias de `@meekojs/ui`, `@meekojs/editor`, `@meekojs/i18n`, `@meekojs/icon`, `@meekojs/utils` y `@meekojs/ai`, que tienen su propio repositorio, se abren también en `meekojs/meeko` y siguen en este tablero, con el paquete en el campo Component. Sus repositorios sólo reciben código y PR.
+| Dónde se corrige                                                                                        | Repositorio de la incidencia              |
+| ------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| `ui`, `editor`, `icon`, `i18n`, `ai`, `utils`, `eslint-plugin`, `prettier-plugin`, `vscode`, `devtools` | `meekojs/<nombre>`                        |
+| El núcleo, `create-meeko`, las webs, la documentación, el despliegue y todo lo demás                    | `meekojs/meeko`                           |
+| Un proyecto que usa Meeko                                                                               | El de ese proyecto, fuera de este tablero |
+
+El tablero es uno solo y el campo Component dice de qué paquete es cada una. Hasta #1205 todas se abrían en `meekojs/meeko`: las cerradas antes siguen ahí, y las abiertas se transfirieron con `gh issue transfer`. GitHub lleva del número antiguo al nuevo, y `mf` también. Al transferir una incidencia, GitHub la saca del tablero: hay que añadirla otra vez y reponer sus campos.
 
 Los agentes usan el skill `meeko-feedback`, que vive en `.claude/skills/meeko-feedback`, y su CLI (`scripts/meeko-feedback.ts`, abajo `mf`), que sólo necesita `gh` autenticado con los scopes `repo` y `project`. No depende del estado de este repositorio ni de que exista una copia local.
 
@@ -11,10 +17,10 @@ Los agentes usan el skill `meeko-feedback`, que vive en `.claude/skills/meeko-fe
 1. **Detección** en un proyecto que usa Meeko, o en este repositorio.
 2. **Verificación**: es de Meeko y no de la configuración del proyecto; versión instalada; no está resuelto en una versión posterior.
 3. **Deduplicación**: `mf search` y la huella que `mf report` guarda en el cuerpo.
-4. **Incidencia**: `mf report` la crea con sus etiquetas y la añade al tablero en «Backlog».
-5. **Implementación**: `mf claim`, rama `tipo/<n>-descripcion`, PR con `Closes #<n>`. Desde el repositorio de un paquete, la PR y los commits llevan el nombre completo: `Closes meekojs/meeko#<n>` y `Refs meekojs/meeko#<n>`. Un `#<n>` a secas apuntaría a ese repositorio; con el nombre completo, GitHub la enlaza y la cierra al fusionar la PR en la rama principal.
+4. **Incidencia**: `mf report` la crea en el repositorio de su `--component`, con sus etiquetas, y la añade al tablero en «Backlog».
+5. **Implementación**: `mf claim`, rama `tipo/<n>-descripcion`, PR con `Closes #<n>`. Si la PR está en otro repositorio que la incidencia, la PR y los commits llevan el nombre completo: `Closes meekojs/ui#<n>` y `Refs meekojs/ui#<n>`. Un `#<n>` a secas apuntaría al repositorio de la PR; con el nombre completo, GitHub la enlaza y la cierra al fusionar la PR en la rama principal.
 6. **Fusión**: la incidencia se cierra y pasa a «Done».
-7. **Publicación**: tras publicar en npm, `mf release <versión>` la pasa a «Released». Sin paquete es la versión del núcleo; para `@meekojs/ui`, `editor`, `icon`, `i18n` o `ai` se indica el paquete (`mf release @meekojs/ui 2.8.0`) y sólo pasan a «Released» las incidencias de ese Component.
+7. **Publicación**: tras publicar en npm, `mf release <versión>` la pasa a «Released». Sin paquete es la versión del núcleo; para otro paquete se indica cuál (`mf release @meekojs/ui 2.8.0`) y sólo pasan a «Released» las incidencias de su repositorio. `vscode` y `devtools` no salen en npm y se quedan en «Done».
 8. **Actualización del proyecto**: `mf fixed-in <n>` dice en qué versión está disponible.
 
 ## Etiquetas
@@ -25,6 +31,8 @@ Los agentes usan el skill `meeko-feedback`, que vive en `.claude/skills/meeko-fe
 | Prioridad | `priority:critical`, `priority:high`, `priority:medium`, `priority:low`             |
 | Estado    | `needs-triage`, `needs-reproduction`, `duplicate`, `wontfix`, `invalid`, `question` |
 | Otras     | `breaking-change`, `accessibility`, `good first issue`, `help wanted`               |
+
+Son las mismas en todos los repositorios: se crean en `meekojs/meeko` y `mf project-setup` copia las que falten a los demás.
 
 `needs-triage` se quita al revisar la incidencia y pasarla a «Ready».
 
@@ -63,7 +71,7 @@ La vista «Current Release» lleva la versión en el filtro: cámbiala al empeza
 
 Son los flujos integrados del tablero (menú «⋯» → «Workflows»); tampoco se configuran por API:
 
-- **Auto-add to project**: repositorio `meekojs/meeko`, filtro `is:issue`. Añade las incidencias nuevas aunque no se creen con `mf`.
+- **Auto-add to project**: repositorio `meekojs/meeko`, filtro `is:issue`. Añade las incidencias nuevas del núcleo aunque no se creen con `mf`. En los demás repositorios, una incidencia abierta a mano entra en el tablero con `mf set-status <n> Backlog`.
 - **Item added to project** → Status «Backlog».
 - **Item closed** → Status «Done». **Item reopened** → Status «In Progress».
 - **Pull request merged** → Status «Done».

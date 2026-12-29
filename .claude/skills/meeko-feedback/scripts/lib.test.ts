@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { CLAIM_TTL_MS, CliError, EXIT, buildBody, claimMarker, commentHash, findSecret, fingerprint, fixShas, firstTrue, hasFingerprint, isContainedStatus, isPrInTag, normalizeTitle, parseArgv, pickCanonical, redactPaths, resolveClaim, sanitize, significantWords, sortReleaseTags, unclaimMarker, createPacer, validateReportFlags, componentFromBody, targetForComponent, targetForPackage } from './lib.ts'
+import { CLAIM_TTL_MS, CliError, EXIT, buildBody, claimMarker, commentHash, findSecret, fingerprint, fixShas, firstTrue, hasFingerprint, isContainedStatus, isPrInTag, normalizeTitle, parseArgv, pickCanonical, redactPaths, resolveClaim, sanitize, significantWords, sortReleaseTags, unclaimMarker, createPacer, validateReportFlags, componentFromBody, issueLabel, parseIssueRef, repoOfUrl, targetForComponent, targetForIssue, targetForPackage } from './lib.ts'
 import type { IssueComment, IssueItem } from './lib.ts'
 
 const exitOf = (fn: () => unknown) => {
@@ -156,8 +156,9 @@ test('fixShas gives the commits of a PR that name the issue, by its short or its
 		commit('foreign', 'fix: otra', 'Refs meekojs/ui#1052'),
 		commit('merge', "Merge remote-tracking branch 'origin/main'"),
 	]
-	assert.deepEqual(fixShas(commits, 1052, 'meekojs/meeko'), ['short', 'full'])
-	assert.deepEqual(fixShas(commits, 1052, 'meekojs/ui'), ['full'], 'in another repository, `#1052` is an issue of that repository')
+	assert.deepEqual(fixShas(commits, { repo: 'meekojs/meeko', number: 1052 }, 'meekojs/meeko'), ['short', 'full'])
+	assert.deepEqual(fixShas(commits, { repo: 'meekojs/meeko', number: 1052 }, 'meekojs/ui'), ['full'], 'in another repository, `#1052` is an issue of that repository')
+	assert.deepEqual(fixShas(commits, { repo: 'meekojs/ui', number: 1052 }, 'meekojs/ui'), ['short', 'foreign'])
 })
 
 test('isPrInTag: a tag has a PR if it contains its merge or, set before the merge, every commit of the fix', async () => {
@@ -193,8 +194,35 @@ test('createPacer spaces the calls it lets through by the gap, and does not wait
 test('targetForComponent: los paquetes con repositorio propio y, si no, el núcleo', () => {
 	assert.deepEqual(targetForComponent('ui'), { repo: 'meekojs/ui', package: '@meekojs/ui' })
 	assert.deepEqual(targetForComponent('editor'), { repo: 'meekojs/editor', package: '@meekojs/editor' })
-	assert.deepEqual(targetForComponent('i18n'), { repo: 'meekojs/i18n', package: '@meekojs/i18n' })
+	assert.deepEqual(targetForComponent('eslint-plugin'), { repo: 'meekojs/eslint-plugin', package: '@meekojs/eslint-plugin' })
+	assert.deepEqual(targetForComponent('vscode'), { repo: 'meekojs/vscode', package: null }, 'no sale en npm')
 	for (const c of ['server', 'cli', 'other', 'desconocido', '', null, undefined]) assert.equal(targetForComponent(c).package, '@meekojs/meeko')
+})
+
+test('targetForIssue: decide el repositorio y, en una del núcleo, el componente', () => {
+	assert.equal(targetForIssue('meekojs/ui', 'forms').repo, 'meekojs/ui')
+	assert.equal(targetForIssue('meekojs/meeko', 'ui').repo, 'meekojs/ui')
+	assert.equal(targetForIssue('meekojs/meeko', 'server').repo, 'meekojs/meeko')
+})
+
+test('parseIssueRef: admite el número, el nombre corto, el completo y la URL, y rechaza lo demás', () => {
+	const cases: [raw: string, repo: string, number: number][] = [
+		['12', 'meekojs/meeko', 12],
+		['#12', 'meekojs/meeko', 12],
+		['meeko#12', 'meekojs/meeko', 12],
+		['ui#12', 'meekojs/ui', 12],
+		['meekojs/eslint-plugin#3', 'meekojs/eslint-plugin', 3],
+		['https://github.com/meekojs/ui/issues/12#issuecomment-1', 'meekojs/ui', 12],
+	]
+	for (const [raw, repo, number] of cases) assert.deepEqual(parseIssueRef(raw), { repo, number }, raw)
+	for (const bad of ['', '0', 'ui', 'ui12', 'otro#1', 'otra/ui#1', 'https://github.com/meekojs/ui/pull/12']) assert.equal(exitOf(() => parseIssueRef(bad)), EXIT.USAGE, bad)
+})
+
+test('issueLabel: el núcleo va sin nombre y se vuelve a leer igual', () => {
+	const refs = [{ repo: 'meekojs/meeko', number: 7 }, { repo: 'meekojs/ui', number: 7 }]
+	assert.deepEqual(refs.map(issueLabel), ['#7', 'ui#7'])
+	assert.deepEqual(refs.map(issueLabel).map(parseIssueRef), refs)
+	assert.equal(repoOfUrl('https://github.com/meekojs/ui/pull/7'), 'meekojs/ui')
 })
 
 test('targetForPackage: reconoce el núcleo y los paquetes propios, y rechaza el resto', () => {

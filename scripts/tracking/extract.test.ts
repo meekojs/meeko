@@ -69,7 +69,8 @@ test('the board export of meeko-feedback is read too: Done is merged and Release
 		items: [
 			{ number: 7, priority: 'High', status: 'Done', title: 'Hecha' },
 			{ number: 8, status: 'Released', title: 'Publicada' },
-			{ number: 9, status: 'Ready', title: 'Pendiente' },
+			{ number: 9, repo: 'meekojs/meeko', status: 'Ready', title: 'Pendiente' },
+			{ number: 9, repo: 'meekojs/ui', status: 'Ready', title: 'De otro repositorio' },
 			{ status: 'Ready', title: 'Sin número' },
 		],
 	}

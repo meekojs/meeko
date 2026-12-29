@@ -48,21 +48,29 @@ export const [REPO_OWNER = '', REPO_NAME = ''] = REPO.split('/')
 export const PROJECT_TITLE = process.env.MEEKO_FEEDBACK_PROJECT || 'MeekoJS'
 export const NPM_PACKAGE = '@meekojs/meeko'
 
-/** Repositorio y paquete de npm donde se corrige y se publica una incidencia. */
+/** Repositorio donde se registra y se corrige una incidencia, y paquete de npm con el que se publica (null si no sale en npm). */
 export interface ReleaseTarget {
 	repo: string
-	package: string
+	package: string | null
+}
+
+/** Una incidencia: cada repositorio lleva su propia numeración, así que el número solo no basta. */
+export interface IssueRef {
+	repo: string
+	number: number
 }
 
 const CORE_TARGET: ReleaseTarget = Object.freeze({ repo: REPO, package: NPM_PACKAGE })
-/** Componentes con repositorio y versión propios desde #724; el resto sale con el núcleo. */
-const COMPONENT_TARGETS: Readonly<Record<string, ReleaseTarget>> = Object.freeze({
-	ui: { repo: 'meekojs/ui', package: '@meekojs/ui' },
-	editor: { repo: 'meekojs/editor', package: '@meekojs/editor' },
-	icon: { repo: 'meekojs/icon', package: '@meekojs/icon' },
-	i18n: { repo: 'meekojs/i18n', package: '@meekojs/i18n' },
-	ai: { repo: 'meekojs/ai', package: '@meekojs/ai' },
-})
+const NPM_COMPONENTS = ['ui', 'editor', 'icon', 'i18n', 'ai', 'utils', 'eslint-plugin', 'prettier-plugin']
+const TOOL_COMPONENTS = ['vscode', 'devtools']
+/** Componentes con repositorio propio, que se llama como ellos; el resto es del núcleo. */
+const COMPONENT_TARGETS: Readonly<Record<string, ReleaseTarget>> = Object.freeze(
+	Object.fromEntries([...NPM_COMPONENTS.map((name) => [name, { repo: `${REPO_OWNER}/${name}`, package: `@meekojs/${name}` }]), ...TOOL_COMPONENTS.map((name) => [name, { repo: `${REPO_OWNER}/${name}`, package: null }])]) as Record<string, ReleaseTarget>,
+)
+/** Todos los repositorios con incidencias, el núcleo primero. */
+export const ISSUE_REPOS: readonly string[] = Object.freeze([REPO, ...Object.values(COMPONENT_TARGETS).map((t) => t.repo)])
+/** Paquetes que admite `release`. */
+export const RELEASE_PACKAGES: readonly string[] = Object.freeze([NPM_PACKAGE, ...NPM_COMPONENTS.map((name) => `@meekojs/${name}`)])
 
 /** Repositorio y paquete de un componente; el núcleo si no tiene uno propio o no se conoce. */
 export function targetForComponent(component: string | null | undefined): ReleaseTarget {
@@ -73,6 +81,11 @@ export function targetForComponent(component: string | null | undefined): Releas
 export function targetForPackage(pkg: string): ReleaseTarget | null {
 	if (pkg === NPM_PACKAGE) return CORE_TARGET
 	return Object.values(COMPONENT_TARGETS).find((t) => t.package === pkg) ?? null
+}
+
+/** Destino de una incidencia: lo decide su repositorio y, en las del núcleo anteriores al reparto (#1205), su componente. */
+export function targetForIssue(repo: string, component: string | null | undefined): ReleaseTarget {
+	return Object.values(COMPONENT_TARGETS).find((t) => t.repo === repo) ?? targetForComponent(component)
 }
 
 /** Componente que declara el cuerpo de una incidencia creada por `report` (`- **Componente:** ui`). */
@@ -106,6 +119,8 @@ export const COMPONENTS: readonly string[] = Object.freeze([
 	'editor',
 	'icon',
 	'i18n',
+	'ai',
+	'utils',
 	'cli',
 	'eslint-plugin',
 	'prettier-plugin',
@@ -319,11 +334,22 @@ export function parseArgv(argv: string[]): { command: string | undefined; positi
 	return { command, positionals, flags }
 }
 
-/** @param raw e.g. "12" or "#12" */
-export function parseIssueNumber(raw: string) {
-	if (!/^#?[1-9]\d*$/.test(raw)) throw usageError(`Número de issue no válido: ${raw}`)
-	return Number(raw.replace('#', ''))
+const ISSUE_REF_RES = [/^(?<name>)#?(?<number>[1-9]\d*)$/, /^(?:(?<owner>[\w.-]+)\/)?(?<name>[\w.-]+)#(?<number>[1-9]\d*)$/, /^https:\/\/github\.com\/(?<owner>[\w.-]+)\/(?<name>[\w.-]+)\/issues\/(?<number>[1-9]\d*)(?:[?#].*)?$/]
+
+/** @param raw `12` or `#12` (core), `ui#12`, `meekojs/ui#12` or the URL of the issue */
+export function parseIssueRef(raw: string): IssueRef {
+	const found = ISSUE_REF_RES.map((re) => re.exec(raw)?.groups).find(Boolean)
+	if (!found) throw usageError(`Incidencia no válida: ${raw}. Usa 12 (núcleo), ui#12 o su URL.`)
+	const repo = `${found.owner ?? REPO_OWNER}/${found.name || REPO_NAME}`
+	if (!ISSUE_REPOS.includes(repo)) throw usageError(`${repo} no es un repositorio de Meeko. Valores: ${ISSUE_REPOS.join(', ')}`)
+	return { repo, number: Number(found.number) }
 }
+
+/** `#12` for the core and `ui#12` for the other repositories, as `parseIssueRef` reads it. */
+export const issueLabel = ({ repo, number }: IssueRef) => `${repo === REPO ? '' : repo.split('/')[1]}#${number}`
+
+/** Repository of an issue or PR by its URL. */
+export const repoOfUrl = (url: string) => /^https:\/\/github\.com\/([^/]+\/[^/]+)\//.exec(url)?.[1] ?? REPO
 
 /**
  * Validates and normalizes the options of `report`.
@@ -422,9 +448,9 @@ export interface PrCommit {
 	messageBody: string
 }
 
-/** Commits of a PR of `prRepo` that name issue `n`. A bare `#n` is an issue of the repository of the PR. */
-export function fixShas(commits: PrCommit[], n: number, prRepo: string) {
-	const reference = new RegExp(`(?<![\\w/-])(?:${REPO}${prRepo === REPO ? '|' : ''})#${n}(?!\\d)`)
+/** Commits of a PR of `prRepo` that name the issue. A bare `#n` is an issue of the repository of the PR. */
+export function fixShas(commits: PrCommit[], { repo, number }: IssueRef, prRepo: string) {
+	const reference = new RegExp(`(?<![\\w/-])(?:${repo}${prRepo === repo ? '|' : ''})#${number}(?!\\d)`)
 	return commits.filter((c) => reference.test(`${c.messageHeadline}\n${c.messageBody}`)).map((c) => c.oid)
 }
 
@@ -478,10 +504,10 @@ export function detectInstalledVersion(startDir = process.cwd()): string | null 
 
 // ---------------------------------------------------------------- misc helpers
 
-/** Unique issues by number, keeping the first occurrence. */
-export function mergeByNumber<T extends { number: number }>(...lists: T[][]): T[] {
-	const map = new Map<number, T>()
-	for (const item of lists.flat()) if (!map.has(item.number)) map.set(item.number, item)
+/** Unique issues by URL, keeping the first occurrence: the number repeats between repositories. */
+export function mergeByUrl<T extends { html_url?: string }>(...lists: T[][]): T[] {
+	const map = new Map<string | undefined, T>()
+	for (const item of lists.flat()) if (!map.has(item.html_url)) map.set(item.html_url, item)
 	return [...map.values()]
 }
 

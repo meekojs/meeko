@@ -5,10 +5,12 @@ import { CliError, EXIT, errorMessage, parseArgv, usageError } from './lib.ts'
 
 const HELP = `Uso: meeko-feedback <comando> [opciones] [--json]
 
+<n> es una incidencia: 12 (meekojs/meeko), ui#12, meekojs/ui#12 o su URL.
+
 Comandos:
   doctor                         Comprueba gh, scopes, repo, Project y versiones
-  search <términos…>             [--state open|closed|all] [--limit N]
-  report                         --type T --title "…" --component C --priority P
+  search <términos…>             En todos los repositorios de Meeko [--state open|closed|all] [--limit N]
+  report                         En el repositorio del componente: --type T --title "…" --component C --priority P
                                  [--body-file f | stdin] [--version X] [--source s] [--dry-run] [--force-new]
   comment <n>                    --body-file f | stdin [--key k]
   status <n>                     Estado, PRs, claim y campos del Project
@@ -17,7 +19,7 @@ Comandos:
   claim <n>                      [--agent id] [--branch b]
   unclaim <n>                    [--agent id]
   set-status <n> <Status>        Backlog|Ready|In Progress|In Review|Done
-  release [paquete] <versión>    [--dry-run]  (paquete: @meekojs/ui, editor, icon, i18n, ai; por defecto el núcleo)
+  release [paquete] <versión>    [--dry-run]  (paquete: @meekojs/ui, editor, icon…; por defecto el núcleo)
   project-setup                  [--dry-run]
 
 Códigos de salida: 0 ok, 1 error, 2 uso, 3 posibles duplicados, 4 bloqueado, 5 claim de otro agente.`
