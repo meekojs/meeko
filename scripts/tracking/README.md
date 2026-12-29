@@ -15,6 +15,6 @@ bun run tracking:data <carpeta de salida> --issues datos.json  # o de un JSON ex
 bun run tracking:data --check                                # sólo comprueba que el roadmap cite incidencias que existen
 ```
 
-El JSON exportado es la salida de `gh issue list -R meekojs/meeko --state all --limit 2000 --json number,title,state,stateReason,labels,createdAt,closedAt,closedByPullRequestsReferences`, o la de `meeko-feedback board --json` (que no distingue fusionada de publicada por la PR: usa el estado «Released» del tablero).
+El JSON exportado es la salida de `gh issue list -R meekojs/meeko --state all --limit 2000 --json number,title,state,stateReason,labels,createdAt,closedAt,closedByPullRequestsReferences`, o la de `meeko-feedback board --json` (de la que sólo se leen las incidencias de `meekojs/meeko`, y que no distingue fusionada de publicada por la PR: usa el estado «Released» del tablero).
 
 Después se publica `page.html` junto con el `data.json` generado. Git no registra cuánto duró cada tarea, así que la página muestra cada commit en su hora, sin duraciones.

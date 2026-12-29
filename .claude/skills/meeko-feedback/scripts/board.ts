@@ -10,7 +10,7 @@ export type Graphql = <T>(query: string, variables: Record<string, unknown>) => 
 interface ProjectField {
 	id: string
 	name: string
-	options?: { id: string; name: string }[]
+	options?: { id: string; name: string; color?: string; description?: string }[]
 }
 export interface Project {
 	id: string
@@ -45,7 +45,7 @@ const VALUE_FRAGMENT = `fragment value on ProjectV2ItemFieldValue {
 const PROJECT_QUERY = `query($owner: String!, $title: String!) {
 	repositoryOwner(login: $owner) { ... on ProjectV2Owner { projectsV2(first: 20, query: $title) { nodes {
 		id number title
-		fields(first: 50) { nodes { ... on ProjectV2FieldCommon { id name } ... on ProjectV2SingleSelectField { options { id name } } } }
+		fields(first: 50) { nodes { ... on ProjectV2FieldCommon { id name } ... on ProjectV2SingleSelectField { options { id name color description } } } }
 	} } } }
 }`
 const ITEMS_QUERY = `query($project: ID!, $first: Int!, $after: String) {

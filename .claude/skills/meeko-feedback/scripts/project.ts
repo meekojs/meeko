@@ -3,7 +3,7 @@
 import { addItem, readIssueItem, readItems, readProject, writeFields } from './board.ts'
 import type { FieldValues, Graphql, Project, ProjectItem } from './board.ts'
 import { MissingScopeError, requireJson, run } from './gh.ts'
-import { AUTH_REFRESH_COMMAND, FIELD, FIELD_OPTIONS, PROJECT_TITLE, REPO_NAME, REPO_OWNER, STATUS_BACKLOG, STATUS_OPTIONS, MUTATION_GAP_MS, TEXT_FIELDS, capitalize, createPacer, errorMessage } from './lib.ts'
+import { AUTH_REFRESH_COMMAND, FIELD, FIELD_OPTIONS, ISSUE_REPOS, PROJECT_TITLE, REPO, REPO_OWNER, STATUS_BACKLOG, STATUS_OPTIONS, MUTATION_GAP_MS, TEXT_FIELDS, capitalize, createPacer, errorMessage } from './lib.ts'
 
 const OWNER = REPO_OWNER
 /** Every Project write waits its turn, so a loop over many issues does not burst (#663). */
@@ -101,6 +101,9 @@ export function desiredFields(): { name: string; type: string; options?: string[
 	]
 }
 
+/** Options of `names` that the field does not have yet, ready to be created. */
+export const missingOptions = (field: Project['fields'][number], names: string[]) => names.filter((name) => !field.options?.some((o) => o.name === name)).map((name) => ({ name, color: 'GRAY', description: '' }))
+
 const sameOptions = (field: Project['fields'][number], names: string[]) => JSON.stringify(field.options?.map((o) => o.name)) === JSON.stringify(names)
 
 /**
@@ -123,24 +126,30 @@ export async function setupProject({ dryRun }: { dryRun: boolean }): Promise<{ a
 	}
 
 	if (!project) {
-		await step(`Crear Project privado «${PROJECT_TITLE}» bajo ${OWNER} y enlazarlo a ${REPO_OWNER}/${REPO_NAME}`, async () => {
+		await step(`Crear Project privado «${PROJECT_TITLE}» bajo ${OWNER}`, async () => {
 			const created = await requireJson<{ number: number }>(['project', 'create', '--owner', OWNER, '--title', PROJECT_TITLE, '--format', 'json'])
 			project = { number: created.number, fields: [] }
 			await run(['project', 'edit', String(created.number), '--owner', OWNER, '--visibility', 'PRIVATE'])
-			await run(['project', 'link', String(created.number), '--owner', OWNER, '--repo', REPO_NAME])
 		})
-	} else {
-		const { number } = project
-		await step(`Enlazar el Project #${number} al repo (si no lo estaba)`, () =>
-			run(['project', 'link', String(number), '--owner', OWNER, '--repo', REPO_NAME]).catch((e) => {
+	}
+	for (const repo of ISSUE_REPOS) {
+		await step(`Enlazar el Project a ${repo} (si no lo estaba)`, () =>
+			run(['project', 'link', String(project?.number), '--owner', OWNER, '--repo', repo]).catch((e) => {
 				if (!/already/i.test(errorMessage(e))) throw e
 			}),
 		)
+		if (repo !== REPO) await step(`Copiar a ${repo} las etiquetas de ${REPO} que le falten`, () => run(['label', 'clone', REPO, '-R', repo]))
 	}
 
 	const fields = project?.fields ?? []
 	for (const wanted of desiredFields()) {
-		if (fields.some((f) => f.name === wanted.name)) continue
+		const existing = fields.find((f) => f.name === wanted.name)
+		if (existing) {
+			const missing = missingOptions(existing, wanted.options ?? [])
+			// With their id, the options that are already there keep the values of the items.
+			if (missing.length) await step(`Añadir a «${wanted.name}»: ${missing.map((o) => o.name).join(', ')}`, () => graphql(GRAPHQL_UPDATE_FIELD, { fieldId: existing.id, options: [...(existing.options ?? []), ...missing] }))
+			continue
+		}
 		const args = ['project', 'field-create', String(project?.number), '--owner', OWNER, '--name', wanted.name, '--data-type', wanted.type]
 		if (wanted.options) args.push('--single-select-options', wanted.options.join(','))
 		await step(`Crear campo ${wanted.type === 'TEXT' ? 'de texto' : 'single-select'} «${wanted.name}»`, () => run(args))

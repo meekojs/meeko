@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { readIssueItem, readItems, readProject, writeFields } from './board.ts'
 import type { Graphql, Project } from './board.ts'
+import { missingOptions } from './project.ts'
 
 const project: Project = {
 	id: 'P1',
@@ -72,6 +73,12 @@ test('writeFields escribe todos los campos en una sola petición y en su orden',
 	await writeFields(graphql, project, 'I1', { 'Released Version': '2.1.0', Status: 'Released' })
 	assert.equal(calls.length, 1)
 	assert.deepEqual(calls[0]?.variables, { project: 'P1', item: 'I1', field0: 'F-released', value0: { text: '2.1.0' }, field1: 'F-status', value1: { singleSelectOptionId: 'O-released' } })
+})
+
+test('missingOptions da solo las opciones que el campo no tiene', () => {
+	const [status] = project.fields
+	assert.ok(status)
+	assert.deepEqual(missingOptions(status, ['Done', 'Ready']), [{ name: 'Ready', color: 'GRAY', description: '' }])
 })
 
 test('writeFields no escribe nada si falta el campo o la opción', async () => {
