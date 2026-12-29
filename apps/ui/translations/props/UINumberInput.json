@@ -1,7 +1,7 @@
 {
 	"decimals": {
-		"es": "Los que muestra siempre, como en un precio. Por defecto, hasta los de su paso.",
-		"en": "The ones it always shows, as in a price. By default, up to those of its step."
+		"es": "Los que tiene siempre, como en un precio: `2`, o `0` para lo que solo se cuenta entero. Por defecto, los que se escriban.",
+		"en": "The ones it always has, as in a price: `2`, or `0` for what is only counted whole. By default, those that are written."
 	},
 	"description": {
 		"es": "La ayuda bajo el control.",
@@ -24,8 +24,8 @@
 		"en": "With a negative one, a phone opens the whole keyboard: the numeric one does not have the sign."
 	},
 	"step": {
-		"es": "Cuánto suma cada pulsación.",
-		"en": "How much each press adds."
+		"es": "Cuánto suma cada pulsación. Lo que se escribe no tiene por qué seguirlo.",
+		"en": "How much each press adds. What is written does not have to follow it."
 	},
 	"unit": {
 		"es": "Lo que cuenta, como `€` o `kg`.",

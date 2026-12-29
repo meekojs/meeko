@@ -32,8 +32,8 @@
 		"en": "At the start: a UIAvatar, a UIIcon or an <img>."
 	},
 	"snippet:meta": {
-		"es": "Junto al título, como una fecha o su estado.",
-		"en": "Beside the title, such as a date or how it is."
+		"es": "Tras el texto, en el centro de la fila, como una fecha o su estado. Debajo de él cuando no cabe.",
+		"en": "After the text, in the middle of the row, such as a date or how it is. Under it when it does not fit."
 	},
 	"snippet:title": {
 		"es": "En lugar de `title`, cuando es algo más que un texto.",
