@@ -33,7 +33,7 @@ import { documentHtmlRecovery } from './client-document-html'
 import { readPayload } from './client-payload'
 import { createAppErrorChannel, provideAppErrorChannel } from './component-errors'
 import { traceNavigation, traceResourceCacheHit } from './devtools-activity'
-import { chunkRecoveryKey, claimDocumentLoad, isMissingChunk, watchPageEdits } from './document-load'
+import { chunkRecoveryKey, claimDocumentLoad, isMissingChunk, onFailedModuleLoad, watchPageEdits } from './document-load'
 import { watchGlobalErrors } from './global-errors'
 import { BrowserHead, provideHead, withHeadLevel } from './head'
 import { withIdRoot } from './ids'
@@ -1418,7 +1418,7 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 		return true
 	}
 	/**
-	 * The same for a component that loads inside the page (`load:lazy`). Nobody asked to leave this
+	 * The same for a component that loads inside the page (`load:lazy` and `resolveComponent`). Nobody asked to leave this
 	 * page, so it only loads again when that loses nothing: no leave guard is active, nothing was
 	 * typed in it and no navigation is on its way.
 	 */
@@ -1431,6 +1431,7 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 		browser.location.reload()
 		return true
 	}
+	const releaseModuleRecovery = onFailedModuleLoad(recoverLazyChunk)
 	const run = async (context: RenderContext): Promise<void | boolean> => {
 		// A navigation brings the data of its page: a refresh of the previous one stops.
 		refreshControl?.abort()
@@ -1659,6 +1660,7 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 			releaseRouteData()
 			leaveGuards.dispose()
 			pageEdits.dispose()
+			releaseModuleRecovery()
 			refreshControl?.abort()
 			viewTransitions.skip()
 			releaseClicks()

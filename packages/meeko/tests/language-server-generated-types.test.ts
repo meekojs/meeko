@@ -13,8 +13,12 @@ import { prepareFrameworkTypeDeclarations } from '../src/framework/type-declarat
 import { languageClient } from './language-server-client.ts'
 import { languageProject } from './language-server-workspace.ts'
 
-/** Without the paths to `src/` of the other tests: a check would report the types of the package itself. */
-const tsconfig = '{ "files": [] }\n'
+/**
+ * Without the paths to `src/` of the other tests: a check would report the types of the package itself. The
+ * generated loader imports `/internal`, which has to be that of this build, not the published Meeko that the
+ * tooling of the repository installs.
+ */
+const tsconfig = '{ "files": [], "compilerOptions": { "paths": { "@meekojs/meeko/internal": ["../../dist/internal.d.ts"] } } }\n'
 
 test('renaming an autoimported function on disk leaves no error in the components that reach it through a module', async () => {
 	const page = 'app/pages/index.meeko'

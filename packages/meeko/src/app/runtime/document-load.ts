@@ -59,6 +59,29 @@ export function isMissingChunk(error: unknown): boolean {
  */
 export const chunkRecoveryKey = /*#__PURE__*/ createContext<(error: unknown) => boolean>('Meeko chunk recovery')
 
+/** The recovery of each application mounted in this document, for a load that no component owns. */
+const moduleRecoveries = new Set<(error: unknown) => boolean>()
+
+/** Registers the recovery of a mounted application, and returns what removes it. */
+export function onFailedModuleLoad(recover: (error: unknown) => boolean): () => void {
+	moduleRecoveries.add(recover)
+	return () => void moduleRecoveries.delete(recover)
+}
+
+/**
+ * The `import()` of `resolveComponent`. When its file is gone and the document can load again without
+ * losing anything, it never settles: the new document replaces this one, so there is no failure to show
+ * or report. Otherwise it rejects with the error of the `import()`.
+ */
+export async function loadComponentModule<M>(load: () => Promise<M>): Promise<M> {
+	try {
+		return await load()
+	} catch (error) {
+		for (const recover of moduleRecoveries) if (recover(error)) return new Promise<never>(() => {})
+		throw error
+	}
+}
+
 /** Whether the person wrote something in the page, which a document load they did not ask for would lose. */
 export interface PageEdits {
 	any(): boolean
