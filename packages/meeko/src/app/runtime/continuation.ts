@@ -1,4 +1,5 @@
 import type { UnexposedRef, UnexposedRefMessage } from './element-refs'
+import type { AwaitedDataCheck } from './suspense'
 
 import { createRoot, currentEffectOwner, onCleanup, switchOwner } from '../../core/reactivity'
 /**
@@ -50,6 +51,12 @@ export class BrowserContinuation {
 	 * The ref of a component without `defineExpose` is a type error (MEEK080).
 	 */
 	wait<T>(value: T & ([T] extends [UnexposedRef] ? UnexposedRefMessage : unknown)): Promise<Awaited<T>> {
+		this.exit()
+		return browserValue(value)
+	}
+
+	/** `wait` for a composable of the project, which must return a data resource (MEEK055). */
+	waitData<T>(value: T & AwaitedDataCheck<T>): Promise<Awaited<T>> {
 		this.exit()
 		return browserValue(value)
 	}

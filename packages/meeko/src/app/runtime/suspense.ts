@@ -8,6 +8,8 @@
  * pass completes. A plain `renderToString` has no such loop and fails with `SuspendedRenderError`.
  */
 
+import type { DataResource } from '../composables/resources/engine'
+
 import { runDry, switchOwner } from '../../core/reactivity'
 
 /**
@@ -42,11 +44,17 @@ export interface SyncAwaitable<T> extends PromiseLike<T> {
 	[awaitSync](): T
 }
 
+/** Type text of MEEK055 for an awaited composable that returns something else, such as a promise or a signal. */
+export type AwaitedDataMessage = 'MEEK055: este composable no devuelve el recurso de useApi o useRpcQuery, lo único que await admite de un composable propio. Devuelve ese recurso, sin async, o quita el await'
+
+/** `unknown` for the resource of `useApi` or `useRpcQuery`; the text of MEEK055 for anything else. */
+export type AwaitedDataCheck<T> = [T] extends [DataResource<unknown>] ? unknown : AwaitedDataMessage
+
 /** The compiled form of a top-level data `await` in the synchronous part of a setup. */
-export function awaitData<T>(value: PromiseLike<T>): T {
-	const read = (value as Partial<SyncAwaitable<T>> | null | undefined)?.[awaitSync]
-	if (typeof read !== 'function') throw new TypeError('A top-level await in a .meeko script needs a Meeko data composable such as useApi or useRpcQuery')
-	return read.call(value)
+export function awaitData<T>(value: T & AwaitedDataCheck<T>): Awaited<T> {
+	const read = (value as Partial<SyncAwaitable<Awaited<T>>> | null | undefined)?.[awaitSync]
+	if (typeof read !== 'function') throw new TypeError('A top-level await in a .meeko script needs useApi, useRpcQuery or a composable that returns their resource, not a promise')
+	return read.call(value as SyncAwaitable<Awaited<T>>)
 }
 
 interface PassCollector {
