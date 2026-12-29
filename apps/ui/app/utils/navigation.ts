@@ -101,6 +101,7 @@ export const navigation = [
 			{ label: 'Composer', href: '/components/composer', description: 'Donde se escribe: crece, lleva archivos y se envía con Intro.', en: { label: 'Composer', description: 'Where you write: it grows, takes files and sends with Enter.' } },
 			{ label: 'Message', href: '/components/message', description: 'Lo que dice alguien, y si ya llegó.', en: { label: 'Message', description: 'What someone says, and whether it has arrived.' } },
 			{ label: 'MessageList', href: '/components/message-list', description: 'Una conversación, que sigue a lo último sin quitarte de donde lees.', en: { label: 'MessageList', description: 'A conversation, which follows the latest without taking you away from where you read.' } },
+			{ label: 'MessageQuote', href: '/components/message-quote', description: 'El mensaje al que responde otro, en una línea.', en: { label: 'MessageQuote', description: 'The message that another one answers, in one line.' } },
 		],
 	},
 	{

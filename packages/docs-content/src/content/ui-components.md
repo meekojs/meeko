@@ -2,7 +2,7 @@
 
 # `@meekojs/ui` component catalog
 
-**Check this catalog before writing a custom component or adding an external UI dependency.** 76 components of `@meekojs/ui` 5, auto-registered with the `UI` prefix (no imports); the ones of a package of its own, such as `@meekojs/editor`, say so. A version after a name is the one that added it: check the installed version before using it.
+**Check this catalog before writing a custom component or adding an external UI dependency.** 77 components of `@meekojs/ui` 5, auto-registered with the `UI` prefix (no imports); the ones of a package of its own, such as `@meekojs/editor`, say so. A version after a name is the one that added it: check the installed version before using it.
 
 Notation: `prop*` is a required prop, `prop: a|b` takes one of those values, `prop: UIStep[]` a list of that type, `model` and `model:x` are two-way models, `S:` are snippets (with their parameters) and `E:` events. Most components also take `class`, which is not listed, and many the attributes of their HTML element. The types, `UI<Name>Props` among them, are in `@meekojs/ui/runtime`; how each component is used is in its `notes` in the `api.json` of the package.
 
@@ -24,7 +24,7 @@ Usage notes and recipes are in [tooling.md](tooling.md#meekojsui).
 - `UIAvatar`: The photo or the initials of a person. Props: `name*`, `size: lg|md|sm`, `src`.
 - `UIBadge`: How something is, or how many there are. Props: `border`, `status: danger|info|neutral|success|warning`, `truncate`, `variant: default|ghost|inverted|page`. S: `default`.
 - `UIButton`: The actions: variants, loading, only an icon, or a link. Props: `border`, `danger`, `disabled`, `download`, `href`, `hreflang`, `label`, `loading`, `rel`, `rounded`, `size: md|sm`, `target`, `tooltip`, `type`, `unavailable`, `variant: default|ghost|inverted|page`. S: `default`. E: `click(event)`.
-- `UICard`: The base of everything that has a surface. Props: `as: div|form`, `border`, `description`, `descriptionId`, `divide`, `headingLevel: 1|2|3|4|5|6`, `locked`, `scroll`, `title`, `titleId`, `variant: default|ghost|inverted|page`. S: `actions`, `default`, `footer`, `header`. E: `submit(event)`.
+- `UICard`: The base of everything that has a surface. Props: `as: div|form`, `border`, `description`, `descriptionId`, `divide`, `flush`, `headingLevel: 1|2|3|4|5|6`, `locked`, `scroll`, `title`, `titleId`, `variant: default|ghost|inverted|page`. S: `actions`, `default`, `footer`, `header`. E: `submit(event)`.
 - `UIChart`: How something changes or how much each part weighs, with its figures. Props: `emptyText`, `format`, `height`, `horizontal`, `label*`, `loading`, `loadingRows`, `max`, `min`, `rows*`, `series*: UIChartSeries<T>[]`, `stacked`, `type`, `x*`, `xFormat`, `xLabel`. S: `empty`.
 - `UICodeBlock`: A code, to read it and copy it. Props: `border`, `code*`, `description`, `headingLevel: 1|2|3|4|5|6`, `highlight`, `label`, `numbers`, `title`, `variant: default|ghost|inverted|page`, `wrap`. S: `default`.
 - `UICopyButton`: Copies a text, and says so in its icon. Props: `border`, `danger`, `disabled`, `href`, `label`, `rounded`, `size: md|sm`, `tooltip`, `unavailable`, `value*`, `variant: default|ghost|inverted|page`. S: `default`, `icon`. E: `copy(value)`.
@@ -35,7 +35,7 @@ Usage notes and recipes are in [tooling.md](tooling.md#meekojsui).
 - `UIItem`: Someone or something in a row. Props: `description`, `headingLevel: 1|2|3|4|5|6`, `href`, `pressable`, `selected`, `title`. S: `actions`, `default`, `description`, `media`, `meta`, `title`. E: `click`.
 - `UIItemList`: Several `UIItem`, that can be put in order by hand. Props: `autoMore`, `border`, `description`, `descriptionId`, `emptyText`, `hasMore`, `headingLevel: 1|2|3|4|5|6`, `label`, `loading`, `loadingMore`, `loadingRows`, `reorderable`, `rowKey*`, `rowName`, `rows*`, `title`, `titleId`, `total`, `variant: default|ghost|inverted|page`. S: `actions`, `empty`, `footer`, `header`, `row(row)`, `waiting`. E: `more`, `reorder(rows)`.
 - `UILocaleSwitcher`: The language of the page. Props: `align: center|end|start`, `border`, `compact`, `current`, `label`, `locales*: UILocale[]`, `variant: default|ghost|inverted|page`. Models: `model`. E: `change(code)`.
-- `UIPage`: The content of a page: its width, its margins and the space between its parts. Props: `as: div|main`, `id`, `toc`, `width: default|full|narrow`. S: `default`.
+- `UIPage`: The content of a page: its width, its margins and the space between its parts. Props: `as: div|main`, `fill`, `id`, `toc`, `width: default|full|narrow`. S: `default`.
 - `UIPageHeader`: The title of a page or of a section, with what can be done in it. Props: `description`, `headingLevel: 1|2|3|4|5|6`, `size: page|section`, `title*`, `titleId`. S: `actions`, `breadcrumb`, `mark`, `tabs`.
 - `UIProgress`: How far something that takes time has gone. Props: `description`, `format`, `hideLabel`, `label*`, `max`, `status: danger|info|neutral|success|warning`, `value`.
 - `UIProse`: A long text: an article, some terms, the answer of an assistant. Props: `as: article|div|section`, `size: md|sm`, `wide`. S: `default`.
@@ -63,7 +63,7 @@ Usage notes and recipes are in [tooling.md](tooling.md#meekojsui).
 - `UIField`: The label, the help and the error of any control. Props: `description`, `error`, `field`, `group`, `hideLabel`, `id`, `label*`, `name`. S: `aside`, `default(control)`.
 - `UIFileInput`: Files that are chosen or dropped, with their progress and their order. Props: `accept`, `border`, `compact`, `description`, `error`, `field`, `first`, `hideLabel`, `id`, `label*`, `max`, `maxSize`, `multiple`, `name`, `reorderable`, `stateOf`, `variant: default|ghost|inverted|page`. Models: `model`. E: `remove(file)`, `retry(file)`.
 - `UIFileList`: The files that are already there, to see them, take them away or put them in order. Props: `files*`, `first`, `label*`, `removable`, `reorderable`, `stateOf`, `tiles`. E: `remove(file)`, `reorder(files)`, `retry(file)`.
-- `UIForm`: A card that validates, also in a modal that waits for its data. Props: `border`, `danger`, `description`, `descriptionId`, `divide`, `form*`, `headingLevel: 1|2|3|4|5|6`, `id`, `scroll`, `submitLabel`, `title`, `titleId`, `variant: default|ghost|inverted|page`. S: `actions`, `default`, `footer`, `header`.
+- `UIForm`: A card that validates, also in a modal that waits for its data. Props: `border`, `danger`, `description`, `descriptionId`, `divide`, `flush`, `form*`, `headingLevel: 1|2|3|4|5|6`, `id`, `scroll`, `submitLabel`, `title`, `titleId`, `variant: default|ghost|inverted|page`. S: `actions`, `default`, `footer`, `header`.
 - `UIFormErrors`: Everything to correct in a long form, and how to go to it. Props: `border`, `form*`, `variant: default|ghost|inverted|page`.
 - `UIInput`: A text field with its label, its help and its error. Props: `border`, `clearLabel`, `clearable`, `counter`, `description`, `error`, `field`, `formField`, `hideLabel`, `id`, `label*`, `name`, `type: email|password|tel|text|url`, `variant: default|ghost|inverted|page`. Models: `model`. S: `action`, `icon`, `popover`. E: `keydown(event)`, `leave`.
 - `UIInputOTP`: A code that was sent, in boxes: it is pasted, and the phone fills it in. Props: `autoSubmit`, `border`, `description`, `error`, `field`, `groupSize`, `hideLabel`, `id`, `label*`, `length`, `letters`, `name`, `variant: default|ghost|inverted|page`. Models: `model`. E: `complete(code)`.
@@ -84,24 +84,25 @@ Usage notes and recipes are in [tooling.md](tooling.md#meekojsui).
 - `UIFooter`: What closes a site: where to go and what the law asks for. Props: `description`, `groups: UIFooterGroup[]`, `home`, `label`, `legal`, `links: UILinkItem[]`, `title`, `variant: default|ghost|inverted|page`. S: `actions`, `icon`.
 - `UINavbar`: The bar at the top: the name, the links and the actions. Props: `border: bottom|none`, `collapsible`, `compact`, `divide`, `home`, `items`, `label`, `sidebar`, `title*`, `variant: default|ghost|inverted|page`, `width: full|page`. S: `actions`, `default`, `footer`, `icon`.
 - `UINavList`: The links of a sidebar, in groups. Props: `groups*: UINavGroup<UILinkItem>[]`, `iconsOnly`, `label*`. E: `navigate`.
-- `UINavTabs`: Tabs that are pages, each one with its address. Props: `items*: UILinkItem[]`, `label*`. S: `tab(item)`.
+- `UINavTabs`: Tabs that are pages, each one with its address. Props: `border: bottom|none`, `items*: UILinkItem[]`, `label*`. S: `tab(item)`.
 - `UIPagination`: Where one is in a long list, and how to go to the rest. Props: `label`, `pageHref`, `pageSize`, `total*`. Models: `model`.
 - `UISidebar`: The menu at the side, which is a drawer on a phone. Props: `bar`, `collapsible`, `divide`, `groups*: UINavGroup<UILinkItem>[]`, `home`, `title*`, `variant: default|ghost|inverted|page`. S: `footer`, `icon`.
-- `UITabs`: Parts of the same thing, of which one is seen. Props: `label*`, `options*: UIOption<T>[]`. Models: `model`. S: `panel(option)`, `tab(option)`.
+- `UITabs`: Parts of the same thing, of which one is seen. Props: `border: bottom|none`, `label*`, `options*: UIOption<T>[]`. Models: `model`. S: `panel(option)`, `tab(option)`.
 
 ## Menus and overlays
 
 - `UICommandPalette`: A search of pages and actions, with Ctrl K. Props: `commands: UICommand[]`, `label`, `minLength`, `search`, `shortcut`, `trigger`. Models: `model`. S: `option(command)`.
-- `UIDrawer`: A panel at a side of the screen. Props: `busy`, `danger`, `description`, `divide`, `form`, `id`, `load`, `side: left|right`, `size: lg|md|sm`, `submitLabel`, `title*`, `variant: default|ghost|inverted|page`. Models: `model`. S: `default(data)`, `footer(data)`. E: `closed`.
+- `UIDrawer`: A panel at a side of the screen. Props: `busy`, `closeOnBackdrop`, `closeOnSubmit`, `danger`, `description`, `divide`, `flush`, `form`, `id`, `load`, `side: left|right`, `size: lg|md|sm`, `submitLabel`, `title*`, `variant: default|ghost|inverted|page`. Models: `model`. S: `default(data)`, `footer(data)`. E: `closed`.
 - `UILeaveGuard`: Asks before leaving a page with something unsaved. Props: `active*`, `description`, `title`.
 - `UIMenu`: The actions of a button, with the keyboard of a menu. Props: `align: center|end|start`, `border`, `id*`, `label*`, `side: bottom|left|right|top`, `variant: default|ghost|inverted|page`. Models: `model`. S: `default`.
 - `UIMenuItem`: An action of a `UIMenu`: a button, a link, or one that is on or off. Props: `danger`, `disabled`, `download`, `href`, `hreflang`, `rel`, `size: md|sm`, `target`, `to`, `tooltip`, `unavailable`. S: `default`. E: `click(event)`.
-- `UIModal`: A card on a native dialog. Props: `border`, `busy`, `danger`, `description`, `divide`, `form`, `id`, `load`, `size: lg|md|sm`, `submitLabel`, `title*`, `variant: default|ghost|inverted|page`. Models: `model`. S: `default(data)`, `footer(data)`. E: `closed`.
-- `UIPopover`: A card beside the button that opens it. Props: `align: center|end|start`, `as: div|form`, `blocking`, `border`, `description`, `divide`, `headingLevel: 1|2|3|4|5|6`, `id*`, `locked`, `side: bottom|left|right|top`, `title`, `variant: default|ghost|inverted|page`. Models: `model`. S: `default`, `footer`. E: `opening`.
+- `UIModal`: A card on a native dialog. Props: `border`, `busy`, `closeOnBackdrop`, `closeOnSubmit`, `danger`, `description`, `divide`, `flush`, `form`, `id`, `load`, `size: lg|md|sm`, `submitLabel`, `title*`, `variant: default|ghost|inverted|page`. Models: `model`. S: `default(data)`, `footer(data)`. E: `closed`.
+- `UIPopover`: A card beside the button that opens it. Props: `align: center|end|start`, `as: div|form`, `blocking`, `border`, `description`, `divide`, `flush`, `headingLevel: 1|2|3|4|5|6`, `id*`, `locked`, `side: bottom|left|right|top`, `title`, `variant: default|ghost|inverted|page`. Models: `model`. S: `default`, `footer`. E: `opening`.
 - `UISubmenu`: A `UIMenu` inside another one. Props: `disabled`, `label*`. S: `default`, `icon`.
 
 ## Chat
 
-- `UIComposer`: Where a message is written: it grows, takes files and is sent with Enter. Props: `accept`, `attach`, `busy`, `disabled`, `disabledReason`, `label`, `maxFiles`, `maxRows`, `maxSize`, `maxlength`, `name`, `pending`, `placeholder`, `sendLabel`. Models: `model`, `model:files`. S: `actions`, `actionsEnd`, `footer`, `footerEnd`. E: `send(message, accept)`, `stop`.
-- `UIMessage`: What someone says, and whether it has arrived. Props: `author`, `continued`, `own`, `plain`, `status`, `time`, `timeZone`, `typing`. S: `actions`, `attachments`, `avatar`, `default`. E: `retry`.
+- `UIComposer`: Where a message is written: it grows, takes files and is sent with Enter. Props: `accept`, `attach`, `busy`, `cancelLabel`, `disabled`, `disabledReason`, `label`, `maxFiles`, `maxRows`, `maxSize`, `maxlength`, `name`, `pending`, `placeholder`, `sendLabel`. Models: `model`, `model:files`. S: `actions`, `actionsEnd`, `footer`, `footerEnd`, `header`. E: `cancel`, `send(message, accept)`, `stop`.
+- `UIMessage`: What someone says, and whether it has arrived. Props: `author`, `compact`, `continued`, `edited`, `own`, `plain`, `reactions: UIMessageReaction[]`, `status`, `time`, `timeZone`, `typing`. S: `actions`, `attachments`, `avatar`, `default`, `quote`. E: `retry`.
 - `UIMessageList`: A conversation, that follows the last message without moving who reads above. Props: `emptyText`, `hasMore`, `label`, `loading`, `loadingMore`, `loadingRows`, `rowAuthor`, `rowKey*`, `rowTime`, `rows*`, `timeZone`. Models: `model:atEnd`. S: `empty`, `row(row, continued)`, `waiting`. E: `more`.
+- `UIMessageQuote` (5.2): The message that another one answers, in a line. Props: `author`, `pressable`. S: `default`. E: `click`.

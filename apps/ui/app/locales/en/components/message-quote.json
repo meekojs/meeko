@@ -1,0 +1,30 @@
+{
+	"messageQuote": {
+		"title": "MessageQuote",
+		"description": "The message that another one answers, in one line.",
+		"examples": {
+			"who": {
+				"title": "Whose it is",
+				"description": "Who said it and one line of what they said. It goes in quote of UIMessage and in header of UIComposer."
+			},
+			"pressable": {
+				"title": "Going to the message",
+				"description": "With pressable it is a button and emits click. A screen reader says that it goes to the message."
+			},
+			"longTexts": {
+				"title": "With long texts",
+				"description": "It is cut: the whole message is in the conversation."
+			},
+			"color": {
+				"title": "With your color",
+				"description": "--quote-accent is the color of the line and of the author."
+			}
+		},
+		"demo": {
+			"arrivesToday": "Is the order arriving today?",
+			"noAuthor": "It also reads fine without an author.",
+			"goes": "Here it would go to the message.",
+			"long": "Hi, I wanted to ask if I can still change the delivery address before the package leaves, because I will not be home on Thursday."
+		}
+	}
+}

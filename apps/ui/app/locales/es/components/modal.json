@@ -11,6 +11,14 @@
 				"title": "Con una señal, y ocupado",
 				"description": "Se cierra solo al terminar de guardar. Mientras tanto, con busy, no lo cierran ni Escape, ni la equis, ni pulsar fuera."
 			},
+			"keepOpen": {
+				"title": "Que no se cierra al pulsar fuera",
+				"description": "Con closeOnBackdrop en false, para no perder algo a medias por un toque de más. La X y Escape siguen valiendo."
+			},
+			"several": {
+				"title": "Varios seguidos",
+				"description": "Con form, se cierra al guardar. Con closeOnSubmit en false sigue abierto, para añadir otro o enseñar el resultado."
+			},
 			"sizes": {
 				"title": "Tamaños",
 				"description": "Pequeño para una pregunta, normal para un formulario y grande para una tabla o dos columnas. En un móvil los tres ocupan el ancho que hay."
@@ -63,7 +71,14 @@
 			"normal": "Normal",
 			"normalUse": "El que sale sin decir nada: un formulario de una columna.",
 			"large": "Grande",
-			"largeUse": "Para una tabla, una vista previa o dos columnas de datos."
+			"largeUse": "Para una tabla, una vista previa o dos columnas de datos.",
+			"charge": "Cobrar",
+			"chargeOrder": "Cobrar el pedido",
+			"received": "Recibido",
+			"newTag": "Nueva etiqueta",
+			"add": "Añadir",
+			"tagName": "Nombre",
+			"writeTag": "Escribe un nombre."
 		}
 	}
 }

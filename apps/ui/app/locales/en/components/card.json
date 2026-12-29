@@ -16,6 +16,10 @@
 			"scrollLocked": {
 				"title": "With scrolling and locked"
 			},
+			"flush": {
+				"title": "Edge to edge",
+				"description": "With flush the content has no margin, for a list or a UISplitView."
+			},
 			"borderDivider": {
 				"title": "Border and divider"
 			},
@@ -84,7 +88,11 @@
 			"longTitle": "A very long title that takes several lines, to see how the space is shared",
 			"longWord": "aVeryLongWordWithoutSpacesThatDoesNotFitInTheWidthOfTheCardAndHasToBreak",
 			"shortText": "Short text.",
-			"footerBottom": "The footer stays at the bottom even if the neighbor is taller"
+			"footerBottom": "The footer stays at the bottom even if the neighbor is taller",
+			"edgeToEdge": "Inbox",
+			"resizeList": "Width of the list",
+			"list": "The list",
+			"detail": "The detail"
 		}
 	}
 }

@@ -30,6 +30,13 @@
 		accept()
 	}
 
+	const answered = signal<string | undefined>(t('composer.demo.arrivesToday'))
+
+	const answer = (message: UIComposerMessage, accept: () => void) => {
+		send(message, accept)
+		answered.value = undefined
+	}
+
 	const isSending = signal(false)
 
 	const isFailing = signal(false)
@@ -224,6 +231,32 @@
 				<UIMenuItem on:click="() => (model.value = t('composer.demo.fastValue'))">{t('composer.demo.fast')}</UIMenuItem>
 				<UIMenuItem on:click="() => (model.value = t('composer.demo.clearValue'))">{t('composer.demo.clearModel')}</UIMenuItem>
 			</UIMenu>
+		</DocsExample>
+
+		<DocsExample
+			id="reply"
+			bind:description="t('composer.examples.reply.description')"
+			bind:title="t('composer.examples.reply.title')"
+		>
+			<div class="docs-row">
+				<UIButton on:click="() => (answered.value = t('composer.demo.arrivesToday'))">{t('composer.demo.replyAna')}</UIButton>
+			</div>
+			<div class="docs-form">
+				<UIComposer
+					attach
+					bind:cancelLabel="t('composer.demo.noReply')"
+					bind:label="t('composer.demo.reply')"
+					on:cancel="() => (answered.value = undefined)"
+					on:send="answer"
+				>
+					<snippet
+						if="answered.value"
+						name="header"
+					>
+						<UIMessageQuote author="Ana Rojas">{answered.value}</UIMessageQuote>
+					</snippet>
+				</UIComposer>
+			</div>
 		</DocsExample>
 
 		<DocsExample

@@ -23,6 +23,14 @@
 				"title": "With attachments",
 				"description": "They go over the text, with UIFileList. A message with only files has no bubble."
 			},
+			"compact": {
+				"title": "All in the bubble",
+				"description": "With compact, as in a messaging app: the time follows the text if it fits on its line, the files go inside and the actions beside it. With quote, edited and reactions you see what it answers, that it was edited and which emojis it got."
+			},
+			"colors": {
+				"title": "With your colors",
+				"description": "--message-background, --message-border and --message-radius, on the message or on what contains it, and --quote-accent for the quote."
+			},
 			"assistant": {
 				"title": "From an assistant",
 				"description": "With plain the answer has no bubble and takes the full width. What you ask stays on the right. With formatting, inside a UIProse."
@@ -93,7 +101,11 @@
 			"tableSize": "The oak table measures 180 × 90 cm and seats six people.\n\nFor eight, I recommend the 220 cm one, which costs Bs 350 more.",
 			"longQuestion": "Hi, I wanted to ask if I can still change the delivery address before the package leaves, because I will not be home on Thursday and I would rather they left it at the office, which is open from eight to six. If it has already left, no problem: I will pick it up at the store.",
 			"quoteFile": "quote-for-the-dining-table-with-six-chairs.pdf",
-			"trackingUrl": "https://example.com/orders/1042/delivery-tracking-with-no-space-anywhere-to-break-it-into-two-lines"
+			"trackingUrl": "https://example.com/orders/1042/delivery-tracking-with-no-space-anywhere-to-break-it-into-two-lines",
+			"inLivingRoom": "This is how it looks in the living room.",
+			"looksGreat": "It looks great!",
+			"inBlue": "Do you have the chair in blue?",
+			"alsoGreen": "Yes, and in green too."
 		}
 	}
 }

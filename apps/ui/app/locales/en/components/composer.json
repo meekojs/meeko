@@ -19,6 +19,10 @@
 				"title": "With its buttons",
 				"description": "The actions go on the left with actions, or next to the send button with actionsEnd. The send button, always on the right."
 			},
+			"reply": {
+				"title": "Replying to another one",
+				"description": "With header you see over the text what is being answered or edited. If someone listens to cancel, its button or Escape leaves it."
+			},
 			"busy": {
 				"title": "While the answer arrives",
 				"description": "With busy, send becomes stop and emits stop. You can keep writing, and nothing is sent until it ends."
@@ -101,7 +105,11 @@
 			"clearValue": "clear",
 			"ordersFile": "december-orders",
 			"quoteFile": "quote-for-the-dining-table-with-six-chairs",
-			"measuresFile": "measures"
+			"measuresFile": "measures",
+			"arrivesToday": "Is the order arriving today?",
+			"replyAna": "Reply to Ana",
+			"noReply": "Do not reply to this message",
+			"reply": "Reply"
 		}
 	}
 }

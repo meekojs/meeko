@@ -23,6 +23,14 @@
 				"title": "Con adjuntos",
 				"description": "Van sobre el texto, con UIFileList. Un mensaje con solo archivos no tiene burbuja."
 			},
+			"compact": {
+				"title": "Todo en la burbuja",
+				"description": "Con compact, como en una app de mensajería: la hora sigue al texto si cabe en su línea, los archivos van dentro y las acciones, al lado. Con quote, edited y reactions se ve a qué responde, que se corrigió y qué emojis recibió."
+			},
+			"colors": {
+				"title": "Con tus colores",
+				"description": "--message-background, --message-border y --message-radius, en el mensaje o en lo que lo contiene, y --quote-accent para la cita."
+			},
 			"assistant": {
 				"title": "De un asistente",
 				"description": "Con plain la respuesta no tiene burbuja y ocupa todo el ancho. Lo que preguntas sigue a la derecha. Con formato, dentro de un UIProse."
@@ -93,7 +101,11 @@
 			"tableSize": "La mesa de roble mide 180 × 90 cm y caben seis personas.\n\nPara ocho, te recomiendo la de 220 cm, que cuesta Bs 350 más.",
 			"longQuestion": "Hola, quería preguntar si todavía puedo cambiar la dirección de entrega antes de que salga el paquete, porque el jueves no voy a estar en casa y preferiría que lo dejen en la oficina, que está abierta de ocho a seis. Si ya salió, no pasa nada: lo recojo yo en la tienda.",
 			"quoteFile": "presupuesto-de-la-mesa-de-comedor-con-seis-sillas.pdf",
-			"trackingUrl": "https://example.com/pedidos/1042/seguimiento-del-envio-sin-ningun-espacio-para-partirse-en-dos-lineas"
+			"trackingUrl": "https://example.com/pedidos/1042/seguimiento-del-envio-sin-ningun-espacio-para-partirse-en-dos-lineas",
+			"inLivingRoom": "Así quedó en el salón.",
+			"looksGreat": "¡Qué bien!",
+			"inBlue": "¿Tienen la silla en azul?",
+			"alsoGreen": "Sí, y también en verde."
 		}
 	}
 }

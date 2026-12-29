@@ -3,9 +3,21 @@
 		"es": "Está haciendo algo que nadie podría seguir si se cerrara: espera a que termine. Con un `form` ya es así.",
 		"en": "It is doing something that nobody could follow if it closed: it waits until it ends. With a `form` it is already so."
 	},
+	"closeOnBackdrop": {
+		"es": "Con `false`, pulsar fuera no hace nada, y su botón y Escape lo siguen cerrando: para lo que se pierde con un toque de más, como un cobro.",
+		"en": "With `false`, pressing outside does nothing, and its button and Escape still close it: for what is lost with a wrong touch, such as a payment."
+	},
+	"closeOnSubmit": {
+		"es": "Con `false`, sigue abierto después de guardar el `form`: para añadir uno tras otro, o enseñar el resultado.",
+		"en": "With `false`, it stays after the `form` is saved: to add one after another, or to show what came out of it."
+	},
 	"danger": {
 		"es": "Con un `form` que hace algo que no se puede deshacer: su botón es rojo.",
 		"en": "With a `form` that does what cannot be undone: its button is red."
+	},
+	"flush": {
+		"es": "Para lo que va de lado a lado y tiene su propio espacio, como una lista o un UISplitView. Con `scroll`, un UIMessageList dentro es lo único que se desplaza.",
+		"en": "For what goes from side to side and has its own space, such as a list or a UISplitView. With `scroll`, a UIMessageList inside is the only one that scrolls."
 	},
 	"form": {
 		"es": "Uno de `useForm`. La card es entonces un formulario: se cierra al guardar y la próxima vez está vacío.",

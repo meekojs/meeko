@@ -132,6 +132,39 @@
 		</DocsExample>
 
 		<DocsExample
+			id="line"
+			bind:description="t('tabs.examples.line.description')"
+			bind:title="t('tabs.examples.line.title')"
+		>
+			<UITabs
+				border="bottom"
+				bind:options="parts"
+				bind:label="t('tabs.demo.projectWithLine')"
+			>
+				<snippet
+					name="panel"
+					params="option"
+				>
+					<p>{texts[option.value]}</p>
+				</snippet>
+			</UITabs>
+			<UITabs
+				border="bottom"
+				class="docs-form"
+				bind:modelValue="t('tabs.demo.backups')"
+				bind:options="manyParts"
+				bind:label="t('tabs.demo.settingsWithLine')"
+			>
+				<snippet
+					name="panel"
+					params="option"
+				>
+					<p>{t('tabs.demo.contentOf', { label: option.label })}</p>
+				</snippet>
+			</UITabs>
+		</DocsExample>
+
+		<DocsExample
 			id="icons"
 			bind:description="t('tabs.examples.icons.description')"
 			bind:title="t('tabs.examples.icons.title')"

@@ -1,4 +1,8 @@
 {
+	"border": {
+		"es": "`bottom` marca la elegida con una línea debajo, en lugar de un fondo. Lo que no cabe se desplaza.",
+		"en": "`bottom` marks the chosen one with a line under it, in place of a background. What does not fit then scrolls."
+	},
 	"items": {
 		"es": "Una página también puede estar dentro de una de ellas, como la de un pedido: la pestaña es entonces la más cercana.",
 		"en": "A page can also be under one of them, such as that of an order: the tab is then the closest one."

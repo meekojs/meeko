@@ -19,6 +19,10 @@
 				"title": "Many",
 				"description": "Those that do not fit go to the next line, as in UITabs."
 			},
+			"line": {
+				"title": "With a line",
+				"description": "With border set to bottom, for the main parts of a page. Those that do not fit scroll."
+			},
 			"surfaces": {
 				"title": "On each background"
 			}
@@ -39,7 +43,8 @@
 			"topBar": "Top bar",
 			"sideMenu": "Side menu",
 			"footer": "Footer",
-			"onThisPage": "On this page"
+			"onThisPage": "On this page",
+			"withLine": "With a line"
 		}
 	}
 }

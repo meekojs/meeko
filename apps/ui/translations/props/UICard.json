@@ -3,6 +3,10 @@
 		"es": "La etiqueta HTML, con las mismas partes dentro: UIForm es una card que es un formulario.",
 		"en": "The tag, with the same parts inside: UIForm is a card that is a form."
 	},
+	"flush": {
+		"es": "Para lo que va de lado a lado y tiene su propio espacio, como una lista o un UISplitView. Con `scroll`, un UIMessageList dentro es lo único que se desplaza.",
+		"en": "For what goes from side to side and has its own space, such as a list or a UISplitView. With `scroll`, a UIMessageList inside is the only one that scrolls."
+	},
 	"locked": {
 		"es": "Su contenido se ve, pero no se puede usar, sea lo que sea: UIForm la activa mientras guarda.",
 		"en": "Its content is seen but cannot be used, whatever it is: UIForm sets it while it saves."

@@ -97,6 +97,18 @@
 		</DocsExample>
 
 		<DocsExample
+			id="line"
+			bind:description="t('navTabs.examples.line.description')"
+			bind:title="t('navTabs.examples.line.title')"
+		>
+			<UINavTabs
+				border="bottom"
+				bind:items="items"
+				bind:label="t('navTabs.demo.withLine')"
+			/>
+		</DocsExample>
+
+		<DocsExample
 			id="surfaces"
 			bind:title="t('navTabs.examples.surfaces.title')"
 		>

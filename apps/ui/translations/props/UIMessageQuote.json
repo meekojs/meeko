@@ -1,0 +1,14 @@
+{
+	"author": {
+		"es": "Quién lo dijo.",
+		"en": "Who said it."
+	},
+	"pressable": {
+		"es": "Lleva a ese mensaje: es un botón, y emite `click`.",
+		"en": "It goes to that message: it is a button, and emits `click`."
+	},
+	"snippet:default": {
+		"es": "Lo que dijo. Solo se ve una línea.",
+		"en": "What it said. Only a line of it is seen."
+	}
+}

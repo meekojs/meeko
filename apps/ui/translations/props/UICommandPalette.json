@@ -1,4 +1,8 @@
 {
+	"class": {
+		"es": "Las de su botón.",
+		"en": "Of its button."
+	},
 	"commands": {
 		"es": "Con `search`, los que se muestran antes de escribir.",
 		"en": "With `search`, those shown before writing."

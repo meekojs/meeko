@@ -1,0 +1,68 @@
+<script lang="ts">
+	const { t } = useI18n()
+
+	const pressed = signal('')
+</script>
+
+<template>
+	<ComponentPage
+		bind:components="['UIMessageQuote']"
+		bind:description="t('messageQuote.description')"
+		bind:related="['/components/message', '/components/composer', '/components/message-list']"
+		bind:title="t('messageQuote.title')"
+	>
+		<DocsExample
+			id="who"
+			open
+			bind:description="t('messageQuote.examples.who.description')"
+			bind:title="t('messageQuote.examples.who.title')"
+		>
+			<div class="docs-form">
+				<UIMessageQuote author="Ana Rojas">{t('messageQuote.demo.arrivesToday')}</UIMessageQuote>
+				<UIMessageQuote>{t('messageQuote.demo.noAuthor')}</UIMessageQuote>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="pressable"
+			bind:description="t('messageQuote.examples.pressable.description')"
+			bind:title="t('messageQuote.examples.pressable.title')"
+		>
+			<div class="docs-form">
+				<UIMessageQuote
+					author="Ana Rojas"
+					pressable
+					on:click="() => (pressed.value = t('messageQuote.demo.goes'))"
+				>
+					{t('messageQuote.demo.arrivesToday')}
+				</UIMessageQuote>
+			</div>
+			<p role="status">{pressed.value}</p>
+		</DocsExample>
+
+		<DocsExample
+			id="long-texts"
+			bind:description="t('messageQuote.examples.longTexts.description')"
+			bind:title="t('messageQuote.examples.longTexts.title')"
+		>
+			<div class="docs-bar docs-bar-phone docs-pad">
+				<UIMessageQuote author="María Fernanda Gutiérrez de la Quintana y Villarroel">{t('messageQuote.demo.long')}</UIMessageQuote>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="color"
+			bind:description="t('messageQuote.examples.color.description')"
+			bind:title="t('messageQuote.examples.color.title')"
+		>
+			<div class="docs-form">
+				<UIMessageQuote
+					author="Ana Rojas"
+					style="--quote-accent: var(--color-info)"
+				>
+					{t('messageQuote.demo.arrivesToday')}
+				</UIMessageQuote>
+			</div>
+		</DocsExample>
+	</ComponentPage>
+</template>

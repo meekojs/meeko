@@ -1,6 +1,4 @@
 <script lang="ts">
-	import type { FormField } from '@meekojs/meeko/framework'
-
 	import { useI18n } from '@meekojs/i18n'
 
 	import { clarityEvent } from '../../../consent'
@@ -28,8 +26,6 @@
 		},
 	})
 	const returnTo = computed(() => String(route.url.value).split('#')[0] + '#docs-feedback')
-	/** Optional only for who posts without it: here it starts empty. */
-	const comment = form.field('comment') as FormField<string>
 	const over = computed(() => (form.fields.comment.value ?? '').length > metricsLimits.comment)
 	const answered = computed(() => form.submitted.value)
 	// The schema's messages are Spanish: the widget shows its own text for each field in error.
@@ -107,7 +103,7 @@
 				<UITextarea
 					id="docs-feedback-comment"
 					name="comment"
-					bind:field="comment"
+					bind:field="form.field('comment')"
 					bind:counter="metricsLimits.comment"
 					bind:description="t('shell.feedback.hint')"
 					bind:error="commentError.value"
