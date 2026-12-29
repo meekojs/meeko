@@ -8,7 +8,6 @@ Mapa de paquetes y apps, y de qué puede depender cada uno. Los paquetes opciona
 | ----------------------- | -------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------ |
 | `packages/meeko`        | `@meekojs/meeko`     | Público | Compilador, runtime SSR e hidratación, framework, CLI y servidor de lenguaje.                                            |
 | `packages/create-meeko` | `create-meeko`       | Público | `npm create meeko`: incrusta la plantilla de `meeko init-framework`, sin dependencias en ejecución.                      |
-| `packages/utils`        | `@meekojs/utils`     | Privado | Utilidades genéricas; sólo `./server` depende del núcleo. Se consume como TypeScript, sin build.                         |
 | `packages/docs`         | `meeko-docs`         | Privado | Shell y componentes `Docs*` compartidos por las webs.                                                                    |
 | `packages/docs-content` | `meeko-docs-content` | Privado | Datos y render de la documentación: migraciones de PostgreSQL, snapshots, moderación, métricas, agente de mantenimiento. |
 
@@ -31,13 +30,14 @@ Mapa de paquetes y apps, y de qué puede depender cada uno. Los paquetes opciona
 
 ## Paquetes opcionales en su propio repositorio
 
-| Repositorio      | Paquete           | Qué es                                                                 | Quién lo usa aquí                                          |
-| ---------------- | ----------------- | ---------------------------------------------------------------------- | ---------------------------------------------------------- |
-| `meekojs/ui`     | `@meekojs/ui`     | Componentes `.meeko`, temas y tokens. Única fuente de diseño.          | Las cuatro apps, `packages/docs` y `packages/docs-content` |
-| `meekojs/editor` | `@meekojs/editor` | Editor de Markdown, sobre Crepe y CodeMirror.                          | `apps/ui`, `apps/dashboard` y `packages/docs-content`      |
-| `meekojs/i18n`   | `@meekojs/i18n`   | Catálogos tipados, runtime y módulo de traducción.                     | Las cuatro apps y `packages/docs`                          |
-| `meekojs/icon`   | `@meekojs/icon`   | Iconos de Iconify y SVG propios, resueltos al compilar.                | `apps/ui`                                                  |
-| `meekojs/ai`     | `@meekojs/ai`     | Chat con Claude: cliente de servidor y `useChat`. En desarrollo (0.x). | Nadie                                                      |
+| Repositorio      | Paquete           | Qué es                                                                                     | Quién lo usa aquí                                          |
+| ---------------- | ----------------- | ------------------------------------------------------------------------------------------ | ---------------------------------------------------------- |
+| `meekojs/ui`     | `@meekojs/ui`     | Componentes `.meeko`, temas y tokens. Única fuente de diseño.                              | Las cuatro apps, `packages/docs` y `packages/docs-content` |
+| `meekojs/editor` | `@meekojs/editor` | Editor de Markdown, sobre Crepe y CodeMirror.                                              | `apps/ui`, `apps/dashboard` y `packages/docs-content`      |
+| `meekojs/i18n`   | `@meekojs/i18n`   | Catálogos tipados, runtime y módulo de traducción.                                         | Las cuatro apps y `packages/docs`                          |
+| `meekojs/icon`   | `@meekojs/icon`   | Iconos de Iconify y SVG propios, resueltos al compilar.                                    | `apps/ui`                                                  |
+| `meekojs/ai`     | `@meekojs/ai`     | Chat con Claude: cliente de servidor y `useChat`. En desarrollo (0.x).                     | Nadie                                                      |
+| `meekojs/utils`  | `@meekojs/utils`  | Utilidades y composables compartidos entre aplicaciones, sin nada de un proyecto concreto. | Nadie                                                      |
 
 Las webs los instalan de npm, con la versión del catálogo del `package.json` raíz, y su dependencia par `@meekojs/meeko` resuelve al núcleo del workspace: las webs prueban el núcleo de hoy con los paquetes publicados. De cada uno sólo puede haber una instancia, porque dos rompen el contexto y la hidratación:
 

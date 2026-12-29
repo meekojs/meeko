@@ -24,7 +24,7 @@ Si cambias algo que estos archivos describen, actualízalos en el mismo commit. 
 
 ## Mapa
 
-- `packages/`: `meeko` (núcleo) y `create-meeko` (la orden `npm create meeko`) se publican en npm; `utils`, `docs` y `docs-content` son privados.
+- `packages/`: `meeko` (núcleo) y `create-meeko` (la orden `npm create meeko`) se publican en npm; `docs` y `docs-content` son privados.
 - `@meekojs/ui`, `@meekojs/editor`, `@meekojs/i18n` y `@meekojs/icon` llegan de npm por el catálogo: su código se cambia en `meekojs/ui`, `meekojs/editor`, `meekojs/i18n` y `meekojs/icon` ([docs/architecture.md](docs/architecture.md#paquetes-opcionales-en-su-propio-repositorio)).
 - `apps/`: `meeko`, `ui` e `i18n` son las webs públicas; `dashboard`, la administración.
 - `docs/`: sólo documentos operativos. El texto de la documentación pública y el del skill viven en PostgreSQL.

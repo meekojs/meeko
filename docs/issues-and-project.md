@@ -2,7 +2,7 @@
 
 Los errores, las mejoras y las propuestas de Meeko se registran en [GitHub Issues](https://github.com/meekojs/meeko/issues) y se planifican en el GitHub Project [**MeekoJS**](https://github.com/orgs/meekojs/projects/1) de la organización `meekojs` (privado). Sustituyen al antiguo `IDEAS.md`, que provocaba conflictos entre ramas, worktrees y agentes: una incidencia se crea con una llamada a la API, sin commits.
 
-El registro es único: las incidencias de `@meekojs/ui`, `@meekojs/editor`, `@meekojs/i18n`, `@meekojs/icon` y `@meekojs/ai`, que tienen su propio repositorio, se abren también en `meekojs/meeko` y siguen en este tablero, con el paquete en el campo Component. Sus repositorios sólo reciben código y PR.
+El registro es único: las incidencias de `@meekojs/ui`, `@meekojs/editor`, `@meekojs/i18n`, `@meekojs/icon`, `@meekojs/utils` y `@meekojs/ai`, que tienen su propio repositorio, se abren también en `meekojs/meeko` y siguen en este tablero, con el paquete en el campo Component. Sus repositorios sólo reciben código y PR.
 
 Los agentes usan el skill `meeko-feedback`, que vive en `.claude/skills/meeko-feedback`, y su CLI (`scripts/meeko-feedback.ts`, abajo `mf`), que sólo necesita `gh` autenticado con los scopes `repo` y `project`. No depende del estado de este repositorio ni de que exista una copia local.
 
