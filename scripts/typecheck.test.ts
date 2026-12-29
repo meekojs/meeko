@@ -9,7 +9,7 @@ import { chooseChecker, parseBunVersion } from './typecheck.ts'
 
 const script = resolve(import.meta.dirname, 'typecheck.ts')
 // A package whose `typescript` is the one the packages check with.
-const packageDirectory = resolve(import.meta.dirname, '../packages/utils')
+const packageDirectory = resolve(import.meta.dirname, '../packages/create-meeko')
 const hasBun = spawnSync('bun', ['--version'], { shell: process.platform === 'win32', stdio: 'ignore' }).status === 0
 
 const bunVersions: [string, number[] | null][] = [

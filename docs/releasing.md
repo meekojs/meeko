@@ -53,7 +53,7 @@ Antes de publicar, termina e integra el programa de diseño y resuelve la pregun
 Cada paquete se publica por separado, desde su repositorio y con su número de versión. Todos declaran el núcleo en `peerDependencies` con un rango, así que no hay que publicarlos a la vez. El orden sólo importa cuando uno necesita algo del otro:
 
 1. **Núcleo.** Publica aquí `@meekojs/meeko` y `create-meeko`. Antes, `bun run package:workspace-smoke` y las webs comprueban que las versiones publicadas de los paquetes opcionales funcionan con él.
-2. **Paquetes opcionales**, sólo los que cambian. Si usan API nueva del núcleo, el mínimo de su `peerDependencies` sube a la versión que la trae, que ya debe estar en npm. `@meekojs/i18n`, `@meekojs/icon` y `@meekojs/ui` no dependen entre sí: van en cualquier orden. `@meekojs/editor` necesita `@meekojs/ui`: si usa algo nuevo de UI, va después.
+2. **Paquetes opcionales**, sólo los que cambian. Si usan API nueva del núcleo, el mínimo de su `peerDependencies` sube a la versión que la trae, que ya debe estar en npm. `@meekojs/i18n`, `@meekojs/icon` y `@meekojs/ui` no dependen entre sí: van en cualquier orden, igual que `@meekojs/utils`. `@meekojs/editor` necesita `@meekojs/ui`: si usa algo nuevo de UI, va después.
 3. **Este repositorio**, para que las webs los usen.
 
 Un cambio del núcleo que rompe un paquete opcional publicado se ve aquí, en las webs y en ese humo, antes de publicarlo: es una incompatibilidad del núcleo, no algo que arreglar sólo en el paquete.
@@ -120,7 +120,7 @@ Cuando los gates pasan, el job `request-approval` abre una incidencia asignada a
 | ------------ | ------------- | ---------------------------- | --------------------------------------------- |
 | `v<versión>` | `publish.yml` | Los dos manifiestos públicos | npm (los dos paquetes) y la release de GitHub |
 
-`publish.yml` sólo se dispara con etiquetas que empiezan por `v` y un dígito (`v[0-9]*`) y falla antes de publicar si la etiqueta no coincide exactamente con la versión de cada manifiesto. `@meekojs/ui`, `@meekojs/editor`, `@meekojs/i18n`, `@meekojs/icon`, las extensiones de VS Code y de Chrome DevTools y los plugins de ESLint y Prettier publican desde sus repositorios, con sus propias etiquetas y workflows, y su número de versión es independiente del de Meeko.
+`publish.yml` sólo se dispara con etiquetas que empiezan por `v` y un dígito (`v[0-9]*`) y falla antes de publicar si la etiqueta no coincide exactamente con la versión de cada manifiesto. `@meekojs/ui`, `@meekojs/editor`, `@meekojs/i18n`, `@meekojs/icon`, `@meekojs/utils`, las extensiones de VS Code y de Chrome DevTools y los plugins de ESLint y Prettier publican desde sus repositorios, con sus propias etiquetas y workflows, y su número de versión es independiente del de Meeko.
 
 ### Paquete npm y prereleases
 

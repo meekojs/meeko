@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, test } from 'node:test'
 
-import { formatRelativeTime } from '../src/helpers/relative-time'
+import { formatRelativeTime } from '../src/shared/relative-time.ts'
 
 const now = new Date('2026-12-17T12:00:00Z')
 
