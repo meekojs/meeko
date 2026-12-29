@@ -2482,7 +2482,7 @@ function compileScript(section: SfcSection, source: string, filename: string, ho
 		} else {
 			// The browser continuation leaves the component root while it waits and resumes it after.
 			edit(site.node, { kind: 'insert', at: site.node.getStart(file), text: '__meeko_ctx.resume(', depth, closing: false })
-			edit(site.node, { kind: 'insert', at: operand.getStart(file), text: '__meeko_ctx.wait(', depth: depth + 1, closing: false })
+			edit(site.node, { kind: 'insert', at: operand.getStart(file), text: site.own ? '__meeko_ctx.waitData(' : '__meeko_ctx.wait(', depth: depth + 1, closing: false })
 			edit(site.node, { kind: 'insert', at: operand.getEnd(), text: ')', depth: depth + 1, closing: true })
 			edit(site.node, { kind: 'insert', at: site.node.getEnd(), text: ')', depth, closing: true })
 		}

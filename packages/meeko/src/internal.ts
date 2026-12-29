@@ -32,6 +32,7 @@ export type { ElementListRef, ElementOf, ElementRef, ElementRefOf, ElementRefs, 
 export { continueInBrowser } from './app/runtime/continuation'
 export type { BrowserContinuation } from './app/runtime/continuation'
 export { awaitData } from './app/runtime/suspense'
+export type { AwaitedDataCheck, AwaitedDataMessage } from './app/runtime/suspense'
 export { checkSignalState, checkStateFactory } from './app/runtime/state-check'
 export { constantBinding } from './app/runtime/constant-binding'
 export { branchTag, checkComponentModels, checkComponentSnippets, checkSnippetCondition, componentTag, correlatedTag, noChannels, withChannels } from './app/runtime/channels'

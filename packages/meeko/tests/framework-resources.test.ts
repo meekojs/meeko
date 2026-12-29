@@ -80,6 +80,8 @@ const options = { baseUrl: "https://example.test", fetch: ((input, init) => glob
 export const useApi = createUseApi(manifest, options);
 export const useRpcQuery = createUseRpcQuery(manifest, options);
 export const useRpcMutation = createUseRpcMutation(manifest, options);
+export const useNotes = (q) => useApi("/api/notes", { query: { q } });
+export const useUser = (id) => useRpcQuery("users.get", { id });
 `
 
 const notesPage = `<script lang="ts">
@@ -91,6 +93,9 @@ const user = await useRpcQuery("users.get", { id: 7 });
 const later = useApi("/api/notes", { query: { q: "later" } });
 </script>
 <template><p class="notes">{notes.data.value.join(",")}</p><p class="user">{user.data.value.name}</p><p class="later">{later.data.value ? later.data.value.join(",") : (later.pending.value ? "pending" : "none")}</p><button class="next" on:click="() => q.value = 'b'">n</button><button class="refresh" on:click="() => notes.refresh()">r</button></template>`
+
+/** The same page, reading through composables of the project instead of `useApi` and `useRpcQuery`. */
+const composedPage = notesPage.replace('import { useApi, useRpcQuery }', 'import { useNotes, useUser }').replace('await useApi("/api/notes", { query: { q } })', 'await useNotes(q)').replace('await useRpcQuery("users.get", { id: 7 })', 'await useUser(7)').replace('useApi("/api/notes", { query: { q: "later" } })', 'useNotes("later")')
 
 const brokenPage = `<script lang="ts">
 import { useApi } from "./data.ts";
@@ -142,6 +147,7 @@ const me = await useRpcQuery("auth.me");
 
 const pages: Record<string, string> = {
 	'notes.meeko': notesPage,
+	'composed.meeko': composedPage,
 	'me.meeko': mePage,
 	'broken.meeko': brokenPage,
 	'private.meeko': optionalPage('private'),
@@ -180,6 +186,7 @@ const flush = async (): Promise<void> => {
 const routes: readonly RouteRecord[] = createRouteManifest([
 	{ id: '/', file: 'home.meeko', layouts: [] },
 	{ id: '/notes', file: 'notes.meeko', layouts: [], error: 'error.meeko' },
+	{ id: '/composed', file: 'composed.meeko', layouts: [], error: 'error.meeko' },
 	{ id: '/broken', file: 'broken.meeko', layouts: [], error: 'error.meeko' },
 	{ id: '/stream', file: 'notes.meeko', layouts: [], sidecar: 'stream.route.ts', render: 'stream' },
 	{ id: '/spa', file: 'notes.meeko', layouts: [], sidecar: 'client.route.ts', render: 'client', error: 'error.meeko' },
@@ -224,39 +231,41 @@ async function boot(modules: Record<string, ClientComponent>, url: string, serve
 
 const text = (root: { querySelector(selector: string): { textContent: string | null } | null }, selector: string): string | null | undefined => root.querySelector(selector)?.textContent
 
-test('SSR loads awaited data into the HTML and the payload, and hydration reads it without requesting it again', async () => {
-	const data = installDataServer()
-	const { modules, cleanup } = await loadPages()
-	try {
-		const { app, browser, root, html, payload, response } = await boot(modules, 'https://example.test/notes')
-		assert.equal(response.status, 200)
-		assert.match(html, /<p class="notes"(?: data-meeko="\d+")?>a1,a2<\/p>/)
-		assert.match(html, /<p class="user"(?: data-meeko="\d+")?>User 7<\/p>/)
-		assert.match(html, /<p class="later"(?: data-meeko="\d+")?>pending<\/p>/, 'a composable without await does not load in SSR')
-		assert.deepEqual(payload.resources, {
-			'GET /api/notes {"query":{"q":"a"}}': ['a1', 'a2'],
-			'RPC users.get {"id":7}': { name: 'User 7' },
-		})
-		await flush()
-		// SSR requested the awaited data once; hydration requests only the data that was not awaited.
-		assert.deepEqual(data.calls.splice(0), ['GET /api/notes?q=a', 'POST /_meeko/rpc/users.get {"id":7}', 'GET /api/notes?q=later'])
-		assert.equal(text(root, '.notes'), 'a1,a2')
-		assert.equal(text(root, '.later'), 'later1,later2')
+for (const path of ['/notes', '/composed']) {
+	test(`SSR loads awaited data into the HTML and the payload, and hydration reads it without requesting it again: ${path}`, async () => {
+		const data = installDataServer()
+		const { modules, cleanup } = await loadPages()
+		try {
+			const { app, browser, root, html, payload, response } = await boot(modules, `https://example.test${path}`)
+			assert.equal(response.status, 200)
+			assert.match(html, /<p class="notes"(?: data-meeko="\d+")?>a1,a2<\/p>/)
+			assert.match(html, /<p class="user"(?: data-meeko="\d+")?>User 7<\/p>/)
+			assert.match(html, /<p class="later"(?: data-meeko="\d+")?>pending<\/p>/, 'a composable without await does not load in SSR')
+			assert.deepEqual(payload.resources, {
+				'GET /api/notes {"query":{"q":"a"}}': ['a1', 'a2'],
+				'RPC users.get {"id":7}': { name: 'User 7' },
+			})
+			await flush()
+			// SSR requested the awaited data once; hydration requests only the data that was not awaited.
+			assert.deepEqual(data.calls.splice(0), ['GET /api/notes?q=a', 'POST /_meeko/rpc/users.get {"id":7}', 'GET /api/notes?q=later'])
+			assert.equal(text(root, '.notes'), 'a1,a2')
+			assert.equal(text(root, '.later'), 'later1,later2')
 
-		;(root.querySelector('.next') as unknown as HTMLButtonElement).click()
-		await flush()
-		assert.deepEqual(data.calls.splice(0), ['GET /api/notes?q=b'], 'a signal of the input loads the data again')
-		assert.equal(text(root, '.notes'), 'b1,b2')
+			;(root.querySelector('.next') as unknown as HTMLButtonElement).click()
+			await flush()
+			assert.deepEqual(data.calls.splice(0), ['GET /api/notes?q=b'], 'a signal of the input loads the data again')
+			assert.equal(text(root, '.notes'), 'b1,b2')
 
-		;(root.querySelector('.refresh') as unknown as HTMLButtonElement).click()
-		await flush()
-		assert.deepEqual(data.calls.splice(0), ['GET /api/notes?q=b'], 'refresh() loads the current input again')
-		app.dispose()
-		browser.happyDOM.abort()
-	} finally {
-		await cleanup()
-	}
-})
+			;(root.querySelector('.refresh') as unknown as HTMLButtonElement).click()
+			await flush()
+			assert.deepEqual(data.calls.splice(0), ['GET /api/notes?q=b'], 'refresh() loads the current input again')
+			app.dispose()
+			browser.happyDOM.abort()
+		} finally {
+			await cleanup()
+		}
+	})
+}
 
 test('a stream route loads awaited data before the first byte', async () => {
 	const data = installDataServer()
@@ -390,36 +399,38 @@ test('renderToString stays synchronous and fails clearly when a component awaits
 	}
 })
 
-test("client navigation loads the next page's data before the commit, with pending navigation and the error page on failure", async () => {
-	const data = installDataServer()
-	const { modules, cleanup } = await loadPages()
-	try {
-		const { app, browser, root } = await boot(modules, 'https://example.test/', false)
-		assert.equal(text(root, '.home'), 'home:false')
-		let open!: () => void
-		data.gate = new Promise((resolve) => {
-			open = resolve
-		})
-		const navigation = app.navigate('/notes')
-		await flush()
-		assert.equal(text(root, '.home'), 'home:true', 'the previous page stays visible while the data loads')
-		assert.equal(root.querySelector('.notes'), null)
-		data.gate = undefined
-		open()
-		assert.equal(await navigation, true)
-		assert.equal(text(root, '.notes'), 'a1,a2')
-		assert.equal(text(root, '.user'), 'User 7')
-		await flush()
-		assert.deepEqual(data.calls.splice(0), ['GET /api/notes?q=a', 'POST /_meeko/rpc/users.get {"id":7}', 'GET /api/notes?q=later'], 'the commit reads the loaded data instead of requesting it again')
+for (const path of ['/notes', '/composed']) {
+	test(`client navigation loads the next page's data before the commit, with pending navigation and the error page on failure: ${path}`, async () => {
+		const data = installDataServer()
+		const { modules, cleanup } = await loadPages()
+		try {
+			const { app, browser, root } = await boot(modules, 'https://example.test/', false)
+			assert.equal(text(root, '.home'), 'home:false')
+			let open!: () => void
+			data.gate = new Promise((resolve) => {
+				open = resolve
+			})
+			const navigation = app.navigate(path)
+			await flush()
+			assert.equal(text(root, '.home'), 'home:true', 'the previous page stays visible while the data loads')
+			assert.equal(root.querySelector('.notes'), null)
+			data.gate = undefined
+			open()
+			assert.equal(await navigation, true)
+			assert.equal(text(root, '.notes'), 'a1,a2')
+			assert.equal(text(root, '.user'), 'User 7')
+			await flush()
+			assert.deepEqual(data.calls.splice(0), ['GET /api/notes?q=a', 'POST /_meeko/rpc/users.get {"id":7}', 'GET /api/notes?q=later'], 'the commit reads the loaded data instead of requesting it again')
 
-		assert.equal(await app.navigate('/broken'), true)
-		assert.equal(text(root, '.error'), '500:Internal Server Error')
-		app.dispose()
-		browser.happyDOM.abort()
-	} finally {
-		await cleanup()
-	}
-})
+			assert.equal(await app.navigate('/broken'), true)
+			assert.equal(text(root, '.error'), '500:Internal Server Error')
+			app.dispose()
+			browser.happyDOM.abort()
+		} finally {
+			await cleanup()
+		}
+	})
+}
 
 test('navigation to an SSR route reuses the data of the server payload', async () => {
 	const data = installDataServer()
@@ -602,9 +613,14 @@ type RpcContract = { "users.get": RpcOperation<{ id: number }, { name: string }>
 export const useApi = createUseApi<ApiContract, typeof manifest>(manifest);
 export const useRpcQuery = createUseRpcQuery<RpcContract>(manifest);
 export const useRpcMutation = createUseRpcMutation<RpcContract>(manifest);
+export const useNotes = (q: string) => useApi("/api/notes", { query: { q } });
+export const useMaybeNotes = (q: string) => useApi("/api/notes", { query: { q } }, { optional: true });
+export const useUser = (id: number) => useRpcQuery("users.get", { id });
+export const useAdd = () => useRpcMutation("notes.add");
+export const useLatest = async (): Promise<string[]> => [];
 `,
 	)
-	const head = `<script lang="ts">\nimport { signal } from "@meekojs/meeko";\nimport { useApi, useRpcMutation, useRpcQuery } from "./data.js";\nconst q = signal("a");\n`
+	const head = `<script lang="ts">\nimport { signal } from "@meekojs/meeko";\nimport { useAdd, useApi, useLatest, useMaybeNotes, useNotes, useRpcMutation, useRpcQuery, useUser } from "./data.js";\nconst q = signal("a");\n`
 	const cases = [
 		{ name: 'Typed', source: `${head}const notes = await useApi("/api/notes", { query: { q } });\nconst first: string | undefined = notes.data.value[0];\nconst note = await useApi("/api/notes/[id]", () => ({ params: { id: q.value } }));\nconst text: string = note.data.value.text;\nconst user = await useRpcQuery("users.get", { id: 1 });\nconst name: string = user.data.value.name;\nconst lazy = useApi("/api/notes", { query: { q: "x" } });\nconst maybe: string[] | null = lazy.data.value;\nconst add = useRpcMutation("notes.add");\nconst save = (): Promise<{ saved: string }> => add.mutate({ text: "x" });\nconst saved: { saved: string } | null = add.data.value;\n</script><template><p on:click="save">{first}{text}{name}{String(maybe)}{String(saved)}</p></template>`, codes: [] as string[] },
 		{ name: 'Nullable', source: `${head}const lazy = useApi("/api/notes", { query: { q } });\nconst size: number = lazy.data.value.length;\n</script><template><p>{size}</p></template>`, codes: ['TS18047'], at: 'lazy.data.value.length' },
@@ -615,6 +631,11 @@ export const useRpcMutation = createUseRpcMutation<RpcContract>(manifest);
 		{ name: 'WrongInput', source: `${head}const user = await useRpcQuery("users.get", { id: "1" });\n</script><template><p>{String(user)}</p></template>`, codes: ['TS2322'] },
 		{ name: 'Nested', source: `${head}const load = () => useApi("/api/notes", { query: { q } });\n</script><template><p on:click="load">x</p></template>`, codes: ['MEEK054'], at: 'useApi("/api/notes", { query: { q } })' },
 		{ name: 'AwaitedMutation', source: `${head}const add = await useRpcMutation("notes.add");\n</script><template><p>{String(add)}</p></template>`, codes: ['MEEK055'], at: 'await useRpcMutation' },
+		{ name: 'Composed', source: `${head}const notes = await useNotes("a");\nconst size: number = notes.data.value.length;\nconst user = await useUser(1);\nconst name: string = user.data.value.name;\nconst { data } = await useNotes("b");\nconst lazy: string[] | null = useNotes("c").data.value;\n</script><template><p>{size}{name}{data.value.length}{String(lazy)}</p></template>`, codes: [] as string[] },
+		{ name: 'ComposedOptional', source: `${head}const notes = await useMaybeNotes("a");\nconst size: number = notes.data.value.length;\n</script><template><p>{size}</p></template>`, codes: ['TS18047'], at: 'notes.data.value.length' },
+		{ name: 'ComposedPromise', source: `${head}const latest = await useLatest();\n</script><template><p>{String(latest)}</p></template>`, codes: ['MEEK055'], at: 'useLatest()' },
+		{ name: 'ComposedMutation', source: `${head}const add = await useAdd();\n</script><template><p>{String(add)}</p></template>`, codes: ['MEEK055'], at: 'useAdd()' },
+		{ name: 'ComposedAfterBrowserAwait', source: `${head}const field = await useElementRef("field");\nconst notes = await useNotes(field.id);\nconst size: number = notes.data.value.length;\nconst latest = await useLatest();\n</script><template><p ref:field>x</p></template>`, codes: ['MEEK055'], at: 'useLatest()' },
 		{ name: 'WrongMutation', source: `${head}const add = useRpcMutation("notes.add");\nconst run = () => add.mutate({ body: 1 });\n</script><template><p on:click="run">x</p></template>`, codes: ['TS2353'] },
 	]
 	try {

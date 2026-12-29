@@ -512,7 +512,7 @@ export function attributeValueMessage(name: string, tags: readonly string[], inv
  * of `bind="obj"` (MEEK113): the type text carries the code and the message, which the diagnostic
  * keeps without TypeScript's wrapping.
  */
-const meekTypeText = /"(MEEK(?:031|112|113|131|136)): ([^"]+)"/
+const meekTypeText = /"(MEEK(?:031|055|112|113|131|136)): ([^"]+)"/
 
 /** Message of a MEEK112, MEEK113, MEEK031 or MEEK131 type error, with what to do about it. */
 /**

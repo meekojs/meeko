@@ -42,6 +42,18 @@ const after = signal(input.value);
 <template><input ref:field />{before.value}{after.value}</template>
 `
 
+const accessModule = `import type { DataResource } from "@meekojs/meeko/framework";
+export const useAccess = (): DataResource<string[]> => undefined as never;
+`
+
+const composed = `<script lang="ts">
+import { useAccess } from "./access.js";
+const access = await useAccess();
+const later = useAccess();
+</script>
+<template><p>{access.data.value.length}{String(later.data.value)}</p></template>
+`
+
 const plainValues = `<script lang="ts">export interface Props { label: string; value: string } const props = defineProps<Props>()
 import { signal } from "@meekojs/meeko";
 const count = signal(0);
@@ -83,7 +95,7 @@ describe('language server: reactive declarations', () => {
 	let component: OpenedComponent
 
 	before(async () => {
-		workspace = await languageProject('lsp-reactivity-', { 'Badge.meeko': badge, 'Comparison.meeko': comparison, 'Counter.meeko': counter, 'Tagged.meeko': tagged, 'Later.meeko': continuation, 'Plain.meeko': plainValues })
+		workspace = await languageProject('lsp-reactivity-', { 'access.ts': accessModule, 'Badge.meeko': badge, 'Composed.meeko': composed, 'Comparison.meeko': comparison, 'Counter.meeko': counter, 'Tagged.meeko': tagged, 'Later.meeko': continuation, 'Plain.meeko': plainValues })
 		component = await workspace.open('Counter.meeko')
 	})
 
@@ -281,6 +293,13 @@ describe('language server: reactive declarations', () => {
 		assert.doesNotMatch(propsHover, /\*\*Lecturas/)
 		const lenses = (codeLenses(plain) as CodeLens[]).map((lens) => lens.command?.title)
 		assert.deepEqual(lenses, ['1 lectura · 0 escrituras · en la plantilla'])
+	})
+
+	test('an awaited composable of the project is server data, as an awaited useApi', async () => {
+		const opened = await workspace.open('Composed.meeko')
+		const summary = (name: string): string => (hover(opened, opened.at(`${name} = `))?.contents as MarkupContent).value
+		assert.match(summary('access'), /Datos del servidor/)
+		assert.doesNotMatch(summary('later'), /Datos del servidor/)
 	})
 
 	test('a signal declared after the first browser await is browser only', async () => {
