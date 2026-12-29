@@ -12,6 +12,7 @@ export { describeHydrationError, reportHydrationError } from './app/runtime/hydr
 export { bindAttribute, bindComponent, bindDynamic, bindElementRef, bindElementTag, bindElementText, bindEvent, bindFor, bindHtml, bindIf, bindModel, bindSnippet, bindSpread, bindText, bindTextContent, componentProps, indexKey, keyToken, releaseAll, renderComponent, renderFor, renderIf, renderSnippet, withStateSnapshot } from './app/runtime/renderer'
 export type { ComponentModule, ComponentRelease, DomScope, DynamicElement } from './app/runtime/renderer'
 export { withComponentProps } from './app/runtime/resolved-component'
+export { loadComponentModule } from './app/runtime/document-load'
 export { checkAttributeValue, checkAttributeValueStrict, checkBranchAttribute, checkClassValue, checkCorrelatedBind, checkDynamicFeature, checkTag, closeTag, componentPart, correlatedProps, dynamicProps, dynamicSpread, joinAttribute, renderDynamic, renderElementTag, renderSpread, spreadEntries, spreadProps, tagAccepts, tagAttribute, tagBranch } from './app/runtime/dynamic-tag'
 export type { AttributeSpreadCheck, BranchAttributeCheck, ComponentPart, DynamicFeatureCheck, DynamicRefOf, PropsSpreadCheck, SpreadExplicit, TagAttributeCheck, TagCheck, TagPart } from './app/runtime/dynamic-tag'
 export { acceptHotModule, enableHotModule, HotRecoveryError, registerHotInstance, registerHotScope, replaceHotModule, replaceHotStyle, restoreHotState, restoreSignals, snapshotHotState, snapshotSignals, transferState } from './app/runtime/hmr'

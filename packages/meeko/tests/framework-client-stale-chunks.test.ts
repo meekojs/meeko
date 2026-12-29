@@ -1,6 +1,10 @@
 import { Window as HappyWindow } from 'happy-dom'
 import assert from 'node:assert/strict'
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import test from 'node:test'
+import { pathToFileURL } from 'node:url'
 
 import type { ClientAppOptions, ClientComponent } from '../src/app/runtime/client.ts'
 
@@ -8,6 +12,7 @@ import { mountClientApp } from '../src/app/runtime/client.ts'
 import { bindLazy, renderLazy } from '../src/app/runtime/lazy.ts'
 import { leaveGuardsKey } from '../src/app/runtime/leave-guards.ts'
 import { createRouteManifest } from '../src/app/runtime/router.ts'
+import { generateComponentRegistry } from '../src/autoimports/components.ts'
 import { findContext } from '../src/core/reactivity.ts'
 
 const ORIGIN = 'https://example.test'
@@ -221,3 +226,48 @@ test('a component with load:lazy that fails after dispose neither loads the docu
 		assert.deepEqual(errors, [])
 	})
 })
+
+/** The `resolveComponent` of a project whose `Gone` component lost its file in a deployment. */
+async function staleRegistry(failure: Error, run: (resolveComponent: (name: string) => Promise<unknown>) => Promise<void>): Promise<void> {
+	const root = await mkdtemp(join(tmpdir(), 'meeko-stale-registry-'))
+	try {
+		await mkdir(join(root, 'app', 'components'), { recursive: true })
+		await writeFile(join(root, 'app', 'components', 'Gone.meeko'), '<template><p>Gone</p></template>')
+		const file = await generateComponentRegistry(root)
+		// The generated file runs here as it is, with the sources of Meeko and a module that cannot be downloaded.
+		const gone = join(root, 'gone.ts')
+		await writeFile(gone, `throw new ${failure.constructor.name}(${JSON.stringify(failure.message)})`)
+		const source = (await readFile(file, 'utf8')).replace('"@meekojs/meeko/internal"', JSON.stringify(pathToFileURL(join(import.meta.dirname, '..', 'src', 'internal.ts')).href)).replace(/import\("[^"]*Gone\.meeko"\)/, `import(${JSON.stringify(pathToFileURL(gone).href)})`)
+		await writeFile(file, source)
+		await run(((await import(pathToFileURL(file).href)) as { resolveComponent: (name: string) => Promise<unknown> }).resolveComponent)
+	} finally {
+		await rm(root, { recursive: true, force: true })
+	}
+}
+
+test('a component of resolveComponent whose code is gone loads the document again', () =>
+	staleRegistry(missingChunks[0][1], (resolveComponent) =>
+		withStaleTab(missingChunks[0][1], async ({ documents }) => {
+			const outcome = await Promise.race([
+				resolveComponent('Gone').then(
+					() => 'resolved',
+					() => 'rejected',
+				),
+				new Promise<string>((done) => setTimeout(done, 200, 'waiting')),
+			])
+			assert.deepEqual(documents, [['reload', `${ORIGIN}/start`]])
+			assert.equal(outcome, 'waiting', 'the new document answers, not this one: nothing is left to report')
+		}),
+	))
+
+test('a component of resolveComponent that cannot be recovered rejects with its error', () =>
+	staleRegistry(missingChunks[0][1], (resolveComponent) =>
+		withStaleTab(
+			missingChunks[0][1],
+			async ({ documents }) => {
+				await assert.rejects(resolveComponent('Gone'), { message: missingChunks[0][1].message })
+				assert.deepEqual(documents, [])
+			},
+			{ online: false },
+		),
+	))
