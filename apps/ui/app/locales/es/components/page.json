@@ -15,6 +15,10 @@
 				"title": "A todo lo ancho",
 				"description": "Con width=\"full\", para una tabla ancha o un tablero. En una pantalla grande, la normal para en 72rem y esta no."
 			},
+			"fill": {
+				"title": "De alto como la pantalla",
+				"description": "Con fill ocupa lo que deja la barra, sin márgenes: para una conversación, un mapa o un UISplitView, que se desplazan por sí mismos. Si tu layout tiene algo más encima, pon la altura en --page-height, como aquí."
+			},
 			"toc": {
 				"title": "Con índice",
 				"description": "Con toc, sus partes salen a la derecha en una pantalla de 1280 px o más, y se marca por cuál vas. Esta página lo lleva."
@@ -56,7 +60,10 @@
 			"client": "Cliente",
 			"status": "Estado",
 			"total": "Total",
-			"writeName": "Escribe tu nombre."
+			"writeName": "Escribe tu nombre.",
+			"conversation": "Conversación",
+			"line": "Mensaje {place}",
+			"stays": "Esto queda siempre a la vista"
 		}
 	}
 }

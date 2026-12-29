@@ -1,4 +1,8 @@
 {
+	"border": {
+		"es": "`bottom` marca la elegida con una línea debajo, en lugar de un fondo. Lo que no cabe se desplaza.",
+		"en": "`bottom` marks the chosen one with a line under it, in place of a background. What does not fit then scrolls."
+	},
 	"label": {
 		"es": "De qué son. Solo lo recibe el lector de pantalla.",
 		"en": "What they are of. Only a screen reader gets it."

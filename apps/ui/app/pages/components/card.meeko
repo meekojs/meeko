@@ -230,6 +230,32 @@
 		</DocsExample>
 
 		<DocsExample
+			id="flush"
+			bind:description="t('card.examples.flush.description')"
+			bind:title="t('card.examples.flush.title')"
+		>
+			<UICard
+				border="all"
+				divide
+				flush
+				bind:headingLevel="3"
+				bind:title="t('card.demo.edgeToEdge')"
+			>
+				<UISplitView
+					height="14rem"
+					bind:label="t('card.demo.resizeList')"
+				>
+					<snippet name="start">
+						<p class="docs-pad">{t('card.demo.list')}</p>
+					</snippet>
+					<snippet name="end">
+						<p class="docs-pad">{t('card.demo.detail')}</p>
+					</snippet>
+				</UISplitView>
+			</UICard>
+		</DocsExample>
+
+		<DocsExample
 			id="border-divider"
 			bind:title="t('card.examples.borderDivider.title')"
 		>

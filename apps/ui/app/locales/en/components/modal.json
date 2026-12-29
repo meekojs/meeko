@@ -11,6 +11,14 @@
 				"title": "With a signal, and busy",
 				"description": "It closes by itself when saving ends. Meanwhile, with busy, neither Escape, nor the cross, nor clicking outside closes it."
 			},
+			"keepOpen": {
+				"title": "That a press outside does not close",
+				"description": "With closeOnBackdrop set to false, so a stray tap does not lose something half done. The X and Escape still work."
+			},
+			"several": {
+				"title": "Several in a row",
+				"description": "With form, it closes once it saves. With closeOnSubmit set to false it stays open, to add another one or show the result."
+			},
 			"sizes": {
 				"title": "Sizes",
 				"description": "Small for a question, normal for a form and large for a table or two columns. On a phone all three take the width there is."
@@ -63,7 +71,14 @@
 			"normal": "Normal",
 			"normalUse": "The one you get without saying anything: a form of one column.",
 			"large": "Large",
-			"largeUse": "For a table, a preview or two columns of data."
+			"largeUse": "For a table, a preview or two columns of data.",
+			"charge": "Charge",
+			"chargeOrder": "Charge the order",
+			"received": "Received",
+			"newTag": "New tag",
+			"add": "Add",
+			"tagName": "Name",
+			"writeTag": "Write a name."
 		}
 	}
 }

@@ -11,6 +11,10 @@
 		"es": "Está llegando una respuesta: el botón de enviar la detiene y emite `stop`.",
 		"en": "A reply is coming: the button to send stops it, and emits `stop`."
 	},
+	"cancelLabel": {
+		"es": "El nombre del botón que deja lo que dice `header`.",
+		"en": "The name of the button that leaves what `header` says."
+	},
 	"disabledReason": {
 		"es": "Por qué no se puede escribir, a la vista mientras está deshabilitado.",
 		"en": "Why it cannot be written, in sight while it is disabled."
@@ -18,6 +22,14 @@
 	"label": {
 		"es": "Su nombre para el lector de pantalla.",
 		"en": "Its name for a screen reader."
+	},
+	"maxFiles": {
+		"es": "Cuántos archivos puede llevar un mensaje.",
+		"en": "How many files a message can have."
+	},
+	"maxlength": {
+		"es": "Cuántos caracteres puede tener.",
+		"en": "How many characters it can have."
 	},
 	"maxRows": {
 		"es": "Hasta cuántas líneas crece, y a partir de ahí se desplaza.",
@@ -30,6 +42,10 @@
 	"pending": {
 		"es": "Lo enviado está en camino y no se puede escribir encima hasta que llegue o falle.",
 		"en": "What was sent is on its way, and it cannot be written over until it gets there or not."
+	},
+	"placeholder": {
+		"es": "Lo que dice mientras está vacío.",
+		"en": "What it says while it is empty."
 	},
 	"sendLabel": {
 		"es": "El nombre del botón que envía.",
@@ -51,20 +67,16 @@
 		"es": "En el otro extremo de la misma línea, como el modelo que responde.",
 		"en": "At the other end of the same line, such as the model that answers."
 	},
+	"snippet:header": {
+		"es": "En la caja, sobre el texto, lo que se responde o se corrige: un UIMessageQuote.",
+		"en": "In the box, over the text, what is answered or changed: a UIMessageQuote."
+	},
+	"on:cancel": {
+		"es": "Para dejar lo que dice `header`, con su botón o con Escape. Si nadie lo escucha, no hay ni uno ni otro.",
+		"en": "To leave what `header` says, with its button or with Escape. Without anybody listening there is neither."
+	},
 	"on:send": {
 		"es": "Llama a `accept` cuando se haya recibido: entonces desaparece lo enviado. Si falla, no la llames y no se pierde nada.",
 		"en": "Call `accept` once it is taken: then what was sent goes away. If it fails, do not, and nothing is lost."
-	},
-	"maxFiles": {
-		"es": "Cuántos archivos puede llevar un mensaje.",
-		"en": "How many files a message can have."
-	},
-	"maxlength": {
-		"es": "Cuántos caracteres puede tener.",
-		"en": "How many characters it can have."
-	},
-	"placeholder": {
-		"es": "Lo que dice mientras está vacío.",
-		"en": "What it says while it is empty."
 	}
 }

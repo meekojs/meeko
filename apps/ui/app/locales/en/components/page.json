@@ -15,6 +15,10 @@
 				"title": "Full width",
 				"description": "With width=\"full\", for a wide table or a board. On a large screen, the normal one stops at 72rem and this one does not."
 			},
+			"fill": {
+				"title": "As tall as the screen",
+				"description": "With fill it takes what the bar leaves, without margins: for a conversation, a map or a UISplitView, which scroll by themselves. If your layout has something else above, put the height in --page-height, as here."
+			},
 			"toc": {
 				"title": "With a table of contents",
 				"description": "With toc, its parts appear on the right on a screen of 1280 px or more, and the one you are on is marked. This page has it."
@@ -56,7 +60,10 @@
 			"client": "Customer",
 			"status": "Status",
 			"total": "Total",
-			"writeName": "Write your name."
+			"writeName": "Write your name.",
+			"conversation": "Conversation",
+			"line": "Message {place}",
+			"stays": "This always stays in sight"
 		}
 	}
 }

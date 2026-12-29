@@ -19,6 +19,10 @@
 				"title": "Con sus botones",
 				"description": "Las acciones van a la izquierda con actions, o junto al envío con actionsEnd. El envío, siempre a la derecha."
 			},
+			"reply": {
+				"title": "Que responde a otro",
+				"description": "Con header se ve a qué se responde, o qué se corrige, sobre el texto. Si alguien escucha cancel, se deja con su botón o con Escape."
+			},
 			"busy": {
 				"title": "Mientras llega la respuesta",
 				"description": "Con busy, enviar pasa a parar y emite stop. Se puede seguir escribiendo, y no se envía nada hasta que termine."
@@ -101,7 +105,11 @@
 			"clearValue": "claro",
 			"ordersFile": "pedidos-de-diciembre",
 			"quoteFile": "presupuesto-de-la-mesa-de-comedor-con-seis-sillas",
-			"measuresFile": "medidas"
+			"measuresFile": "medidas",
+			"arrivesToday": "¿Llega hoy el pedido?",
+			"replyAna": "Responder a Ana",
+			"noReply": "No responder a este mensaje",
+			"reply": "Respuesta"
 		}
 	}
 }

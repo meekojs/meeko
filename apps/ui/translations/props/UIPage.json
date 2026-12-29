@@ -3,6 +3,10 @@
 		"es": "`div` cuando se muestra dentro de otra página.",
 		"en": "`div` when it is shown inside of another page."
 	},
+	"fill": {
+		"es": "Tan alto y tan ancho como la pantalla bajo la barra, sin márgenes: para un UISplitView, un mapa o una conversación, que se desplazan por sí mismos. No deja sitio para `toc`. En un layout con algo más encima, su altura va en `--page-height`.",
+		"en": "As tall and as wide as the screen under the bar, without margins: for a UISplitView, a map or a conversation, which scroll by themselves. It leaves no room for `toc`. In a layout with something else above, its height goes in `--page-height`."
+	},
 	"toc": {
 		"es": "Sus secciones con `id`, a un lado en una pantalla ancha, con la que se está leyendo marcada. Si sus títulos no son los de un UISection, como en un artículo escrito en Markdown, pasa la lista.",
 		"en": "Its sections with an `id`, at its side in a wide screen, with the one that is being read marked. When its titles are not those of a UISection, such as in an article written in Markdown, the list of them."

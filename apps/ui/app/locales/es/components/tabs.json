@@ -15,6 +15,10 @@
 				"title": "Muchas",
 				"description": "Las que no caben bajan a la línea siguiente, así están siempre todas a la vista."
 			},
+			"line": {
+				"title": "Con una línea",
+				"description": "Con border a bottom, para las partes principales de una página. El primer texto empieza donde el contenido. Las que no caben se desplazan, y la elegida está siempre a la vista."
+			},
 			"icons": {
 				"title": "Con icono y contador",
 				"description": "Cada pestaña puede mostrar lo que quieras junto a su texto."
@@ -87,7 +91,9 @@
 			"received": "Recibidos",
 			"starred": "Destacados",
 			"archived": "Archivados",
-			"writeName": "Escribe tu nombre."
+			"writeName": "Escribe tu nombre.",
+			"projectWithLine": "Proyecto con una línea",
+			"settingsWithLine": "Ajustes del proyecto con una línea"
 		}
 	}
 }

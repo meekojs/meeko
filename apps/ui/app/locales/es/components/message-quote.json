@@ -1,0 +1,30 @@
+{
+	"messageQuote": {
+		"title": "MessageQuote",
+		"description": "El mensaje al que responde otro, en una línea.",
+		"examples": {
+			"who": {
+				"title": "De quién es",
+				"description": "Quién lo dijo y una línea de lo que dijo. Va en quote de UIMessage y en header de UIComposer."
+			},
+			"pressable": {
+				"title": "Que lleva al mensaje",
+				"description": "Con pressable es un botón y emite click. Un lector de pantalla dice que va al mensaje."
+			},
+			"longTexts": {
+				"title": "Con textos largos",
+				"description": "Se corta: el mensaje entero está en la conversación."
+			},
+			"color": {
+				"title": "Con tu color",
+				"description": "--quote-accent es el color de la línea y del autor."
+			}
+		},
+		"demo": {
+			"arrivesToday": "¿Llega hoy el pedido?",
+			"noAuthor": "Sin autor también se entiende.",
+			"goes": "Aquí iría hasta el mensaje.",
+			"long": "Hola, quería preguntar si todavía puedo cambiar la dirección de entrega antes de que salga el paquete, porque el jueves no voy a estar en casa."
+		}
+	}
+}

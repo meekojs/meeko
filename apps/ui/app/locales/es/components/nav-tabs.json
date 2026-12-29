@@ -19,6 +19,10 @@
 				"title": "Muchas",
 				"description": "Las que no caben bajan a la línea siguiente, como en UITabs."
 			},
+			"line": {
+				"title": "Con una línea",
+				"description": "Con border a bottom, para las partes principales de una página. Las que no caben se desplazan."
+			},
 			"surfaces": {
 				"title": "En cada fondo"
 			}
@@ -39,7 +43,8 @@
 			"topBar": "Barra de arriba",
 			"sideMenu": "Menú lateral",
 			"footer": "Pie de página",
-			"onThisPage": "En esta página"
+			"onThisPage": "En esta página",
+			"withLine": "Con una línea"
 		}
 	}
 }

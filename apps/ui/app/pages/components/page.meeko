@@ -152,6 +152,36 @@
 		</DocsExample>
 
 		<DocsExample
+			id="fill"
+			bind:description="t('page.examples.fill.description')"
+			bind:title="t('page.examples.fill.title')"
+		>
+			<div class="docs-bar">
+				<UIPage
+					as="div"
+					fill
+					style="--page-height: 18rem"
+				>
+					<UICard
+						divide
+						scroll
+						bind:headingLevel="3"
+						bind:title="t('page.demo.conversation')"
+					>
+						<p
+							each:of="[1, 2, 3, 4, 5, 6, 7, 8]"
+							each:as="place"
+							each:key="place"
+						>
+							{t('page.demo.line', { place })}
+						</p>
+						<snippet name="footer">{t('page.demo.stays')}</snippet>
+					</UICard>
+				</UIPage>
+			</div>
+		</DocsExample>
+
+		<DocsExample
 			id="toc"
 			bind:description="t('page.examples.toc.description')"
 			bind:title="t('page.examples.toc.title')"

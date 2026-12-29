@@ -1,4 +1,6 @@
 <script lang="ts">
+	import * as v from 'valibot'
+
 	const { t } = useI18n()
 
 	const loadSummary = async () => {
@@ -17,6 +19,19 @@
 	const open = signal(false)
 
 	const saving = signal(false)
+
+	const tags = signal<readonly string[]>([])
+
+	const tagForm = useForm({
+		focusInvalid: true,
+		initial: { name: '' },
+		onSuccess: (name: string, form) => {
+			tags.value = [...tags.value, name]
+			form.reset()
+		},
+		schema: v.object({ name: v.pipe(v.string(), v.trim(), v.nonEmpty(t('modal.demo.writeTag'))) }),
+		submit: async ({ name }) => name,
+	})
 
 	const isProjectOpen = signal(false)
 
@@ -98,6 +113,70 @@
 						{t('modal.demo.publish')}
 					</UIButton>
 				</snippet>
+			</UIModal>
+		</DocsExample>
+
+		<DocsExample
+			id="keep-open"
+			bind:description="t('modal.examples.keepOpen.description')"
+			bind:title="t('modal.examples.keepOpen.title')"
+		>
+			<div class="docs-row">
+				<UIButton
+					command="show-modal"
+					commandfor="payment"
+				>
+					{t('modal.demo.charge')}
+				</UIButton>
+			</div>
+			<UIModal
+				id="payment"
+				bind:closeOnBackdrop="false"
+				bind:title="t('modal.demo.chargeOrder')"
+			>
+				<snippet name="default">
+					<UIInput
+						inputmode="decimal"
+						bind:label="t('modal.demo.received')"
+					/>
+				</snippet>
+				<snippet name="footer">
+					<UIButton
+						variant="inverted"
+						command="close"
+						commandfor="payment"
+					>
+						{t('modal.demo.charge')}
+					</UIButton>
+				</snippet>
+			</UIModal>
+		</DocsExample>
+
+		<DocsExample
+			id="several"
+			bind:description="t('modal.examples.several.description')"
+			bind:title="t('modal.examples.several.title')"
+		>
+			<div class="docs-row">
+				<UIButton
+					command="show-modal"
+					commandfor="tag"
+				>
+					{t('modal.demo.newTag')}
+				</UIButton>
+			</div>
+			<UIModal
+				id="tag"
+				bind:closeOnSubmit="false"
+				bind:form="tagForm"
+				bind:submitLabel="t('modal.demo.add')"
+				bind:title="t('modal.demo.newTag')"
+			>
+				<UIInput
+					bind:field="tagForm.field('name')"
+					bind:label="t('modal.demo.tagName')"
+				/>
+				<p role="status">{tags.value.join(', ')}</p>
 			</UIModal>
 		</DocsExample>
 

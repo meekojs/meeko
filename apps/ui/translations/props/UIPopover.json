@@ -11,6 +11,10 @@
 		"es": "La página de detrás no se desplaza ni admite clics hasta que se cierra: para un menú, donde eliges o sales.",
 		"en": "The page behind neither scrolls nor takes clicks until it closes: for a menu, where you choose or leave."
 	},
+	"flush": {
+		"es": "Para lo que va de lado a lado y tiene su propio espacio, como una lista o un UISplitView. Con `scroll`, un UIMessageList dentro es lo único que se desplaza.",
+		"en": "For what goes from side to side and has its own space, such as a list or a UISplitView. With `scroll`, a UIMessageList inside is the only one that scrolls."
+	},
 	"id": {
 		"es": "El botón que lo abre lo indica en `popovertarget`, y es junto al que se coloca.",
 		"en": "The button that opens it says it in `popovertarget`, and is the one it stays next to."

@@ -16,6 +16,10 @@
 			"scrollLocked": {
 				"title": "Con desplazamiento y bloqueada"
 			},
+			"flush": {
+				"title": "De borde a borde",
+				"description": "Con flush el contenido no tiene margen, para una lista o un UISplitView."
+			},
 			"borderDivider": {
 				"title": "Borde y separador"
 			},
@@ -84,7 +88,11 @@
 			"longTitle": "Un título muy largo que ocupa varias líneas para ver cómo se reparte el espacio",
 			"longWord": "unaPalabraLarguísimaSinEspaciosQueNoCabeEnElAnchoDeLaTarjetaYTieneQueRomperse",
 			"shortText": "Texto corto.",
-			"footerBottom": "El pie queda abajo aunque la vecina sea más alta"
+			"footerBottom": "El pie queda abajo aunque la vecina sea más alta",
+			"edgeToEdge": "Bandeja",
+			"resizeList": "Ancho de la lista",
+			"list": "La lista",
+			"detail": "El detalle"
 		}
 	}
 }

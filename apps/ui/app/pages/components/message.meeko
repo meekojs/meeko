@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { type UIFile, type UIMessageStatus, type UIVariant } from '@meekojs/ui/runtime'
+	import { type UIFile, type UIMessageReaction, type UIMessageStatus, type UIVariant } from '@meekojs/ui/runtime'
 
 	const { localePath, t } = useI18n()
 
@@ -37,6 +37,12 @@
 		{ name: t('message.demo.quoteFile'), size: 482_000, type: 'application/pdf', url: localePath('/components/card') },
 	]
 
+	const reactions: readonly UIMessageReaction[] = [
+		{ author: 'Ana Rojas', emoji: '❤️' },
+		{ author: 'Luis Vargas', emoji: '❤️' },
+		{ author: 'Marta Peña', emoji: '👍' },
+	]
+
 	const answer = t('message.demo.tableSize')
 
 	const LONG = t('message.demo.longQuestion')
@@ -48,7 +54,7 @@
 	<ComponentPage
 		bind:components="['UIMessage']"
 		bind:description="t('message.description')"
-		bind:related="['/components/message-list', '/components/composer', '/components/avatar']"
+		bind:related="['/components/message-list', '/components/message-quote', '/components/composer', '/components/avatar']"
 		bind:title="t('message.title')"
 	>
 		<DocsExample
@@ -260,6 +266,83 @@
 							bind:label="t('message.demo.yourFiles')"
 						/>
 					</snippet>
+				</UIMessage>
+			</UICard>
+		</DocsExample>
+
+		<DocsExample
+			id="compact"
+			bind:description="t('message.examples.compact.description')"
+			bind:title="t('message.examples.compact.title')"
+		>
+			<UICard
+				border="all"
+				class="docs-form"
+			>
+				<UIMessage
+					author="Ana Rojas"
+					compact
+					bind:reactions="reactions"
+					bind:time="TIME"
+				>
+					<snippet name="attachments">
+						<UIFileList
+							bind:files="photos.slice(0, 1)"
+							bind:label="t('message.demo.anaFiles')"
+						/>
+					</snippet>
+					<snippet name="default">{t('message.demo.inLivingRoom')}</snippet>
+					<snippet name="actions">
+						<UICopyButton
+							size="sm"
+							bind:label="t('message.demo.copyAna')"
+							bind:value="t('message.demo.inLivingRoom')"
+						/>
+					</snippet>
+				</UIMessage>
+				<UIMessage
+					compact
+					edited
+					own
+					status="read"
+					bind:time="TIME"
+				>
+					<snippet name="quote">
+						<UIMessageQuote author="Ana Rojas">{t('message.demo.inLivingRoom')}</UIMessageQuote>
+					</snippet>
+					<snippet name="default">{t('message.demo.looksGreat')}</snippet>
+				</UIMessage>
+				<UIMessage
+					compact
+					own
+					status="sent"
+					bind:time="TIME"
+				>
+					{LONG}
+				</UIMessage>
+			</UICard>
+		</DocsExample>
+
+		<DocsExample
+			id="colors"
+			bind:description="t('message.examples.colors.description')"
+			bind:title="t('message.examples.colors.title')"
+		>
+			<UICard
+				border="all"
+				class="docs-form"
+			>
+				<UIMessage
+					compact
+					own
+					status="read"
+					style="--message-background: light-dark(#e3e8ff, #2b3163); --message-radius: 1rem 1rem 0.25rem 1rem; --quote-accent: var(--color-info)"
+					bind:time="TIME"
+				>
+					<snippet name="quote">
+						<UIMessageQuote author="Ana Rojas">{t('message.demo.inBlue')}</UIMessageQuote>
+					</snippet>
+					<snippet name="default">{t('message.demo.alsoGreen')}</snippet>
 				</UIMessage>
 			</UICard>
 		</DocsExample>

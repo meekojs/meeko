@@ -3,13 +3,29 @@
 		"es": "Quién lo dice. En los ajenos se ve encima. En los tuyos, donde es «Tú» si falta, solo se oye.",
 		"en": "Who says it. It is seen over theirs; yours, “You” without it, is only heard."
 	},
+	"compact": {
+		"es": "Todo en la burbuja, como en una app de mensajería: sus archivos, su hora y cómo va. Sus botones van al lado.",
+		"en": "All of it in the bubble, as in a messaging app: its files, its hour and how it is doing. Its buttons go beside it."
+	},
 	"continued": {
 		"es": "Sigue a otro del mismo autor: no se repiten el nombre ni la foto.",
 		"en": "It follows one of the same author: the name and the picture are not repeated."
 	},
+	"edited": {
+		"es": "Lo que dice se cambió después de enviarlo.",
+		"en": "What it says was changed after sending it."
+	},
+	"own": {
+		"es": "Es de quien lo está leyendo.",
+		"en": "It is of who is reading."
+	},
 	"plain": {
 		"es": "Sin burbuja y tan ancho como la conversación, como las respuestas de un asistente.",
 		"en": "Without a bubble and as wide as the conversation, as the answers of an assistant."
+	},
+	"reactions": {
+		"es": "Lo que otros le responden con un emoji. El mismo de varios se ve una vez, con cuántos.",
+		"en": "What others answer to it with an emoji. The same one from several is seen once, with how many."
 	},
 	"status": {
 		"es": "Cómo va uno de los tuyos.",
@@ -39,8 +55,8 @@
 		"es": "La foto de quien lo dice, como un UIAvatar.",
 		"en": "The picture of who says it, such as a UIAvatar."
 	},
-	"own": {
-		"es": "Es de quien lo está leyendo.",
-		"en": "It is of who is reading."
+	"snippet:quote": {
+		"es": "El mensaje al que responde: un UIMessageQuote.",
+		"en": "The message it answers: a UIMessageQuote."
 	}
 }
