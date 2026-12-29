@@ -1,6 +1,6 @@
 # Cambios de Meeko
 
-## Sin publicar
+## 2.16.0 — 2026-12-29
 
 - **Formatear un `.meeko` al guardar ya no espera al proyecto de TypeScript.** Prettier sólo necesita el texto, pero el servidor de lenguaje esperaba a recargar el proyecto: en una aplicación de 448 componentes, guardar después de que otro proceso cambiara un archivo tardaba unos 10 s y ahora unos 0,4 s. Además, las comprobaciones esperan a que termine el formato y la de contratos cede el turno ([#1196](https://github.com/meekojs/meeko/issues/1196)).
 - **El editor ya no comprueba los worktrees de git que hay dentro del proyecto,** como los de `.claude/worktrees/`, mientras no se abra uno de sus archivos. Cada cambio en ellos recargaba también el proyecto que los contiene ([#1196](https://github.com/meekojs/meeko/issues/1196)).
