@@ -232,6 +232,8 @@ async function staleRegistry(failure: Error, run: (resolveComponent: (name: stri
 	const root = await mkdtemp(join(tmpdir(), 'meeko-stale-registry-'))
 	try {
 		await mkdir(join(root, 'app', 'components'), { recursive: true })
+		// As in a project: without it, Node loads the generated file as CommonJS, with a second copy of the runtime.
+		await writeFile(join(root, 'package.json'), '{ "type": "module" }')
 		await writeFile(join(root, 'app', 'components', 'Gone.meeko'), '<template><p>Gone</p></template>')
 		const file = await generateComponentRegistry(root)
 		// The generated file runs here as it is, with the sources of Meeko and a module that cannot be downloaded.
