@@ -102,6 +102,7 @@ test('the first visit to a page whose package no other page imports keeps a sing
 test('the dependency scan finds what the browser imports from every page, and nothing else', { timeout: 90_000 }, async (context) => {
 	const found = ['late-script', 'late-composable', 'late-template', 'late-component', 'late-sidecar', 'late-plugin']
 	const absent = ['server-only', 'only-types', 'excluded-package']
+	const broken = ['not-installed', '../utils/unfinished.ts', '../utils/unfinished.js', '../utils/unfinished.mjs', '../../shared/outside']
 	const { root, origin, logs } = await startInstalledApp(context, {
 		...Object.assign({}, ...[...found, ...absent].map(runtimePackage)),
 		'meeko.config.ts': 'import { defineMeekoConfig } from "@meekojs/meeko/framework";\n\nexport default defineMeekoConfig({ modules: ["./modules/exclude"] });\n',
@@ -121,8 +122,9 @@ export default defineMeekoModule({
 		'app/pages/browser.meeko': page('const props = defineProps<{ data?: unknown }>();', '<p>{String(props.data)}</p>', '<script server lang="ts">\nimport { useLate } from "late-sidecar";\nexport const route = definePage({ render: "client", load: () => typeof useLate });\n</script>\n'),
 		'app/plugins/late.client.ts': 'import { useLate } from "late-plugin";\nexport default defineMeekoPlugin(() => void useLate);\n',
 		// A page that cannot load must not leave the others without their dependencies.
-		'app/pages/broken.meeko': page('import missing from "not-installed";\nimport { value } from "../utils/unfinished";\nconst label = String(missing) + value;', '<p>{label}</p>'),
-		'app/utils/unfinished.ts': 'export const value = (;\n',
+		...Object.fromEntries(broken.map((specifier, index) => [`app/pages/broken${index}.meeko`, page(`import * as value from "${specifier}";\nconst label = String(value);`, '<p>{label}</p>')])),
+		...Object.fromEntries(['ts', 'js', 'mjs'].map((extension) => [`app/utils/unfinished.${extension}`, 'export const value = (;\n'])),
+		'shared/outside.ts': 'export { lateLabel } from "@/utils/lateLabel";\n',
 	})
 	await optimizerReady(origin)
 	assert.deepEqual(Object.keys(await optimizedDependencies(root)).toSorted(), found.toSorted(), logs())

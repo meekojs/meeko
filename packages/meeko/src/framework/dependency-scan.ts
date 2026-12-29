@@ -92,7 +92,7 @@ export interface DependencyScanOptions {
  * again and renames the shared chunks. The modules that load from then on import a second copy of the
  * runtime: `onMounted() must be called while a component script runs`, `Missing Meeko context`.
  *
- * A file that does not parse, or a package that is not installed, would stop the whole scan, and a
+ * A file that does not parse, or an import that does not resolve, would stop the whole scan, and a
  * package that Vite cannot bundle, the whole optimization: they are left out, and only the page that
  * needs them fails, with its own error, when it loads.
  *
@@ -115,8 +115,8 @@ export function dependencyScanPlugin({ root, registry, sourceRoots, environment,
 			scanning = Array.isArray(input)
 		},
 		resolveId: {
-			// Those modules, and any package.
-			filter: { id: [crawled, packageImport] },
+			// Those modules, any package and any alias.
+			filter: { id: [crawled, packageImport, /^[#~]/] },
 			async handler(id, importer) {
 				const client = environment()
 				if (!scanning || !importer || !client) return undefined
@@ -124,9 +124,11 @@ export function dependencyScanPlugin({ root, registry, sourceRoots, environment,
 				// Vite serves what a package or an installed layer imports as it is. The optimizer knows each
 				// dependency by its name alone: the application would get the version that the package nests.
 				if (!generatedOrComponent && inNodeModules.test(importer)) return { id, external: true }
-				const file = (await resolveWithoutOptimizer(client, id, importer))?.id
+				// An alias that the scope of the importer does not have is an error (MEEK108, MEEK118).
+				const file = (await resolveWithoutOptimizer(client, id, importer).catch(() => null))?.id
+				if (file === undefined) return { id, external: true }
 				if (generatedOrComponent) return file
-				return file !== undefined && (await checkDependency(client, id, file)).bundles ? undefined : { id, external: true }
+				return !packageImport.test(id) || (await checkDependency(client, id, file)).bundles ? undefined : { id, external: true }
 			},
 		},
 		load: {
@@ -140,11 +142,12 @@ export function dependencyScanPlugin({ root, registry, sourceRoots, environment,
 			},
 		},
 		transform: {
-			filter: { id: /\.(?:meeko|[cm]?ts)$/ },
+			filter: { id: /\.(?:meeko|[cm]?[jt]s)$/ },
 			async handler(source, id) {
 				if (!scanning) return undefined
+				const lang = /\.[cm]?js$/.test(id) ? 'js' : 'ts'
 				try {
-					const { code } = await transformWithOxc(await withAutoImports(source, id), `${id}.ts`, { lang: 'ts', sourcemap: false })
+					const { code } = await transformWithOxc(await withAutoImports(source, id), `${id}.${lang}`, { lang, sourcemap: false })
 					return { code, moduleType: 'js' }
 				} catch {
 					return { code: '', moduleType: 'js' }
