@@ -11,6 +11,7 @@ import type { CompileDiagnostic } from '../compiler/parser/sfc'
 import type { LocatedDocument } from './features'
 import type { VirtualComponent } from './model'
 import type { MeekoProject } from './project'
+import type { Turn } from './turns'
 
 import { discoverAutoImportsSync } from '../autoimports/registry'
 import { checkSource } from '../check'
@@ -307,14 +308,17 @@ function configDiagnostic(message: string, locate: (filename: string) => Located
  * archivo de configuración, en la propiedad que nombra, y no en cada componente; sin él, se marca
  * al principio del script con un enlace a esa propiedad.
  */
-export async function componentDiagnostics(project: MeekoProject, document: TextDocument, filename: string, locate: (filename: string) => LocatedDocument | undefined, reportConfig?: ConfigDiagnosticsReporter): Promise<Diagnostic[]> {
+export async function componentDiagnostics(project: MeekoProject, document: TextDocument, filename: string, locate: (filename: string) => LocatedDocument | undefined, reportConfig?: ConfigDiagnosticsReporter, turn?: Turn): Promise<Diagnostic[]> {
 	await project.ready()
+	await turn?.()
 	const source = document.getText()
 	const component = project.component(filename)
 	const current = component && component.source === source ? component : undefined
 	const trusted = project.trusted
 	const placement = placementDiagnostic(project, source, filename)
-	const blockDiagnostics = current ? [...serverBlockDiagnostics(project, current, document), ...deprecatedDiagnostics(project, current, document)] : []
+	const blockDiagnostics = current ? serverBlockDiagnostics(project, current, document) : []
+	await turn?.()
+	if (current) blockDiagnostics.push(...deprecatedDiagnostics(project, current, document))
 	let found: CompileDiagnostic[]
 	try {
 		const memoryDeclarations = project.memoryDeclarations()
@@ -365,6 +369,7 @@ export async function componentDiagnostics(project: MeekoProject, document: Text
 			),
 		]
 	}
+	await turn?.()
 	const typescript = current ? semanticDiagnostics(project, current) : []
 	const own = resolve(filename)
 	// The compiler emits template expressions for several render paths; report each error once.

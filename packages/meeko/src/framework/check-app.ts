@@ -347,6 +347,8 @@ export interface AppTypesOptions {
 	 * and the component keeps its previous declaration. Empty components are skipped silently.
 	 */
 	readonly onError?: (filename: string, error: unknown) => void
+	/** Se llama entre un contrato del servidor y otro: el editor atiende ahí lo que le hayan pedido. */
+	readonly turn?: () => Promise<void>
 }
 
 async function generateAppType(root: string, file: string, options: AppTypesOptions & Pick<GenerateTypesOptions, 'autoImports'>): Promise<string[]> {

@@ -1,4 +1,4 @@
-import type { Connection, Diagnostic, InitializeResult, Position, Range, SemanticTokens, TextDocumentIdentifier } from 'vscode-languageserver/node'
+import type { Connection, Diagnostic, DocumentFormattingParams, InitializeResult, Position, Range, SemanticTokens, TextDocumentIdentifier, TextEdit } from 'vscode-languageserver/node'
 
 import ts from '@typescript/typescript6'
 import { createHash } from 'node:crypto'
@@ -12,7 +12,7 @@ import { CodeActionKind, CodeLensRefreshRequest, CompletionRequest, createConnec
 import type { ResolvedClassProvider } from '../framework/class-providers'
 import type { ClassSettings } from './classes'
 import type { CssVariableSettings } from './css-variables'
-import type { CompletionData, FeatureContext, LocatedDocument, MeekoFormatSettings } from './features'
+import type { CompletionData, FeatureContext, FormattingTarget, LocatedDocument, MeekoFormatSettings } from './features'
 import type { ExecutionZoneKind, ExecutionZoneReason } from './zones'
 
 import { MeekoCompileError } from '../compiler/parser/sfc'
@@ -38,6 +38,8 @@ import { cleanupActions, conditionalAliasActions, createComponentActions, double
 import { reactivityDependencies, ReactivityDependenciesRequest } from './reactivity-graph'
 import { registerRename, willRenameFilters } from './rename-requests'
 import { teleportCompletion, teleportHover } from './teleport'
+import { Foreground } from './turns'
+import { worktreeLookup } from './worktrees'
 import { executionZones } from './zones'
 
 /** A zone of `meeko/executionZones`: whole lines of a component and where they run. */
@@ -301,6 +303,8 @@ export function startLanguageServer(connection: Connection): void {
 		})
 	}
 	const timers = new Map<string, ReturnType<typeof setTimeout>>()
+	/** The formatting of a document, which an editor waits for to save it. */
+	const foreground = new Foreground()
 	const openVersions = new Map<string, number>()
 	const ownDiagnostics = new Map<string, Diagnostic[]>()
 	/** The `.meeko/types` that the last check of each open component read; see {@link recheckStale}. */
@@ -471,7 +475,7 @@ export function startLanguageServer(connection: Connection): void {
 				const project = documentProject(document.uri, filename)
 				project.setDocument(filename, document.getText())
 				checkedDeclarations.set(document.uri, generatedDeclarationsVersion(project.root))
-				componentDiagnostics(project, document, filename, locate, reportConfig).then(
+				componentDiagnostics(project, document, filename, locate, reportConfig, foreground.turns()).then(
 					(found) => {
 						if (documents.get(document.uri)?.version !== version) return
 						// CSS errors and unused classes of <style>: read from the text, also when the script fails.
@@ -556,7 +560,7 @@ export function startLanguageServer(connection: Connection): void {
 						if (stopped || contractVersions.get(key) !== version) return
 						// Open components count with their unsaved text, like their own diagnostics; one being
 						// written (empty, or with a syntax error) does not stop the check of the others.
-						const found = await checkFrameworkPageContracts(root, { read: (filename) => openDocument(filename)?.getText(), onError: componentFailure }).finally(() => recheckStale(root))
+						const found = await checkFrameworkPageContracts(root, { read: (filename) => openDocument(filename)?.getText(), onError: componentFailure, turn: foreground.turns() }).finally(() => recheckStale(root))
 						if (stopped || contractVersions.get(key) !== version) return
 						for (const item of found) {
 							const target = locate(item.filename)
@@ -776,11 +780,12 @@ export function startLanguageServer(connection: Connection): void {
 		// Stylesheets only feed class completion, also the one `meeko dev` writes under `.meeko/`.
 		const styles = changed.filter((path) => path.endsWith('.css'))
 		if (styles.length) for (const index of classIndexes.values()) index.filesChanged(styles)
-		const paths = changed.filter((path) => !path.endsWith('.css') && relevantChange(path) && !ignoredChange(path, folders))
+		const worktreeOf = worktreeLookup()
+		const paths = changed.filter((path) => !path.endsWith('.css') && relevantChange(path) && !ignoredChange(path, folders) && !workspace.inUnusedWorktree(path, folders, worktreeOf))
 		if (!paths.length) return
 		// A changed configuration is checked again with the open components; none may be open.
 		for (const path of paths) if (configUris.has(pathKey(path))) reportConfig(path, [])
-		const projects = workspace.filesChanged(paths)
+		const projects = workspace.filesChanged(paths, worktreeOf)
 		if (!projects.length) return
 		// A configuration may declare other class providers: the client reports their extensions again.
 		classSettingsCache.clear()
@@ -1060,17 +1065,25 @@ export function startLanguageServer(connection: Connection): void {
 	connection.onSignatureHelp(({ textDocument, position }) => withContext(textDocument.uri, (context) => signatureHelp(context, position)))
 	connection.onDocumentSymbol(({ textDocument }) => withContext(textDocument.uri, (context) => documentSymbols(context)))
 	connection.onFoldingRanges(({ textDocument }) => withContext(textDocument.uri, (context) => foldingRanges(context)))
-	connection.onDocumentFormatting(async ({ textDocument, options }) => {
-		const settings = await formatSettingsFor(textDocument.uri)
+	const openComponent = (uri: string): { document: TextDocument; filename: string } | undefined => {
+		const document = documents.get(uri)
+		const filename = documentPath(uri)
+		return document && filename?.endsWith('.meeko') ? { document, filename } : undefined
+	}
+	/** Formatting does not wait for the project: an editor holds the save until it answers. */
+	const formattingTarget = (uri: string): FormattingTarget | undefined => {
+		const open = openComponent(uri)
+		return open && { ...open, context: () => withContext(uri, (context) => context) }
+	}
+	const formatDocument = async ({ textDocument, options }: DocumentFormattingParams): Promise<TextEdit[] | null> => {
+		const target = formattingTarget(textDocument.uri)
 		// formatting() never rejects: a file that does not compile yields no edits.
-		return withContext(textDocument.uri, (context) => formatting(context, options, settings, { trusted: workspace.options.trusted !== false, log }))
-	})
+		return target ? formatting(target, options, await formatSettingsFor(textDocument.uri), { trusted: workspace.options.trusted !== false, log }) : null
+	}
+	connection.onDocumentFormatting((params) => foreground.run(formatDocument(params)))
 	registerEditorRequests(connection, {
-		component: (uri) => {
-			const document = documents.get(uri)
-			const filename = documentPath(uri)
-			return document && filename?.endsWith('.meeko') ? { document, filename } : undefined
-		},
+		component: openComponent,
+		formattingTarget,
 		withContext,
 		formatSettings: formatSettingsFor,
 		environment: () => ({ trusted: workspace.options.trusted !== false, log }),

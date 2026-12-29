@@ -1677,14 +1677,25 @@ export interface FormattingEnvironment {
 }
 
 /**
+ * El `.meeko` que se formatea. Prettier sólo necesita su texto y su ruta: `context`, que espera al
+ * proyecto de TypeScript, se pide únicamente si no hay ningún Prettier.
+ */
+export interface FormattingTarget {
+	readonly document: TextDocument
+	readonly filename: string
+	/** El componente compilado en su proyecto; `null` si no compila. */
+	context(): Promise<FeatureContext | null>
+}
+
+/**
  * Formatea el documento completo con Prettier y el plugin `@meekojs/meeko/prettier`: el Prettier
  * del proyecto con su configuración si el workspace es confiable y lo tiene, o el incluido con las
  * opciones del editor. El formateador anterior sólo se usa si no hay ningún Prettier disponible.
  * Un archivo que no compila no se formatea, ni uno que `.prettierignore` o `.gitignore` excluyen
  * (como en la CLI de Prettier; tampoco cae al formateador anterior). El formato de una selección (`range-format.ts`) parte de este resultado.
  */
-export async function formatting(context: FeatureContext, options: FormattingOptions, settings: MeekoFormatSettings = {}, environment: FormattingEnvironment = {}): Promise<TextEdit[]> {
-	const { component, document } = context
+export async function formatting(target: FormattingTarget, options: FormattingOptions, settings: MeekoFormatSettings = {}, environment: FormattingEnvironment = {}): Promise<TextEdit[]> {
+	const { document, filename } = target
 	const source = document.getText()
 	const describe = (error: unknown): string => (error instanceof Error ? error.message : String(error))
 	let editor: typeof PrettierEditor | undefined
@@ -1697,7 +1708,7 @@ export async function formatting(context: FeatureContext, options: FormattingOpt
 		try {
 			const result = await editor.formatWithPrettier({
 				text: source,
-				filename: component.filename,
+				filename,
 				tabSize: options.tabSize,
 				insertSpaces: options.insertSpaces,
 				...(settings.indentSections !== undefined ? { indentSections: settings.indentSections } : {}),
@@ -1707,11 +1718,12 @@ export async function formatting(context: FeatureContext, options: FormattingOpt
 			if (result) return result.text === source ? [] : [{ range: toRange(document, 0, source.length), newText: result.text }]
 			environment.log?.(t('Prettier is not installed; using the bundled formatter'))
 		} catch (error) {
-			environment.log?.(t('{0}: could not format: {1}', component.filename, describe(error)))
+			environment.log?.(t('{0}: could not format: {1}', filename, describe(error)))
 			return []
 		}
 	}
-	return builtinFormatting(context, options, settings)
+	const context = await target.context()
+	return context ? builtinFormatting(context, options, settings) : []
 }
 
 /** Formateador anterior (TypeScript, HTML y CSS por sección), último recurso sin Prettier. */
