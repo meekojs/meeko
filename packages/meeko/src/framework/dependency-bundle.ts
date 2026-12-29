@@ -19,7 +19,7 @@ interface DependencyBundle {
 export const packageImport = /^[\w@][^:]/
 /** A module of a package, the only thing that the optimizer takes by itself. */
 const optimizable = /[\\/]node_modules[\\/].*\.[cm]?[jt]s$/
-const inNodeModules = /[\\/]node_modules[\\/]/
+export const inNodeModules = /[\\/]node_modules[\\/]/
 /** What the optimizer bundles; it leaves any other file, such as a style sheet or an image, out of the bundle. */
 const bundledFile = /\.(?:[cm]?[jt]s|json|node|meeko)(?:\?.*)?$/
 const emptyModule = '\0meeko:empty'

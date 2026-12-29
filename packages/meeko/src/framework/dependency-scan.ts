@@ -11,7 +11,7 @@ import { applyAutoImports } from '../autoimports/transform'
 import { transformTypeScriptAutoImports } from '../autoimports/typescript'
 import { parseSfc } from '../compiler/parser/sfc'
 import { parseTemplate } from '../compiler/parser/template'
-import { checkDependency, dependencyScanName, packageImport, resolveWithoutOptimizer } from './dependency-bundle'
+import { checkDependency, dependencyScanName, inNodeModules, packageImport, resolveWithoutOptimizer } from './dependency-bundle'
 
 /** The directives without `:` whose value is an expression; any other plain attribute is text. */
 const expressionAttributes: ReadonlySet<string> = new Set(['if', 'else-if', 'html', 'model', 'args', 'snippet'])
@@ -101,8 +101,12 @@ export function dependencyScanPlugin({ root, registry, sourceRoots, environment,
 			async handler(id, importer) {
 				const client = environment()
 				if (!scanning || !importer || !client) return undefined
+				const generatedOrComponent = crawled.test(id)
+				// Vite serves what a package or an installed layer imports as it is. The optimizer knows each
+				// dependency by its name alone: the application would get the version that the package nests.
+				if (!generatedOrComponent && inNodeModules.test(importer)) return { id, external: true }
 				const file = (await resolveWithoutOptimizer(client, id, importer))?.id
-				if (crawled.test(id)) return file
+				if (generatedOrComponent) return file
 				return file !== undefined && (await checkDependency(client, id, file)).bundles ? undefined : { id, external: true }
 			},
 		},

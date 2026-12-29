@@ -11,6 +11,15 @@ import { test } from 'node:test'
 import { writeFrameworkApp } from './helpers/framework-app.ts'
 import { repositoryRoot, stopChild, tempProject, writeProjectFiles } from './helpers/temp-project.ts'
 
+/** The dependencies that Vite has optimized, once it has written them. */
+async function optimizedDependencies(root: string): Promise<Record<string, { src: string }>> {
+	const { optimized } = JSON.parse(await readFile(join(root, 'node_modules', '.vite', 'deps', '_metadata.json'), 'utf8')) as { optimized: Record<string, { src: string }> }
+	return Object.fromEntries(Object.entries(optimized).filter(([name]) => !name.startsWith('@meekojs/')))
+}
+
+/** Waits for the optimizer, which answers with the runtime once it has written its result. */
+const optimizerReady = async (origin: string): Promise<string> => load(origin, optimizedUrl(await load(origin, '/.meeko/generated/entry-client.ts'), '@meekojs_meeko_framework'))
+
 async function freePort(): Promise<number> {
 	const server = createServer().listen(0, '127.0.0.1')
 	await once(server, 'listening')
@@ -80,7 +89,7 @@ test('the first visit to a page whose package no other page imports keeps a sing
 		...runtimePackage('late-package'),
 		'app/pages/later.meeko': page('import { useLate } from "late-package";\nuseLate();'),
 	})
-	const framework = await load(origin, optimizedUrl(await load(origin, '/.meeko/generated/entry-client.ts'), '@meekojs_meeko_framework'))
+	const framework = await optimizerReady(origin)
 	const late = await load(origin, optimizedUrl(await load(origin, '/app/pages/later.meeko?import'), 'late-package'))
 	assert.equal(chunkVersions(framework).size, 1, framework)
 	assert.deepEqual(chunkVersions(late), chunkVersions(framework), logs())
@@ -111,14 +120,8 @@ export default defineMeekoModule({
 		'app/pages/broken.meeko': page('import missing from "not-installed";\nimport { value } from "../utils/unfinished";\nconst label = String(missing) + value;', '<p>{label}</p>'),
 		'app/utils/unfinished.ts': 'export const value = (;\n',
 	})
-	// The optimizer answers once it has written its result.
-	await load(origin, optimizedUrl(await load(origin, '/.meeko/generated/entry-client.ts'), '@meekojs_meeko_framework'))
-	const { optimized } = JSON.parse(await readFile(join(root, 'node_modules', '.vite', 'deps', '_metadata.json'), 'utf8')) as { optimized: Record<string, unknown> }
-	assert.deepEqual(
-		Object.keys(optimized).filter((name) => !name.startsWith('@meekojs/')),
-		found.toSorted(),
-		logs(),
-	)
+	await optimizerReady(origin)
+	assert.deepEqual(Object.keys(await optimizedDependencies(root)).toSorted(), found.toSorted(), logs())
 })
 
 /** A package whose browser entry is `index.js`, with other files beside it. */
@@ -141,14 +144,8 @@ test('a package that Vite cannot bundle leaves the rest of the application worki
 		...Object.assign({}, ...Object.values(broken)),
 		...Object.fromEntries(Object.keys(broken).map((name) => [`app/pages/${name}.meeko`, page(`onMounted(async () => void (await import("${name}")));`)])),
 	})
-	// The optimizer answers with the runtime once it has bundled the other packages.
-	await load(origin, optimizedUrl(await load(origin, '/.meeko/generated/entry-client.ts'), '@meekojs_meeko_framework'))
-	const { optimized } = JSON.parse(await readFile(join(root, 'node_modules', '.vite', 'deps', '_metadata.json'), 'utf8')) as { optimized: Record<string, unknown> }
-	assert.deepEqual(
-		Object.keys(optimized).filter((name) => !name.startsWith('@meekojs/')),
-		['late-package'],
-		logs(),
-	)
+	await optimizerReady(origin)
+	assert.deepEqual(Object.keys(await optimizedDependencies(root)), ['late-package'], logs())
 	// An import that the scan could not see, as with Vite's cache.
 	const added = packageWith('added-later', 'export const value = (;\n')
 	await writeProjectFiles(root, { ...added, 'app/utils/added.ts': 'export const added = () => import("added-later");\n' })
@@ -156,5 +153,33 @@ test('a package that Vite cannot bundle leaves the rest of the application worki
 	for (const [name, importer] of Object.entries(importers)) {
 		assert.match(await load(origin, importer), new RegExp(String.raw`"/node_modules/${name}/index\.js`), `${name} is not optimized`)
 		assert.match(logs(), new RegExp(String.raw`"${name}".*optimizeDeps\.exclude`), `the terminal names ${name}`)
+	}
+})
+
+test('the application gets its own version of a package that a component of node_modules nests', { timeout: 90_000 }, async (context) => {
+	const nestedIn = (owner: string, files: Readonly<Record<string, string>>): Record<string, string> => Object.fromEntries(Object.entries(files).map(([file, content]) => [`node_modules/${owner}/${file}`, content]))
+	const component = (name: string, template = ''): string => page(`import { version } from "${name}";`, `${template}<p>{version}</p>`)
+	const { root, origin, logs } = await startInstalledApp(context, {
+		'meeko.config.ts': 'import { defineMeekoConfig } from "@meekojs/meeko/framework";\n\nexport default defineMeekoConfig({ extends: ["./node_modules/layer"] });\n',
+		...packageWith('shared-dependency', 'export const version = "application";\n'),
+		// The scan reaches the component of the package before the import of the application.
+		...packageWith('kit', '', { 'Card.meeko': component('shared-dependency'), 'package.json': JSON.stringify({ name: 'kit', version: '1.0.0', type: 'module', exports: { './*': './*' } }) }),
+		...nestedIn('kit', packageWith('shared-dependency', 'export const version = "kit";\n')),
+		'app/pages/card.meeko': page('import * as Card from "kit/Card.meeko";', '<Card />'),
+		'app/pages/deep.meeko': page('import { first } from "../utils/first";', '<p>{first}</p>'),
+		'app/utils/first.ts': 'export { second as first } from "./second";\n',
+		'app/utils/second.ts': 'export { version as second } from "shared-dependency";\n',
+		// An installed layer is a package too, and what it imports is served from its own folder.
+		...packageWith('layer', '', { 'app/pages/layer.meeko': component('layer-dependency', '<LayerCard />'), 'app/components/LayerCard.meeko': component('layer-dependency'), 'app/components/LayerCard.d.meeko.ts': 'export {};\n' }),
+		...nestedIn('layer', packageWith('layer-dependency', 'export const version = "layer";\n')),
+	})
+	await optimizerReady(origin)
+	assert.deepEqual(
+		Object.entries(await optimizedDependencies(root)).map(([name, { src }]) => [name, src]),
+		[['shared-dependency', '../../shared-dependency/index.js']],
+		logs(),
+	)
+	for (const file of ['pages/layer', 'components/LayerCard']) {
+		assert.match(await load(origin, `/node_modules/layer/app/${file}.meeko?import`), /"\/node_modules\/layer\/node_modules\/layer-dependency\/index\.js/)
 	}
 })
