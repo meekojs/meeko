@@ -22,6 +22,18 @@ export const browserAwaits: ReadonlySet<string> = new Set(['useElementRef', 'use
 /** `await` on these suspends the render until the data loads, also during SSR. */
 export const dataAwaits: ReadonlySet<string> = new Set(['useApi', 'useRpcQuery'])
 
+/** Composables that write on demand: they have nothing to await. */
+const mutationComposables: ReadonlySet<string> = new Set(['useRpcMutation', 'useApiMutation'])
+
+/**
+ * Whether `name` may be a composable of the project that returns the resource of a `dataAwaits`
+ * one, and is awaited like it. The compiler sees one file, so the name is all it knows: the type of
+ * `awaitData` and `BrowserContinuation.waitData` requires the resource (MEEK055 in `meeko check`).
+ */
+function isOwnComposable(name: string): boolean {
+	return /^use[A-Z]/.test(name) && !browserAwaits.has(name) && !dataAwaits.has(name)
+}
+
 /** A top-level `await` that the compiler accepts. */
 export interface AwaitSite {
 	readonly statement: ts.Statement
@@ -29,6 +41,8 @@ export interface AwaitSite {
 	readonly call: ts.CallExpression
 	readonly name: string
 	readonly browser: boolean
+	/** A composable of the project, whose result must be a data resource. */
+	readonly own: boolean
 }
 
 export interface ScriptComposables {
@@ -58,7 +72,7 @@ function calleeName(call: ts.CallExpression): string | undefined {
 	return ts.isIdentifier(call.expression) ? call.expression.text : undefined
 }
 
-const allowedAwaits = [...browserAwaits, ...dataAwaits].join(', ')
+const allowedAwaits = `${[...browserAwaits, ...dataAwaits].join(', ')} o un composable propio (use…) que devuelva el recurso de useApi o useRpcQuery`
 
 /**
  * Checks the composable rules of a script: the top-level-only composables, the top-level
@@ -76,10 +90,11 @@ export function analyzeComposables(file: ts.SourceFile): ScriptComposables {
 		const whole = (ts.isVariableDeclaration(parent) && parent.initializer === node && ts.isVariableStatement(statement)) || (ts.isExpressionStatement(parent) && parent === statement)
 		const call = ts.isCallExpression(node.expression) ? node.expression : undefined
 		const name = call ? calleeName(call) : undefined
-		if (name === 'useRpcMutation' || name === 'useApiMutation') {
+		if (name && mutationComposables.has(name)) {
 			throw new ComposableError('MEEK055', `${name} no se puede esperar con await; llámalo sin await y espera su mutate(input) en un handler`, node)
 		}
-		if (!call || !name || (!browserAwaits.has(name) && !dataAwaits.has(name))) {
+		const own = name !== undefined && isOwnComposable(name)
+		if (!call || !name || (!browserAwaits.has(name) && !dataAwaits.has(name) && !own)) {
 			throw new ComposableError('MEEK055', `El await de nivel superior sólo se admite sobre ${allowedAwaits}; mueve el resto del trabajo asíncrono a una función o a onMounted`, node)
 		}
 		if (!whole) {
@@ -87,7 +102,7 @@ export function analyzeComposables(file: ts.SourceFile): ScriptComposables {
 		}
 		if (awaits.has(statement)) throw new ComposableError('MEEK055', 'Usa un solo await de nivel superior por sentencia', node)
 		const browser = browserAwaits.has(name)
-		awaits.set(statement, { statement, node, call, name, browser })
+		awaits.set(statement, { statement, node, call, name, browser, own })
 		const index = statementIndex.get(statement)!
 		if (browser && (split === undefined || index < split)) split = index
 	}

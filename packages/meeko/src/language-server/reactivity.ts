@@ -404,6 +404,8 @@ export function crossing(declaration: ReactiveDeclaration): string {
 		case 'signal':
 			return t('Sent to the client: its value is serialized into the component state after SSR and restored on hydration, so it must be JSON-serializable.')
 		default:
+			// Only the resource of `useApi` or `useRpcQuery` can be awaited from a composable of the project.
+			if (declaration.kind === 'resource' && declaration.awaited) return t('Server data: loaded before rendering, also during SSR, and carried in the page payload, so hydration reuses it without a second request.')
 			return declaration.kind === 'signal' ? t('Sent to the client if it is a writable setup signal: its value is serialized into the component state after SSR.') : declaration.kind === 'computed' ? t('Not sent to the client: a read-only signal is recomputed in the browser.') : t('A data resource from a composable.')
 	}
 }

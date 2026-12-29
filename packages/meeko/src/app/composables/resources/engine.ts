@@ -347,8 +347,9 @@ export type ApiQueryContract<Manifest, Contract> = {
 type QueryOf<Queries, Path extends keyof Queries> = Extract<Queries[Path], AnyApiOperation>
 /**
  * Firma de `useApi(ruta, opciones?, recarga?)`: lee un endpoint GET por su ruta y devuelve un
- * {@link DataResource}. Sólo se llama en el nivel superior del `<script>` (`MEEK054`); con `await`,
- * la página no se renderiza hasta tener los datos. Desde `1.5`, el tercer argumento son las
+ * {@link DataResource}. Se llama en el nivel superior del `<script>` (`MEEK054`) o en un composable
+ * propio que el script llama ahí; con `await`, también sobre ese composable (desde `2.16`), la página
+ * no se renderiza hasta tener los datos. Desde `1.5`, el tercer argumento son las
  * {@link DataResourceOptions} (`keepPrevious` y, desde `1.7`, `debounceMs` y `enabled`); con
  * `optional: true` (desde `2.0`), un `await` cuya petición falla deja `data` en `null`, y con
  * `fresh: "mount"` (desde `2.3`), un componente que se monta después pide siempre los datos.
@@ -372,7 +373,7 @@ export type UseApi<Queries> = {
 /**
  * Firma de `useRpcQuery(procedimiento, input?, recarga?)`: lee datos mediante un procedimiento RPC y
  * devuelve un {@link DataResource}. `input` puede contener señales o ser una función que las lee; un
- * cambio vuelve a pedir los datos. Sólo en el nivel superior del `<script>` (`MEEK054`). Desde `1.5`,
+ * cambio vuelve a pedir los datos. Se llama donde {@link UseApi}, y admite `await` igual. Desde `1.5`,
  * el tercer argumento son las {@link DataResourceOptions} (`keepPrevious` y, desde `1.7`, `debounceMs`
  * y `enabled`); con `optional: true` (desde `2.0`), un `await` cuya petición falla deja `data` en `null`,
  * y con `fresh: "mount"` (desde `2.3`), un componente que se monta después pide siempre los datos.
