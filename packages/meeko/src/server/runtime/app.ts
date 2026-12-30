@@ -26,7 +26,7 @@ import { mergeDocumentConfigs, normalizeDocumentConfig } from '../../shared/head
 import { CLIENT_ERRORS_PATH, isAccessRefusal, MONITORING_META_NAME, VITALS_META_NAME } from '../../shared/monitoring'
 import { POWERED_BY_HEADER, POWERED_BY_NAME } from '../../shared/powered-by'
 import { errorResponse } from '../contract-runtime'
-import { normalizeServerError, observeServerError, reportServerError } from '../errors'
+import { ApiError, normalizeServerError, observeServerError, reportServerError } from '../errors'
 import { consumeFormFlash, formFlashPlugin, readFormFlash } from '../forms/index'
 import { resolveMcpOAuth } from '../mcp/oauth-server'
 import { composeServerMiddleware } from '../middleware/index'
@@ -37,7 +37,7 @@ import { createClientErrorsEndpoint, isClientErrorsEndpoint } from './client-err
 import { ResponseState } from './cookies'
 import { contentSecurityPolicy, JSON_CONTENT_SECURITY_POLICY } from './csp'
 import { createContextDispatcher, createLocalServerFetch, loadSocketChannels } from './discovery'
-import { copySocketAddress, isClusterWorker, requestPathname, requestTargetUrl, setRequestEnvironment, trustProxyOf, warnOnce } from './env'
+import { copySocketAddress, hasNullByte, isClusterWorker, requestPathname, requestTargetUrl, setRequestEnvironment, trustProxyOf, warnOnce } from './env'
 import { createPageHandler } from './framework-render'
 import { createModulePreload } from './module-preload'
 import { errorReporterFromEnv } from './monitoring'
@@ -894,6 +894,8 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 				// A static file says nothing about the framework, so it does not pay for the header.
 				let poweredBy = manifest.poweredBy === true
 				return run(platform, async () => {
+					// Before anything of the application reads the URL. Not reported: any visitor can send it.
+					if (hasNullByte(request.url)) return errorResponse(new ApiError('INVALID_URL', 400), crypto.randomUUID())
 					// clientAddress(request) in server middleware applies this platform's MEEKO_TRUST_PROXY.
 					const normalized = setRequestEnvironment(withPublicOrigin(request), platform.env)
 					if (options.assets) {
