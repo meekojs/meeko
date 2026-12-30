@@ -2,6 +2,7 @@
 
 ## Sin publicar
 
+- **`meeko check` ya no se para en el primer componente que no compila.** Con un error `MEEK` en un archivo, la salida terminaba ahí y los errores de tipos de toda la aplicación aparecían de golpe al corregirlo. Ahora lista los de todos los componentes y después los de TypeScript; los tipos de un componente que no compila se comprueban al corregirlo ([#1147](https://github.com/meekojs/meeko/issues/1147)).
 - **`@meekojs/meeko/test-loader` funciona con `bun test` y con los scripts de Bun.** Bun ignoraba el cargador sin avisar y el primer autoimport fallaba con `ReferenceError`. Ahora añádelo como `preload` en `bunfig.toml` (en la raíz para los scripts y en `[test]` para las pruebas): da los autoimports a `app/`, `server/` y `shared/` y resuelve los alias del proyecto ([#1173](https://github.com/meekojs/meeko/issues/1173)).
 - **Volver a una versión anterior de Meeko ya no impide arrancar la analítica.** `migrateAnalytics` acepta las migraciones que aplicó una versión más nueva, que sólo añaden. Vale desde esta versión: las anteriores siguen fallando ([#1260](https://github.com/meekojs/meeko/issues/1260)).
 - **`bind:indeterminate` en `<input type="checkbox">` pone el estado a medias,** como el de «Seleccionar todo», sin `ref`, `onMounted` ni `effect`. Escribe la propiedad al hidratar y en cada cambio, y otra vez tras `change`, porque el navegador la quita al pulsar; el SSR no escribe nada. En otros elementos sigue siendo un atributo ([#1018](https://github.com/meekojs/meeko/issues/1018)).
