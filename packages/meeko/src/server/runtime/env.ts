@@ -279,6 +279,15 @@ export function requestPathname(request: Request): string {
 	return end < 0 ? url.slice(start) : url.slice(start, start + end)
 }
 
+/**
+ * Whether the path or the query of a URL already serialized carries a null byte. No address needs
+ * one, and PostgreSQL refuses it in a text, so a route that queries with it would answer 500. The
+ * text `%00`, written `%2500`, has none.
+ */
+export function hasNullByte(url: string): boolean {
+	return url.includes('%00')
+}
+
 /** The connection address recorded by the adapter, if any. */
 export function socketAddressOf(request: Request): string | undefined {
 	return requestFacts.get(request)?.address

@@ -201,6 +201,9 @@ const manifest: AppManifest = {
 			{ kind: 'api', file: '/server/api/small.post.ts', pathname: '/api/small', method: 'POST', clientKey: 'small' },
 			{ kind: 'api', file: '/server/api/zero.post.ts', pathname: '/api/zero', method: 'POST', clientKey: 'zero' },
 			{ kind: 'api', file: '/server/api/fraction.post.ts', pathname: '/api/fraction', method: 'POST', clientKey: 'fraction' },
+			{ kind: 'api', file: '/server/api/few.post.ts', pathname: '/api/few', method: 'POST', clientKey: 'few' },
+			{ kind: 'api', file: '/server/api/no-fields.post.ts', pathname: '/api/no-fields', method: 'POST', clientKey: 'noFields' },
+			{ kind: 'api', file: '/server/api/half-field.post.ts', pathname: '/api/half-field', method: 'POST', clientKey: 'halfField' },
 		],
 		rpc: [],
 	},
@@ -442,6 +445,9 @@ const modules: Record<string, unknown> = {
 	'/server/api/small.post.ts': { default: defineApiRoute({ body: orderInput, status: 204, form: { maxIndex: 1 }, handler: () => {} }) },
 	'/server/api/zero.post.ts': { default: defineApiRoute({ body: orderInput, status: 204, form: { maxIndex: 0 }, handler: () => {} }) },
 	'/server/api/fraction.post.ts': { default: defineApiRoute({ body: orderInput, status: 204, form: { maxIndex: 1.5 }, handler: () => {} }) },
+	'/server/api/few.post.ts': { default: defineApiRoute({ body: orderInput, status: 204, form: { maxFields: 4, files: true }, handler: () => {} }) },
+	'/server/api/no-fields.post.ts': { default: defineApiRoute({ body: orderInput, status: 204, form: { maxFields: 0 }, handler: () => {} }) },
+	'/server/api/half-field.post.ts': { default: defineApiRoute({ body: orderInput, status: 204, form: { maxFields: 2.5 }, handler: () => {} }) },
 	'/server/api/checked.post.ts': {
 		default: defineApiRoute({
 			body: asyncInput,
@@ -889,6 +895,34 @@ test('form.maxIndex lowers or raises the highest index; an invalid one is a serv
 		const response = await server.fetch(post(path, `${rows(0)}&return=%2Fdocs`))
 		assert.equal(response.status, 303)
 		const flash = flashOf(flashCookie(response))
+		assert.equal(flash.code, 'INVALID_FORM_OPTIONS', path)
+		assert.equal(flash.status, 500, path)
+	}
+	await server.close()
+})
+
+test('a submission with more fields than form.maxFields answers 400 INVALID_FORM and goes back to its page', async () => {
+	const server = await app()
+	const fits = 'customer=Ada&address.city=Lima&items.0.name=Pan&items.0.qty=1'
+	const multipart = (extra: Record<string, string>): FormData => {
+		const form = new FormData()
+		for (const [name, value] of Object.entries({ customer: 'Ada', 'address.city': 'Lima', 'items.0.name': 'Pan', 'items.0.qty': '1', ...extra, return: '/docs' })) form.append(name, value)
+		return form
+	}
+	// `_csrf` and `return` are not fields, and `return` is read although it comes after the limit.
+	for (const body of [`_csrf=x&${fits}&return=%2Fdocs`, multipart({})]) {
+		assert.equal(flashOf(flashCookie(await server.fetch(post('/api/few', body)))).ok, true)
+	}
+	for (const body of [`${fits}&note=x&return=%2Fdocs`, multipart({ note: 'x' })]) {
+		const response = await server.fetch(post('/api/few', body))
+		assert.equal(response.status, 303)
+		assert.equal(response.headers.get('location'), '/docs')
+		const flash = flashOf(flashCookie(response))
+		assert.equal(flash.code, 'INVALID_FORM')
+		assert.equal(flash.status, 400)
+	}
+	for (const path of ['/api/no-fields', '/api/half-field']) {
+		const flash = flashOf(flashCookie(await server.fetch(post(path, `${fits}&return=%2Fdocs`))))
 		assert.equal(flash.code, 'INVALID_FORM_OPTIONS', path)
 		assert.equal(flash.status, 500, path)
 	}

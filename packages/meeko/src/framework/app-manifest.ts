@@ -41,7 +41,7 @@ export interface BuildAppData {
 	readonly client: ClientAssets
 	readonly assets: AssetManifest
 	readonly node: NodeServerData
-	/** Unique per `meeko build`; part of the ETag of cached pages. Missing in a build before 1.7. */
+	/** Id of the build, from its code (see `buildIdentifier`); part of the ETag of cached pages. Missing in a build before 1.7. */
 	readonly buildId?: string
 }
 

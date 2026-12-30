@@ -76,6 +76,18 @@ export interface ApiFormOptions<Result = unknown, S = unknown> {
 	 */
 	readonly maxIndex?: number
 	/**
+	 * Máximo de campos de un envío; por defecto ninguno, y sólo lo limita `maxBytes`. Cuenta cada par
+	 * de nombre y valor, también cada valor de un nombre repetido y cada archivo, aunque el campo vaya
+	 * vacío; `_csrf` y `return` no cuentan. Con más, responde `400 INVALID_FORM`. Debe ser un entero
+	 * positivo seguro; si no, `500 INVALID_FORM_OPTIONS`.
+	 *
+	 * @example
+	 * ```ts
+	 * form: { maxFields: 100 }
+	 * ```
+	 */
+	readonly maxFields?: number
+	/**
 	 * Con `true`, un `multipart/form-data` puede traer archivos, que llegan al schema de `body` como
 	 * `File`. Sin él, un archivo responde `FILES_NOT_ALLOWED` (`400`).
 	 *

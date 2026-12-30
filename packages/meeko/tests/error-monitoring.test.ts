@@ -4,6 +4,7 @@ import test from 'node:test'
 import type { AppManifest, ErrorReporterOptions } from '../src/framework-server.ts'
 
 import { monitoringObserver } from '../src/app/runtime/monitoring.ts'
+import { SocketTransportError } from '../src/app/runtime/socket-error.ts'
 import { ApiError, createErrorReporter, createServerApp } from '../src/framework-server.ts'
 import { createDetachedPlatform } from '../src/server/runtime/platform.ts'
 import { ClientError } from '../src/shared/clients.ts'
@@ -212,7 +213,10 @@ function monitoredPage(): { browser: Window; beacons: string[] } {
 
 for (const { title, error, source, reported } of [
 	{ title: 'the Socket that the server refuses', error: new ClientError('UNAUTHENTICATED', 401), source: 'socket', reported: false },
-	{ title: 'the Socket that loses its connection', error: new Error('Socket transport error'), source: 'socket', reported: true },
+	{ title: 'the Socket that loses its connection', error: new SocketTransportError(0), source: 'socket', reported: false },
+	{ title: 'the Socket that does not get it back', error: new SocketTransportError(5), source: 'socket', reported: true },
+	{ title: 'the Socket that keeps trying after that', error: new SocketTransportError(6), source: 'socket', reported: false },
+	{ title: 'the Socket whose listener fails', error: new TypeError('Cannot read'), source: 'socket', reported: true },
 	{ title: 'a call that nobody handled', error: new ClientError('UNAUTHENTICATED', 401), source: 'event', reported: true },
 ] as const) {
 	test(`the browser ${reported ? 'sends' : 'does not send'} ${title}`, () => {

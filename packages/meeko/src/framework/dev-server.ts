@@ -29,6 +29,7 @@ import { supervisedHmrPortEnv, supervisedPortEnv } from './dev-link'
 import { recordEditorBridgeOff } from './dev-lock'
 import { devHmrHost, devPortInUse, holdFreePort, listenHmrServer, parseHmrOrigin, resolveDevPorts } from './dev-port'
 import { startPortless } from './dev-portless'
+import { droppedSecureCookieMessage } from './dev-secure-cookies'
 import { createDevServerLogs } from './dev-server-logs'
 import { createDevAppReloader, hotFileKey, isDiscoverySource, isLayoutClaimSource, isModuleWatchSource, isRouteOptionsSource, keepServerModules, layoutClaimKey, onServerGraphReset, reachesEagerModule, routeOptionsKey } from './dev-watch'
 import { editorBridgeHost, editorBridgeOffReason, startEditorBridge } from './editor-bridge'
@@ -337,7 +338,16 @@ export async function startDevelopment(root: string, options: { readonly appType
 		const origin = app.publicOrigin
 		// Requests wait for a pending rebuild (`reloader`, below), so they never meet the old routes or a
 		// closed module runner, and a restart waits for the requests in flight.
-		const serve = (request: Request): Promise<Response> => reloader.use((running) => running.fetch(request))
+		let droppedCookieWarned = false
+		const serve = async (request: Request): Promise<Response> => {
+			const response = await reloader.use((running) => running.fetch(request))
+			const dropped = droppedCookieWarned ? undefined : droppedSecureCookieMessage(request, response)
+			if (dropped !== undefined) {
+				droppedCookieWarned = true
+				process.stderr.write(`${dropped}\n`)
+			}
+			return response
+		}
 		const blockedHosts = new Set<string>()
 		const listener = toNodeListener((request) => (serverLogs ? serverLogs.handle(request, () => serve(request)) : serve(request)), { onError: reportError, ...(origin ? { publicOrigin: origin } : {}) })
 		const httpServer = createServer((request, response) => {

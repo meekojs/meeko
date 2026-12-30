@@ -142,6 +142,65 @@ test('an index over maxIndex is rejected; the default is 1000 and a custom one i
 	assert.equal((formObject([...full, ['a.1001', 'x']], false, 2000).fields.a as unknown[]).length, 1002)
 })
 
+test('maxFields counts every entry but _csrf and return; without it there is no maximum', () => {
+	const many = Array.from({ length: 5000 }, (): [string, string] => ['tag', 'x'])
+	assert.equal((formObject(many, false).fields.tag as string[]).length, 5000)
+	assert.equal(
+		formObject(
+			[
+				['_csrf', 't'],
+				['a', '1'],
+				['b', '2'],
+				['return', '/docs'],
+			],
+			false,
+			undefined,
+			2,
+		).fields.b as string,
+		'2',
+	)
+	for (const [label, entries] of [
+		[
+			'different names',
+			[
+				['a', '1'],
+				['b', '2'],
+				['c', '3'],
+			],
+		],
+		[
+			'a repeated name',
+			[
+				['a', '1'],
+				['a', '2'],
+				['a', '3'],
+			],
+		],
+		[
+			'names that are left out',
+			[
+				['', '1'],
+				['__proto__', '2'],
+				['a..b', '3'],
+			],
+		],
+		[
+			'empty file inputs',
+			[
+				['a', new File([], '')],
+				['b', new File([], '')],
+				['c', new File([], '')],
+			],
+		],
+	] as [string, Entries][]) {
+		assert.throws(
+			() => formObject([...entries, ['return', '/docs']], true, undefined, 2),
+			(error: unknown) => error instanceof InvalidFormError && error.returnTo === '/docs',
+			label,
+		)
+	}
+})
+
 test('a gap in an array is rejected, however the indexes arrive', () => {
 	rejects([['a.1', 'x']])
 	rejects([

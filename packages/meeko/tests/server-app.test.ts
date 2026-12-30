@@ -1035,3 +1035,35 @@ test('an API request that fails before its context answers with the ID its obser
 	assert.equal(((await response.json()) as { requestId: string }).requestId, observed[0])
 	await app.close()
 })
+
+for (const [target, method] of [
+	['/blog/%00', 'GET'],
+	['/about?q=a%00b', 'GET'],
+	['/about?%00=1', 'HEAD'],
+	['/api/me?q=%00', 'POST'],
+	['/_meeko/rpc/users/get%00', 'POST'],
+] as const) {
+	test(`${method} ${target}, with a null byte, answers 400 before the application sees the request`, async () => {
+		const observed: unknown[] = []
+		const { app, rendered } = await fixture({
+			runtime: defineServerRuntime(() => ({ sessions: false, onError: (error) => void observed.push(error) })),
+			assets: { get: async (pathname) => assert.fail(`asset reader called with ${pathname}`) },
+		})
+
+		const response = await app.fetch(new Request(`http://local.test${target}`, { method, headers: { accept: 'text/html', origin: 'http://local.test' } }))
+
+		assert.equal(response.status, 400)
+		assert.equal(((await response.json()) as { code: string }).code, 'INVALID_URL')
+		assert.equal(response.headers.get('x-test-middleware'), null)
+		assert.deepEqual([rendered, observed], [[], []])
+		await app.close()
+	})
+}
+
+test('%2500, the text "%00", is a URL like any other', async () => {
+	const { app, rendered } = await fixture()
+	const response = await app.fetch(new Request('http://local.test/about?q=%2500', { headers: { accept: 'text/html' } }))
+	assert.equal(response.status, 200)
+	assert.deepEqual(rendered, ['about'])
+	await app.close()
+})
