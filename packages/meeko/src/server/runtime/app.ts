@@ -183,14 +183,21 @@ export interface AppManifest {
 	 */
 	readonly poweredBy?: boolean | undefined
 	/**
-	 * Identificador del build. Entra en el `ETag` de las páginas con `cache`, así que un despliegue
-	 * con otro código invalida las copias del navegador, y el payload lo lleva para que una pestaña
-	 * abierta no mezcle dos compilaciones. Desde 2.18 sale del contenido (el código del cliente y del
-	 * servidor, la configuración, `public/` y el lockfile): construir dos veces lo mismo da el mismo.
-	 * Sin él, cada proceso usa uno aleatorio.
+	 * Identificador del build, distinto en cada `meeko build`. Entra en el `ETag` de las páginas con
+	 * `cache`, así que un despliegue nuevo invalida las copias del navegador. Sin él, cada proceso
+	 * usa uno aleatorio.
 	 * @since 1.7.0
 	 */
 	readonly buildId?: string | undefined
+	/**
+	 * Identificador del código del build, que lleva el payload de cada página: una pestaña abierta
+	 * carga el documento si el servidor ya tiene otro. Sale del contenido (el código del cliente y del
+	 * servidor, la configuración, `public/`, los paquetes que importa el servidor y el lockfile), así
+	 * que construir dos veces lo mismo da el mismo. No cuenta lo que el servidor lee al funcionar, como
+	 * archivos o variables de entorno. Sin él, el payload lleva `buildId`.
+	 * @since 2.18.0
+	 */
+	readonly codeId?: string | undefined
 }
 
 /**
@@ -781,6 +788,7 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 			plugins: [formFlashPlugin, ...(options.plugins ?? [])],
 			// The ETag of a cached page changes with every deploy; without a build, with every process.
 			...(manifest.buildId === undefined ? {} : { buildId: manifest.buildId }),
+			...(manifest.codeId === undefined ? {} : { codeId: manifest.codeId }),
 			...(sessionCookieName === undefined ? {} : { sessionCookieName }),
 		}
 		// The CSP applies in production: the scripts and styles that Vite injects in development have

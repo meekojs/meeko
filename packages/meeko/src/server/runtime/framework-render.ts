@@ -478,6 +478,8 @@ export interface PageHandlerOptions extends FrameworkHandlerOptions<unknown> {
 	readonly contentSecurityPolicy?: ContentSecurityPolicy
 	/** Part of the ETag of a cached page: a new deploy invalidates the browser's copies. */
 	readonly buildId?: string
+	/** What the payload says of the build, so an open tab knows whether its code is that of the server; `buildId` without it. */
+	readonly codeId?: string
 	/** A request with this cookie belongs to a session, even an expired one, and is never cached. */
 	readonly sessionCookieName?: string
 	/**
@@ -1239,8 +1241,9 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 	const policy = options.contentSecurityPolicy
 	// A host without a build id still invalidates the browser's copies when the process restarts.
 	const buildId = options.buildId ?? `${options.clientEntry ?? ''}\u0000${crypto.randomUUID()}`
-	// Only a real build id goes to the browser: in development every restart would look like a new build.
-	const payloadBuild = options.buildId === undefined ? {} : { build: options.buildId }
+	// Only an id of the build goes to the browser: in development every restart would look like a new build.
+	const payloadId = options.codeId ?? options.buildId
+	const payloadBuild = payloadId === undefined ? {} : { build: payloadId }
 	/**
 	 * The CSP of each prerendered page, from the hashes of its index or, without them, of the part of
 	 * its HTML that Meeko writes (never of the page and its teleports).
