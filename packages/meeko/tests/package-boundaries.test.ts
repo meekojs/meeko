@@ -145,6 +145,7 @@ test('the root entry exposes only the documented public runtime', async () => {
 		'trustHtml',
 		'untrack',
 		'useId',
+		'withViewTransition',
 		'writableComputed',
 	])
 })
