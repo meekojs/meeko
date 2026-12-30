@@ -6,6 +6,7 @@ import { serializeJson } from '../../core/server'
 import { ClientError } from '../../shared/clients'
 import { currentAppErrorChannel, currentComponentErrorHandler } from './component-errors'
 import { setupPhase } from './lifecycle'
+import { SocketTransportError } from './socket-error'
 
 /**
  * Subconjunto de Standard Schema v1 que valida los payloads de un evento Socket, como los schemas
@@ -293,7 +294,7 @@ export function createSocketClient<C extends SocketContract>(url: string, contra
 				return
 			}
 			transportErrorReported = true
-			reportError(new Error('Socket transport error'))
+			reportError(new SocketTransportError(attempts))
 		})
 		peer.addEventListener('message', (message) => {
 			if (peer !== socket || closed) return
