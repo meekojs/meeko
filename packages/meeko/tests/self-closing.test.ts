@@ -44,6 +44,10 @@ test('<tag /> is an empty element that keeps the next nodes as siblings', () => 
 		[`<AppButton /><div /><component is="AppButton" /><p>x</p>`, `AppButton/ div/ component/ p`],
 		[`<template if="show"><div /></template><p>x</p>`, `template(div/) p`],
 		[`<svg><foreignObject><div /></foreignObject></svg>`, `svg(foreignObject(div/))`],
+		// The parser ignores the end tag of these elements of SVG with one of HTML still open inside.
+		[`<svg><foreignObject><b>a</b><AppButton /><div /></foreignObject><path /></svg><p>x</p>`, `svg(foreignObject(b AppButton/ div/) path) p`],
+		[`<svg><g><desc><AppButton /></desc></g><AppButton /></svg><p>x</p>`, `svg(g(desc(AppButton/)) AppButton/) p`],
+		[`<math><mi><AppButton /></mi><mn>1</mn></math><p>x</p>`, `math(mi(AppButton/) mn) p`],
 		// Inside another one of the same name, whose end tag must close the outer one.
 		[`<AppButton><AppButton /></AppButton><p>x</p>`, `AppButton(AppButton/) p`],
 		[`<AppButton><AppButton /><AppButton>y</AppButton><em>z</em></AppButton><p>x</p>`, `AppButton(AppButton/ AppButton em) p`],
