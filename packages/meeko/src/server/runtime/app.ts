@@ -766,7 +766,7 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 			// The built-in plugin first: it publishes the outcome of a native form for `useForm`.
 			plugins: [formFlashPlugin, ...(options.plugins ?? [])],
 			// The ETag of a cached page changes with every deploy; without a build, with every process.
-			buildId: manifest.buildId ?? crypto.randomUUID(),
+			...(manifest.buildId === undefined ? {} : { buildId: manifest.buildId }),
 			...(sessionCookieName === undefined ? {} : { sessionCookieName }),
 		}
 		// The CSP applies in production: the scripts and styles that Vite injects in development have

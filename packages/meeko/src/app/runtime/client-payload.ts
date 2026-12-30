@@ -7,6 +7,8 @@ import { PAYLOAD_VERSION, payloadHead } from '../definitions/define-page'
 import { isRecord, readDeferredEntries } from './client-deferred'
 
 export interface HydrationPayload {
+	/** The build that rendered it, when the server knows one: a tab never paints another build's data. */
+	build: string | undefined
 	/** Empty in the error page payload (`error: true`) of a URL without a route or a page that is not found. */
 	route: string
 	/**
@@ -111,7 +113,9 @@ export function readPayload(value: unknown): HydrationPayload {
 	} catch (cause) {
 		throw new TypeError('Invalid Meeko page head', { cause })
 	}
+	if (parsed.build !== undefined && typeof parsed.build !== 'string') throw new TypeError('Invalid Meeko payload build')
 	return {
+		build: parsed.build as string | undefined,
 		route: (parsed.route as string | undefined) ?? '',
 		error,
 		render: render as PageRender,

@@ -14,6 +14,8 @@ import { leaveGuardsKey } from '../src/app/runtime/leave-guards.ts'
 import { createRouteManifest } from '../src/app/runtime/router.ts'
 import { generateComponentRegistry } from '../src/autoimports/components.ts'
 import { findContext } from '../src/core/reactivity.ts'
+import { createPageHandler } from '../src/server/runtime/framework-render.ts'
+import { invalidateAll } from '../src/shared/invalidation.ts'
 
 const ORIGIN = 'https://example.test'
 
@@ -273,3 +275,69 @@ test('a component of resolveComponent that cannot be recovered rejects with its 
 			{ online: false },
 		),
 	))
+
+/** The options of a tab of the build `old` whose server answers the data of `/next` with the build `build`. */
+function newerData(build: string | undefined): Partial<ClientAppOptions> {
+	return {
+		serverData: true,
+		payload: { v: 2, build: 'old', route: '/start', props: { params: {}, search: {} }, state: {} },
+		loadPage: async () => component('Start'),
+		fetch: async () => new Response(JSON.stringify({ v: 2, ...(build === undefined ? {} : { build }), route: '/next', props: { params: {}, search: {} }, state: {} }), { headers: { 'content-type': 'application/meeko+json' } }),
+	}
+}
+
+test('a navigation whose data comes from another build loads as a document', () =>
+	withStaleTab(
+		undefined,
+		async ({ app, documents, errors }) => {
+			assert.equal(await app.navigate('/next?tab=1'), false)
+			assert.deepEqual(documents, [['assign', `${ORIGIN}/next?tab=1`]])
+			assert.deepEqual(errors, [])
+		},
+		newerData('new'),
+	))
+
+for (const [name, build] of [
+	['the same build', 'old'],
+	['a server that names no build', undefined],
+] as const) {
+	test(`a navigation commits the data of ${name}`, () =>
+		withStaleTab(
+			undefined,
+			async ({ app, documents }) => {
+				assert.notEqual(await app.navigate('/next'), false)
+				assert.deepEqual(documents, [])
+			},
+			newerData(build),
+		))
+}
+
+test('a page payload names the build of the server only when it has one', async () => {
+	const payloadOf = async (buildId: string | undefined): Promise<{ build?: string }> => {
+		const handle = createPageHandler({
+			routes: createRouteManifest([{ id: '/', file: 'start.meeko', layouts: [] }]),
+			loadPage: async () => component('Start'),
+			...(buildId === undefined ? {} : { buildId }),
+		})
+		return (await (await handle(new Request(`${ORIGIN}/`, { headers: { accept: 'application/meeko+json' } }))).json()) as { build?: string }
+	}
+	assert.equal((await payloadOf('b1')).build, 'b1')
+	assert.equal('build' in (await payloadOf(undefined)), false)
+})
+
+const refreshedDocuments: ReadonlyArray<readonly [string, boolean, ReadonlyArray<readonly [string, string]>]> = [
+	['loads the document again', false, [['reload', `${ORIGIN}/start`]]],
+	['keeps a document that was used', true, []],
+]
+
+for (const [name, interacted, expected] of refreshedDocuments) {
+	test(`a data refresh answered by another build ${name}`, () =>
+		withStaleTab(
+			undefined,
+			async ({ documents }) => {
+				await invalidateAll()
+				assert.deepEqual(documents, expected)
+			},
+			{ ...newerData('new'), interacted, fetch: async () => new Response(JSON.stringify({ v: 2, build: 'new', route: '/start', props: { params: {}, search: {} }, state: {} }), { headers: { 'content-type': 'application/meeko+json' } }) },
+		))
+}
