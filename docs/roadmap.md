@@ -8,4 +8,9 @@ Plan por versión de lo que entra a continuación. El detalle de cada punto (qu�
 - Las fechas son orientativas. Lo que no aparece en ningún hito sigue sin planificar.
 - Al publicar una versión, borra su hito.
 
-No hay ninguna versión planificada: la siguiente se decide con las incidencias abiertas.
+## 2.19 — Hidratación
+
+- **Meta:** que un dato distinto o que cambia no deje la página sin responder ni borre lo que la persona tenía a medias.
+
+- #1313 Un texto distinto al hidratar deja la página sin responder
+- #1308 Un componente con `await` rehace su DOM al cambiar una prop; la decisión está en #1070
