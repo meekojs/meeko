@@ -316,6 +316,41 @@ const prefix = signal(">");
 </script>
 <template><div><Middle><snippet name="item" params="value"><span class="row">{prefix.value}{value}</span></snippet></Middle><button type="button" class="prefix" on:click="() => prefix.value = '#'">p</button></div></template>`
 
+test('a list of thousands of snippet rows hydrates and updates every row at once', async () => {
+	const count = 2500
+	const list = `<script lang="ts">
+const props = defineProps<{ rows: number[] }>();
+const snippets = defineSnippets<{ item: [row: number, note: string] }>();
+import { onMounted, signal } from "@meekojs/meeko";
+const note = signal("server");
+onMounted(() => { note.value = "mounted" });
+</script>
+<template><button type="button" on:click="() => note.value = 'clicked'">c</button><ul><li each:of="props.rows" each:as="row" each:key="row"><render snippet="snippets.item" args="row, note.value" /></li></ul></template>`
+	const page = `<script lang="ts">
+import * as List from "./List.meeko";
+const rows = Array.from({ length: ${count} }, (_, index) => index);
+</script>
+<template><List bind:rows="rows"><snippet name="item" params="row, note">{row} {note}</snippet></List></template>`
+	const { component, cleanup } = await load({ List: list, Page: page }, 'Page')
+	const window = new Window()
+	try {
+		const root = window.document.createElement('main')
+		const rendered = component.renderWithState({})
+		root.innerHTML = rendered.html
+		const rowsWith = (note: string): number => [...root.querySelectorAll('li')].filter((item, index) => item.textContent === `${index} ${note}`).length
+		assert.equal(rowsWith('server'), count)
+
+		const release = component.hydrate(root as unknown as Element, {}, rendered.state)
+		assert.equal(rowsWith('mounted'), count)
+		;(root.querySelector('button') as unknown as HTMLButtonElement).click()
+		assert.equal(rowsWith('clicked'), count)
+		release()
+	} finally {
+		await window.happyDOM.close()
+		await cleanup()
+	}
+})
+
 test('the content of a snippet sees what the component that renders it provides, in SSR, in the hydration and when it appears later', async () => {
 	const global = globalThis as { snippetContext?: symbol }
 	global.snippetContext = createContext<string>('snippet-context')
