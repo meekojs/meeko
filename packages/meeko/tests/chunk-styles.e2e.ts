@@ -16,21 +16,27 @@ import { buildProject } from '../src/framework/project.ts'
 import { e2eEngines, launchEngine } from './helpers/e2e-engines.ts'
 import { createTempProject, linkRepositoryPackages } from './helpers/temp-project.ts'
 
-/** A page with the stylesheet that both pages share, which the document of the server does not link. */
+/** A page with the component that both pages share: the styles of its chunk are not linked in the document of the server. */
 const page = (id: string, options: string): string => `<script server lang="ts">
 export const route = definePage({ ${options}load: () => ({ ok: true }) })
 </script>
 <script lang="ts">
-import '../styles/shared.css'
 const count = signal(0)
 </script>
-<template><h1 id="${id}" class="shared">${id}</h1><button id="count" on:click="() => count.value++">{count.value}</button></template>
+<template><SharedTitle id="${id}" /><button id="count" on:click="() => count.value++">{count.value}</button></template>
 `
 
 const files: Record<string, string> = {
 	'package.json': '{"name":"chunk-styles-app","private":true,"type":"module"}\n',
 	'meeko.config.mjs': 'export default {};\n',
-	'app/styles/shared.css': '.shared { color: rgb(1, 2, 3) }\n',
+	'app/components/SharedTitle.meeko': `<script lang="ts">
+const props = defineProps<{ id: string }>()
+</script>
+<template><h1 bind:id="props.id" class="shared">{props.id}</h1></template>
+<style>
+.shared { color: rgb(1, 2, 3); }
+</style>
+`,
 	'app/layouts/default.meeko': '<template><main><MeekoOutlet /></main></template>\n',
 	'app/pages/index.meeko': '<template><h1 id="home">home</h1><MeekoLink to="/ssr" id="to-ssr">ssr</MeekoLink></template>\n',
 	'app/pages/ssr.meeko': page('ssr', ''),
@@ -111,10 +117,14 @@ test('a page answers although a file of its code fails while a deployment spread
 			await context.test(engine, async (context) => {
 				const browser = await launchEngine(engine)
 				try {
-					for (const id of ['ssr', 'spa'])
+					// The server writes the styles of the components in the page it renders: only the client page can miss them.
+					for (const [id, incomplete] of [
+						['ssr', styled],
+						['spa', unstyled],
+					] as const)
 						for (const [often, times, expected] of [
 							['once', 1, styled],
-							['always', Infinity, unstyled],
+							['always', Infinity, incomplete],
 						] as const)
 							await context.test(`${id}: the stylesheet fails ${often}`, async () => {
 								const opened = await openFailing(browser, /\/assets\/.*\.css/, times)
