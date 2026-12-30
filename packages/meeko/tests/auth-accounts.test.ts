@@ -5,26 +5,8 @@ import type { AccountExtra, AccountsContext, AccountsOptions } from '../src/auth
 import type { Schema } from '../src/framework-server.ts'
 
 import { createAccounts, LoginGuard, MemoryAccountStore } from '../src/auth.ts'
-import { ApiError, MemorySessionStore, SessionManager } from '../src/framework-server.ts'
-
-const goodPassword = 'correct horse battery staple'
-
-/** A hasher whose hash is readable, that counts its calls and can pretend an old hash is outdated. */
-function hasher() {
-	const calls = { hash: 0, verify: [] as string[] }
-	return {
-		calls,
-		hash: async (password: string) => {
-			calls.hash++
-			return `v2:${password}`
-		},
-		verify: async (password: string, hash: string) => {
-			calls.verify.push(hash)
-			return hash === `v2:${password}` || hash === `v1:${password}`
-		},
-		needsRehash: (hash: string) => hash.startsWith('v1:'),
-	}
-}
+import { MemorySessionStore, SessionManager } from '../src/framework-server.ts'
+import { expectApiError, goodPassword, hasher } from './helpers/accounts.ts'
 
 function setup(overrides: Partial<AccountsOptions<AccountExtra, { user: string }>> = {}) {
 	const sessions = new SessionManager<{ user: string }>({ store: new MemorySessionStore(), secure: false })
@@ -39,18 +21,6 @@ function setup(overrides: Partial<AccountsOptions<AccountExtra, { user: string }
 		return { session, clientAddress: address, responseHeaders: new Headers() }
 	}
 	return { sessions, store, passwords, accounts, request }
-}
-
-async function expectApiError(promise: Promise<unknown>, status: number, code: string): Promise<ApiError> {
-	try {
-		await promise
-	} catch (error) {
-		assert.ok(error instanceof ApiError, String(error))
-		assert.equal(error.status, status)
-		assert.equal(error.code, code)
-		return error
-	}
-	assert.fail('it did not throw')
 }
 
 test('register stores the normalized email, hashes the password and signs in with the account as subject', async () => {
