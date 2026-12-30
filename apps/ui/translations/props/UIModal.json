@@ -24,8 +24,8 @@
 		"en": "Of `useForm`. The card is then a form: it closes when it is saved, and is empty the next time."
 	},
 	"id": {
-		"es": "Para abrirlo y cerrarlo desde un botón: `command=\"show-modal\"` y `commandfor`.",
-		"en": "To open and close it from a button: `command=\"show-modal\"` and `commandfor`."
+		"es": "Para abrirlo y cerrarlo desde un botón: `command=\"show-modal\"` y `commandfor`. Sin él, no está en la página hasta que se abre por primera vez.",
+		"en": "To open and close it from a button: `command=\"show-modal\"` and `commandfor`. Without it, it is not in the page until it opens the first time."
 	},
 	"load": {
 		"es": "Lo que necesita antes de abrirse. La página queda bloqueada mientras tanto y el contenido entra con todo dentro. Rellena el `form`, y el contenido también lo recibe. La señal indica que se cerró antes de terminar.",

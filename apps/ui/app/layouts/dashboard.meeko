@@ -1,7 +1,7 @@
 <script lang="ts">
 	// The links at the side, a bar that says where you are, and the page. Where the links do not fit, the bar opens them
 	// in a drawer: that is why it has the same name and links as the sidebar. The button that folds the sidebar is also in it.
-	import type { UINavGroup } from '@meekojs/ui/runtime'
+	import type { UINavItem } from '@meekojs/ui/runtime'
 
 	defineLayout({ pages: ['demo/dashboard/**'] })
 
@@ -12,7 +12,7 @@
 
 	const { localePath, t } = useI18n()
 
-	const groups: UINavGroup[] = [
+	const groups: { items: UINavItem[]; title?: string }[] = [
 		{
 			items: [
 				{ icon: 'lucide:layout-dashboard', label: t('demoDashboard.nav.overview'), to: '/demo/dashboard' },
