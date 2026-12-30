@@ -1,5 +1,9 @@
 # Cambios de Meeko
 
+## Sin publicar
+
+- **`verifyPassword` lee hashes scrypt en base64 normal,** con o sin relleno, como los que escribe `node:crypto` con `toString('base64')`: al migrar una aplicación con cuentas ya no hay que convertirlos, y antes el inicio de sesión fallaba con `TypeError`. `needsRehash` devuelve `true` para ellos. Los límites no cambian, y mezclar los dos alfabetos o un relleno incorrecto sigue siendo un hash inválido ([#1253](https://github.com/meekojs/meeko/issues/1253)).
+
 ## 2.17.0 — 2026-12-29
 
 - **Una pestaña abierta antes de un despliegue ya no pinta los datos de la compilación nueva con su código anterior.** El payload dice de qué compilación es; si al navegar no coincide con la del documento, el destino carga como documento. Un refresco de datos no recarga la página, para no perder lo que alguien tenga a medias. Antes el render podía fallar con `Cannot read properties of undefined` si cambiaba lo que exporta `<script server>` ([#1237](https://github.com/meekojs/meeko/issues/1237)).
