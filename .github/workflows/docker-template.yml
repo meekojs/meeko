@@ -1,0 +1,55 @@
+name: Imagen de la plantilla
+
+# Construye la imagen que genera `meeko init --deploy docker` con el núcleo de la PR empaquetado, la arranca, comprueba
+# que responde 200 y que se detiene bien con SIGTERM: npm sirviendo con Node y Bun con el adaptador Bun
+# (`scripts/docker-template-smoke.ts`).
+#
+# Sólo valida: no publica ninguna imagen ni usa secretos. Es un check informativo: no está entre los obligatorios de
+# `main`, así que el filtro de rutas puede vivir en `on.pull_request.paths`.
+
+on:
+  pull_request:
+    paths:
+      # El generador, la plantilla y el build y el servidor de las salidas de Node y Bun.
+      - 'packages/meeko/src/**'
+      - 'packages/meeko/bin/**'
+      - 'packages/meeko/package.json'
+      - 'package.json'
+      - 'bun.lock'
+      - 'bunfig.toml'
+      - 'tsconfig.base.json'
+      - 'scripts/build-package.ts'
+      - 'scripts/docker-template-smoke.ts'
+      - 'scripts/process-utils.ts'
+      - '.github/actions/setup-workspace/**'
+      - '.github/workflows/docker-template.yml'
+
+# Un nuevo commit sustituye el build anterior de la misma PR.
+concurrency:
+  group: docker-template-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  NODE_OPTIONS: --max-old-space-size=8192
+
+permissions:
+  contents: read
+
+jobs:
+  image:
+    name: Imagen de --deploy docker (${{ matrix.manager }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        manager: [npm, bun]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-workspace
+      - name: Build, start and stop the generated image
+        env:
+          MANAGER: ${{ matrix.manager }}
+        run: bun scripts/docker-template-smoke.ts --manager "$MANAGER"
