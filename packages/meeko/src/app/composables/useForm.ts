@@ -18,6 +18,7 @@ import { createDevtoolsFormWatch, devtoolsOutcome } from '../runtime/devtools-fo
 import { formFlashKey } from '../runtime/form-flash'
 import { registerHotState } from '../runtime/hot-state'
 import { setupPhase, whenMounted } from '../runtime/lifecycle'
+import { watchPresses } from '../runtime/presses'
 import { findState } from '../runtime/state'
 import { useId } from './useId'
 import { currentBrowser } from './useStorage'
@@ -428,7 +429,8 @@ export interface FormField<Value> {
 	/**
 	 * Marca el campo `touched` y, con `validateOn: 'blur'` o `'change'`, lo valida y muestra sus
 	 * mensajes. Con `'submit'` sólo lo marca. Lo llama el `focusout` automático; sirve para un
-	 * `on:blur` en un control sin el `id` del campo.
+	 * `on:blur` en un control sin el `id` del campo. Actúa al momento: sólo el automático espera a
+	 * que termine la pulsación que se llevó el foco.
 	 * @since 1.15.0
 	 */
 	readonly blur: () => void
@@ -595,7 +597,8 @@ interface FormBaseOptions<Values, Result> {
 	 * Cuándo muestra el navegador los mensajes del schema de un campo que aún no tiene ninguno:
 	 *
 	 * - `'submit'` (por defecto): nunca antes del primer envío.
-	 * - `'blur'`: al salir del campo (`blur()`, también el `focusout` automático).
+	 * - `'blur'`: al salir del campo (`blur()`, también el `focusout` automático, que al salir
+	 *   apretando el puntero espera al `click` o a soltar, para que lo pulsado no se mueva antes).
 	 * - `'change'`: en cada cambio de un campo ya `touched`; al salir de uno nuevo, igual que `'blur'`.
 	 *
 	 * En los tres modos, un campo que ya muestra un error se revalida en cada cambio, y los demás
@@ -1936,22 +1939,27 @@ export function useForm(declared: object): Form<Record<string, unknown>, unknown
 	}
 
 	// In the browser, while the component that made the form is mounted, a control that loses the
-	// focus blurs its field: found by the `id` of `form.field`, or of one of its `optionAttrs`.
+	// focus blurs its field: found by the `id` of `form.field`, or of one of its `optionAttrs`. If a
+	// press took the focus away, once it ends (`watchPresses`).
 	if (setupPhase() !== undefined) {
 		const browser = currentBrowser()
 		whenMounted(() => {
 			const target = browser?.document
 			if (!target) return undefined
+			const presses = watchPresses(browser)
 			const listener = (event: Event): void => {
 				const origin = typeof event.composedPath === 'function' ? event.composedPath()[0] : undefined
 				const source = (origin ?? event.target) as { readonly id?: unknown } | null
 				const id = source !== null && typeof source === 'object' && typeof source.id === 'string' ? source.id : ''
 				const key = id === '' ? undefined : fieldOfId(id)
-				if (key !== undefined) blurField(key)
+				if (key !== undefined) presses.run(() => blurField(key))
 			}
 			// Captured, so that a control inside a shadow root does not need its event to bubble.
 			target.addEventListener('focusout', listener, true)
-			return () => target.removeEventListener('focusout', listener, true)
+			return () => {
+				target.removeEventListener('focusout', listener, true)
+				presses.stop()
+			}
 		})
 	}
 
