@@ -562,6 +562,15 @@ test('los estilos con ámbito admiten :global(...) sin limitar el selector inter
 		['.a, :global(.b) { color: red; }', `.a[${scope}], .b { color: red; }`],
 		['@media (min-width: 1px) { :global(body) .card { color: red; } }', `@media (min-width: 1px) { body .card[${scope}] { color: red; } }`],
 		['@keyframes spin { from { opacity: 0; } }', '@keyframes spin { from { opacity: 0; } }'],
+		// `&` is the parent selector: global when the parent styles a global element.
+		[':global(.icon) { &[data-own] { color: red; } }', '.icon { &[data-own] { color: red; } }'],
+		['.card :global(.icon) { &:hover::before { color: red; } }', `.card[${scope}] .icon { &:hover::before { color: red; } }`],
+		[':global(.icon) { .dark & { color: red; } }', '.icon { .dark & { color: red; } }'],
+		[':global(.icon) { @media print { &.a { & + & { color: red; } } } }', '.icon { @media print { &.a { & + & { color: red; } } } }'],
+		[':global(.icon), .card { &:hover { color: red; } }', `.icon, .card[${scope}] { &:hover { color: red; } }`],
+		[':global(.theme) { & .card { &:hover { color: red; } } }', `.theme { & .card[${scope}] { &:hover[${scope}] { color: red; } } }`],
+		[':global(.theme) .card { &:hover { color: red; } }', `.theme .card[${scope}] { &:hover[${scope}] { color: red; } }`],
+		[':global(.icon) { .label:not(&) { color: red; } }', `.icon { .label:not(&)[${scope}] { color: red; } }`],
 	]
 	for (const [input, expected] of cases) assert.equal(styled(input), expected, input)
 })

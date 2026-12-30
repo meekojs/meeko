@@ -100,7 +100,7 @@ function isScopeAttribute(node: SelectorNode, scopeAttribute: string): boolean {
 }
 
 /** The compounds of a selector, split at its combinators; a leading combinator leaves an empty one. */
-function compoundsOf(nodes: readonly SelectorNode[]): SelectorNode[][] {
+export function compoundsOf(nodes: readonly SelectorNode[]): SelectorNode[][] {
 	const compounds: SelectorNode[][] = [[]]
 	for (const node of nodes) {
 		if (node.type === 'combinator') compounds.push([])
