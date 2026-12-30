@@ -333,6 +333,11 @@ export const sessions = new SessionManager<Data>({ store: new SqlSessionStore(co
 class AppStore extends SqlSessionStore<Data> {}
 export const extended: SessionStore<Data> = new AppStore(driver);
 void typed.rateLimit?.("key", 1000);
+
+// A driver without types, such as one written in JavaScript, still gives a store with an optional rateLimit.
+declare const untyped: any;
+export const loose = new SessionManager<Data>({ store: new SqlSessionStore(untyped) });
+void new SqlSessionStore(untyped).rateLimit?.("key", 1000);
 `
 
 for (const [name, compiler] of [

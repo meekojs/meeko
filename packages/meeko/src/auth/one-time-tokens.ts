@@ -181,6 +181,12 @@ export interface OneTimeTokenIssue {
 	readonly data?: OneTimeTokenData | undefined
 	/** Duración de este token en milisegundos; por defecto, la de las opciones. Como mucho 30 días. */
 	readonly ttlMs?: number | undefined
+	/**
+	 * Cuántos tokens pendientes de este sujeto y propósito quedan al emitir éste, de 1 a 100; por
+	 * defecto, `maxPendingPerSubject`.
+	 * @since 2.18.0
+	 */
+	readonly maxPending?: number | undefined
 }
 
 /**
@@ -263,6 +269,11 @@ function checkTtl(ttlMs: unknown, label: string): number {
 	return ttlMs
 }
 
+function checkMaxPending(maxPending: number, label: string): number {
+	if (!Number.isSafeInteger(maxPending) || maxPending < 1 || maxPending > maxMaxPending) throw new RangeError(`${label} must be an integer from 1 to ${maxMaxPending}`)
+	return maxPending
+}
+
 /** Whether a record that a store returned really satisfies the query: a defense against a faulty custom store. */
 function satisfies(record: OneTimeTokenRecord | undefined, digest: string, query: OneTimeTokenQuery): record is OneTimeTokenRecord {
 	return record !== undefined && record.digest === digest && record.purpose === query.purpose && (query.subject === undefined || record.subject === query.subject) && typeof record.expiresAt === 'number' && record.expiresAt > query.now
@@ -312,26 +323,25 @@ export class OneTimeTokens {
 		if (options.production && options.store.persistent !== true) throw new Error('Persistent one-time token storage is required in production')
 		this.store = options.store
 		this.ttlMs = options.ttlMs === undefined ? defaultTtlMs : checkTtl(options.ttlMs, 'OneTimeTokens ttlMs')
-		const maxPending = options.maxPendingPerSubject ?? defaultMaxPending
-		if (!Number.isSafeInteger(maxPending) || maxPending < 1 || maxPending > maxMaxPending) throw new RangeError(`OneTimeTokens maxPendingPerSubject must be an integer from 1 to ${maxMaxPending}`)
-		this.maxPending = maxPending
+		this.maxPending = checkMaxPending(options.maxPendingPerSubject ?? defaultMaxPending, 'OneTimeTokens maxPendingPerSubject')
 		this.now = options.now ?? Date.now
 	}
 
 	/**
 	 * Emite un token y guarda su resumen. Devuelve el token, que no vuelve a estar disponible.
 	 * @throws {TypeError} Si el propósito, el sujeto o los datos no son válidos.
-	 * @throws {RangeError} Si `ttlMs` no es válido o los datos pasan de 4096 bytes.
+	 * @throws {RangeError} Si `ttlMs` o `maxPending` no son válidos o los datos pasan de 4096 bytes.
 	 */
 	async issue(options: OneTimeTokenIssue): Promise<IssuedOneTimeToken> {
 		const purpose = checkPurpose(options?.purpose)
 		const subject = checkSubject(options.subject)
 		const ttlMs = options.ttlMs === undefined ? this.ttlMs : checkTtl(options.ttlMs, 'One-time token ttlMs')
+		const maxPending = options.maxPending === undefined ? this.maxPending : checkMaxPending(options.maxPending, 'One-time token maxPending')
 		const dataJson = options.data === undefined ? undefined : serializeJsonObject(options.data, maxDataBytes, 'One-time token data')
 		const token = encodeBase64Url(randomBytes(tokenBytes))
 		const createdAt = this.now()
 		const record: OneTimeTokenRecord = { digest: await sha256Base64Url(token), purpose, subject, ...(dataJson === undefined ? {} : { dataJson }), createdAt, expiresAt: createdAt + ttlMs }
-		await this.store.insert(record, this.maxPending)
+		await this.store.insert(record, maxPending)
 		return { token, expiresAt: record.expiresAt }
 	}
 

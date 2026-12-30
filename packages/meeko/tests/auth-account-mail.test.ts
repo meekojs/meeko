@@ -144,6 +144,24 @@ test('nobody can keep the owner of an address from resetting its password by ask
 	assert.ok('account' in (await accounts.resetPassword(await request(), { token, password: nextPassword })), 'the link of the owner still works')
 })
 
+for (const [name, overrides] of [
+	['a higher limit of mail', () => ({ mailRateLimit: { perEmail: 11 } })],
+	['tokens that keep few links', () => ({ tokens: new OneTimeTokens({ store: new MemoryOneTimeTokenStore(), maxPendingPerSubject: 3 }) })],
+] as const) {
+	test(`the link of the owner still works after others spend the limit of mail with ${name}`, async () => {
+		const service = setup(overrides())
+		const { accounts, request, mails } = service
+		await signedUp(service)
+		const token = await resetToken(service)
+		const attacker = await request({ address: '198.51.100.66' })
+		const limit = service.options.mailRateLimit?.perEmail ?? 5
+		for (let index = 1; index < limit; index++) await accounts.requestPasswordReset(attacker, { email: 'ada@example.com' })
+		await expectApiError(accounts.requestPasswordReset(attacker, { email: 'ada@example.com' }), 429, 'RATE_LIMITED')
+		await mails()
+		assert.ok('account' in (await accounts.resetPassword(await request(), { token, password: nextPassword })))
+	})
+}
+
 test('a GET never spends a link: peek leaves it valid and hides its address, and the redemptions refuse it', async () => {
 	const service = setup()
 	const { accounts, request } = service
