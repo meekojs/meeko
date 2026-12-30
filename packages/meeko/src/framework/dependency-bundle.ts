@@ -1,9 +1,11 @@
 import type { DevEnvironment, Rolldown } from 'vite'
 
+import { realpathSync } from 'node:fs'
 import { createRequire } from 'node:module'
+import { isAbsolute, relative } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { stripVTControlCharacters } from 'node:util'
-import { createIdResolver } from 'vite'
+import { createIdResolver, normalizePath } from 'vite'
 
 /** The Rolldown plugin of `dependencyScanPlugin`, which Vite runs in every build of the optimizer. */
 export const dependencyScanName = 'meeko:dependency-scan'
@@ -20,6 +22,8 @@ export const packageImport = /^[\w@][^:]/
 /** A module of a package, the only thing that the optimizer takes by itself. */
 const optimizable = /[\\/]node_modules[\\/].*\.[cm]?[jt]s$/
 export const inNodeModules = /[\\/]node_modules[\\/]/
+/** The runtime: every package shares the copy of the application, even one that nests its own. */
+const runtimeImport = /^@meekojs\/meeko(?:\/|$)/
 /**
  * What the optimizer leaves out of the bundle: the `externalTypes` and `KNOWN_ASSET_TYPES` of Vite,
  * which it does not export, and URLs. It reads any other file as JavaScript, such as a `.glsl`.
@@ -40,7 +44,16 @@ function firstError(error: unknown): string {
 }
 
 /** As Vite reads `optimizeDeps.exclude`: a package and its subpaths. */
-const isExcluded = ({ config }: DevEnvironment, id: string): boolean => config.optimizeDeps.exclude?.some((name) => id === name || id.startsWith(`${name}/`)) ?? false
+export const isExcluded = ({ config }: DevEnvironment, id: string): boolean => config.optimizeDeps.exclude?.some((name) => id === name || id.startsWith(`${name}/`)) ?? false
+
+/** What the optimizer has under the name of an import. */
+export const knownDependency = ({ depsOptimizer }: DevEnvironment, id: string) => depsOptimizer?.metadata.optimized[id] ?? depsOptimizer?.metadata.discovered[id]
+
+/**
+ * The module from which to resolve an import of the runtime when bundling a package: the runtime of
+ * the application, which resolves its own name. A package that nests another copy would bundle it.
+ */
+export const runtimeImporter = (environment: DevEnvironment, id: string): string | undefined => (runtimeImport.test(id) ? knownDependency(environment, '@meekojs/meeko')?.src : undefined)
 
 /** Bundles a file by itself as the optimizer would, to know if it can. */
 function dependencyBundler(environment: DevEnvironment): (file: string) => Promise<DependencyBundle> {
@@ -57,7 +70,7 @@ function dependencyBundler(environment: DevEnvironment): (file: string) => Promi
 			async handler(id, importer, { kind }) {
 				if (!importer) return undefined
 				if (isExcluded(environment, id)) return { id, external: true }
-				const resolved = await (kind === 'require-call' ? resolveRequire : resolveImport)(environment, id, importer)
+				const resolved = await (kind === 'require-call' ? resolveRequire : resolveImport)(environment, id, runtimeImporter(environment, id) ?? importer)
 				if (resolved === undefined) return undefined
 				// A module of Node or an optional peer that is not installed.
 				if (resolved.startsWith('__vite-')) return { id: emptyModule }
@@ -131,21 +144,69 @@ export function checkDependency(environment: DevEnvironment, id: string, file: s
 	return result
 }
 
+/** A dependency that a package of `node_modules` nests in another version than the application. */
+interface NestedDependency {
+	/** Its name in the optimizer, which knows each dependency by its name alone; `undefined` if it is not optimizable. */
+	readonly name?: string
+	readonly file: string
+}
+
+/** The files of the nested dependencies by their name in the optimizer, for its scan. */
+const nestedFiles = new WeakMap<DevEnvironment, Map<string, string>>()
+
 /**
- * The URL of a package that the optimizer cannot bundle, for the module that imports it: it is served
- * file by file, as those of `optimizeDeps.exclude`. `undefined` leaves the import to Vite. It also
- * covers what the scan does not see: a start with Vite's cache and an import added later. `options`
- * are those of the `resolveId` hook that asks.
+ * The dependency that `importer`, a module of `node_modules`, gets by itself, if it is not
+ * `applicationFile`, the one that the application gets with the same `id`. `undefined` leaves the
+ * import to Vite, which serves that of the application: also when the package has none of its own.
  */
-export async function unoptimizedDependency(environment: DevEnvironment, id: string, importer: string, options: object | undefined): Promise<string | undefined> {
+export async function nestedDependency(environment: DevEnvironment, id: string, importer: string, applicationFile: string): Promise<NestedDependency | undefined> {
+	if (runtimeImport.test(id) || isExcluded(environment, id)) return undefined
+	const file = (await resolveWithoutOptimizer(environment, id, importer).catch(() => null))?.id
+	// A module of Node or an optional peer that is not installed is not a file.
+	if (file === undefined || !isAbsolute(file) || file === applicationFile) return undefined
+	if (!optimizable.test(file)) return { file }
+	// Vite gives the real path of each file, except with this option.
+	if (environment.config.resolve.preserveSymlinks && realpathSync(file) === realpathSync(applicationFile)) return undefined
+	// Vite takes as a package a name that starts with a letter and has no `:` after it.
+	const path = normalizePath(relative(environment.config.root, file)).replaceAll('../', '_/').replace(':', '_')
+	const name = `${path} > ${id}`
+	let files = nestedFiles.get(environment)
+	if (!files) nestedFiles.set(environment, (files = new Map()))
+	files.set(name, file)
+	return { name, file }
+}
+
+/**
+ * The URL of a package that Vite would not serve well by itself, for the module that imports it:
+ *
+ * - One that the optimizer cannot bundle is served file by file, as those of `optimizeDeps.exclude`.
+ * - One that a package nests in another version is optimized under its own name. Vite looks for an
+ *   optimized dependency by the name of the import, and would serve that of the application.
+ *
+ * `undefined` leaves the import to Vite. It also covers what the scan does not see: a start with
+ * Vite's cache and an import added later. `options` are those of the `resolveId` hook that asks.
+ */
+export async function dependencyUrl(environment: DevEnvironment, id: string, importer: string, options: object | undefined): Promise<string | undefined> {
 	// The scan resolves with the same hook, and waiting for it here would never end.
-	if ((options as { readonly scan?: boolean } | undefined)?.scan) return undefined
+	if ((options as { readonly scan?: boolean } | undefined)?.scan) return nestedFiles.get(environment)?.get(id)
 	const optimizer = environment.depsOptimizer
-	// Vite never optimizes what a package imports by itself.
-	if (!optimizer || !packageImport.test(id) || inNodeModules.test(importer) || isExcluded(environment, id)) return undefined
+	if (!optimizer || !packageImport.test(id) || isExcluded(environment, id)) return undefined
 	await optimizer.scanProcessing
-	const { optimized, discovered, browserHash } = optimizer.metadata
-	if (optimized[id] || discovered[id]) return undefined
+	const { browserHash } = optimizer.metadata
+	const known = knownDependency(environment, id)
+	if (inNodeModules.test(importer)) {
+		// Vite never optimizes by itself what a package imports.
+		const nested = known?.src && (await nestedDependency(environment, id, importer, known.src))
+		if (!nested) return undefined
+		const { name, file } = nested
+		if (name === undefined) return file
+		const found = optimizer.metadata.depInfoList.find(({ src }) => src === file)
+		if (found) return optimizer.getOptimizedDepId(found)
+		if (optimizer.options.noDiscovery) return undefined
+		if (isExcluded(environment, name) || (await checkDependency(environment, name, file)).reason !== undefined) return `${file}?v=${browserHash}`
+		return optimizer.getOptimizedDepId(optimizer.registerMissingImport(name, file))
+	}
+	if (known) return undefined
 	const file = (await resolveWithoutOptimizer(environment, id, importer))?.id
 	if (file === undefined || (await checkDependency(environment, id, file)).reason === undefined) return undefined
 	return `${file}?v=${browserHash}`
