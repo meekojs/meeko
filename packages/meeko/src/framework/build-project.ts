@@ -1,5 +1,6 @@
 import type { InlineConfig, Plugin } from 'vite'
 
+import { randomUUID } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { dirname, join, relative, resolve, sep } from 'node:path'
@@ -15,10 +16,10 @@ import { cloudflareEntrySource } from './adapter-templates'
 import { buildDataFile, findRuntimeFile, frameworkClientEntry, frameworkNodeEntry, portableErrorPage, portableRoutes } from './app-manifest'
 import { assetKey } from './asset-key'
 import { assetManifest, clientAssets, importedStylesheets, readViteManifest } from './build-assets'
-import { buildIdentifier, pendingBuildId } from './build-id'
 import { adapterOutput, assertBuildAdapter, bundledAdapters, clientOutput, cloudflareAdapter, nodeOutput, prerenderServer, prerenderStaging, staticClientEntry } from './build-outputs'
 import { clientCodeSplitting } from './client-chunks'
 import { cloudflareAssetsDirectory, cloudflarePrerenderDirectory, cloudflareTaskTrigger, wranglerConfig, wranglerSource } from './cloudflare-build'
+import { codeIdentifier, pendingCodeId } from './code-id'
 import { configuredListen, discoverConfiguredRoutes, loadConfiguredModules, resolveConfigSources } from './config'
 import { configuredContentSecurityPolicy, configuredSite, warnBlockedResources } from './csp-build-warnings'
 import { dependencyFiles } from './dependency-files'
@@ -238,8 +239,10 @@ export async function buildProject(projectRoot: string, options: BuildProjectOpt
 	const viteManifest = await readViteManifest(root)
 	// The modules each document hydrates with: their static imports are preloaded by route, and their stylesheets linked.
 	const hydrated = documentModules(portableRoutes(root, await discoverConfiguredRoutes(root), { sidecars: 'client' }), await portableErrorPage(root))
-	// The first server bundle gives the id, before it renders any page; every later one carries it.
-	let buildId = pendingBuildId
+	// One id for the whole build, also when the Node server is built twice (with a sitemap).
+	const buildId = randomUUID()
+	// The first server bundle gives the one of its code, before it renders any page; every later one carries it.
+	let codeId = pendingCodeId
 	const publicCache = await publicCacheControl(resolve(root, 'public'), config.server && config.server.adapter !== 'static' ? config.server.publicCache : undefined)
 	// An asset carries its own policy, which `publicFileHeaders` does not replace: it goes in the manifest.
 	for (const [path, headers] of modules.publicFileHeaders) {
@@ -252,6 +255,7 @@ export async function buildProject(projectRoot: string, options: BuildProjectOpt
 			assets: await assetManifest(clientDirectory, viteManifest, modules.publicFileImmutable, publicCache),
 			node: { host: listen.host ?? '127.0.0.1', port: listen.port ?? 4173, workers: configuredWorkers(config) ?? 1, ...configuredShutdownTimeout(config), ...configuredIdleTimeout(config) },
 			buildId,
+			codeId,
 		}
 		await mkdir(resolve(root, '.meeko/build'), { recursive: true })
 		await writeFile(resolve(root, buildDataFile), JSON.stringify(data, null, 2) + '\n', 'utf8')
@@ -261,7 +265,7 @@ export async function buildProject(projectRoot: string, options: BuildProjectOpt
 		build({
 			root,
 			configFile: false,
-			plugins: [meeko(), dependencyFiles(root, { report: outDir === nodeOutput || adapter === 'static' }), ...(buildId === pendingBuildId ? [buildIdentifier(root, (id) => (buildId = id))] : [])],
+			plugins: [meeko(), dependencyFiles(root, { report: outDir === nodeOutput || adapter === 'static' }), ...(codeId === pendingCodeId ? [codeIdentifier(root, buildId, (id) => (codeId = id))] : [])],
 			logLevel: 'warn',
 			ssr: { external: ['@meekojs/meeko'] },
 			build: {
