@@ -50,19 +50,10 @@
 				bind:data-pressable="isOff(product) ? undefined : ''"
 			>
 				<div class="photo">
-					<img
-						if="product.photos[0]"
+					<UIImage
 						alt=""
-						decoding="async"
-						height="300"
-						loading="lazy"
-						width="400"
-						bind:src="product.photos[0].url"
-					/>
-					<UIIcon
-						else
-						name="lucide:image"
-						size="24px"
+						ratio="4 / 3"
+						bind:src="product.photos[0]?.url"
 					/>
 					<div
 						if="amountOf(product) > 0"
@@ -126,22 +117,8 @@
 		}
 	}
 
-	/* All the photos are as tall, whatever they are: the texts of a row are at the same height. */
 	.photo {
-		display: grid;
 		position: relative;
-		place-items: center;
-		border-radius: var(--radius-md);
-		background-color: var(--color-fill);
-		aspect-ratio: 4 / 3;
-		overflow: hidden;
-		color: var(--color-text-muted);
-
-		> img {
-			width: 100%;
-			height: 100%;
-			object-fit: cover;
-		}
 	}
 
 	.amount {

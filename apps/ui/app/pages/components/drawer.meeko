@@ -113,6 +113,43 @@
 		</DocsExample>
 
 		<DocsExample
+			id="closable"
+			bind:description="t('drawer.examples.closable.description')"
+			bind:title="t('drawer.examples.closable.title')"
+		>
+			<div class="docs-row">
+				<UIButton
+					command="show-modal"
+					commandfor="printed-drawer"
+				>
+					{t('drawer.demo.print')}
+				</UIButton>
+			</div>
+			<UIDrawer
+				id="printed-drawer"
+				bind:closable="false"
+				bind:description="t('drawer.demo.printNote')"
+				bind:title="t('drawer.demo.printedQuestion')"
+			>
+				<snippet name="footer">
+					<UIButton
+						variant="inverted"
+						command="close"
+						commandfor="printed-drawer"
+					>
+						{t('drawer.demo.printed')}
+					</UIButton>
+					<UIButton
+						command="close"
+						commandfor="printed-drawer"
+					>
+						{t('drawer.demo.notPrinted')}
+					</UIButton>
+				</snippet>
+			</UIDrawer>
+		</DocsExample>
+
+		<DocsExample
 			id="sizes"
 			bind:description="t('drawer.examples.sizes.description')"
 			bind:title="t('drawer.examples.sizes.title')"

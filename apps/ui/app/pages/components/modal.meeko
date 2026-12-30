@@ -153,6 +153,43 @@
 		</DocsExample>
 
 		<DocsExample
+			id="closable"
+			bind:description="t('modal.examples.closable.description')"
+			bind:title="t('modal.examples.closable.title')"
+		>
+			<div class="docs-row">
+				<UIButton
+					command="show-modal"
+					commandfor="printed"
+				>
+					{t('modal.demo.print')}
+				</UIButton>
+			</div>
+			<UIModal
+				id="printed"
+				bind:closable="false"
+				bind:description="t('modal.demo.printNote')"
+				bind:title="t('modal.demo.printedQuestion')"
+			>
+				<snippet name="footer">
+					<UIButton
+						variant="inverted"
+						command="close"
+						commandfor="printed"
+					>
+						{t('modal.demo.printed')}
+					</UIButton>
+					<UIButton
+						command="close"
+						commandfor="printed"
+					>
+						{t('modal.demo.notPrinted')}
+					</UIButton>
+				</snippet>
+			</UIModal>
+		</DocsExample>
+
+		<DocsExample
 			id="several"
 			bind:description="t('modal.examples.several.description')"
 			bind:title="t('modal.examples.several.title')"

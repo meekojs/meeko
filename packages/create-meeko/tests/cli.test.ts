@@ -60,6 +60,39 @@ test('adds the Docker deployment with --deploy docker', async () => {
 	assert.match(stdout, /Creado Dockerfile/)
 })
 
+const combinations: readonly (readonly [args: readonly string[], packages: readonly string[]])[] = [
+	[['--yes'], []],
+	[['--ui'], ['@meekojs/ui']],
+	[['--i18n'], ['@meekojs/i18n']],
+	[
+		['--ui', '--i18n', '--deploy', 'docker', '-y'],
+		['@meekojs/i18n', '@meekojs/ui'],
+	],
+]
+for (const [args, packages] of combinations) {
+	test(`${args.join(' ')} adds only what it asks for, pinned and installable at once`, async () => {
+		const { cwd, code, stderr } = await create(['mi-app', ...args], 'bun/1.5.0 npm/? node/v24.0.0 linux x64')
+		const read = (file: string) => readFile(join(cwd, 'mi-app', file), 'utf8')
+		const manifest = JSON.parse(await read('package.json'))
+		const delay = await read('bunfig.toml')
+		const config = await read('meeko.config.ts')
+
+		assert.equal(code, 0, stderr)
+		assert.deepEqual(
+			Object.keys(manifest.dependencies)
+				.filter((name) => name !== '@meekojs/meeko')
+				.sort(),
+			packages,
+		)
+		for (const name of packages) {
+			assert.ok(delay.includes(`"${name}@${manifest.dependencies[name]}"`), delay)
+			assert.ok(config.includes(`'${name}'`), config)
+		}
+		assert.equal(existsSync(join(cwd, 'mi-app', 'app', 'locales', 'es', 'common.json')), packages.includes('@meekojs/i18n'))
+		assert.equal(existsSync(join(cwd, 'mi-app', 'Dockerfile')), args.includes('docker'))
+	})
+}
+
 test('without a directory nor a terminal, creates meeko-app', async () => {
 	const { cwd, code, stderr } = await create([])
 

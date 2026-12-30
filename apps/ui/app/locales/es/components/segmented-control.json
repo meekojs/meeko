@@ -21,7 +21,7 @@
 			},
 			"many": {
 				"title": "Muchas opciones",
-				"description": "Las que no caben bajan a la línea siguiente, así están siempre todas a la vista."
+				"description": "Las que no caben se deslizan en una sola fila, que se difumina por donde sigue. La elegida queda siempre a la vista."
 			},
 			"card": {
 				"title": "En una tarjeta",
@@ -38,6 +38,18 @@
 			"form": {
 				"title": "En un formulario",
 				"description": "Con useForm, el campo trae su valor, su nombre y su error. Mientras guarda, se bloquea."
+			},
+			"vertical": {
+				"title": "En columna",
+				"description": "Con orientation=\"vertical\", una sobre otra y tan anchas como donde están: el filtro del lado de una pantalla. Un UIBadge con end va al otro lado."
+			},
+			"bottom": {
+				"title": "Con una línea",
+				"description": "Con border=\"bottom\", una línea marca la elegida en lugar de la caja: las categorías sobre una lista. Solo en fila."
+			},
+			"block": {
+				"title": "A todo el ancho",
+				"description": "Con block, ocupa su sitio entero y todas miden lo mismo. El texto va en un span para que se corte si no cabe."
 			}
 		},
 		"demo": {
@@ -100,7 +112,19 @@
 			"chooseCurrency": "Elige una moneda.",
 			"writeExpense": "Escribe en qué se gastó.",
 			"choosePayer": "Elige quién lo pagó.",
-			"split": "A medias"
+			"split": "A medias",
+			"everyone": "Todos",
+			"mine": "Míos",
+			"unassigned": "Sin asignar",
+			"assignedTo": "Asignados a",
+			"category": "Categoría",
+			"drinks": "Bebidas",
+			"breakfasts": "Desayunos",
+			"lunches": "Almuerzos",
+			"desserts": "Postres",
+			"details": "Datos",
+			"history": "Historial de cambios",
+			"part": "Parte del pedido"
 		}
 	}
 }

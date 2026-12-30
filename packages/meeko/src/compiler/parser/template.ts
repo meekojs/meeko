@@ -1,4 +1,6 @@
-import { parseFragment } from 'parse5'
+import type { DefaultTreeAdapterMap, ParserOptions, Token } from 'parse5'
+
+import { parseFragment, Parser } from 'parse5'
 
 import type { SfcSection } from './sfc'
 
@@ -70,11 +72,19 @@ export function* templateElements(root: TemplateNode): Generator<TemplateNode> {
 	yield* walk(root)
 }
 
+/**
+ * Comments whose text reaches the HTML; the others are written empty. Cloudflare rewrites the emails
+ * of the HTML it serves, which breaks hydration, except between these two.
+ */
+const keptComments: ReadonlySet<string> = new Set(['email_off', '/email_off'])
+
 interface ParsedNode {
 	nodeName: string
 	tagName?: string
 	namespaceURI?: string
 	value?: string
+	/** Text of a comment. */
+	data?: string
 	attrs?: Array<{ name: string; value: string }>
 	childNodes?: ParsedNode[]
 	content?: { childNodes?: ParsedNode[] }
@@ -207,6 +217,8 @@ function normalize(node: ParsedNode, context: NormalizeContext): TemplateNode {
 		result.componentName = componentName
 	}
 	if (node.value !== undefined) result.value = node.value
+	const keptComment = node.nodeName === '#comment' ? node.data?.trim() : undefined
+	if (keptComment !== undefined && keptComments.has(keptComment)) result.value = keptComment
 	if (attrs !== undefined) result.attrs = attrs
 	if (node.childNodes !== undefined) {
 		result.childNodes = normalizeChildren(node.childNodes, context)
@@ -433,16 +445,44 @@ function rejectSelectClosers(nodes: readonly TemplateNode[], inSelect: boolean, 
 	}
 }
 
+/**
+ * The HTML parser with `<Name />` and `<div />` still open, as `maskComponentTags` leaves them. Inside
+ * `<foreignObject>`, `<desc>` or `<title>` of SVG, whose content is HTML, it ignores an end tag of SVG
+ * while an HTML element is open, and all that follows would stay inside: those are closed first. It
+ * happens the same in the elements of MathML with HTML content, such as `<mi>`.
+ *
+ * `Parser` is internal to parse5, whose public API gives no way to close an element. That is why the
+ * catalog has its exact version: a minor one could break the compilation of every template.
+ */
+class TemplateParser extends Parser<DefaultTreeAdapterMap> {
+	private selfClosing: ReadonlySet<number> = new Set()
+
+	static read(html: string, selfClosing: ReadonlySet<number>, options: ParserOptions<DefaultTreeAdapterMap>): ParsedNode {
+		const parser = this.getFragmentParser(null, options) as TemplateParser
+		parser.selfClosing = selfClosing
+		parser.tokenizer.write(html, true)
+		return parser.getFragment() as unknown as ParsedNode
+	}
+
+	override onEndTag(token: Token.TagToken): void {
+		const { items, stackTop } = this.openElements
+		let last = stackTop
+		while (last > 0 && this.selfClosing.has((items[last] as ParsedNode).sourceCodeLocation?.startOffset ?? -1)) last--
+		if (last < stackTop && (items[last] as ParsedNode).namespaceURI !== htmlNamespace) this.openElements.shortenToLength(last + 1)
+		super.onEndTag(token)
+	}
+}
+
 /** Analiza HTML y entrega un AST independiente del parser con posiciones originales. */
 export function parseTemplate(source: string, template: SfcSection, filename: string): TemplateNode {
 	const errors: Array<{ code: string; startOffset: number }> = []
 	const masked = maskComponentTags(template.content, { tableSnippets: true })
-	const parsed = parseFragment(masked.text, {
+	const parsed = TemplateParser.read(masked.text, masked.selfClosing, {
 		sourceCodeLocationInfo: true,
 		onParseError(error) {
 			errors.push({ code: error.code, startOffset: error.startOffset })
 		},
-	}) as unknown as ParsedNode
+	})
 	// `</template>` reports a `<Name />` that the parser kept open; normalize closes it.
 	const error = errors.find((item) => !(item.code === 'closing-of-element-with-open-child-elements' && onlySelfClosingOpen(parsed, item.startOffset, masked.selfClosing)))
 	if (error) throw compileError(source, filename, 'MEEK008', `HTML de plantilla no válido: ${parseErrorMessage(error.code)}`, template.contentStart + error.startOffset)

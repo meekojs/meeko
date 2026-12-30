@@ -127,6 +127,9 @@ export const maskedSelectTag = 'jelect'
 /** Table tags whose structure must survive when supplied through component snippets. */
 export const snippetTableTags: ReadonlySet<string> = new Set(['table', 'caption', 'colgroup', 'col', 'thead', 'tbody', 'tfoot', 'tr', 'th', 'td'])
 
+/** Elements of SVG whose content is HTML again. */
+const svgHtmlContent = new Set(['foreignobject', 'desc', 'title'])
+
 /** SVG and MathML elements whose names have a hyphen; the HTML standard reserves them. */
 export const hyphenatedStandardElements: ReadonlySet<string> = new Set(['annotation-xml', 'color-profile', 'font-face', 'font-face-src', 'font-face-uri', 'font-face-format', 'font-face-name', 'missing-glyph'])
 
@@ -225,6 +228,8 @@ export function maskComponentTags(html: string, options: { blankComponents?: boo
 	const preserve: TableTag[] = []
 	let componentDepth = 0
 	const interpolated: number[] = []
+	// The open `<svg>` and `svgHtmlContent`: with an `<svg>` last, `<title>` is an element and not raw text.
+	const svgContent: string[] = []
 	let brace = -1
 	// A `{...}` of the text is an expression: its `<` (`{a < b}`, `{"<b>"}`) never opens a tag.
 	const nextTag = (from: number): number => {
@@ -251,9 +256,10 @@ export function maskComponentTags(html: string, options: { blankComponents?: boo
 		}
 		rawTextElement.lastIndex = index
 		const raw = /[a-z]/.test(html[index + 1] ?? '') ? rawTextElement.exec(html) : null
+		const rawName = raw?.[0].slice(1).toLowerCase()
 		// `<textarea />` has no text to skip: it is an empty element like `<div />`.
-		if (raw && !(isSelfClosableElement(raw[0].slice(1).toLowerCase()) && startTagEnd(html, index + raw[0].length)?.selfClosing)) {
-			const close = lower.indexOf(`</${raw[0].slice(1).toLowerCase()}`, index + raw[0].length)
+		if (raw && !(rawName === 'title' && svgContent.at(-1) === 'svg') && !(isSelfClosableElement(rawName!) && startTagEnd(html, index + raw[0].length)?.selfClosing)) {
+			const close = lower.indexOf(`</${rawName}`, index + raw[0].length)
 			if (close < 0) break
 			index = close + 2
 			continue
@@ -274,6 +280,13 @@ export function maskComponentTags(html: string, options: { blankComponents?: boo
 			// Skip the attributes of an HTML start tag: a value may contain `<Name`.
 			const element = /^<(\/?)([a-z][^\s/>]*)/i.exec(html.slice(index, index + 256))
 			const end = element ? startTagEnd(html, index + element[0].length) : undefined
+			if (element && end && !end.selfClosing) {
+				const name = element[2]!.toLowerCase()
+				const opened = svgContent.lastIndexOf(name)
+				if (element[1] === '/') {
+					if (opened >= 0) svgContent.length = opened
+				} else if (name === 'svg' || (svgContent.at(-1) === 'svg' && svgHtmlContent.has(name))) svgContent.push(name)
+			}
 			// Since 1.8 `<div />` is `<div></div>`: an empty element, open and closed at once.
 			const empty = element !== null && end !== undefined && element[1] === '' && end.selfClosing && isSelfClosableElement(element[2]!.toLowerCase())
 			if (options.tableSnippets && element && end && !(empty && options.blankComponents)) {

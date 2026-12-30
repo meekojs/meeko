@@ -1,7 +1,7 @@
 import type { SocketConnection, SocketHub, SocketPeer } from '../socket/runtime'
 
 import { ApiError, isSocketDisconnected, normalizeServerError, observeErrorCallback } from '../errors'
-import { copySocketAddress, requestTargetUrl } from './env'
+import { copySocketAddress, hasNullByte, requestTargetUrl } from './env'
 
 /**
  * Opciones de {@link createSocketUpgradeHandler}.
@@ -405,7 +405,7 @@ export function createSocketUpgradeHandler(options: SocketUpgradeOptions): Socke
 		const url = new URL(incoming.url)
 		if (!url.pathname.startsWith(`${prefix}/`)) return { action: 'pass' }
 		const name = url.pathname.slice(prefix.length + 1)
-		if (!channelName.test(name)) return { action: 'reject', status: 400 }
+		if (!channelName.test(name) || hasNullByte(incoming.url)) return { action: 'reject', status: 400 }
 		if (incoming.method !== 'GET' || incoming.headers.get('upgrade')?.toLowerCase() !== 'websocket') return { action: 'reject', status: 400 }
 		// Origin checks compare against the request URL, so it carries the public origin.
 		const base = loopbackAlias(origin, incoming.headers.get('origin')) ?? origin

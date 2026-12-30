@@ -279,6 +279,15 @@ export function requestPathname(request: Request): string {
 	return end < 0 ? url.slice(start) : url.slice(start, start + end)
 }
 
+/**
+ * Whether the path or the query of a URL already serialized carries a null byte. No address needs
+ * one, and PostgreSQL refuses it in a text, so a route that queries with it would answer 500. The
+ * text `%00`, written `%2500`, has none.
+ */
+export function hasNullByte(url: string): boolean {
+	return url.includes('%00')
+}
+
 /** The connection address recorded by the adapter, if any. */
 export function socketAddressOf(request: Request): string | undefined {
 	return requestFacts.get(request)?.address
@@ -404,6 +413,14 @@ export function meekoShutdownTimeout(env: unknown, configured: number | undefine
 	const value = envString(env, 'MEEKO_SHUTDOWN_TIMEOUT')
 	if (value === undefined) return configured
 	if (!/^\d{1,10}$/.test(value) || Number(value) > 2_147_483_647) throw new RangeError(`MEEKO_SHUTDOWN_TIMEOUT must be an integer of milliseconds between 0 and 2147483647, not ${JSON.stringify(value)}`)
+	return Number(value)
+}
+
+/** `server.maxRequestBodySize` of a build output, or `MEEKO_MAX_REQUEST_BODY_SIZE` (bytes) when it is set. */
+export function meekoMaxRequestBodySize(env: unknown, configured: number | undefined): number | undefined {
+	const value = envString(env, 'MEEKO_MAX_REQUEST_BODY_SIZE')
+	if (value === undefined) return configured
+	if (!/^[1-9]\d*$/.test(value) || !Number.isSafeInteger(Number(value))) throw new RangeError(`MEEKO_MAX_REQUEST_BODY_SIZE must be a positive integer of bytes, not ${JSON.stringify(value)}`)
 	return Number(value)
 }
 

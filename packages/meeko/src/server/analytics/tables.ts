@@ -5,6 +5,8 @@ import { migrate } from '../postgres/migrations'
 /**
  * The tables: totals per day, the same totals per month once the days expire, and the comments. No
  * row is a visit: nothing says who, when inside the day, or from where.
+ *
+ * A new migration only adds: an older Meeko, after a deploy is undone, runs on these tables.
  */
 const migrations: MigrationFiles = {
 	'001_analytics.sql': `
@@ -39,7 +41,8 @@ CREATE INDEX meeko_analytics_comments_day ON meeko_analytics_comments (day);
 
 /**
  * Crea o actualiza las tablas de la analítica (`meeko_analytics_*`) con `migrate`, anotadas en
- * `meeko_analytics_migrations`. Varias instancias pueden llamarla a la vez al arrancar.
+ * `meeko_analytics_migrations`. Varias instancias pueden llamarla a la vez al arrancar, y volver a
+ * una versión anterior de Meeko no la hace fallar.
  *
  * @param pool De dónde sale la conexión, como un `Pool` de `pg`, con permiso para crear tablas.
  * @returns Las migraciones aplicadas y las que ya lo estaban.
@@ -56,5 +59,5 @@ CREATE INDEX meeko_analytics_comments_day ON meeko_analytics_comments (day);
  * ```
  */
 export function migrateAnalytics(pool: SqlPool): Promise<MigrationResult> {
-	return migrate(pool, migrations, { table: 'meeko_analytics_migrations' })
+	return migrate(pool, migrations, { table: 'meeko_analytics_migrations', allowNewer: true })
 }

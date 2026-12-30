@@ -151,6 +151,19 @@
 		{ id: 3, name: t('table.demo.catalogImport'), note: t('table.demo.reportUrl') },
 	]
 
+	const sizedColumns: UITableColumn<(typeof notes)[number]>[] = [
+		{ key: 'name', label: t('table.demo.part'), width: '9rem' },
+		{ key: 'note', label: t('table.demo.note'), width: { narrow: '10rem', wide: '24rem' } },
+	]
+
+	const dishes = [
+		{ id: 'soup', name: t('table.demo.soup') },
+		{ id: 'pasta', name: t('table.demo.pasta') },
+		{ id: 'flan', name: t('table.demo.flan') },
+	]
+
+	const dishColumns: UITableColumn<(typeof dishes)[number]>[] = [{ isRowHeader: true, key: 'name', label: t('table.demo.dish') }]
+
 	const noteColumns: UITableColumn<(typeof notes)[number]>[] = [
 		{ key: 'name', label: t('table.demo.part'), width: '9rem' },
 		{ key: 'note', label: t('table.demo.note'), width: '16rem' },
@@ -503,6 +516,45 @@
 				bind:columns="noteColumns"
 				bind:rows="notes"
 				bind:label="t('table.demo.notes')"
+			/>
+		</DocsExample>
+
+		<DocsExample
+			id="header-end"
+			bind:description="t('table.examples.headerEnd.description')"
+			bind:title="t('table.examples.headerEnd.title')"
+		>
+			<UITable
+				rowKey="id"
+				bind:columns="dishColumns"
+				bind:label="t('table.demo.menuOfTheDay')"
+				bind:rows="dishes"
+			>
+				<snippet name="headerEnd">{t('table.demo.available')}</snippet>
+				<snippet
+					name="rowEnd"
+					params="row"
+				>
+					<UICheckbox
+						hideLabel
+						type="switch"
+						bind:modelValue="true"
+						bind:label="t('table.demo.availableName', { name: row.name })"
+					/>
+				</snippet>
+			</UITable>
+		</DocsExample>
+
+		<DocsExample
+			id="column-width"
+			bind:description="t('table.examples.columnWidth.description')"
+			bind:title="t('table.examples.columnWidth.title')"
+		>
+			<UITable
+				rowKey="id"
+				bind:columns="sizedColumns"
+				bind:label="t('table.demo.notes')"
+				bind:rows="notes.slice(0, 2)"
 			/>
 		</DocsExample>
 

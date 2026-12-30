@@ -1,4 +1,5 @@
 import ts from '@typescript/typescript6'
+import { existsSync } from 'node:fs'
 import { access, mkdir, readdir, readFile, realpath, unlink, writeFile } from 'node:fs/promises'
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 
@@ -8,6 +9,8 @@ import type { GenerateTypesOptions } from '../types'
 
 import { discoverAutoImports, discoverComponents } from '../autoimports/registry'
 import { checkSources } from '../check'
+import { componentImportFile } from '../compiler/component-import'
+import { moduleSpecifiers } from '../compiler/import-graph'
 import { MeekoCompileError } from '../compiler/parser/sfc'
 import { onceByRoot } from '../compiler/project-root'
 import { assertRouteBlockPlacement } from '../compiler/transforms/route-block'
@@ -18,6 +21,7 @@ import { unusedInvalidations } from './data-keys-check'
 import { unmatchedLayoutPages } from './layout-pages'
 import { routesWithoutAuth } from './route-auth-check'
 import { discoverLayouts } from './routes-discovery'
+import { testsDirectory } from './tests-reference'
 import { uiSinceDiagnostics } from './ui-since'
 
 const componentTypesManifest = 'component-types.json'
@@ -252,8 +256,8 @@ async function strayGroupFiles(sourceRoots: readonly string[]): Promise<CompileD
 	return diagnostics
 }
 
-/** The TypeScript modules of `app/`, `shared/` and `server/` of each source, without `node_modules` nor declarations. */
-async function sourceTypeScriptFiles(sourceRoots: readonly string[]): Promise<string[]> {
+/** The TypeScript modules of some folders, without `node_modules`, hidden folders nor declarations. */
+async function typeScriptFiles(directories: readonly string[]): Promise<string[]> {
 	const files: string[] = []
 	async function walk(directory: string): Promise<void> {
 		let entries
@@ -270,13 +274,31 @@ async function sourceTypeScriptFiles(sourceRoots: readonly string[]): Promise<st
 			} else if (entry.isFile() && /\.[cm]?tsx?$/.test(entry.name) && !/\.d\.[cm]?tsx?$/.test(entry.name)) files.push(path)
 		}
 	}
-	for (const root of sourceRoots) {
-		await walk(join(root, 'app'))
-		await walk(join(root, 'shared'))
-		// Only its `.client.ts` and `.shared.ts` run outside the server.
-		await walk(join(root, 'server'))
-	}
+	for (const directory of directories) await walk(directory)
 	return files
+}
+
+/** The TypeScript modules of the application in each source. Of `server/`, only its `.client.ts` and `.shared.ts` run outside the server. */
+const sourceTypeScriptFiles = (sourceRoots: readonly string[]): Promise<string[]> => typeScriptFiles(sourceRoots.flatMap((root) => ['app', 'shared', 'server'].map((name) => join(root, name))))
+
+/**
+ * The components that the TypeScript of `tests/` imports, such as those of a test app with its own
+ * `vite.config.ts`: its project checks that import. One that nothing imports is not a source of
+ * the project, and may not compile on purpose.
+ */
+async function testsComponents(root: string): Promise<string[]> {
+	const { aliases } = await resolveProjectAliases(root)
+	const files = new Set<string>()
+	for (const importer of await typeScriptFiles([join(root, testsDirectory)])) {
+		const source = await readFile(importer, 'utf8')
+		if (!source.includes('.meeko')) continue
+		for (const { value } of moduleSpecifiers(source, importer)) {
+			if (!value.endsWith('.meeko')) continue
+			const file = componentImportFile(value, importer, aliases)
+			if (file && existsSync(file) && inside(root, file) && !relative(root, file).split(sep).includes('node_modules')) files.add(file)
+		}
+	}
+	return [...files]
 }
 
 /** Checks every discovered application component, including new pages and layouts. */
@@ -351,7 +373,7 @@ export interface AppTypesOptions {
 	readonly turn?: () => Promise<void>
 }
 
-async function generateAppType(root: string, file: string, options: AppTypesOptions & Pick<GenerateTypesOptions, 'autoImports'>): Promise<string[]> {
+async function generateAppType(root: string, file: string, options: AppTypesOptions & Pick<GenerateTypesOptions, 'autoImports' | 'projectRoot'>): Promise<string[]> {
 	const source = options.read?.(file) ?? (await readFile(file, 'utf8'))
 	try {
 		return await generateTypes(source, file, options)
@@ -385,7 +407,7 @@ export async function generateAppTypeForFile(projectRoot: string, filename: stri
 	return outputs
 }
 
-/** Mirrors app component declarations into the project's virtual type tree. */
+/** Mirrors the declarations of the app's components, and of those `tests/` imports, into the project's virtual type tree. */
 export async function generateAppTypes(projectRoot: string, options: AppTypesOptions = {}): Promise<string[]> {
 	const root = resolve(projectRoot)
 	const outputs = new Set<string>()
@@ -393,6 +415,9 @@ export async function generateAppTypes(projectRoot: string, options: AppTypesOpt
 	const shared = { ...options, autoImports: onceByRoot(discoverAutoImports) }
 	for (const file of await appMeekoFiles(root)) {
 		for (const output of await generateAppType(root, file, shared)) outputs.add(output)
+	}
+	for (const file of await testsComponents(root)) {
+		for (const output of await generateAppType(root, file, { ...shared, projectRoot: root })) outputs.add(output)
 	}
 	const generated = [...outputs].sort()
 	await reconcileOwnedTypes(root, generated)

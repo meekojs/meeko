@@ -34,7 +34,11 @@
 				"radius": "El de un control, el de una card y el redondo.",
 				"page": "El ancho del contenido de una página y el espacio a sus lados.",
 				"floating": "La sombra de lo que flota, y el alto máximo de una lista abierta.",
-				"disabled": "Lo que no se puede usar."
+				"disabled": "Lo que no se puede usar.",
+				"selected": "El fondo y el texto de lo elegido en un menú, unas pestañas o un segmentado. Opcionales.",
+				"accents": "Los iconos de un menú y la línea del foco. Opcionales.",
+				"namedSpaces": "Lo que separan: las partes de una página, el borde de una card, los bloques, las filas y lo que va lado a lado.",
+				"spaceScale": "Para lo demás: el número dice cuántas veces --spacing."
 			}
 		},
 		"fonts": {
@@ -44,12 +48,16 @@
 		"css": {
 			"title": "Tu CSS sobre las piezas",
 			"intro": "Prueba primero con la marca y las variables, y luego con las props. <code>class</code> llega a la raíz de cada pieza, para lo que solo pasa en un sitio, como su ancho. Si repites lo mismo, envuelve la pieza en un componente tuyo.",
-			"layers": "Los estilos del paquete van en la capa <code>ui</code>, así que una regla tuya sin capa gana siempre, sin <code>!important</code>. Las clases que empiezan por <code>ui-</code> son internas y pueden cambiar: no las uses en tus reglas.",
+			"layers": "Los estilos del paquete van en la capa <code>ui</code>, así que una regla tuya sin capa gana siempre, sin <code>!important</code>. De las clases que empiezan por <code>ui-</code> puedes nombrar las públicas de cada pieza; las demás son internas y pueden cambiar.",
 			"tailwind": "Ninguna pieza necesita Tailwind. Si tu aplicación lo usa, sus utilidades ganan a las piezas. <code>--spacing</code>, <code>--font-sans</code>, <code>--font-mono</code>, <code>--text-lg</code>, <code>--radius-md</code> y <code>--radius-lg</code> se llaman igual en los dos: si las cambias en su <code>@theme</code>, cambian también aquí."
 		},
 		"messages": {
 			"title": "Textos e idiomas",
 			"intro": "Las piezas hablan español e inglés, y con <code>@meekojs/i18n</code> siguen el idioma de la página. Con <messages>ui.messages</messages> cambias lo que quieras o añades otro idioma."
+		},
+		"optional": {
+			"title": "Lo elegido, con tu color",
+			"intro": "Lo elegido es gris, también con marca. Si quieres llevarla ahí, dilo en tu hoja."
 		}
 	}
 }
