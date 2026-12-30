@@ -6,5 +6,9 @@
 	"snippet:default": {
 		"es": "El `MeekoOutlet`.",
 		"en": "The `MeekoOutlet`."
+	},
+	"toasts": {
+		"es": "Dónde salen los avisos de `useToast`: lejos de los botones que se pulsan uno tras otro. Uno para un teléfono, donde son tan anchos como la pantalla, y otro desde 48rem, con `{ narrow: 'top', wide: 'bottom-left' }`.",
+		"en": "Where the notices of `useToast` come out: away from the buttons that are pressed one after another. One for a phone, where they are as wide as the screen, and another from 48rem on, with `{ narrow: 'top', wide: 'bottom-left' }`."
 	}
 }

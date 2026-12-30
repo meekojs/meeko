@@ -1,0 +1,58 @@
+{
+	"alt": {
+		"es": "Lo que se ve en ella, para quien no puede verla. Vacío si el texto de al lado ya lo dice.",
+		"en": "What is seen in it, for who cannot see it. Empty if the text beside it already says it."
+	},
+	"crossorigin": {
+		"es": "Para una de otra web cuyos píxeles se leen, como en un canvas.",
+		"en": "For one of another site whose pixels are read, as in a canvas."
+	},
+	"decoding": {
+		"es": "`sync` para pintarla a la vez que lo que la rodea.",
+		"en": "`sync` to paint it at the same time as what is around it."
+	},
+	"fetchpriority": {
+		"es": "`high` para la más importante que se ve, con `loading=\"eager\"`.",
+		"en": "`high` for the most important one in sight, with `loading=\"eager\"`."
+	},
+	"fit": {
+		"es": "Con `ratio`: `cover` llena su sitio y recorta lo que sobra, y `contain` la enseña entera.",
+		"en": "With `ratio`: `cover` fills its place and cuts what is left over, and `contain` shows all of it."
+	},
+	"height": {
+		"es": "El suyo, en píxeles. Con `width`, su sitio se conoce antes de que llegue también sin `ratio`.",
+		"en": "Its own, in pixels. With `width`, its place is known before it comes also without `ratio`."
+	},
+	"loading": {
+		"es": "`eager` para lo que se ve al abrir la página, como una portada: `lazy` la haría esperar.",
+		"en": "`eager` for what is in sight when the page opens, such as a cover: `lazy` would make it wait."
+	},
+	"ratio": {
+		"es": "La forma de su sitio, como en CSS: `4 / 3`. Sin ella, la de la foto.",
+		"en": "The shape of its place, as in CSS: `4 / 3`. Without it, that of the photo."
+	},
+	"referrerpolicy": {
+		"es": "Lo que se le cuenta a su servidor de dónde se ve: `no-referrer` para uno que rechaza otras webs.",
+		"en": "What its server is told of where it is seen: `no-referrer` for one that refuses other sites."
+	},
+	"sizes": {
+		"es": "Cuánto de ancho se ve, para que el navegador elija de `srcset`.",
+		"en": "How wide it is seen, for the browser to choose from `srcset`."
+	},
+	"src": {
+		"es": "Si no la hay o falla, su sitio se queda con un icono.",
+		"en": "Without one, or if it fails, its place stays with an icon."
+	},
+	"srcset": {
+		"es": "La misma en otros tamaños, como en HTML.",
+		"en": "The same one in other sizes, as in HTML."
+	},
+	"width": {
+		"es": "El suyo, en píxeles: nunca se ve más ancha.",
+		"en": "Its own, in pixels: it is never wider."
+	},
+	"snippet:fallback": {
+		"es": "Lo que se ve en su sitio cuando no hay foto, en lugar del icono.",
+		"en": "What is seen in its place when there is no photo, instead of the icon."
+	}
+}

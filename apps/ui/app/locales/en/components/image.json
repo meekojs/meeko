@@ -1,0 +1,59 @@
+{
+	"image": {
+		"title": "Image",
+		"description": "A photo whose place is there before it comes, and stays if it fails.",
+		"examples": {
+			"ratio": {
+				"title": "Proportion",
+				"description": "With ratio, it takes that shape before the photo comes and cuts it to fill it: nothing jumps while loading."
+			},
+			"fit": {
+				"title": "Cut or whole",
+				"description": "cover, the usual one, fills its place and cuts what is left over. contain shows all of it."
+			},
+			"size": {
+				"title": "With its own size",
+				"description": "Without ratio, width and height in pixels keep its place. It is never wider than width."
+			},
+			"missing": {
+				"title": "If there is none or it fails",
+				"description": "The place stays, with an icon. If it could not load, its alt is also read. If the address changes, it is tried again."
+			},
+			"fallback": {
+				"title": "Your own filling",
+				"description": "The fallback snippet takes the place of the icon."
+			},
+			"thumbnails": {
+				"title": "Thumbnails",
+				"description": "In a small one there is only room for the icon. With alt=\"\" when the text beside it already names it."
+			},
+			"eager": {
+				"title": "The one seen on opening",
+				"description": "The photo loads lazily. Give the one seen when the page opens, such as a cover, loading=\"eager\", and fetchpriority=\"high\" only to the most important one."
+			},
+			"otherPieces": {
+				"title": "For a person or a country",
+				"description": "For the photo of someone use UIAvatar, which shows their initials if it is missing. For a flag, UIFlag."
+			},
+			"surfaces": {
+				"title": "On every surface"
+			}
+		},
+		"demo": {
+			"detail": "Detail of a wooden table",
+			"broken": "Photo of the table",
+			"changePhoto": "Change the photo",
+			"noPhoto": "No photo",
+			"chair": "Oak chair",
+			"table": "Dining table",
+			"shelf": "Shelving",
+			"repair": "Home repair",
+			"products": "Products",
+			"cover": "Cover: detail of a wooden table",
+			"inCard": "In a card",
+			"pageColor": "Of the color of the page",
+			"transparent": "Transparent",
+			"inverted": "Inverted"
+		}
+	}
+}

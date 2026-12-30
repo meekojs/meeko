@@ -30,5 +30,9 @@
 	"value": {
 		"es": "La cifra. Sin ella, un guion.",
 		"en": "The figure. Without one, a dash."
+	},
+	"status": {
+		"es": "El color de la cifra, cuando ella sola dice cómo está algo: una deuda, un límite que se ha pasado. Dilo también en `description`: un color no se oye.",
+		"en": "The color of the figure, when it says how something is by itself: a debt, a limit that is passed. Say it also in `description`: a color is not heard."
 	}
 }

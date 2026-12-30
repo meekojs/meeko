@@ -61,6 +61,21 @@
 
 	const shownTasks = computed(() => tasks.filter(({ state }) => filter.value === 'all' || state === filter.value))
 
+	const owners = [
+		{ label: t('segmentedControl.demo.everyone'), value: 'all' },
+		{ label: t('segmentedControl.demo.mine'), value: 'mine' },
+		{ label: t('segmentedControl.demo.unassigned'), value: 'unassigned' },
+	] as const
+
+	const ownerCounts = { all: 24, mine: 5, unassigned: 3 }
+
+	const categories = [t('segmentedControl.demo.all'), t('segmentedControl.demo.drinks'), t('segmentedControl.demo.breakfasts'), t('segmentedControl.demo.lunches'), t('segmentedControl.demo.desserts')].map((label) => ({ label, value: label }))
+
+	const sections = [
+		{ label: t('segmentedControl.demo.details'), value: 'details' },
+		{ label: t('segmentedControl.demo.history'), value: 'history' },
+	] as const
+
 	const wait = () => new Promise((resolve) => setTimeout(resolve, 1500))
 
 	const formOptions = {
@@ -237,6 +252,66 @@
 		</DocsExample>
 
 		<DocsExample
+			id="vertical"
+			bind:description="t('segmentedControl.examples.vertical.description')"
+			bind:title="t('segmentedControl.examples.vertical.title')"
+		>
+			<div class="side-filter">
+				<UISegmentedControl
+					modelValue="all"
+					orientation="vertical"
+					bind:options="owners"
+					bind:label="t('segmentedControl.demo.assignedTo')"
+				>
+					<snippet
+						name="option"
+						params="option"
+					>
+						{option.label}
+						<UIBadge end>{ownerCounts[option.value]}</UIBadge>
+					</snippet>
+				</UISegmentedControl>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="bottom"
+			bind:description="t('segmentedControl.examples.bottom.description')"
+			bind:title="t('segmentedControl.examples.bottom.title')"
+		>
+			<UISegmentedControl
+				border="bottom"
+				hideLabel
+				bind:modelValue="t('segmentedControl.demo.all')"
+				bind:options="categories"
+				bind:label="t('segmentedControl.demo.category')"
+			/>
+		</DocsExample>
+
+		<DocsExample
+			id="block"
+			bind:description="t('segmentedControl.examples.block.description')"
+			bind:title="t('segmentedControl.examples.block.title')"
+		>
+			<div class="docs-bar-phone">
+				<UISegmentedControl
+					block
+					hideLabel
+					modelValue="details"
+					bind:options="sections"
+					bind:label="t('segmentedControl.demo.part')"
+				>
+					<snippet
+						name="option"
+						params="option"
+					>
+						<span>{option.label}</span>
+					</snippet>
+				</UISegmentedControl>
+			</div>
+		</DocsExample>
+
+		<DocsExample
 			id="card"
 			bind:description="t('segmentedControl.examples.card.description')"
 			bind:title="t('segmentedControl.examples.card.title')"
@@ -408,3 +483,9 @@
 		</DocsExample>
 	</ComponentPage>
 </template>
+
+<style scoped>
+	.side-filter {
+		max-width: 16rem;
+	}
+</style>

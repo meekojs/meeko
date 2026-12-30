@@ -25,6 +25,14 @@ export default defineMeekoConfig({
 	--radius-md: 4px;
 	--radius-lg: 6px;
 }`,
+	selected: `/* All three: so a part with its own brand or background takes them in its tone. */
+:root,
+[data-brand],
+[data-surface] {
+	--color-selected: color-mix(in srgb, var(--color-primary-text) 14%, transparent);
+	--color-nav-icon: var(--color-primary-text);
+	--color-focus: var(--color-primary-text);
+}`,
 	fonts: `ui: { fonts: { sans: '@fontsource-variable/open-sans', mono: '@fontsource-variable/jetbrains-mono' } }`,
 	messages: `ui: {
 	locale: 'en',

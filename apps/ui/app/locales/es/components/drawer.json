@@ -22,6 +22,10 @@
 			"modal": {
 				"title": "Con un modal encima",
 				"description": "Escape cierra primero el modal y luego el panel."
+			},
+			"closable": {
+				"title": "Que hay que responder",
+				"description": "Con la prop closable en false, solo lo cierran sus botones: sin equis, y sin que Escape o un toque fuera lo cierren. Tiene que tener uno."
 			}
 		},
 		"demo": {
@@ -50,7 +54,12 @@
 			"normal": "Normal",
 			"normalHelp": "El que sale sin decir nada: el detalle de un pedido.",
 			"large": "Grande",
-			"largeHelp": "Para una tabla, o un formulario largo."
+			"largeHelp": "Para una tabla, o un formulario largo.",
+			"print": "Imprimir el recibo",
+			"printedQuestion": "¿Salió el recibo?",
+			"printNote": "Míralo en la impresora antes de seguir.",
+			"printed": "Sí, salió",
+			"notPrinted": "No salió"
 		}
 	}
 }
