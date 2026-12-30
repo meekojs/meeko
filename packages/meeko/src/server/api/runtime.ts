@@ -16,7 +16,7 @@ import { isSessionOriginAllowed, type SessionManager } from '../runtime/sessions
 import { type ApiFormOptions, type ApiRouteDefinition, type ApiSuccessStatus, type ProtocolRoute, protocolRoute, successStatuses } from './contracts'
 
 /** The fields of a native form, with `_csrf` and `return` apart. */
-async function readForm(request: Request, encoding: 'urlencoded' | 'multipart', maxBytes: number, files: boolean | ReadonlySet<string>, maxIndex: number): Promise<ParsedForm> {
+async function readForm(request: Request, encoding: 'urlencoded' | 'multipart', maxBytes: number, files: boolean | ReadonlySet<string>, maxIndex: number, maxFields: number | undefined): Promise<ParsedForm> {
 	const bytes = (await readBounded(request, maxBytes)) ?? new Uint8Array()
 	let entries: Iterable<[string, FormDataEntryValue]>
 	if (encoding === 'urlencoded') {
@@ -28,7 +28,7 @@ async function readForm(request: Request, encoding: 'urlencoded' | 'multipart', 
 			throw new ApiError('INVALID_FORM', 400)
 		}
 	}
-	return formObject(entries, files, maxIndex)
+	return formObject(entries, files, maxIndex, maxFields)
 }
 
 /**
@@ -247,13 +247,15 @@ async function dispatchApiForm<P extends Schema | undefined, Q extends Schema | 
 		if (!Number.isSafeInteger(maxBytes) || maxBytes <= 0) throw new ApiError('INVALID_FORM_OPTIONS', 500)
 		const maxIndex = options.maxIndex ?? defaultMaxFormIndex
 		if (!Number.isSafeInteger(maxIndex) || maxIndex <= 0) throw new ApiError('INVALID_FORM_OPTIONS', 500)
+		const { maxFields } = options
+		if (maxFields !== undefined && (!Number.isSafeInteger(maxFields) || maxFields <= 0)) throw new ApiError('INVALID_FORM_OPTIONS', 500)
 		if (options.echo !== undefined && !(Array.isArray(options.echo) && options.echo.every((name) => typeof name === 'string'))) throw new ApiError('INVALID_FORM_OPTIONS', 500)
 		const fileRules: FormFileRules | undefined = typeof options.files === 'object' ? options.files : undefined
 		if (fileRules) checkFileRules(fileRules)
 		// A flood of submissions is limited before any body is read; the CSRF token is in the body.
 		const limit = routeRateLimit(definition, context, isMutation(request))
 		if (limit) await enforceRouteRateLimit(limit, context, sessions)
-		parsed = await readForm(request, encoding, maxBytes, fileRules ? new Set(Object.keys(fileRules)) : options.files === true, maxIndex)
+		parsed = await readForm(request, encoding, maxBytes, fileRules ? new Set(Object.keys(fileRules)) : options.files === true, maxIndex, maxFields)
 		echo = parsed.fields
 		// Read after `return`, so the error goes back to the page of the form.
 		if (parsed.rejectedFile) throw new ApiError('FILES_NOT_ALLOWED', 400)

@@ -67,6 +67,33 @@ test('migrate refuses a database that does not match the files', async () => {
 	}
 })
 
+test('allowNewer accepts applied migrations newer than the last file, and nothing else that does not match', async () => {
+	const { pool, tables } = fakePool()
+	const invoices = 'CREATE TABLE invoices (id text PRIMARY KEY);'
+	// The database that a newer version of the application left behind.
+	await migrate(pool, { '001_users.sql': users, '003_orders.sql': orders, '004_invoices.sql': invoices, '005_more.sql': 'CREATE TABLE more (id text);' })
+	const previous = { '001_users.sql': users, '003_orders.sql': orders }
+	for (const options of [{}, { allowNewer: false }]) {
+		await assert.rejects(migrate(pool, previous, options), /004_invoices is applied but its file does not exist/, 'by default nothing changes')
+	}
+	assert.deepEqual(await migrate(pool, previous, { allowNewer: true }), { applied: [], current: ['001_users', '003_orders', '004_invoices', '005_more'] })
+	for (const [name, files, message] of [
+		['a missing intermediate file', { '001_users.sql': users, '004_invoices.sql': invoices }, /003_orders is applied but its file does not exist/],
+		['a missing first file', { '003_orders.sql': orders }, /001_users is applied but its file does not exist/],
+		['a changed checksum', { '001_users.sql': `${users}-- edited`, '003_orders.sql': orders }, /001_users changed after it was applied/],
+		['a pending one below the newer ones', { ...previous, '002_late.sql': 'SELECT 1' }, /002_late is older than the last applied one \(5\)/],
+	] as const) {
+		await assert.rejects(migrate(pool, files, { allowNewer: true }), message, name)
+	}
+	assert.deepEqual(tables(), ['invoices', 'lines', 'meeko_migrations', 'more', 'orders', 'users'])
+})
+
+test('allowNewer still applies what is pending', async () => {
+	const { pool } = fakePool()
+	await migrate(pool, { '001_users.sql': users })
+	assert.deepEqual(await migrate(pool, { '001_users.sql': users, '002_orders.sql': orders }, { allowNewer: true }), { applied: ['002_orders'], current: ['001_users'] })
+})
+
 test('invalid migrations and table names fail before the first statement', async () => {
 	const { pool, calls } = fakePool()
 	for (const [files, message] of [

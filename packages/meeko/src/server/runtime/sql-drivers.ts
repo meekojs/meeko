@@ -79,7 +79,7 @@ export interface SqlDrivers {
 	 * `trimSubject`, `touch`) y `rateLimit`, que comparte el contador de `rateLimit` y de
 	 * `enforceRateLimit` entre instancias.
 	 */
-	readonly sessions: SqlSessionDriver
+	readonly sessions: SqlSessionDriver & Required<Pick<SqlSessionDriver, 'rateLimit'>>
 	/** Driver de `SqlOneTimeTokenStore`, de `@meekojs/meeko/auth`. */
 	readonly oneTimeTokens: SqlOneTimeTokenDriver
 	/**
@@ -344,7 +344,7 @@ function sessionValues(row: SqlSessionRow): unknown[] {
 	return [row.id, row.familyId, row.csrfToken, row.dataJson, row.createdAt, row.expiresAt, row.subjectId ?? null, row.lastSeenAt ?? null, row.idleMs ?? null, row.userAgent ?? null, row.signedInAt ?? null]
 }
 
-function sessionsDriver(query: SqlQuery, close: SqlDriversOptions['close']): SqlSessionDriver {
+function sessionsDriver(query: SqlQuery, close: SqlDriversOptions['close']): SqlDrivers['sessions'] {
 	const familiesOf = (rows: readonly Row[]) => rows.map((row) => text(row.family_id, 'family_id'))
 	return {
 		async read(id) {

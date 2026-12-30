@@ -164,7 +164,8 @@ export function provideDeferredData(factory: (signal: AbortSignal) => DeferredDa
 	deferredData = factory
 }
 
-function withOwner<T>(owner: object | undefined, work: () => T): T {
+/** Runs `work` with `owner` (from `currentEffectOwner`) as the active root, for its context. */
+export function withOwner<T>(owner: object | undefined, work: () => T): T {
 	const restore = switchOwner(owner)
 	try {
 		return work()

@@ -21,14 +21,22 @@ interface ParsedHash {
 	readonly parallelization: number
 	readonly salt: Buffer
 	readonly key: Buffer
+	/** Salt or key show standard base64, which `hashPassword` does not write. */
+	readonly standardBase64: boolean
 }
 
-const format = /^scrypt\$(\d{1,8})\$(\d{1,3})\$(\d{1,3})\$([A-Za-z0-9_-]+)\$([A-Za-z0-9_-]+)$/
+const format = /^scrypt\$(\d{1,8})\$(\d{1,3})\$(\d{1,3})\$([A-Za-z0-9+/_-]+={0,2})\$([A-Za-z0-9+/_-]+={0,2})$/
 
-function decode(value: string): Buffer | undefined {
-	const bytes = Buffer.from(value, 'base64url')
-	// Only the canonical unpadded encoding is accepted: one stored value, one meaning.
-	return bytes.toString('base64url') === value ? bytes : undefined
+/** Characters that only standard base64 writes: one of them in the salt or the key tells the alphabet of both. */
+const standardBase64Only = /[+/=]/
+
+/** Only canonical encodings are accepted: base64url without padding, or standard base64, with all its padding or none. */
+function decode(value: string, standard: boolean): Buffer | undefined {
+	// Node reads both alphabets with either name; encoding the bytes again rejects whatever was not canonical.
+	const bytes = Buffer.from(value, 'base64')
+	if (!standard) return bytes.toString('base64url') === value ? bytes : undefined
+	const padded = bytes.toString('base64')
+	return value === padded || value === padded.replace(/=+$/, '') ? bytes : undefined
 }
 
 function parse(hash: unknown): ParsedHash | undefined {
@@ -38,14 +46,15 @@ function parse(hash: unknown): ParsedHash | undefined {
 	const cost = Number(match[1])
 	const blockSize = Number(match[2])
 	const parallelization = Number(match[3])
-	const salt = decode(match[4]!)
-	const key = decode(match[5]!)
+	const standardBase64 = standardBase64Only.test(match[4]! + match[5]!)
+	const salt = decode(match[4]!, standardBase64)
+	const key = decode(match[5]!, standardBase64)
 	if (!salt || !key) return undefined
 	if (cost < limits.minCost || cost > limits.maxCost || (cost & (cost - 1)) !== 0) return undefined
 	if (blockSize < 1 || blockSize > limits.maxBlockSize || parallelization < 1 || parallelization > limits.maxParallelization) return undefined
 	if (128 * cost * blockSize > limits.maxMemory) return undefined
 	if (salt.length < limits.minSaltBytes || key.length < limits.minKeyBytes || key.length > limits.maxKeyBytes) return undefined
-	return { cost, blockSize, parallelization, salt, key }
+	return { cost, blockSize, parallelization, salt, key, standardBase64 }
 }
 
 function passwordBytes(password: unknown): Buffer {
@@ -60,7 +69,7 @@ let running = 0
 const waiting: Array<() => void> = []
 
 /** Runs one derivation once fewer than `maxConcurrentHashes` are in flight. */
-async function derive(password: Buffer, parameters: Omit<ParsedHash, 'key'>, keyBytes: number): Promise<Buffer> {
+async function derive(password: Buffer, parameters: Pick<ParsedHash, 'cost' | 'blockSize' | 'parallelization' | 'salt'>, keyBytes: number): Promise<Buffer> {
 	if (running >= maxConcurrentHashes) await new Promise<void>((resume) => waiting.push(resume))
 	running++
 	try {
@@ -118,12 +127,15 @@ export async function hashPassword(password: string): Promise<string> {
 /**
  * Comprueba una contraseña contra un hash `scrypt$<N>$<r>$<p>$<sal>$<hash>`, el de
  * {@link hashPassword} o uno escrito antes con esos mismos parámetros (como
- * `scrypt$131072$8$1$…` con una sal de 32 bytes y un hash de 64). Recalcula el hash con los
- * parámetros guardados y compara en tiempo constante. Una contraseña vacía o de más de 4096 bytes
- * devuelve `false` sin calcular nada.
+ * `scrypt$131072$8$1$…` con una sal de 32 bytes y un hash de 64). La sal y el hash van en base64url
+ * sin relleno o en base64 normal, con o sin él, como el de `toString("base64")` de `node:crypto`.
+ * Recalcula el hash con los parámetros guardados y compara en tiempo constante. Una contraseña vacía
+ * o de más de 4096 bytes devuelve `false` sin calcular nada.
  *
  * Para no revelar qué cuentas existen, cuando el usuario no existe compare igualmente contra un
- * hash fijo antes de responder.
+ * hash fijo antes de responder. El tiempo depende del coste guardado: ese hash fijo debe tener el de
+ * los demás, y si conviven varios (al migrar de otra aplicación), usa `LoginGuard`, de
+ * `@meekojs/meeko/auth`, que hace durar cada fallo un mínimo.
  *
  * @param password Contraseña recibida.
  * @param hash Hash guardado.
@@ -165,7 +177,7 @@ export async function verifyPassword(password: string, hash: string): Promise<bo
 
 /**
  * Indica si un hash debe recalcularse con los parámetros actuales de {@link hashPassword}: su coste,
- * su sal o su clave son menores, o no tiene un formato válido. Úselo tras un inicio de sesión
+ * su sal o su clave son menores, está en base64 normal o no tiene un formato válido. Úselo tras un inicio de sesión
  * correcto para actualizar el hash guardado con la contraseña que acaba de comprobarse.
  *
  * @param hash Hash guardado.
@@ -183,7 +195,7 @@ export async function verifyPassword(password: string, hash: string): Promise<bo
  */
 export function needsRehash(hash: string): boolean {
 	const parsed = parse(hash)
-	if (!parsed) return true
+	if (!parsed || parsed.standardBase64) return true
 	return parsed.cost < defaults.cost || parsed.blockSize < defaults.blockSize || parsed.parallelization < defaults.parallelization || parsed.salt.length < defaults.saltBytes || parsed.key.length < defaults.keyBytes
 }
 
