@@ -143,15 +143,21 @@ test('a package that Vite cannot bundle leaves the rest of the application worki
 		'syntax-error': packageWith('syntax-error', 'export const value = (;\n'),
 		'missing-export': packageWith('missing-export', 'import { absent } from "./other.js";\nexport const value = absent;\n', { 'other.js': 'export const present = 1;\n' }),
 		'missing-file': packageWith('missing-file', 'export { value } from "./absent.js";\n'),
+		// Vite reads as JavaScript any file that is not in its list of assets.
+		'shader-import': packageWith('shader-import', 'import shader from "./wave.glsl";\nexport const value = shader;\n', { 'wave.glsl': 'precision mediump float;\n' }),
 	}
+	// What Vite leaves out of the bundle does not make a package a broken one.
+	const assets = packageWith('with-assets', 'import "./style.css";\nimport logo from "./logo.svg";\nimport remote from "https://example.com/remote.js";\nexport const value = [logo, remote];\n', { 'style.css': 'p { color: red; }\n', 'logo.svg': '<svg xmlns="http://www.w3.org/2000/svg"></svg>\n' })
 	const { root, origin, logs } = await startInstalledApp(context, {
 		...runtimePackage('late-package'),
 		'app/pages/later.meeko': page('import { useLate } from "late-package";\nuseLate();'),
+		...assets,
+		'app/pages/assets.meeko': page('onMounted(async () => void (await import("with-assets")));'),
 		...Object.assign({}, ...Object.values(broken)),
 		...Object.fromEntries(Object.keys(broken).map((name) => [`app/pages/${name}.meeko`, page(`onMounted(async () => void (await import("${name}")));`)])),
 	})
 	await optimizerReady(origin)
-	assert.deepEqual(Object.keys(await optimizedDependencies(root)), ['late-package'], logs())
+	assert.deepEqual(Object.keys(await optimizedDependencies(root)).toSorted(), ['late-package', 'with-assets'], logs())
 	// An import that the scan could not see, as with Vite's cache.
 	const added = packageWith('added-later', 'export const value = (;\n')
 	await writeProjectFiles(root, { ...added, 'app/utils/added.ts': 'export const added = () => import("added-later");\n' })

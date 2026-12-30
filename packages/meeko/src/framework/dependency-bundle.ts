@@ -20,8 +20,11 @@ export const packageImport = /^[\w@][^:]/
 /** A module of a package, the only thing that the optimizer takes by itself. */
 const optimizable = /[\\/]node_modules[\\/].*\.[cm]?[jt]s$/
 export const inNodeModules = /[\\/]node_modules[\\/]/
-/** What the optimizer bundles; it leaves any other file, such as a style sheet or an image, out of the bundle. */
-const bundledFile = /\.(?:[cm]?[jt]s|json|node|meeko)(?:\?.*)?$/
+/**
+ * What the optimizer leaves out of the bundle: the `externalTypes` and `KNOWN_ASSET_TYPES` of Vite,
+ * which it does not export, and URLs. It reads any other file as JavaScript, such as a `.glsl`.
+ */
+const leftOut = /\.(?:css|less|sass|scss|styl|stylus|pcss|postcss|wasm|vue|svelte|marko|astro|imba|jsx|tsx|apng|bmp|png|jpe?g|jfif|pjpeg|pjp|gif|svg|ico|webp|avif|cur|jxl|mp4|webm|ogg|mp3|wav|flac|aac|opus|mov|m4a|vtt|woff2?|eot|ttf|otf|webmanifest|pdf|txt)(?:\?.*)?$|^(?:[a-z]+:)?\/\//
 const emptyModule = '\0meeko:empty'
 
 /** The Rolldown of the Vite in use, which Vite does not export. */
@@ -45,12 +48,12 @@ function dependencyBundler(environment: DevEnvironment): (file: string) => Promi
 	const { rolldownOptions = {} } = environment.config.optimizeDeps
 	const resolveImport = createIdResolver(config, { asSrc: false, scan: true })
 	const resolveRequire = createIdResolver(config, { asSrc: false, scan: true, isRequire: true })
-	const rolldown = viteRolldown()
+	const rolldown = viteRolldown().catch(() => undefined)
 	const resolver: Rolldown.Plugin = {
 		name: 'meeko:dependency-bundle',
 		resolveId: {
-			// Packages, and the files that may stay out of the bundle; Rolldown resolves the rest as in Vite.
-			filter: { id: [/^[#\w@][^:]/, /\.(?![cm]?[jt]sx?$|json$)\w+(?:\?.*)?$/] },
+			// Packages, and the files that stay out of the bundle; Rolldown resolves the rest as in Vite.
+			filter: { id: [/^[#\w@][^:]/, leftOut] },
 			async handler(id, importer, { kind }) {
 				if (!importer) return undefined
 				if (isExcluded(environment, id)) return { id, external: true }
@@ -58,17 +61,16 @@ function dependencyBundler(environment: DevEnvironment): (file: string) => Promi
 				if (resolved === undefined) return undefined
 				// A module of Node or an optional peer that is not installed.
 				if (resolved.startsWith('__vite-')) return { id: emptyModule }
-				return { id: resolved, external: !bundledFile.test(resolved) }
+				// A `.jsx` named with its extension does go into the bundle.
+				return { id: resolved, external: leftOut.test(resolved) && !/\.[jt]sx$/.test(id) }
 			},
 		},
 		load: { filter: { id: /^\0meeko:empty$/ }, handler: () => 'module.exports = {}' },
 	}
-	const bundle = async (input: string, moduleTypes: Rolldown.InputOptions['moduleTypes']): Promise<unknown> => {
+	const bundle = async (build: typeof Rolldown.rolldown, input: string, moduleTypes: Rolldown.InputOptions['moduleTypes']): Promise<unknown> => {
 		const plugins = ([rolldownOptions.plugins] as unknown[]).flat(Infinity) as Rolldown.RolldownPluginOption[]
 		try {
-			const build = await (
-				await rolldown
-			)({
+			const bundled = await build({
 				...rolldownOptions,
 				input,
 				logLevel: 'silent',
@@ -79,9 +81,9 @@ function dependencyBundler(environment: DevEnvironment): (file: string) => Promi
 				moduleTypes: { '.css': 'js', ...rolldownOptions.moduleTypes, ...moduleTypes },
 			})
 			try {
-				await build.generate({ format: 'esm' })
+				await bundled.generate({ format: 'esm' })
 			} finally {
-				await build.close()
+				await bundled.close()
 			}
 			return undefined
 		} catch (error) {
@@ -89,9 +91,12 @@ function dependencyBundler(environment: DevEnvironment): (file: string) => Promi
 		}
 	}
 	return async (file) => {
-		const error = await bundle(file, {})
+		const build = await rolldown
+		// Without Rolldown there is nothing to check with: Vite decides, as it does for a package that bundles.
+		if (!build) return { bundles: true }
+		const error = await bundle(build, file, {})
 		if (error === undefined) return { bundles: true }
-		return (await bundle(file, { '.js': 'jsx' })) === undefined ? { bundles: false } : { bundles: false, reason: firstError(error) }
+		return (await bundle(build, file, { '.js': 'jsx' })) === undefined ? { bundles: false } : { bundles: false, reason: firstError(error) }
 	}
 }
 
