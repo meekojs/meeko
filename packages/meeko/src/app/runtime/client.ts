@@ -1349,11 +1349,8 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 					return
 				}
 				if (payload.route !== route.id) return reload()
-				// Nobody asked to leave: the document loads again only when that loses nothing.
-				if (fromAnotherBuild(payload) && reloadInPlace()) {
-					streamControl?.abort()
-					return
-				}
+				// Data of another build is applied too. Nobody asked to leave, and what a new document would lose
+				// (an open dialog, a selection) cannot be told from here: the next navigation loads it.
 				deferred = placePayloadDeferred(payload.props, payload.deferred)
 				props = payload.props
 				head = payload.head
@@ -1434,9 +1431,9 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 	 * page, so it only loads again when that loses nothing: no leave guard is active, nothing was
 	 * typed in it and no navigation is on its way.
 	 */
-	const recoverLazyChunk = (error: unknown): boolean => missesChunk(error) && reloadInPlace()
-	const reloadInPlace = (): boolean => {
-		// Everything else that needs the new document waits for it.
+	const recoverLazyChunk = (error: unknown): boolean => {
+		if (!missesChunk(error)) return false
+		// Its other components fail for the same reason while the new document arrives.
 		if (documentRequested) return true
 		if (pending.value || pageEdits.any() || leaveGuards.blocking() || !claimDocumentLoad(browser, browser.location.href)) return false
 		documentRequested = true
@@ -1444,6 +1441,11 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 		return true
 	}
 	const releaseModuleRecovery = onFailedModuleLoad(recoverLazyChunk)
+	/** The browser brought this document back from its back/forward cache: the one it asked for is not coming. */
+	const onDocumentRestored = (event: PageTransitionEvent): void => {
+		if (event.persisted) documentRequested = false
+	}
+	browser.addEventListener('pageshow', onDocumentRestored)
 	const run = async (context: RenderContext): Promise<void | boolean> => {
 		// A navigation brings the data of its page: a refresh of the previous one stops.
 		refreshControl?.abort()
@@ -1673,6 +1675,7 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 			leaveGuards.dispose()
 			pageEdits.dispose()
 			releaseModuleRecovery()
+			browser.removeEventListener('pageshow', onDocumentRestored)
 			refreshControl?.abort()
 			viewTransitions.skip()
 			releaseClicks()
