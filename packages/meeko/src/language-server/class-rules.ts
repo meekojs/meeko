@@ -3,6 +3,9 @@ import type { AtRule, Container, Rule } from 'postcss'
 import postcss from 'postcss'
 import selectorParser from 'postcss-selector-parser'
 
+import { compoundsOf } from '../compiler/transforms/scope-targets'
+import { GlobalSubjects, isGlobalCompound } from '../compiler/transforms/scoped-css'
+
 // Class selectors of a stylesheet, read from its text: no PostCSS plugin runs, so reading a
 // project's CSS never executes its code.
 
@@ -16,7 +19,7 @@ export interface ClassRule {
 	/** Offsets of the whole rule, for its snippet. */
 	readonly ruleStart: number
 	readonly ruleEnd: number
-	/** Inside `:global(…)`, so it styles markup outside a `<style scoped>`. */
+	/** Inside `:global(…)`, or next to an `&` that stands for it, so it styles markup outside a `<style scoped>`. */
 	readonly global: boolean
 	/** Opening lines of the at-rules and rules around it, outermost first (`@media (…)`, `.card`). */
 	readonly context: readonly string[]
@@ -45,6 +48,7 @@ export function cssClassRules(css: string, base = 0): ClassRule[] | undefined {
 		return undefined
 	}
 	const found: ClassRule[] = []
+	const globalSubjects = new GlobalSubjects()
 	const contexts = new Map<Container, readonly string[]>()
 	const contextOf = (parent: Container | undefined): readonly string[] => {
 		if (!parent || parent.type === 'root') return []
@@ -71,12 +75,19 @@ export function cssClassRules(css: string, base = 0): ClassRule[] | undefined {
 		if (node.type !== 'rule') return
 		const selector = node.raws.selector?.raw ?? node.selector
 		try {
+			const globalNesting = globalSubjects.nestingOf(node)
 			selectorParser((selectors) => {
+				globalSubjects.add(node, selectors)
+				const globalClasses = new Set<selectorParser.ClassName>()
+				for (const part of selectors.nodes.flatMap((item) =>
+					compoundsOf(item.nodes)
+						.filter((compound) => isGlobalCompound(compound, globalNesting))
+						.flat(),
+				)) {
+					if (part.type === 'class') globalClasses.add(part)
+					else if (part.type === 'pseudo') part.walkClasses((item) => void globalClasses.add(item))
+				}
 				selectors.walkClasses((item) => {
-					let global = false
-					for (let parent = item.parent; parent; parent = parent.parent) {
-						if (parent.type === 'pseudo' && parent.value === ':global') global = true
-					}
 					const at = base + start + (item.sourceIndex ?? 0)
 					const written = (item as unknown as { raws?: { value?: string } }).raws?.value ?? item.value
 					found.push({
@@ -85,7 +96,7 @@ export function cssClassRules(css: string, base = 0): ClassRule[] | undefined {
 						end: at + written.length + 1,
 						ruleStart: base + start,
 						ruleEnd: base + end,
-						global,
+						global: globalClasses.has(item),
 						context: contextOf(node.parent as Container | undefined),
 					})
 				})

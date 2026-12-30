@@ -198,6 +198,27 @@ test('loadMeekoConfig accepts server.idleTimeout only as seconds of the bun adap
 	}
 })
 
+test('loadMeekoConfig accepts server.maxRequestBodySize only as bytes of the bun adapter', async () => {
+	const root = await mkdtemp(join(tmpdir(), 'meeko-config-body-size-'))
+	try {
+		const file = join(root, 'meeko.config.mjs')
+		await writeFile(file, 'export default { server: { adapter: "bun", maxRequestBodySize: 1024 ** 3 } };\n')
+		assert.deepEqual((await loadMeekoConfig(root)).server, { adapter: 'bun', maxRequestBodySize: 1024 ** 3 })
+		for (const [server, error] of [
+			['{ adapter: "bun", maxRequestBodySize: 0 }', /server\.maxRequestBodySize debe ser un entero positivo/],
+			['{ adapter: "bun", maxRequestBodySize: 1.5 }', /server\.maxRequestBodySize debe ser un entero positivo/],
+			['{ adapter: "bun", maxRequestBodySize: Infinity }', /server\.maxRequestBodySize debe ser un entero positivo/],
+			['{ adapter: "bun", maxRequestBodySize: "1gb" }', /server\.maxRequestBodySize debe ser un entero positivo/],
+			['{ adapter: "node", maxRequestBodySize: 1024 }', /server\.maxRequestBodySize sólo se aplica al adaptador bun/],
+		] as const) {
+			await writeFile(file, `export default { server: ${server} };\n`)
+			await assert.rejects(loadMeekoConfig(root), error, server)
+		}
+	} finally {
+		await rm(root, { recursive: true, force: true })
+	}
+})
+
 test('loadMeekoConfig validates dev.portless', async () => {
 	const root = await mkdtemp(join(tmpdir(), 'meeko-config-portless-'))
 	try {

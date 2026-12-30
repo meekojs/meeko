@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 
-import { createViewTransitionController, isTooLargeToAnimate } from '../src/app/runtime/view-transitions.ts'
+import { createViewTransitionController, isTooLargeToAnimate, withViewTransition } from '../src/app/runtime/view-transitions.ts'
 import { clientRoutesSource } from '../src/framework/app-manifest.ts'
 import { loadMeekoConfig } from '../src/framework/config.ts'
 
@@ -303,5 +303,81 @@ test('viewTransitions is validated and emitted to the client manifest without ex
 		await assert.rejects(loadMeekoConfig(root), /viewTransitions debe ser un booleano/)
 	} finally {
 		await rm(root, { recursive: true, force: true })
+	}
+})
+
+/** Runs `work` with `browser` as the window of the page. */
+function inPage<T>(browser: Window, work: () => T): T {
+	const previous = Object.getOwnPropertyDescriptor(globalThis, 'window')
+	Object.defineProperty(globalThis, 'window', { configurable: true, value: browser })
+	try {
+		return work()
+	} finally {
+		if (previous) Object.defineProperty(globalThis, 'window', previous)
+		else Reflect.deleteProperty(globalThis, 'window')
+	}
+}
+
+for (const { title, options } of [
+	{ title: 'the browser has no transitions', options: { supported: false } },
+	{ title: 'the person asked for less motion', options: { reduced: true } },
+	{ title: 'the tab is hidden', options: { hidden: true } },
+	{ title: 'the page is too large', options: { elements: LIMIT + 1 } },
+	{ title: 'the browser refuses to start it', options: { throws: true } },
+]) {
+	test(`withViewTransition applies the change at once, without animating it, when ${title}`, () => {
+		const fake = fakeBrowser(options)
+		let updates = 0
+
+		const transition = inPage(fake.browser, () => withViewTransition(() => updates++))
+
+		assert.equal(transition, undefined)
+		assert.equal(updates, 1)
+		assert.equal(fake.started.length, 0)
+	})
+}
+
+test('withViewTransition animates the change with its types, and without them where the browser has none', () => {
+	const typed = fakeBrowser({ types: true })
+	const plain = fakeBrowser()
+
+	const transition = inPage(typed.browser, () => withViewTransition(() => {}, { types: ['sort'] }))
+	inPage(plain.browser, () => withViewTransition(() => {}, { types: ['sort'] }))
+
+	assert.equal(transition, typed.transitions[0])
+	assert.deepEqual((typed.started[0] as { types: string[] }).types, ['sort'])
+	assert.equal(typeof plain.started[0], 'function')
+})
+
+test('withViewTransition skips the animation of a change that makes the page too large', () => {
+	const fake = fakeBrowser()
+
+	inPage(fake.browser, () => withViewTransition(() => (fake.size.elements = LIMIT + 1)))
+	fake.callbacks[0]!()
+
+	assert.equal(fake.skips, 1)
+})
+
+test('withViewTransition leaves a skipped animation without error and a failed change to whoever observes it', async () => {
+	const unhandled: unknown[] = []
+	const observe = (error: unknown): void => void unhandled.push(error)
+	process.on('unhandledRejection', observe)
+	try {
+		const skipped = fakeBrowser({ rejectedAnimation: true })
+		inPage(skipped.browser, () => withViewTransition(() => {}))
+		skipped.callbacks[0]!()
+		await new Promise((resolve) => setTimeout(resolve, 5))
+		assert.deepEqual(unhandled, [])
+
+		const failed = fakeBrowser()
+		const transition = inPage(failed.browser, () =>
+			withViewTransition(() => {
+				throw new Error('broken change')
+			}),
+		)
+		failed.callbacks[0]!()
+		await assert.rejects(transition!.updateCallbackDone, /broken change/)
+	} finally {
+		process.off('unhandledRejection', observe)
 	}
 })

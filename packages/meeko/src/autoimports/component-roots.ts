@@ -1,12 +1,11 @@
-import { existsSync, readFileSync, statSync } from 'node:fs'
-import { dirname, resolve } from 'node:path'
+import { readFileSync, statSync } from 'node:fs'
 
 import type { TemplateNode } from '../compiler/parser/template'
 import type { ComponentBlockRoot } from '../compiler/transforms/content-model'
 import type { ProjectAliases } from '../framework/aliases'
 import type { AutoImport } from './registry'
 
-import { aliasCandidates } from '../compiler/aliases'
+import { componentImportFile } from '../compiler/component-import'
 import { parseSfc } from '../compiler/parser/sfc'
 import { parseTemplate } from '../compiler/parser/template'
 import { isBlockElement } from '../compiler/transforms/content-model'
@@ -30,12 +29,8 @@ function importedFiles(script: string, filename: string, aliases: ProjectAliases
 	const files = new Map<string, string>()
 	for (const match of script.matchAll(meekoImport)) {
 		const [, name, , specifier] = match
-		if (specifier!.startsWith('.')) files.set(name!, resolve(dirname(filename), specifier!))
-		else {
-			const candidates = aliases ? aliasCandidates(aliases.aliases, specifier!) : undefined
-			const file = candidates?.find((candidate) => existsSync(candidate)) ?? candidates?.[0]
-			if (file) files.set(name!, file)
-		}
+		const file = componentImportFile(specifier!, filename, aliases?.aliases)
+		if (file) files.set(name!, file)
 	}
 	return files
 }
@@ -79,7 +74,7 @@ function readTop(file: string, aliases: ProjectAliases | undefined): ComponentTo
  * del editor: la primera etiqueta HTML de bloque (`<div>`, `<ul>`…) que el componente pinta en el
  * nivel superior de su plantilla, siguiendo los componentes que a su vez pinta ahí (`<UITooltip>`
  * pinta un `<Popover>`, que pinta un `<div>`). Se conocen los componentes importados con una ruta
- * `.meeko` y los autoimportados del proyecto y sus módulos; las etiquetas propias de Meeko y los
+ * `.meeko` o por su paquete y los autoimportados del proyecto y sus módulos; las etiquetas propias de Meeko y los
  * componentes dinámicos no.
  */
 export function componentBlockRoots(script: string, filename: string, registry: readonly AutoImport[], aliases?: ProjectAliases): ComponentBlockRoot {

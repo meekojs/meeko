@@ -8,6 +8,7 @@ import type { HydrationPayload } from './client-payload'
 import type { ComponentErrorHandler } from './component-errors'
 import type { DeferredInternals } from './deferred'
 import type { NavigationTrace } from './devtools-activity'
+import type { DocumentLoad } from './document-load'
 import type { BrowserLayoutWriter, LayoutSlot } from './layout'
 import type { LoadEnd } from './load-observer'
 import type { LiveRoute, NavigationState, RouteState } from './navigation'
@@ -33,7 +34,7 @@ import { documentHtmlRecovery } from './client-document-html'
 import { readPayload } from './client-payload'
 import { createAppErrorChannel, provideAppErrorChannel } from './component-errors'
 import { traceNavigation, traceResourceCacheHit } from './devtools-activity'
-import { chunkRecoveryKey, claimDocumentLoad, isMissingChunk, onFailedModuleLoad, watchPageEdits } from './document-load'
+import { canClaimDocumentLoad, chunkRecoveryKey, claimDocumentLoad, createPageLoader, documentUsed, isMissingChunk, loadDocumentAgain, onFailedModuleLoad, watchPageEdits } from './document-load'
 import { watchGlobalErrors } from './global-errors'
 import { BrowserHead, provideHead, withHeadLevel } from './head'
 import { withIdRoot } from './ids'
@@ -47,6 +48,7 @@ import { reactiveProps } from './props'
 import { hasRegionRecoveryFailure, parseRegionHtml, provideDocumentHtmlReader } from './renderer'
 import { activateRouteManifest, createAppNavigator, matchRoute, reportNavigationError, sameDocument } from './router'
 import { hydrateWithStateStore, StateStore, withStateStore } from './state'
+import { watchStylesheets } from './stylesheets'
 import { lateRender, mayAwaitData, renderWithSuspense, withOwner } from './suspense'
 import { BrowserTheme, registerBrowserTheme } from './theme-browser'
 import { createViewTransitionController } from './view-transitions'
@@ -635,6 +637,15 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 	reportAuth = (error) => reportNavigationError(browser, error, observeNavigationError)
 	const pending = signal(false)
 	const leaveGuards = createLeaveGuards(browser)
+	/** The user accepted to leave the page for the navigation in progress. */
+	let leaveAccepted = false
+	/** The redirect that is starting a navigation comes from one the user accepted; `run` reads it as it reads `clickedLink`. */
+	let redirectAccepted = false
+	/** Loads a document for a navigation, without the browser asking what the user already accepted. */
+	const loadDocument = (load: () => void): void => {
+		leaveGuards.letGo(leaveAccepted)
+		load()
+	}
 	/** The `<a>` whose click is starting a navigation, read by `run` before its first `await`. */
 	let clickedLink: Element | undefined
 	/** The link that started the pending navigation: it carries `data-pending` until that navigation settles. */
@@ -725,12 +736,51 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 		resolveLink: plugins.resolveLink,
 		report: (error) => reportNavigationError(browser, error, observeNavigationError),
 	})
+	const stylesheets = watchStylesheets(browser, reportDeferred)
+	const loadPage = createPageLoader(options.loadPage, stylesheets, reportDeferred)
+	/** Whether a document load of `url` may bring files this one misses; offline, it would only replace the page with the browser's error. */
+	const canReload = (url: string): boolean => browser.navigator?.onLine !== false && canClaimDocumentLoad(browser, url)
+	/** A recovery already asked for a document, which replaces this one. */
+	let documentRequested = false
+	/** The load of the current URL that is on its way, if any. */
+	let documentLoad: DocumentLoad | undefined
+	/** Asks for this URL as a new document; resolves if it does not come, and this one stays. */
+	const requestDocument = async (accepted: boolean): Promise<void> => {
+		documentRequested = true
+		documentLoad = loadDocumentAgain(browser, () => {
+			leaveGuards.letGo(accepted)
+			return accepted || !leaveGuards.blocking()
+		})
+		await documentLoad.settled
+		documentLoad = undefined
+		documentRequested = false
+	}
+	/** The load that replaces the document that is hydrating; settles if the new one does not come. */
+	let reloading: Promise<void> | undefined
+	/** `canReload` for the document that is hydrating, which nobody asked to leave: not if it was already used. */
+	const canReloadFirst = (): boolean => reloading !== undefined || (!documentUsed(browser) && canReload(initialUrl.href))
+	const reloadFirst = (): Promise<void> | undefined => {
+		if (reloading) return reloading
+		if (!canReloadFirst() || !claimDocumentLoad(browser, initialUrl.href)) return undefined
+		return (reloading = requestDocument(false).then(() => void (reloading = undefined)))
+	}
+	/** `loadPage` before the page hydrates: what is missing loads the document again. If the new one does not come, the page goes on with what there is. */
+	const loadFirst = async (file: string): Promise<ClientComponent> => {
+		try {
+			return await loadPage(file, canReloadFirst)
+		} catch (error) {
+			const replaced = isMissingChunk(error) ? reloadFirst() : undefined
+			if (!replaced) throw error
+			await replaced
+			return loadPage(file, () => false)
+		}
+	}
 	try {
 		// The named layout hydrates with the props the server rendered it with.
 		const initialLayout = initial ? initial.route.layout : appError!.layout
 		const initialLayouts = initial ? initial.route.layouts : appError!.layouts
 		const named: TreeLayout = { record: initialLayout, declared: payload.layoutProps ?? { ...initialLayout?.props } }
-		first = await createTree(initialLayouts, initialProps.props, options.loadPage, 0, initialError ?? (clientFirst ? emptyOutlet : initial!.route.file), named)
+		first = await createTree(initialLayouts, initialProps.props, loadFirst, 0, initialError ?? (clientFirst ? emptyOutlet : initial!.route.file), named)
 		// Awaited data comes from the payload: hydration stays synchronous and never requests it again.
 		const initialData = new ResourceScope('read', payload.resources, undefined, payload.resourceErrors)
 		// onMounted callbacks run once the whole tree has hydrated. The head adopts the SSR tags once,
@@ -754,6 +804,7 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 		releaseGlobalErrors()
 		releaseTheme()
 		releaseAuth()
+		stylesheets.dispose()
 		throw error
 	}
 	const pageEdits = watchPageEdits(browser)
@@ -817,7 +868,7 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 		// A failed outlet update or hydration can leave live scopes attached to a
 		// partially replaced tree. Recreate the last committed route with SSR.
 		try {
-			browser.location.replace(stableUrl)
+			loadDocument(() => browser.location.replace(stableUrl))
 		} catch (recoveryError) {
 			throw new AggregateError([error, recoveryError], 'Meeko navigation failed and could not restore the previous route', { cause: recoveryError })
 		}
@@ -825,6 +876,8 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 	}
 	// Server middleware already guarded the first load of a client page.
 	let initialClientLoad = clientFirst
+	/** A navigation started: the first page may no longer be the one on screen. */
+	let navigated = false
 	let navigationCount = 0
 	const consumeStream = (lines: AsyncGenerator<string> | undefined, values: ReadonlyMap<number, DeferredInternals>, signal: AbortSignal | undefined): void => {
 		const receiver = deferredReceiver(values, reportDeferred)
@@ -880,13 +933,21 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 	const followRedirect = (target: URL, source: string): void => {
 		if (target.protocol !== 'http:' && target.protocol !== 'https:') throw new Error(`${source} redirected to a ${target.protocol} URL; only http: and https: redirects are followed`)
 		if (target.origin === browser.location.origin && matchRoute(options.routes, target.pathname)) {
+			const accepted = leaveAccepted
 			queueMicrotask(() => {
-				if (!disposed) navigator.navigate(target.href).catch((error: unknown) => reportNavigationError(browser, error, observeNavigationError))
+				if (disposed) return
+				redirectAccepted = accepted
+				try {
+					navigator.navigate(target.href).catch((error: unknown) => reportNavigationError(browser, error, observeNavigationError))
+				} finally {
+					redirectAccepted = false
+				}
 			})
-		} else browser.location.assign(target.href)
+		} else loadDocument(() => browser.location.assign(target.href))
 	}
 	const renderRouteData = async (context: RenderContext, initialLoad: boolean, prepared: Promise<void> | undefined, stream: NavigationStream): Promise<void | boolean> => {
 		const match = context.match
+		const loadTarget = (file: string): Promise<ClientComponent> => loadPage(file, initialLoad ? canReloadFirst : () => canReload(context.url.href))
 		// The server guarded the first load of a client page, except a static shell's, which no server rendered for this URL.
 		if (match && hasRouteMiddleware(match.route, options) && (!initialLoad || payload.shell)) {
 			const response = await runRouteMiddleware(await routeMiddlewareChain(match.route, options), {
@@ -978,7 +1039,7 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 				// break cross-origin redirects, so the browser loads it as a document;
 				// the server answers app/error.meeko when nothing else does.
 				if (context.signal.aborted || disposed) return false
-				browser.location.assign(context.url.href)
+				loadDocument(() => browser.location.assign(context.url.href))
 				return false
 			}
 		} else if (route.render === 'client') {
@@ -1005,7 +1066,7 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 		} else if (options.serverData && !options.loadRoute) {
 			// The code of the page and of the layouts it adds downloads while its data is requested, not
 			// after it: `createTree` awaits the same imports below, where a failed one is reported.
-			for (const file of [route.file, ...route.layouts.slice(Math.min(context.retainedLayouts, layouts.length))]) void options.loadPage(file).catch(() => {})
+			for (const file of [route.file, ...route.layouts.slice(Math.min(context.retainedLayouts, layouts.length))]) void loadPage(file, () => true).catch(() => {})
 			// A static host serves each page's payload as a file next to its index.html.
 			// The response a link prefetched for this URL, once, or the request of every navigation.
 			const response = await (takeDataPrefetch(context.url, context.signal) ?? requestPayload(context.url, context.signal))
@@ -1017,7 +1078,7 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 			if (redirect && options.serverData === 'static') {
 				void response.body?.cancel().catch(() => {})
 				if (context.signal.aborted || disposed) return false
-				browser.location.assign(context.url.href)
+				loadDocument(() => browser.location.assign(context.url.href))
 				return false
 			}
 			if (redirect) {
@@ -1045,8 +1106,7 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 					void response.body?.cancel().catch(() => {})
 					if (context.signal.aborted || disposed) return false
 					// History navigation already shows this URL: load it in place of its entry.
-					if (browser.location.href === context.url.href) browser.location.replace(context.url.href)
-					else browser.location.assign(context.url.href)
+					loadDocument(() => (browser.location.href === context.url.href ? browser.location.replace(context.url.href) : browser.location.assign(context.url.href)))
 					return false
 				}
 				serverCsrfToken = response.headers.get('x-meeko-csrf-token')
@@ -1063,7 +1123,7 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 				if (payload.route !== route.id) throw new Error('Meeko route data mismatch')
 				if (context.signal.aborted || disposed) return
 				// The code of this tab cannot paint it. When the document load is refused, it is tried anyway.
-				if (fromAnotherBuild(payload) && loadTargetDocument(context)) return false
+				if (fromAnotherBuild(payload) && loadTargetDocument(context, initialLoad)) return false
 				navigationDeferred = placePayloadDeferred(payload.props, payload.deferred)
 				serverSharedState = payload.sharedState
 				serverData = payload.resources
@@ -1086,7 +1146,7 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 		const retained = Math.min(context.retainedLayouts, layouts.length)
 		const namedLayout = (): TreeLayout => ({ record: route ? route.layout : appError?.layout, declared: layoutDeclared })
 		let nextProps = reactiveProps(props)
-		let next = await createTree(route ? route.layouts : appError!.layouts, nextProps.props, options.loadPage, retained, errorPage ?? route!.file, namedLayout(), layouts)
+		let next = await createTree(route ? route.layouts : appError!.layouts, nextProps.props, loadTarget, retained, errorPage ?? route!.file, namedLayout(), layouts)
 		if (context.signal.aborted || disposed) return
 		// The new page and its components load their top-level data awaits before the commit, while
 		// the previous page stays visible. These passes are dry, like SSR: a throwaway state keeps them
@@ -1148,7 +1208,7 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 			errorPage = routeError
 			layoutDeclared = groupLayoutProps()
 			nextProps = reactiveProps(props)
-			next = await createTree(route ? route.layouts : appError!.layouts, nextProps.props, options.loadPage, retained, routeError, namedLayout(), layouts)
+			next = await createTree(route ? route.layouts : appError!.layouts, nextProps.props, loadTarget, retained, routeError, namedLayout(), layouts)
 			if (context.signal.aborted || disposed) return
 			pageData = await prepare(next)
 		}
@@ -1429,22 +1489,28 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 	const releaseRouteData = registerDataDependent({ keys: () => committedPage.keys, refresh: refreshRoute })
 	/** Whether a new document would bring the code that `error` misses; offline, it would only replace the page with the browser's error. */
 	const missesChunk = (error: unknown): boolean => !disposed && isMissingChunk(error) && browser.navigator?.onLine !== false
-	/** A recovery already asked for a document, which replaces this one. */
-	let documentRequested = false
 	/**
 	 * Loads the target as a document when the code of its route is gone, because a deployment replaced
 	 * the files this tab knows: the new document brings the new ones. Once per URL in a short window.
 	 */
-	const recoverMissingChunk = (error: unknown, context: RenderContext): boolean => {
+	const recoverMissingChunk = (error: unknown, context: RenderContext, initialLoad: boolean): boolean => {
 		if (context.signal.aborted || !missesChunk(error)) return false
-		return loadTargetDocument(context)
+		if (initialLoad && reloading) {
+			void reloading.then(() => {
+				if (!disposed) reportNavigationError(browser, error, observeNavigationError)
+			})
+			return true
+		}
+		return loadTargetDocument(context, initialLoad, error)
 	}
-	const loadTargetDocument = (context: RenderContext): boolean => {
+	const loadTargetDocument = (context: RenderContext, initialLoad: boolean, reason?: unknown): boolean => {
 		const target = context.url.href
+		// Nobody asked to leave the first document.
+		if (initialLoad && documentUsed(browser)) return false
 		if (!claimDocumentLoad(browser, target)) return false
 		if (browser.location.href !== target) {
 			documentRequested = true
-			browser.location.assign(target)
+			loadDocument(() => browser.location.assign(target))
 			return true
 		}
 		// The entry already shows the target (a traversal or the first load). The router first puts the
@@ -1452,9 +1518,13 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 		const navigation = navigationCount
 		browser.setTimeout(() => {
 			if (disposed || navigation !== navigationCount) return
-			documentRequested = true
-			if (browser.location.href === target) browser.location.reload()
-			else browser.location.replace(target)
+			if (browser.location.href !== target) {
+				documentRequested = true
+				return loadDocument(() => browser.location.replace(target))
+			}
+			void requestDocument(leaveAccepted).then(() => {
+				if (!disposed && reason !== undefined) reportNavigationError(browser, reason, observeNavigationError)
+			})
 		}, 0)
 		return true
 	}
@@ -1468,10 +1538,13 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 		// Its other components fail for the same reason while the new document arrives.
 		if (documentRequested) return true
 		if (pending.value || pageEdits.any() || leaveGuards.blocking() || !claimDocumentLoad(browser, browser.location.href)) return false
-		documentRequested = true
-		browser.location.reload()
+		void requestDocument(false).then(() => {
+			if (!disposed) reportNavigationError(browser, error, observeNavigationError)
+		})
 		return true
 	}
+	// A stylesheet that the server linked fails without stopping anything: the page hydrates meanwhile.
+	stylesheets.onLinkedMissing(() => (navigated || browser.location.href !== initialUrl.href || leaveGuards.blocking() ? undefined : reloadFirst()))
 	const releaseModuleRecovery = onFailedModuleLoad(recoverLazyChunk)
 	/** The browser brought this document back from its back/forward cache: the one it asked for is not coming. */
 	const onDocumentRestored = (event: PageTransitionEvent): void => {
@@ -1484,10 +1557,18 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 		viewTransitions.skip()
 		const trace = traceNavigation(browser, context.match?.route.id ?? null)
 		const token = ++navigationCount
+		leaveAccepted = redirectAccepted
+		leaveGuards.letGo(false)
 		// Only this URL may use the data a link prefetched; that of any other is dropped.
 		if (dataPrefetch && dataPrefetch.key !== dataPrefetchKey(context.url)) discardDataPrefetch()
 		const initialLoad = initialClientLoad
 		initialClientLoad = false
+		if (!initialLoad) {
+			navigated = true
+			// The document of the page that the person leaves would come over the one they go to.
+			if (documentLoad) discardDataPrefetch()
+			documentLoad?.cancel()
+		}
 		pending.value = true
 		// Only a click passes its link: a programmatic navigation or a history traversal marks no link.
 		const link = clickedLink
@@ -1500,7 +1581,7 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 				trace?.finish('cancel')
 				return false
 			}
-			if (!initialLoad && leaveGuards.blocking()) {
+			if (!initialLoad && !leaveAccepted && leaveGuards.blocking()) {
 				// The application waits for the user, not for a page.
 				pending.value = false
 				markNavigation(false)
@@ -1509,6 +1590,7 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 					trace?.finish('cancel')
 					return false
 				}
+				leaveAccepted = true
 				pending.value = true
 				markNavigation(true, link)
 			}
@@ -1525,7 +1607,7 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 			else endLoad?.('done')
 			return result
 		} catch (error) {
-			if (recoverMissingChunk(error, context)) {
+			if (recoverMissingChunk(error, context, initialLoad)) {
 				trace?.finish('cancel')
 				endLoad?.('cancel')
 				return false
@@ -1646,13 +1728,7 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 		// A failed import is retried by the next intent, and reported by the navigation that needs it.
 		const failed = (): void => void prefetched.delete(route.id)
 		plugins.prepareRoute(link.url, route.id).catch(failed)
-		for (const file of [route.file, ...route.layouts]) {
-			try {
-				options.loadPage(file).catch(failed)
-			} catch {
-				failed()
-			}
-		}
+		for (const file of [route.file, ...route.layouts]) loadPage(file, () => true).catch(failed)
 	}
 	let hoverAnchor: HTMLAnchorElement | undefined
 	let hoverTimer: ReturnType<Window['setTimeout']> | undefined
@@ -1707,6 +1783,8 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 			leaveGuards.dispose()
 			pageEdits.dispose()
 			releaseModuleRecovery()
+			documentLoad?.cancel()
+			stylesheets.dispose()
 			browser.removeEventListener('pageshow', onDocumentRestored)
 			refreshControl?.abort()
 			viewTransitions.skip()

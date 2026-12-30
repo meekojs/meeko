@@ -359,6 +359,7 @@ const scale = (value: 'sm' | 'md') => value.length
 		{ name: 'the options of a `<select model>`', source: '<script lang="ts">\nconst size = signal("b")\n</script>\n<template><select model="size"><optgroup label="x">[[<option value="b">B</option>]]</optgroup></select></template>', reason: /`<select>`/ },
 		{ name: 'a style that does not parse', source: '<template><main>[[<p class="a">a</p>]]</main></template>\n<style scoped>\n.a { color: red;\n</style>', reason: /CSS/ },
 		{ name: 'a global rule that ties with a scoped one', source: '<template><main class="box">[[<p class="a">a</p>]]</main></template>\n<style scoped>\n:global(.box .a) { color: red }\n.a { color: blue }\n</style>', reason: /otro orden/ },
+		{ name: 'a nested rule of a global one', source: '<template><main>[[<p class="a b">a</p>]]</main></template>\n<style scoped>\n:global(.a) { &.b { color: red } }\n.a { color: blue }\n</style>', reason: /otro orden/ },
 		{ name: 'a layer that would come before the others', source: '<template><main>[[<p class="a">a</p>]]</main></template>\n<style scoped>\n@layer base, theme;\n@layer theme { .a { color: blue } }\n</style>', reason: /otro orden/ },
 		{ name: 'all the props', source: '<script lang="ts">\nconst props = defineProps<{ a: string }>()\n</script>\n<template><main>[[<p>{JSON.stringify(props)}</p>]]</main></template>', reason: /`props`/ },
 		{ name: 'a snippet of the parent', source: '<Card>[[<snippet name="default"><p>a</p></snippet>]]</Card>', reason: /`<snippet>`/ },

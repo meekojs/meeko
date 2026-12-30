@@ -107,6 +107,8 @@ test('con matched, el atributo de ámbito sólo va a los elementos que puede sel
 		['.title { .card & {} }', ['title']],
 		['.lead { span {} }', ['lead', 'plain']],
 		[':global(.theme) { & .item {} }', ['item']],
+		[':global(.title) { &:hover {} }', []],
+		[':global(.title), .item { &:hover {} }', ['item']],
 		['@media (min-width: 1px) { .item {} }', ['item']],
 		['@supports (display: grid) { @media print { ul {} } }', ['list']],
 		['@keyframes spin { from { opacity: 0; } } .title { animation: spin 1s; }', ['title']],

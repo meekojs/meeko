@@ -61,6 +61,12 @@ export class BrowserContinuation {
 		return browserValue(value)
 	}
 
+	/** `waitData` for the resources of an `await Promise.all([...])`. */
+	waitAll<T extends readonly unknown[]>(values: readonly [...{ [K in keyof T]: T[K] & AwaitedDataCheck<T[K]> }]): Promise<{ -readonly [K in keyof T]: Awaited<T[K]> }> {
+		this.exit()
+		return Promise.all(values) as Promise<{ -readonly [K in keyof T]: Awaited<T[K]> }>
+	}
+
 	/** Re-enters the root after an `await`, or unwinds if the component was released meanwhile. */
 	resume<T>(value: T): T {
 		if (this.#disposed) throw cancelled

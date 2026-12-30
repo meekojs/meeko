@@ -45,6 +45,7 @@ async function withStaleTab(failure: unknown, run: (tab: StaleTab) => Promise<vo
 	browser.location.assign = (url: string) => void documents.push(['assign', url])
 	browser.location.replace = (url: string) => void documents.push(['replace', url])
 	browser.location.reload = () => void documents.push(['reload', browser.location.href])
+	Object.assign(browser, { fetch: async () => new Response('<!doctype html>'), stop() {} })
 	Object.defineProperty(browser.navigator, 'onLine', { value: online })
 	Object.defineProperty(browser.navigator, 'userActivation', { value: { hasBeenActive: interacted } })
 	const app = await mountClientApp({
@@ -161,7 +162,7 @@ test('components with load:lazy whose code is gone load the document again, once
 	const { page, open } = pageWithLazy(missingChunks[0][1], { lazy: 2 })
 	return withLazyPage(page, async ({ documents, errors }) => {
 		await open()
-		assert.deepEqual(documents, [['reload', `${ORIGIN}/start`]])
+		assert.deepEqual(documents, [['replace', `${ORIGIN}/start`]])
 		assert.deepEqual(errors, [])
 	})
 })
@@ -212,7 +213,7 @@ test('what was typed in a page that is gone does not stop the recovery of the ne
 			type(browser)
 			await app.navigate('/next')
 			await open()
-			assert.deepEqual(documents, [['reload', `${ORIGIN}/next`]])
+			assert.deepEqual(documents, [['replace', `${ORIGIN}/next`]])
 			assert.deepEqual(errors, [])
 		},
 		{ html: '<input>', loadPage: async (file) => (file === 'next.meeko' ? page : component('Start')) },
@@ -259,7 +260,7 @@ test('a component of resolveComponent whose code is gone loads the document agai
 				),
 				new Promise<string>((done) => setTimeout(done, 200, 'waiting')),
 			])
-			assert.deepEqual(documents, [['reload', `${ORIGIN}/start`]])
+			assert.deepEqual(documents, [['replace', `${ORIGIN}/start`]])
 			assert.equal(outcome, 'waiting', 'the new document answers, not this one: nothing is left to report')
 		}),
 	))
@@ -364,9 +365,156 @@ test('a tab the browser restores with Back recovers a component whose code is go
 			await open()
 			assert.deepEqual(documents, [
 				['assign', `${ORIGIN}/next`],
-				['reload', `${ORIGIN}/start`],
+				['replace', `${ORIGIN}/start`],
 			])
 		},
 		{ ...newerData('new'), html: page.renderToString({}), loadPage: async () => page },
+	)
+})
+
+const [, , , [, missingStyles]] = missingChunks
+const [[, missingModule]] = missingChunks
+
+/** `import()` of a module whose stylesheet does not load: Vite rejects the first one and, as it asks for each stylesheet once, gives the module to the next. */
+function unstyledImport<M>(module: M): () => Promise<M> {
+	let asked = false
+	return async () => {
+		if (asked) return module
+		asked = true
+		throw missingStyles
+	}
+}
+
+interface FirstLoad {
+	readonly browser: HappyWindow
+	/** Mounts the application in the document that the tab shows now. */
+	readonly load: (loadPage: ClientAppOptions['loadPage']) => Promise<'hydrated' | 'reloading' | { readonly thrown: unknown }>
+	readonly reloads: () => number
+	readonly errors: unknown[]
+}
+
+/** The first load of `/start` in a tab, which `load` repeats as the documents that follow. */
+async function withFirstLoad(run: (tab: FirstLoad) => Promise<void>, { interacted = false, online = true, arrives = true, answer = () => new Response('<!doctype html>') } = {}): Promise<void> {
+	const browser = new HappyWindow({ url: `${ORIGIN}/start` })
+	const errors: unknown[] = []
+	let reloads = 0
+	browser.location.replace = () => void reloads++
+	Object.assign(browser, { fetch: async () => answer(), stop() {} })
+	// The new document replaces the page before any timer; one that never comes lets them run out.
+	if (!arrives) browser.setTimeout = ((done: () => void) => setTimeout(done, 5)) as unknown as typeof browser.setTimeout
+	Object.defineProperty(browser.navigator, 'onLine', { value: online })
+	Object.defineProperty(browser.navigator, 'userActivation', { value: { hasBeenActive: interacted } })
+	const load: FirstLoad['load'] = async (loadPage) => {
+		const root = browser.document.createElement('main')
+		root.innerHTML = '<p>Start</p>'
+		browser.document.body.replaceChildren(root)
+		const before = reloads
+		const mounted = mountClientApp({
+			routes: createRouteManifest([{ id: '/start', file: 'start.meeko', layouts: ['layout.meeko'] }]),
+			root: root as unknown as Element,
+			payload: { v: 2, route: '/start', props: { params: {}, search: {} }, state: {} },
+			loadPage,
+			browser: browser as unknown as Window,
+			onError: (error) => void errors.push(error),
+		}).then(
+			(app) => {
+				app.dispose()
+				return 'hydrated' as const
+			},
+			(thrown: unknown) => ({ thrown }),
+		)
+		const settled = await Promise.race([mounted, new Promise<undefined>((resolve) => setTimeout(resolve, 20))])
+		return settled ?? (reloads > before ? 'reloading' : assert.fail('the application neither mounted nor failed'))
+	}
+	try {
+		await run({ browser, load, reloads: () => reloads, errors })
+	} finally {
+		await browser.happyDOM.abort()
+	}
+}
+
+/** The modules of `/start`: its layout without its styles, or without its code. */
+const withoutStyles = (): ClientAppOptions['loadPage'] => {
+	const layout = unstyledImport(component('Layout'))
+	return async (file) => (file === 'layout.meeko' ? layout() : component('Start'))
+}
+const withoutCode: ClientAppOptions['loadPage'] = async (file) => {
+	if (file === 'layout.meeko') throw missingModule
+	return component('Start')
+}
+
+test('the first load whose styles do not arrive loads the document again, and hydrates without them if they are still missing', () =>
+	withFirstLoad(async ({ load, reloads, errors }) => {
+		assert.equal(await load(withoutStyles()), 'reloading')
+		assert.deepEqual(errors, [])
+		assert.equal(await load(withoutStyles()), 'hydrated')
+		assert.equal(reloads(), 1)
+		assert.deepEqual(errors, [missingStyles], 'the application hears about the style that is missing')
+	}))
+
+test('the first load whose code does not arrive loads the document again once, and then fails with its error', () =>
+	withFirstLoad(async ({ load, reloads }) => {
+		assert.equal(await load(withoutCode), 'reloading')
+		assert.deepEqual(await load(withoutCode), { thrown: missingModule })
+		assert.equal(reloads(), 1)
+	}))
+
+test('the first load goes on with what there is when the new document never comes', () =>
+	withFirstLoad(
+		async ({ browser, load, reloads, errors }) => {
+			assert.deepEqual(await load(withoutCode), { thrown: missingModule })
+			browser.sessionStorage.clear()
+			assert.equal(await load(withoutStyles()), 'hydrated')
+			assert.deepEqual([reloads(), errors], [2, [missingStyles]])
+		},
+		{ arrives: false },
+	))
+
+for (const [name, answer] of [
+	['no document', () => new Response(null, { status: 204 })],
+	['a failure', () => new Response('Bad gateway', { status: 502 })],
+	['nothing', () => Promise.reject(new TypeError('Failed to fetch'))],
+] as const) {
+	test(`the first load keeps its document when the server answers ${name}`, () =>
+		withFirstLoad(
+			async ({ load, reloads }) => {
+				assert.deepEqual(await load(withoutCode), { thrown: missingModule })
+				assert.equal(reloads(), 0)
+			},
+			{ answer: answer as () => Response },
+		))
+}
+
+for (const [name, options] of [
+	['someone already used', { interacted: true }],
+	['the tab loaded without connection', { online: false }],
+] as const) {
+	test(`the first load never loads again a document that ${name}`, () =>
+		withFirstLoad(async ({ load, reloads }) => {
+			assert.equal(await load(withoutStyles()), 'hydrated')
+			assert.deepEqual(await load(withoutCode), { thrown: missingModule })
+			assert.equal(reloads(), 0)
+		}, options))
+}
+
+test('a page that throws while its module runs fails the first load without loading the document again', () =>
+	withFirstLoad(async ({ load, reloads }) => {
+		const failure = new Error('boom')
+		assert.deepEqual(await load(() => Promise.reject(failure)), { thrown: failure })
+		assert.equal(reloads(), 0)
+	}))
+
+test('a navigation to a page whose styles are still missing after its document load shows it without them', () => {
+	const next = unstyledImport(component('Next'))
+	return withStaleTab(
+		undefined,
+		async ({ app, browser, documents, errors }) => {
+			assert.equal(await app.navigate('/next'), false, 'also when a prefetch saw the failure first')
+			assert.deepEqual(documents, [['assign', `${ORIGIN}/next`]])
+			assert.equal(await app.navigate('/next'), true)
+			assert.equal(browser.document.querySelector('main')?.textContent, 'Next')
+			assert.deepEqual(errors, [missingStyles])
+		},
+		{ ...newerData('old'), loadPage: async (file) => (file === 'next.meeko' ? next() : component('Start')) },
 	)
 })

@@ -171,6 +171,43 @@ test('autoimported enums and classes declare their type as well as their value',
 	}
 })
 
+test('a name of an export list keeps its value, type and namespace', async () => {
+	const uses = [
+		'export const where: Prisma.UserWhereInput = { id: limit };',
+		'export const connection: Connection<Account> = new Connection({ id: 1 });',
+		'export const found: number | undefined = first([limit]);',
+		'export const text: string = local;',
+		'export const statement: string = Prisma.sql;',
+		'',
+	]
+	const root = await project('autoimports-reexport-', {
+		'generated/client.ts': [
+			'export namespace Prisma { export interface UserWhereInput { readonly id?: number } export const sql = "select"; }',
+			'export class Connection<Row> { constructor(readonly row: Row) {} }',
+			'export interface Account { readonly id: number }',
+			'export const limit = 10;',
+			'export function first<Item>(items: readonly Item[]): Item | undefined { return items[0]; }',
+			'',
+		].join('\n'),
+		'shared/utils/database.ts': 'import { limit } from "../../generated/client";\nexport { Prisma, Connection, type Account, first } from "../../generated/client";\nconst local = "a";\nexport { limit, local };\n',
+		'shared/utils/users.ts': uses.join('\n'),
+		'app/pages/index.meeko': ['<script lang="ts">', ...uses.map((line) => line.replace('export ', '')), '</script>', '<template><p>{where.id} {connection.row.id} {found} {text} {statement}</p></template>', ''].join('\n'),
+	})
+	try {
+		await prepareFrameworkTypeDeclarations(root)
+		// `checkApp` reads the components with TypeScript 6; the modules are checked by the `tsc` of the project.
+		assert.deepEqual(
+			(await checkApp(root)).map((item) => `${item.filename}:${item.code}: ${item.message}`),
+			[],
+		)
+		await checkFrameworkProject(root)
+		await writeFile(join(root, 'shared', 'utils', 'users.ts'), 'export const where: Prisma.UserWhereInput = { id: "1" };\n')
+		await assert.rejects(checkFrameworkProject(root), /TS2322/)
+	} finally {
+		await rm(root, { recursive: true, force: true })
+	}
+})
+
 const schemaModules = {
 	'shared/utils/schema.ts': [
 		'export const schema = <I, O = I>() => ({ "~standard": { version: 1 as const, vendor: "test", types: undefined as unknown as { input: I; output: O }, validate: (value: unknown) => ({ value: value as O }) } });',

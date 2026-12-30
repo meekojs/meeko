@@ -53,7 +53,7 @@ import { layoutShiftHints } from './compiler/transforms/layout-shift'
 import { dropLazyOnlyImports, lazyDirective, namespaceImports } from './compiler/transforms/lazy-load'
 import { PropAliasWriteError, rewriteLaterWrittenReads, rewritePropAliases } from './compiler/transforms/prop-aliases'
 import { propAliasReadsOnce, propsReadsOnce } from './compiler/transforms/props-reactivity'
-import { scopeCss } from './compiler/transforms/scoped-css'
+import { scopeCss, unwrapGlobalCss } from './compiler/transforms/scoped-css'
 import { analyzeServerScript, bindingIdentifiers, checkClientScript } from './compiler/transforms/server-script'
 import { earlyReads } from './compiler/transforms/setup-order'
 import { signalWithoutValueHints } from './compiler/transforms/signal-without-value'
@@ -104,6 +104,8 @@ interface AttributeBinding {
 	 * each one at its own offset (SSR) or also rewrites list locals (hydration).
 	 */
 	build?: (map: (expression: string, offset: number) => string) => string
+	/** `indeterminate` of a checkbox: a DOM property with no attribute, which only the browser writes. */
+	property?: true
 }
 
 interface ConditionBinding {
@@ -1463,6 +1465,10 @@ function renderNodeContent(node: TemplateNode, bindings: TemplateBindings, conte
 			validateExpression(attr.value, context.source, context.filename, offset)
 			const id = mark()
 			excluded.add(name)
+			if (name === 'indeterminate' && htmlTag && tag === 'input' && node.attrs!.some((other) => other.name === 'type' && other.value.toLowerCase() === 'checkbox')) {
+				bindings.attributes.push({ id, name, expression: attr.value, offset, property: true })
+				continue
+			}
 			const fixed = joined.get(name)
 			if (fixed !== undefined) {
 				// The static class or style and this directive write one attribute, in SSR as in the browser.
@@ -2445,6 +2451,11 @@ function compileScript(section: SfcSection, source: string, filename: string, ho
 		list.push(change)
 		editsFor.set(statement, list)
 	}
+	const replaceCallee = (call: ts.CallExpression, text: string, depth: number): void => {
+		const callee = call.expression
+		edit(call, { kind: 'remove', start: callee.getStart(file), end: callee.getEnd() })
+		edit(call, { kind: 'insert', at: callee.getStart(file), text, depth, closing: false })
+	}
 	// MEEK136, in `meeko check` only: the initial value of what travels with the SSR state, wrapped where it is written.
 	if (narrow) {
 		for (const state of transferredStates(file)) {
@@ -2466,9 +2477,7 @@ function compileScript(section: SfcSection, source: string, filename: string, ho
 		}
 		usedRefs.add(call.name)
 		const depth = nodeDepth(call.call, statementOf(call.call)) * 2 + 1
-		const callee = call.call.expression
-		edit(call.call, { kind: 'remove', start: callee.getStart(file), end: callee.getEnd() })
-		edit(call.call, { kind: 'insert', at: callee.getStart(file), text: `__meeko.${ref.list ? 'elementListRef' : 'elementRef'}<__MeekoRefs[${quote(call.name)}]>`, depth, closing: false })
+		replaceCallee(call.call, `__meeko.${ref.list ? 'elementListRef' : 'elementRef'}<__MeekoRefs[${quote(call.name)}]>`, depth)
 		edit(call.call, { kind: 'insert', at: call.nameNode.getEnd(), text: `, __meeko_refs, ${ref.id}`, depth, closing: true })
 	}
 	for (const site of composables.awaits.values()) {
@@ -2478,13 +2487,19 @@ function compileScript(section: SfcSection, source: string, filename: string, ho
 		if (index < split) {
 			// The synchronous setup reads loaded data at once, or suspends the render.
 			edit(site.node, { kind: 'remove', start: site.node.getStart(file), end: operand.getStart(file) })
-			edit(site.node, { kind: 'insert', at: operand.getStart(file), text: '__meeko.awaitData(', depth, closing: false })
-			edit(site.node, { kind: 'insert', at: operand.getEnd(), text: ')', depth, closing: true })
+			if (site.group) replaceCallee(site.call, '__meeko.awaitAllData', depth)
+			else {
+				edit(site.node, { kind: 'insert', at: operand.getStart(file), text: '__meeko.awaitData(', depth, closing: false })
+				edit(site.node, { kind: 'insert', at: operand.getEnd(), text: ')', depth, closing: true })
+			}
 		} else {
 			// The browser continuation leaves the component root while it waits and resumes it after.
 			edit(site.node, { kind: 'insert', at: site.node.getStart(file), text: '__meeko_ctx.resume(', depth, closing: false })
-			edit(site.node, { kind: 'insert', at: operand.getStart(file), text: site.own ? '__meeko_ctx.waitData(' : '__meeko_ctx.wait(', depth: depth + 1, closing: false })
-			edit(site.node, { kind: 'insert', at: operand.getEnd(), text: ')', depth: depth + 1, closing: true })
+			if (site.group) replaceCallee(site.call, '__meeko_ctx.waitAll', depth + 1)
+			else {
+				edit(site.node, { kind: 'insert', at: operand.getStart(file), text: site.own ? '__meeko_ctx.waitData(' : '__meeko_ctx.wait(', depth: depth + 1, closing: false })
+				edit(site.node, { kind: 'insert', at: operand.getEnd(), text: ')', depth: depth + 1, closing: true })
+			}
 			edit(site.node, { kind: 'insert', at: site.node.getEnd(), text: ')', depth, closing: true })
 		}
 	}
@@ -2969,12 +2984,12 @@ function hydrationBody(bindings: TemplateBindings, context: TemplateContext, hot
 		const source = hot ? `, { file: ${quote(context.filename)}, line: ${point.line}, column: ${point.column}, expression: ${quote(expression)}, kind: "text" }` : ''
 		statements.push(`__meeko_cleanups.push(__meeko.bindHtml(__scope, ${id}, () => ${arrowExpression(expression, offset)}, ${quote(location)}${source}));`)
 	}
-	for (const { id, name, expression, offset, build } of bindings.attributes) {
+	for (const { id, name, expression, offset, build, property } of bindings.attributes) {
 		const point = locate(context.source, offset)
 		const location = `${basename(context.filename)}:${point.line}:${point.column} (attribute ${name})`
 		const source = hot ? `, { file: ${quote(context.filename)}, line: ${point.line}, column: ${point.column}, expression: ${quote(expression)}, kind: "attribute" }` : ''
 		const value = build ? `(${build((part, partOffset) => mappedExpression(part, partOffset))})` : arrowExpression(expression, offset)
-		statements.push(`__meeko_cleanups.push(__meeko.bindAttribute(__scope, ${id}, ${quote(name)}, () => ${value}, ${quote(location)}${source}));`)
+		statements.push(`__meeko_cleanups.push(__meeko.${property ? `bindIndeterminate(__scope, ${id}` : `bindAttribute(__scope, ${id}, ${quote(name)}`}, () => ${value}, ${quote(location)}${source}));`)
 	}
 	for (const spread of bindings.spreads) {
 		const point = locate(context.source, spread.offset)
@@ -3296,19 +3311,23 @@ export function compile(source: string, filename = 'anonymous.meeko', options: C
 	const pageData = serverScript?.body ? serverScript.exports : []
 	const componentId = createHash('sha256').update(filename).digest('hex').slice(0, 12)
 	const scopeAttribute = style?.attributes.some((attribute) => attribute.name === 'scoped') ? `data-meeko-s-${createHash('sha256').update(filename).digest('hex').slice(0, 8)}` : undefined
+	const styleErrorOffset = (error: postcss.CssSyntaxError): number => {
+		const lines = style!.content.split(/(?<=\r\n|\r(?!\n)|\n)/)
+		const prior = lines.slice(0, error.line! - 1).reduce((total, line) => total + line.length, 0)
+		return style!.contentStart + prior + error.column! - 1
+	}
 	let css: string
 	let targets: ScopeTargets = () => false
+	let invalidGlobals: readonly postcss.CssSyntaxError[] = []
 	try {
 		if (scopeAttribute) {
 			const scoped = scopeCss(style?.content ?? '', scopeAttribute)
 			css = scoped.css
 			targets = options.scopeAttribute === 'all' ? () => true : scoped.targets
-		} else css = style?.content ?? ''
+		} else ({ css, invalid: invalidGlobals } = unwrapGlobalCss(style?.content ?? ''))
 	} catch (error) {
 		if (error instanceof postcss.CssSyntaxError && style && error.line !== undefined && error.column !== undefined) {
-			const lines = style.content.split(/\r\n|\r|\n/)
-			const prior = lines.slice(0, error.line - 1).reduce((total, line) => total + line.length + 1, 0)
-			throw compileError(source, filename, 'MEEK019', error.reason, style.contentStart + prior + error.column - 1)
+			throw compileError(source, filename, 'MEEK019', error.reason, styleErrorOffset(error))
 		}
 		throw error
 	}
@@ -3459,7 +3478,8 @@ export function compile(source: string, filename = 'anonymous.meeko', options: C
 	// `__meekoReactiveProps` tells a parent's binding that this module reads its props reactively,
 	// so new props reach a mounted instance in place instead of rebuilding it. A module with a
 	// top-level data await is still rebuilt: its requests were built from the props it rendered with,
-	// and new props that need other data mount it again once they load.
+	// and new props that need other data mount it again once they load. `noticeRemount` explains it
+	// in development.
 	const dataMarks = `export const hasDataAwait: boolean = ${scriptParts.dataAwait};\nexport const __meekoChildren: (() => readonly unknown[]) | null = ${children ? `() => [${children.join(', ')}]` : 'null'};\nexport const __meekoReactiveProps: boolean = ${!scriptParts.dataAwait};\n`
 	const resolvedProps = scriptParts.defaults ? `__meeko_resolveProps${A}(__inputProps)` : '__inputProps'
 	// onMounted callbacks only run after hydrateScope; an HTML render discards them.
@@ -3539,6 +3559,8 @@ export function compile(source: string, filename = 'anonymous.meeko', options: C
 		...signalWithoutValueHints(source, filename, script.content, script.contentStart, parsed),
 		// MEEK160: `bind:html` on a native tag, which paints nothing.
 		...bindHtmlHints(source, filename, parsed),
+		// MEEK019: a `:global` that Meeko cannot unwrap in a `<style>` without `scoped`; the browser drops its rule.
+		...invalidGlobals.map((error): CompileDiagnostic => ({ code: 'MEEK019', filename, location: locate(source, styleErrorOffset(error)), severity: 'warning', message: error.reason })),
 		// MEEK159: `if:when`, the deprecated alias of `if`.
 		...conditionalAliasHints(source, filename, conditionalAliases),
 	]

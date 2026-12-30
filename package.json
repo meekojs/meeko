@@ -31,7 +31,7 @@
 			"happy-dom": "^21.0.4",
 			"jiti": "2.7.0",
 			"markdown-it": "15.0.3",
-			"parse5": "^8.1.1",
+			"parse5": "8.1.1",
 			"pg": "8.23.1",
 			"playwright-core": "1.65.1",
 			"portless": "0.18.1",

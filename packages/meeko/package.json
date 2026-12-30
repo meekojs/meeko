@@ -154,6 +154,7 @@
 			"types": "./dist/testing.d.ts",
 			"default": "./dist/testing.js"
 		},
+		"./catalog.json": "./catalog.json",
 		"./lighthouse.json": "./lighthouse.json",
 		"./package.json": "./package.json"
 	},

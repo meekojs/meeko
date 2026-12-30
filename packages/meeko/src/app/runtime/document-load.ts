@@ -1,3 +1,5 @@
+import type { PageStylesheets } from './stylesheets'
+
 import { createContext } from '../../core/reactivity'
 
 /** Where, in `sessionStorage`, a tab remembers its recovery loads: a JSON list of `[url, time]`. */
@@ -20,6 +22,22 @@ function storedReloads(stored: string | null): ReadonlyArray<readonly [string, n
 	}
 }
 
+/** The recovery loads of this tab within the window, or `undefined` when `url` may not have another one. */
+function loadsBefore(browser: Window, url: string, now: number): ReadonlyArray<readonly [string, number]> | undefined {
+	// A time ahead of the clock says nothing about this window: the clock went back.
+	const recent = storedReloads(browser.sessionStorage.getItem(RELOAD_KEY)).filter(([, time]) => time <= now && now - time < RELOAD_WINDOW_MS)
+	return recent.length >= RELOAD_LIMIT || recent.some(([claimed]) => claimed === url) ? undefined : recent
+}
+
+/** Whether {@link claimDocumentLoad} would give `url` its recovery load now. */
+export function canClaimDocumentLoad(browser: Window, url: string): boolean {
+	try {
+		return loadsBefore(browser, url, Date.now()) !== undefined
+	} catch {
+		return false
+	}
+}
+
 /**
  * Claims the only recovery load `url` may have in `RELOAD_WINDOW_MS`, which keeps a page whose value differs
  * in every response from reloading forever, also when the tab visits other URLs in between. A failed
@@ -29,9 +47,8 @@ function storedReloads(stored: string | null): ReadonlyArray<readonly [string, n
 export function claimDocumentLoad(browser: Window, url: string): boolean {
 	try {
 		const now = Date.now()
-		// A time ahead of the clock says nothing about this window: the clock went back.
-		const recent = storedReloads(browser.sessionStorage.getItem(RELOAD_KEY)).filter(([, time]) => time <= now && now - time < RELOAD_WINDOW_MS)
-		if (recent.length >= RELOAD_LIMIT || recent.some(([claimed]) => claimed === url)) return false
+		const recent = loadsBefore(browser, url, now)
+		if (!recent) return false
 		browser.sessionStorage.setItem(RELOAD_KEY, JSON.stringify([...recent, [url, now]]))
 		return true
 	} catch {
@@ -39,18 +56,131 @@ export function claimDocumentLoad(browser: Window, url: string): boolean {
 	}
 }
 
+/** How long a document load may take to replace the page before it is given up. */
+const LOAD_GRACE_MS = 10_000
+
+/** What shows that someone uses the page while the document that would replace it is on its way. */
+const USES = ['pointerdown', 'keydown', 'input'] as const
+
+/** A load of the current URL as a new document, which nobody asked for: the page stays usable until it comes. */
+export interface DocumentLoad {
+	/** Resolves if the new document is not coming, and this one stays. */
+	readonly settled: Promise<void>
+	/** Keeps this document. */
+	cancel(): void
+}
+
 /**
- * How each browser, and Vite for the styles of a chunk, words a module that could not be downloaded.
+ * Loads the current URL as a new document. It gives up, and this document stays as it was, when someone
+ * uses the page or leaves it meanwhile, since the new one would take away what they are doing; when
+ * `mayLeave` says no; and when the server has no better page or takes more than `LOAD_GRACE_MS`.
+ *
+ * The document is requested first with `fetch`: a copy in the HTTP cache, which names the files that are
+ * gone, would come back otherwise. `reload()` skips that copy too, but it would repeat the POST that this
+ * document may answer, and no browser tells whether it does.
+ */
+export function loadDocumentAgain(browser: Window & Pick<typeof globalThis, 'fetch'>, mayLeave: () => boolean): DocumentLoad {
+	const { location, history } = browser
+	const { href, pathname, search, hash } = location
+	const control = new AbortController()
+	const { signal } = control
+	let settle!: () => void
+	const settled = new Promise<void>((resolve) => (settle = resolve))
+	/** The browser is already loading the document. */
+	let leaving = false
+	/** The URL that this entry has while the document loads, when it is not its own. */
+	let provisional: string | undefined
+	const cancel = (): void => {
+		if (signal.aborted) return
+		control.abort()
+		browser.clearTimeout(timer)
+		if (leaving) browser.stop()
+		if (provisional !== undefined && location.href === provisional) history.replaceState(history.state, '', href)
+		settle()
+	}
+	const timer = browser.setTimeout(cancel, LOAD_GRACE_MS)
+	for (const use of USES) browser.addEventListener(use, cancel, { capture: true, passive: true, signal })
+	// Another load that the page starts goes first.
+	browser.addEventListener('beforeunload', () => void (leaving || cancel()), { signal })
+	browser.addEventListener(
+		'pagehide',
+		() => {
+			control.abort()
+			browser.clearTimeout(timer)
+			// Only the back/forward cache brings this document back.
+			browser.addEventListener('pageshow', settle, { once: true })
+		},
+		{ signal },
+	)
+	const request = async (): Promise<void> => {
+		const response = await browser.fetch(href, { cache: 'reload', credentials: 'same-origin', redirect: 'manual', headers: { accept: 'text/html' }, signal })
+		const useful = response.status < 500 && response.status !== 204 && response.status !== 205
+		// The browser keeps a copy only of a complete answer. One that it may not keep is requested again.
+		if (useful && !/\bno-store\b/.test(response.headers.get('cache-control') ?? '')) await response.arrayBuffer()
+		else void response.body?.cancel()
+		if (signal.aborted) return
+		if (!useful || !mayLeave()) return cancel()
+		leaving = true
+		// Loading the same URL with a fragment would only scroll to it.
+		if (hash) {
+			history.replaceState(history.state, '', `${pathname}${search ? `${search}&` : '?'}`)
+			provisional = location.href
+		}
+		location.replace(href)
+	}
+	request().catch(cancel)
+	return { settled, cancel }
+}
+
+/**
+ * How each browser words a module that could not be downloaded, and Vite one whose styles could not.
  * There is no code or class to check: they are plain `TypeError` or `Error` objects.
  */
-const MISSING_CHUNK = /^(?:Failed to fetch dynamically imported module|error loading dynamically imported module|Importing a module script failed|Unable to preload CSS for )/i
+const MISSING_MODULE = /^(?:Failed to fetch dynamically imported module|error loading dynamically imported module|Importing a module script failed)/i
+const MISSING_STYLES = /^Unable to (?:preload CSS for|load the stylesheet) /
 
 /**
  * Whether `error` is an `import()` whose file could not be downloaded, as happens to a tab opened
  * before a deployment that replaced the hashed files. A module that throws while it runs is not.
  */
 export function isMissingChunk(error: unknown): boolean {
-	return error instanceof Error && MISSING_CHUNK.test(error.message)
+	return isMissingStylesheet(error) || (error instanceof Error && MISSING_MODULE.test(error.message))
+}
+
+/** Whether `error` is of a stylesheet that did not load: an `import()` that Vite rejected, or one of the document. */
+export function isMissingStylesheet(error: unknown): boolean {
+	return error instanceof Error && MISSING_STYLES.test(error.message)
+}
+
+/**
+ * Loads the modules of the pages and layouts; `canReload` says whether a new document may bring what is
+ * missing. A stylesheet that did not load is asked for again. If it does not come either, the module is
+ * only worth failing for while a new document may bring it; otherwise the page goes on without that
+ * style, and `report` hears about it. Vite asks for each stylesheet once per document, so a second
+ * import gives the module without waiting for its styles. For the same reason, any page may need a
+ * stylesheet that failed for another one, such as a page that was only prefetched.
+ */
+export function createPageLoader<M>(load: (file: string) => Promise<M>, stylesheets: PageStylesheets, report: (error: unknown) => void): (file: string, canReload: () => boolean) => Promise<M> {
+	/** The modules known to need a stylesheet that is missing. */
+	const unstyled = new Map<string, unknown>()
+	return async (file, canReload) => {
+		let module: M | undefined
+		if (!unstyled.has(file)) {
+			try {
+				module = await load(file)
+			} catch (error) {
+				if (!isMissingStylesheet(error)) throw error
+				unstyled.set(file, error)
+			}
+		}
+		if (stylesheets.missing() && (await stylesheets.retry())) unstyled.clear()
+		const error = unstyled.get(file)
+		if (error !== undefined && canReload()) throw error
+		module ??= await load(file)
+		if (stylesheets.missing()) stylesheets.tell()
+		else if (error !== undefined) report(error)
+		return module
+	}
 }
 
 /**
@@ -90,10 +220,19 @@ export interface PageEdits {
 	dispose(): void
 }
 
+/**
+ * Whether someone already used this document. Nothing recorded what was typed in the server's HTML
+ * before it hydrated: any interaction counts. The first input tells it where the browser measures it:
+ * in Chromium, a document that a link of the same site opened inherits its activation.
+ */
+export function documentUsed(browser: Window & { PerformanceObserver?: { readonly supportedEntryTypes?: readonly string[] } }): boolean {
+	if (browser.PerformanceObserver?.supportedEntryTypes?.includes('first-input')) return browser.performance.getEntriesByType('first-input').length > 0
+	return browser.navigator?.userActivation?.hasBeenActive === true
+}
+
 export function watchPageEdits(browser: Window): PageEdits {
 	const edited = new Set<Node>()
-	// Nothing recorded what was typed in the server's HTML before it hydrated: any interaction counts.
-	let usedBefore = browser.navigator?.userActivation?.hasBeenActive === true
+	let usedBefore = documentUsed(browser)
 	const onInput = (event: Event): void => void edited.add(event.target as Node)
 	browser.document.addEventListener('input', onInput, { capture: true, passive: true })
 	return {

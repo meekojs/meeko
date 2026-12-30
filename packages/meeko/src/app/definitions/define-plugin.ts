@@ -5,12 +5,14 @@ import type { LinkResolver } from '../../shared/link'
 import type { ErrorSource } from '../runtime/component-errors'
 import type { LoadObserver, LoadStart } from '../runtime/load-observer'
 import type { RouteState } from '../runtime/navigation'
+import type { RequestHeadersProvider } from '../runtime/request-headers'
 
 import { provide } from '../../core/reactivity'
 import { anonymousAuth } from '../../shared/auth'
 import { linkResolverKey } from '../../shared/link'
 import { useHead } from '../composables/use-head'
 import { combineLoadObservers, loadStartKey } from '../runtime/load-observer'
+import { useRequestHeaderProviders } from '../runtime/request-headers'
 
 /** Brand of the objects `definePlugin` returns; `Symbol.for` so two copies of Meeko agree. */
 const pluginBrand: unique symbol = Symbol.for('meeko.app-plugin') as never
@@ -163,6 +165,32 @@ export interface PluginApp {
 	 */
 	observeLoads(observer: LoadObserver): void
 	/**
+	 * Añade cabeceras a cada petición del navegador de `api.*`, `rpc.*`, sus composables y el envío de
+	 * `useForm` con `action`. La función se llama en cada petición, así que puede leer lo que la
+	 * pantalla muestra en ese momento; devuelve `{}` cuando no haya nada que enviar. Las cabeceras sólo
+	 * van al origen de la página y las de la llamada, como `x-meeko-csrf`, ganan. Si la función lanza,
+	 * la petición no se envía y se rechaza con ese error. Las señales que lee no suscriben a quien pide:
+	 * cambiarlas no repite las consultas, sólo cambia la cabecera de las siguientes; para volver a
+	 * cargar, haz que la consulta dependa de la señal o llama a su `refresh()`.
+	 *
+	 * No alcanza a los datos de las páginas, a la sesión de `useAuth` ni a los Sockets, y en el
+	 * servidor no hace nada. El servidor debe validarlas como cualquier entrada del navegador.
+	 *
+	 * @example
+	 * ```ts
+	 * // app/plugins/organization.client.ts
+	 * import { signal } from "@meekojs/meeko";
+	 * import { definePlugin } from "@meekojs/meeko/framework";
+	 *
+	 * export const organization = signal("acme");
+	 *
+	 * export default definePlugin((app) => {
+	 *   app.requestHeaders(() => ({ "x-organization": organization.value }));
+	 * });
+	 * ```
+	 */
+	requestHeaders(provider: () => HeadersInit): void
+	/**
 	 * Registra un resolvedor del `href` de cada `<MeekoLink>` de la aplicación (desde 1.8.0), por
 	 * ejemplo para añadir el prefijo del idioma. Varios resolvedores se encadenan en el orden de
 	 * registro: cada uno recibe el `href` del anterior. Un enlace con `bind:resolve="false"` no pasa
@@ -293,6 +321,9 @@ export const emptyPluginState: PluginState = Object.freeze({
  * A default export that is not a `definePlugin(...)` result fails with the plugin's name.
  */
 export async function runPlugins(registrations: readonly PluginRegistration[] | undefined, context: { readonly side: 'client' | 'server'; readonly route: RouteState; readonly request?: Request | undefined; readonly auth?: () => AuthWireSnapshot | PromiseLike<AuthWireSnapshot> }): Promise<PluginState> {
+	const requestHeaders: RequestHeadersProvider[] = []
+	// Before the plugins run, so that a request of one of them already carries what is registered.
+	if (context.side === 'client') useRequestHeaderProviders(requestHeaders)
 	if (!registrations?.length) return emptyPluginState
 	const provided: Array<readonly [ContextKey<unknown>, unknown]> = []
 	const headInputs: Array<() => HeadInput> = []
@@ -330,6 +361,10 @@ export async function runPlugins(registrations: readonly PluginRegistration[] | 
 			observeLoads(observer: LoadObserver): void {
 				if (typeof observer !== 'function') throw new TypeError(`${name}: observeLoads requires a function`)
 				if (context.side === 'client') loadObservers.push(observer)
+			},
+			requestHeaders(provider: RequestHeadersProvider): void {
+				if (typeof provider !== 'function') throw new TypeError(`${name}: requestHeaders requires a function`)
+				requestHeaders.push(provider)
 			},
 			resolveLink(resolver: LinkResolver): void {
 				if (typeof resolver !== 'function') throw new TypeError(`${name}: resolveLink requires a function`)
