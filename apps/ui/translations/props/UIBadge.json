@@ -6,5 +6,9 @@
 	"truncate": {
 		"es": "En una sola línea, para donde todo debe medir lo mismo, como en una tabla. UITooltip muestra lo cortado, pero no en un teléfono.",
 		"en": "In one line, for where all have to be as tall, such as a table. UITooltip shows what is cut, but not on a phone."
+	},
+	"end": {
+		"es": "Es lo último de un botón o de una opción: queda tan lejos de su lado como el texto del otro. En un UISegmentedControl en columna, va a su otro lado.",
+		"en": "It is the last thing of a button or of an option: as far from its side as the text is from the other one. In a UISegmentedControl that is a column, it goes to its other side."
 	}
 }

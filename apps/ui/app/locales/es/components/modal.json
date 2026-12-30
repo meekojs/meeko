@@ -34,6 +34,10 @@
 			"stacked": {
 				"title": "Uno sobre otro, y con otra variante",
 				"description": "Escape cierra primero el de arriba."
+			},
+			"closable": {
+				"title": "Que hay que responder",
+				"description": "Con la prop closable en false, solo lo cierran sus botones: sin equis, y sin que Escape o un toque fuera lo cierren. Tiene que tener uno."
 			}
 		},
 		"demo": {
@@ -78,7 +82,12 @@
 			"newTag": "Nueva etiqueta",
 			"add": "Añadir",
 			"tagName": "Nombre",
-			"writeTag": "Escribe un nombre."
+			"writeTag": "Escribe un nombre.",
+			"print": "Imprimir el recibo",
+			"printedQuestion": "¿Salió el recibo?",
+			"printNote": "Míralo en la impresora antes de seguir.",
+			"printed": "Sí, salió",
+			"notPrinted": "No salió"
 		}
 	}
 }

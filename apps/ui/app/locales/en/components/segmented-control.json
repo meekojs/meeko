@@ -21,7 +21,7 @@
 			},
 			"many": {
 				"title": "Many options",
-				"description": "Those that do not fit go to the next line, so all of them are always in sight."
+				"description": "Those that do not fit slide in a single row, which fades where it goes on. The chosen one is always in sight."
 			},
 			"card": {
 				"title": "In a card",
@@ -38,6 +38,18 @@
 			"form": {
 				"title": "In a form",
 				"description": "With useForm, the field brings its value, its name and its error. While it saves, it is locked."
+			},
+			"vertical": {
+				"title": "In a column",
+				"description": "With orientation=\"vertical\", one over another and as wide as what they are in: the filter at the side of a screen. A UIBadge with end goes to the other side."
+			},
+			"bottom": {
+				"title": "With a line",
+				"description": "With border=\"bottom\", a line under it marks the chosen one instead of the box: the categories over a list. Only in a row."
+			},
+			"block": {
+				"title": "Full width",
+				"description": "With block, it takes all its place and all of them are as wide. The text goes in a span so that it is cut when it does not fit."
 			}
 		},
 		"demo": {
@@ -100,7 +112,19 @@
 			"chooseCurrency": "Choose a currency.",
 			"writeExpense": "Write what it was spent on.",
 			"choosePayer": "Choose who paid it.",
-			"split": "Split"
+			"split": "Split",
+			"everyone": "Everyone",
+			"mine": "Mine",
+			"unassigned": "Unassigned",
+			"assignedTo": "Assigned to",
+			"category": "Category",
+			"drinks": "Drinks",
+			"breakfasts": "Breakfasts",
+			"lunches": "Lunches",
+			"desserts": "Desserts",
+			"details": "Details",
+			"history": "History of changes",
+			"part": "Part of the order"
 		}
 	}
 }

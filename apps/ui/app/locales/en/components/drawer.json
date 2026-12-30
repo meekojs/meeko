@@ -22,6 +22,10 @@
 			"modal": {
 				"title": "With a modal on top",
 				"description": "Escape closes the modal first and then the panel."
+			},
+			"closable": {
+				"title": "That has to be answered",
+				"description": "With the closable prop set to false, only its buttons close it: no cross, and neither Escape nor a press outside closes it. It has to have one."
 			}
 		},
 		"demo": {
@@ -50,7 +54,12 @@
 			"normal": "Normal",
 			"normalHelp": "The one you get without saying anything: the detail of an order.",
 			"large": "Large",
-			"largeHelp": "For a table, or a long form."
+			"largeHelp": "For a table, or a long form.",
+			"print": "Print the receipt",
+			"printedQuestion": "Did the receipt come out?",
+			"printNote": "Look at the printer before going on.",
+			"printed": "Yes, it did",
+			"notPrinted": "No, it did not"
 		}
 	}
 }
