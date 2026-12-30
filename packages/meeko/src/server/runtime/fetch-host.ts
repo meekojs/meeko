@@ -5,17 +5,7 @@ import { errorResponse } from '../contract-runtime'
 import { observeServerError } from '../errors'
 import { copySocketAddress, requestTargetUrl } from './env'
 
-/** Normalizes a configured public origin to `scheme://host[:port]`. */
-export function publicOriginOf(value: string): string {
-	let url: URL
-	try {
-		url = new URL(value)
-	} catch {
-		throw new TypeError(`Invalid publicOrigin: ${value}`)
-	}
-	if (url.protocol !== 'http:' && url.protocol !== 'https:') throw new TypeError('publicOrigin must use HTTP or HTTPS')
-	return url.origin
-}
+export { publicOriginOf } from './env'
 
 /** Host part of a local URL; wildcard interfaces are reachable through loopback. */
 export function visibleHost(host: string): string {

@@ -321,6 +321,8 @@ export class BrowserAuth {
 		this.apply(anonymousAuth, 'local', false)
 		this.post({ type: 'logout' })
 		// A document load leaves nothing of the session in memory: stores, cached data, sockets.
+		// The user asked for it, so using the page meanwhile does not cancel it, unlike `loadDocumentAgain`;
+		// and a copy in the HTTP cache may still show the session, which `reload()` skips.
 		if (target) this.browser.location.assign(target)
 		else this.browser.location.reload()
 	}

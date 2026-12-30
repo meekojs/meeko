@@ -112,6 +112,15 @@ test('with the Bun adapter the image runs the Bun output on Bun', async (t) => {
 	assert.doesNotMatch(dockerfile, /USER node/)
 })
 
+test('an adapter whose output the image cannot serve is warned about', async (t) => {
+	for (const adapter of ['deno', 'cloudflare', 'static', 'node', 'bun']) {
+		const root = await project(t, { 'package.json': manifest(), 'package-lock.json': '{}', 'server/runtime.ts': '' })
+		const { warnings } = await writeDockerDeployment(root, { adapter })
+		const warned = warnings.some((warning) => warning.includes(`adaptador ${adapter}`))
+		assert.equal(warned, adapter !== 'node' && adapter !== 'bun', `${adapter}: ${warnings.join('\n')}`)
+	}
+})
+
 test('the Bun of a project that declares none is the one Meeko is built with', async () => {
 	const { packageManager } = JSON.parse(await readFile(resolve('../../package.json'), 'utf8')) as { packageManager: string }
 	assert.equal(packageManager, `bun@${dockerBunVersion}`)

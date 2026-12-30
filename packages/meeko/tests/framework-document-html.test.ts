@@ -13,6 +13,7 @@ import { documentHtmlRecovery } from '../src/app/runtime/client-document-html.ts
 import { readPayload } from '../src/app/runtime/client-payload.ts'
 import { mountClientApp } from '../src/app/runtime/client.ts'
 import { defer } from '../src/app/runtime/deferred.ts'
+import { claimDocumentLoad } from '../src/app/runtime/document-load.ts'
 import { createRouteManifest } from '../src/app/runtime/router.ts'
 import { compile } from '../src/compiler.ts'
 import { collectRenderedHtml, rawHtml } from '../src/core/server.ts'
@@ -349,11 +350,8 @@ async function mountDocument(page: ClientComponent, documentResponse: Response, 
 	await browser.happyDOM.waitUntilComplete()
 	let reloads = 0
 	let requests = 0
-	Object.defineProperty(browser.location, 'reload', {
-		value: () => {
-			reloads++
-		},
-	})
+	browser.location.replace = () => void reloads++
+	Object.assign(browser, { fetch: async () => new Response('<!doctype html>'), stop() {} })
 	if (options.storedClaim) browser.sessionStorage.setItem('meeko:document-html-reload', options.storedClaim)
 	if (options.noStorage)
 		Object.defineProperty(browser, 'sessionStorage', {
@@ -541,22 +539,18 @@ test('republished content is not painted over the old page, and a reload that di
 function staleRecovery(url: string, storage: Storage): { reloads: () => number; errors: unknown[]; read: () => Promise<string | undefined> } {
 	let reloads = 0
 	const errors: unknown[] = []
-	const browser = {
-		location: {
-			href: url,
-			reload: () => {
-				reloads++
-			},
-		},
-		sessionStorage: storage,
-	} as unknown as globalThis.Window
+	const browser = { sessionStorage: storage } as unknown as globalThis.Window
 	const payload = { v: PAYLOAD_VERSION, route: '/guide', props: { params: {}, search: {} }, state: {} }
 	const recovery = documentHtmlRecovery({
-		browser,
 		payload: readPayload({ ...payload, documentHtml: ['identity'] }),
 		url: new URL(url),
 		request: async () => jsonResponse(payload),
 		report: (error) => errors.push(error),
+		loadAgain: () => {
+			const claimed = claimDocumentLoad(browser, url)
+			if (claimed) reloads++
+			return claimed
+		},
 	})
 	return { errors, reloads: () => reloads, read: () => recovery.read(0) }
 }
