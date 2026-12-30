@@ -91,20 +91,62 @@ import dot from '/dot.png'
 
 const address = new URL('/dot.png', import.meta.url).href
 const relative = new URL('./logo.svg', import.meta.url).href
+const unknown = new URL('./data.bin9', import.meta.url).href
 </script>
 
-<template><img bind:src="dot" alt="" /><img bind:src="address" alt="" /><img bind:src="relative" alt="" /></template>
+<template><img bind:src="dot" alt="" /><img bind:src="address" alt="" /><img bind:src="relative" alt="" /><p>{unknown}</p></template>
 `,
+		'app/views/data.bin9': 'BYTES',
 	})
 	const { html } = await buildStandalone({ root, entry: 'app/views/Dot.meeko', ui: true })
 	const image = `data:image/png;base64,${btoa('PUBLIC')}`
 	const sources = [...html.matchAll(/<img src="(data:[^"]+)"/g)].map((match) => match[1])
 	assert.deepEqual(sources.slice(0, 2), [image, image])
 	assert.match(sources[2] ?? '', /^data:image\/svg\+xml;base64,/)
+	assert.ok(html.includes(`>data:application/octet-stream;base64,${btoa('BYTES')}<`), 'a file of unknown type is painted by the server too')
 	const { styles, scripts } = inlineSources(html)
 	assert.ok(styles[0]!.includes(`url("${image}")`))
 	assert.ok(styles[0]!.includes(`url("data:font/woff2;base64,${btoa('FONT')}")`))
 	assert.equal(scripts.length, 2, 'the theme and the component')
+})
+
+test('buildStandalone refuses the files of the server, by any way to inline them', { timeout: 240_000 }, async (context) => {
+	const root = await tempProject(context, 'standalone-private')
+	const script = (code: string): string => `<script lang="ts">\n${code}\n</script>\n\n<template><p>x</p></template>\n`
+	const style = (url: string): string => `<template><p>x</p></template>\n\n<style>p { background: url("${url}"); }</style>\n`
+	const secret = 'PRIVATE_VALUE'
+	await writeStandaloneApp(root, {
+		'meeko.config.ts': "export default { layers: ['./layers/base'] }\n",
+		'.env.local': secret,
+		'server/secret.json': `"${secret}"`,
+		'layers/base/server/secret.bin': secret,
+		'layers/base/app/pages/base.meeko': '<template><p>base</p></template>\n',
+		'public/.env': secret,
+		'app/views/Address.meeko': script("const url = new URL('../../server/secret.json', import.meta.url).href"),
+		'app/views/Layer.meeko': script("const url = new URL('../../layers/base/server/secret.bin', import.meta.url).href"),
+		'app/views/AddressLinked.meeko': script("const url = new URL('./linked.png', import.meta.url).href"),
+		'app/views/Raw.meeko': script("import text from '../../.env.local?raw'\nconst value = text"),
+		'app/views/Style.meeko': style('../../.env.local'),
+		'app/views/StyleServer.meeko': style('../../server/secret.json'),
+		'app/views/StyleInline.meeko': style('../../server/secret.json?inline'),
+		'app/views/StyleLinked.meeko': style('./linked.png'),
+		'app/views/Public.meeko': style('/.env'),
+	})
+	await symlink(join(root, '.env.local'), join(root, 'app', 'views', 'linked.png'))
+	const cases: [string, string][] = [
+		['Address', '../../server/secret.json'],
+		['Layer', '../../layers/base/server/secret.bin'],
+		['AddressLinked', './linked.png'],
+		['Raw', '.env.local'],
+		['Style', '.env.local'],
+		['StyleServer', 'server/secret.json'],
+		['StyleInline', 'server/secret.json?inline'],
+		['StyleLinked', 'linked.png'],
+		['Public', '/.env'],
+	]
+	for (const [name, file] of cases) {
+		await assert.rejects(buildStandalone({ root, entry: `app/views/${name}.meeko` }), (error: Error) => error.message.includes(`${file} es del servidor`) && !error.message.includes(secret), name)
+	}
 })
 
 test('buildStandalone names what cannot go in the file or needs the application', { timeout: 240_000 }, async (context) => {
@@ -121,6 +163,8 @@ test('buildStandalone names what cannot go in the file or needs the application'
 		'app/views/Barrel.meeko': view("import { useApi as read } from './barrel'\nread('/api/orders')"),
 		'app/views/barrel.ts': "export { useApi } from '@meekojs/meeko/framework'\n",
 		'app/views/Address.meeko': view("const url = new URL('/missing.png', import.meta.url).href"),
+		'app/views/Computed.meeko': view("const name = signal('logo')\nconst url = new URL(`./${name.value}.svg`, import.meta.url).href", '<img bind:src="url" alt="">'),
+		'app/views/Source.meeko': view("const url = new URL('./late.ts', import.meta.url).href"),
 		'.env': 'PRIVATE=1\n',
 		'public/dot.png': 'PUBLIC',
 		'app/views/Up.meeko': view('', '<p>x</p>', '<style>p { background: url("/../.env"); }</style>\n'),
@@ -137,6 +181,8 @@ test('buildStandalone names what cannot go in the file or needs the application'
 		['Lazy', /app\/views\/Lazy\.meeko importa @meekojs\/meeko\/framework entero/],
 		['Barrel', /app\/views\/barrel\.ts usa useApi/],
 		['Address', /no caben en un único archivo HTML:\n- \/missing\.png/],
+		['Computed', /Computed\.meeko pinta la dirección de un archivo local, .*logo\.svg/],
+		['Source', /Source\.meeko pide la dirección de \.\/late\.ts/],
 		['Up', /\/\.\.\/\.env sale de la carpeta public/],
 		['Encoded', /\/%2e%2e\/\.env sale de la carpeta public/],
 		['Linked', /\/linked\.txt sale de la carpeta public/],

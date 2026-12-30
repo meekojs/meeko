@@ -7,6 +7,7 @@ import { basename, dirname, extname, isAbsolute, join, relative, resolve } from 
 import { pathToFileURL } from 'node:url'
 
 import type { ResolvedThemeConfig } from '../shared/theme'
+import type { MeekoConfig } from './config'
 import type { SyntaxNode } from './inline-code'
 import type { ResolvedModules } from './module-loader'
 
@@ -14,7 +15,7 @@ import { linkComponentSpecifier } from '../autoimports/components'
 import { escapeHtml, serializeJson } from '../core/server'
 import { themeScript } from '../shared/theme'
 import { clientCssOptions } from './build-project'
-import { loadConfiguredModules } from './config'
+import { loadConfiguredModules, resolveConfigSources } from './config'
 import { contentTypes } from './content-types'
 import { dependencyFiles, within } from './dependency-files'
 import { inlineModuleScript, inlineModuleUrls, inlineStylesheet, inlineStylesheetUrls, moduleReferences, stylesheetReferences, visitNodes } from './inline-code'
@@ -119,8 +120,28 @@ function withoutServer(root: string): Plugin {
 	}
 }
 
+/** Whether a file is the server's: in `server/` of the project or a layer, or an `.env*`, also through a link. */
+type IsPrivate = (file: string) => boolean
+
+async function privateFiles(root: string, config: MeekoConfig, modules: ResolvedModules): Promise<IsPrivate> {
+	const written = [...(await resolveConfigSources(root, config)).map((source) => join(source.root, 'server')), ...modules.autoImportsDirs.filter(({ scope }) => scope === 'server').map(({ dir }) => resolve(root, dir))]
+	const directories = written.flatMap((directory) => (existsSync(directory) ? [directory, realpathSync(directory)] : []))
+	return (file) => [file, existsSync(file) ? realpathSync(file) : file].some((path) => /^\.env/i.test(basename(path)) || directories.some((directory) => within(directory, path)))
+}
+
+const refusePrivate = (name: string): never => {
+	throw new Error(`buildStandalone: ${name} es del servidor (server/ o .env) y no puede ir en el HTML`)
+}
+
+/** The project of a build. */
+interface StandaloneProject {
+	readonly root: string
+	readonly modules: ResolvedModules
+	readonly isPrivate: IsPrivate
+}
+
 /** A file of `public/` by its path in it; `undefined` if there is none. One that leaves the folder, also through a link, is refused with its `url`. */
-function publicFile(root: string, path: string, url: string): string | undefined {
+function publicFile({ root, isPrivate }: StandaloneProject, path: string, url: string): string | undefined {
 	const directory = join(root, 'public')
 	const file = join(directory, path)
 	const refuse = (): never => {
@@ -129,22 +150,23 @@ function publicFile(root: string, path: string, url: string): string | undefined
 	if (!within(directory, file)) refuse()
 	if (!statSync(file, { throwIfNoEntry: false })?.isFile()) return undefined
 	if (!within(realpathSync(directory), realpathSync(file))) refuse()
+	if (isPrivate(file)) refusePrivate(url)
 	return file
 }
 
 const dataUrl = (name: string, bytes: string | Uint8Array): string => `data:${contentTypes[extname(name).toLowerCase()] ?? 'application/octet-stream'};base64,${Buffer.from(bytes).toString('base64')}`
 
 /** The content of a URL of `public/` or of a module as `data:`; `undefined` if nobody has it. */
-async function publicDataUrl(root: string, modules: ResolvedModules, url: string): Promise<string | undefined> {
+async function publicDataUrl(project: StandaloneProject, url: string): Promise<string | undefined> {
 	let name: string
 	try {
 		name = decodeURIComponent(url.replace(/[?#].*$/s, '').slice(1))
 	} catch {
 		throw new Error(`buildStandalone: ${url} no es una dirección válida; escribe % como %25`)
 	}
-	const contents = modules.publicFiles.get(name)
+	const contents = project.modules.publicFiles.get(name)
 	if (contents !== undefined) return dataUrl(name, await publicFileContents(contents))
-	const file = publicFile(root, name, url)
+	const file = publicFile(project, name, url)
 	return file && dataUrl(name, await readFile(file))
 }
 
@@ -153,23 +175,35 @@ async function publicDataUrl(root: string, modules: ResolvedModules, url: string
  * is, and `new URL("./logo.png", import.meta.url)`, which has no base in the document and which the
  * server would resolve from its own bundle. Both builds inline them, so that they paint the same.
  */
-function fileUrls(root: string, modules: ResolvedModules): Plugin {
+function fileUrls(project: StandaloneProject): Plugin {
+	const { root, isPrivate } = project
 	return {
 		name: 'meeko:standalone-file-urls',
 		enforce: 'pre',
 		resolveId(source) {
 			const [, path, query] = /^(\/[^?]+)(\?.*)?$/.exec(source) ?? []
-			const file = path && publicFile(root, path, source)
+			const file = path && publicFile(project, path, source)
 			return file ? `${file.replaceAll('\\', '/')}${query ?? ''}` : null
 		},
 		async transform(code, id) {
+			const path = id.replace(/\?.*$/, '')
+			if (isAbsolute(path) && isPrivate(path)) {
+				// The server build may load the server's own modules: their code is not in the document.
+				if (this.environment.config.consumer === 'client') refusePrivate(relative(root, path))
+				return null
+			}
+			const besides = (url: string): string => resolve(dirname(path), url.replace(/[?#].*$/s, ''))
+			// `?inline` skips `assetsInlineLimit`, which refuses the rest of what Vite inlines.
+			if (/\.css$|[?&]lang\.css/.test(id)) for (const url of stylesheetReferences(code)) if (!url.startsWith('/') && isPrivate(besides(url))) refusePrivate(url)
 			const file = projectSource(root, id)
 			if (!file || !code.includes('import.meta.url')) return null
 			const inlined = await inlineModuleUrls(file.replace(/\.meeko$/, '.ts'), code, async (url) => {
-				if (/^\/(?!\/)/.test(url)) return publicDataUrl(root, modules, url)
-				const asset = resolve(dirname(id), url.replace(/[?#].*$/s, ''))
-				// A script or a sheet needs its own build: Vite takes it, and what it cannot inline is refused later.
-				return contentTypes[extname(asset).toLowerCase()] && !/\.(?:m?js|css|html)$/i.test(asset) && existsSync(asset) ? dataUrl(asset, await readFile(asset)) : undefined
+				if (/^\/(?!\/)/.test(url)) return publicDataUrl(project, url)
+				const asset = besides(url)
+				if (!statSync(asset, { throwIfNoEntry: false })?.isFile()) return undefined
+				if (isPrivate(asset)) refusePrivate(url)
+				if (/\.(?:[cm]?[jt]sx?|css|meeko)$/i.test(asset)) throw new Error(`buildStandalone: ${file} pide la dirección de ${url}, que necesita su propia compilación y no cabe en un único archivo HTML`)
+				return dataUrl(asset, await readFile(asset))
 			})
 			return inlined === code ? null : { code: inlined, map: null }
 		},
@@ -209,6 +243,7 @@ async function singleOutput(result: unknown, entry: string, publicUrl: (url: str
  * importa el archivo para que vaya dentro. Usa Vite: llámala al construir, no en cada petición.
  *
  * Lo que el componente lea de `process.env` al pintarse queda escrito en el HTML: no leas ahí secretos.
+ * Un archivo de `server/` o un `.env` no puede ir dentro: la construcción falla y lo nombra.
  * El código va escapado para el `<script>`: `.source` de una expresión regular puede salir con ese escape.
  *
  * @param options Componente, props y estilos.
@@ -247,30 +282,34 @@ export async function buildStandalone(options: BuildStandaloneOptions): Promise<
 		const vite = await import('vite')
 		const { meeko } = await import('../vite')
 		const build = (base: InlineConfig): ReturnType<typeof vite.build> => vite.build(withModules(modules, { root, configFile: false, logLevel: 'warn', ...base }, 'build'))
+		const project: StandaloneProject = { root, modules, isPrivate: await privateFiles(root, config, modules) }
 		const client = await singleOutput(
 			await build({
 				css: clientCssOptions(),
-				plugins: [meeko(), fileUrls(root, modules), withoutServer(root), knownPublicFiles(modules)],
+				plugins: [meeko(), fileUrls(project), withoutServer(root), knownPublicFiles(modules)],
 				build: {
 					write: false,
 					copyPublicDir: false,
 					modulePreload: false,
 					cssCodeSplit: false,
 					minify: options.minify !== false,
-					assetsInlineLimit: () => true,
+					assetsInlineLimit: (asset) => !project.isPrivate(asset) || refusePrivate(relative(root, asset)),
 					rollupOptions: { input: join(work, 'client.js'), output: { codeSplitting: false } },
 				},
 			}),
 			options.entry,
-			(url) => publicDataUrl(root, modules, url),
+			(url) => publicDataUrl(project, url),
 		)
 		await build({
-			plugins: [meeko(), fileUrls(root, modules), dependencyFiles(root)],
+			plugins: [meeko(), fileUrls(project), dependencyFiles(root)],
 			ssr: { external: ['@meekojs/meeko'] },
 			build: { ssr: join(work, 'server.js'), outDir: join(work, 'out'), copyPublicDir: false, assetsInlineLimit: () => true, rollupOptions: { output: { entryFileNames: 'index.mjs' } } },
 		})
 		const { render } = (await import(pathToFileURL(join(work, 'out', 'index.mjs')).href)) as { render(props: unknown): { readonly html: string; readonly state: unknown } }
 		const { html, state } = render(JSON.parse(props))
+		// A computed `new URL(…, import.meta.url)`, or one of a package, gives here a file of this machine.
+		const local = [html, JSON.stringify(state)].flatMap((text) => text.split(pathToFileURL(root).href).slice(1))[0]
+		if (local !== undefined) throw new Error(`buildStandalone: ${options.entry} pinta la dirección de un archivo local, …${/^[^\s"'<>&)\\]*/.exec(local)![0]}; importa el archivo para que vaya en el HTML`)
 		const theme = options.ui ? (document?.theme as ResolvedThemeConfig | undefined) : undefined
 		return {
 			html: [

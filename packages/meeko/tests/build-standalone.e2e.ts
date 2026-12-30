@@ -5,8 +5,14 @@ import test from 'node:test'
 import { chromium } from 'playwright-core'
 
 import { buildStandalone } from '../src/build.ts'
+import { stylesheetReferences } from '../src/framework/inline-code.ts'
 import { hostileText, writeStandaloneApp } from './helpers/standalone-app.ts'
 import { tempProject } from './helpers/temp-project.ts'
+
+test('Node: a stylesheet with megabytes of data keeps its other URLs readable', () => {
+	const data = `data:font/woff2;base64,${'A'.repeat(10_000_000)}`
+	assert.deepEqual(stylesheetReferences(`a{src:url(${data})}b{src:url("${data}")}c{content:'${data}'}d{src:url(/last.png)}`), ['/last.png'])
+})
 
 test('Chrome: a standalone component paints and answers a click inside a sandboxed srcdoc without network', { timeout: 240_000 }, async (context) => {
 	const root = await tempProject(context, 'standalone-e2e')

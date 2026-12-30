@@ -75,19 +75,21 @@ interface ModuleUrl {
 	readonly start: number
 	readonly end: number
 	readonly url: string
+	/** Whether it is the script of a `new Worker(…)`, which has its own build. */
+	readonly worker?: boolean
 }
 
 /** The written addresses of `new URL("…", import.meta.url)` that need the address of the module. */
 function moduleUrls(filename: string, code: string): ModuleUrl[] {
 	if (!code.includes('import.meta.url')) return []
 	const urls: ModuleUrl[] = []
-	visitNodes(parseModule(filename, code), (node) => {
+	visitNodes(parseModule(filename, code), (node, parent) => {
 		if (node.type !== 'NewExpression' || (node.callee as SyntaxNode & { name?: string }).name !== 'URL') return
 		const [target, base] = node.arguments as readonly SyntaxNode[]
 		if (!target || !base || !code.slice(base.start, base.end).includes('import.meta.url')) return
 		const quasis = target.type === 'TemplateLiteral' ? (target.quasis as readonly { readonly value: { readonly cooked: string } }[]) : []
 		const url = quasis.length === 1 ? quasis[0]!.value.cooked : target.value
-		if (typeof url === 'string' && !/^[a-z][a-z\d+.-]*:/i.test(url)) urls.push({ start: target.start, end: target.end, url })
+		if (typeof url === 'string' && !/^[a-z][a-z\d+.-]*:/i.test(url)) urls.push({ start: target.start, end: target.end, url, worker: parent?.type === 'NewExpression' && /^(?:Shared)?Worker$/.test(String((parent.callee as SyntaxNode).name)) })
 	})
 	return urls
 }
@@ -99,7 +101,8 @@ export function moduleReferences(code: string): string[] {
 
 /** Replaces the address of `new URL("…", import.meta.url)` with what `dataUrl` gives for it; `undefined` leaves it. */
 export async function inlineModuleUrls(filename: string, code: string, dataUrl: (url: string) => Promise<string | undefined>): Promise<string> {
-	return replaceUrls(code, moduleUrls(filename, code), dataUrl)
+	const urls = moduleUrls(filename, code).filter(({ worker }) => !worker)
+	return replaceUrls(code, urls, dataUrl)
 }
 
 /** CSS as the content of `<style>`: only `</style` ends it, and `\/` is `/` in a string and in a URL. */
@@ -107,8 +110,18 @@ export function inlineStylesheet(css: string): string {
 	return css.replace(/<\/(?=style)/gi, '<\\/')
 }
 
-/** What decides where a URL is in CSS: comments, escapes, an unquoted `url()`, functions, strings and the at-rules that take one. */
-const cssToken = /\/\*[\s\S]*?(?:\*\/|$)|\\[\s\S]|url\(\s*(?!["'\s])((?:[^\\)\s]|\\[\s\S])*)\s*\)|([-\w]*)\(|\)|"((?:[^"\\\n]|\\[\s\S])*)"|'((?:[^'\\\n]|\\[\s\S])*)'|@(import|namespace)\b|;/dgi
+/** What decides where a URL is in CSS: comments, escapes, functions, strings and the at-rules that take one. */
+const cssToken = /\/\*|\\[\s\S]|([-\w]*)\(|\)|["']|@(import|namespace)\b|;/gi
+
+/**
+ * The first match of `end` from `from` that is not escaped, or the end of the text; `end` also matches
+ * the escapes. One expression for the whole string would overflow the stack with a `data:` of megabytes.
+ */
+function cssEnd(css: string, from: number, end: RegExp): number {
+	end.lastIndex = from
+	for (let match = end.exec(css); match; match = end.exec(css)) if (!match[0].startsWith('\\')) return match.index
+	return css.length
+}
 
 const unescapeCss = (text: string): string => text.replace(/\\(?:([\da-f]{1,6})\s?|\r?\n|([\s\S]))/gi, (_, hex?: string, character?: string) => (hex ? String.fromCodePoint(Math.min(Number.parseInt(hex, 16), 0x10ffff)) : (character ?? '')))
 
@@ -123,19 +136,29 @@ function stylesheetUrls(css: string): StylesheetUrl[] {
 	/** For each open parenthesis, whether its strings are URLs. */
 	const functions: boolean[] = []
 	let rule: string | undefined
-	for (const match of css.matchAll(cssToken)) {
-		const [token, unquoted, name, double, single, atRule] = match
-		const quoted = double ?? single
-		if (atRule) rule = atRule.toLowerCase()
-		else if (token === ';') rule = undefined
-		else if (name !== undefined) functions.push(/^(?:url|(?:-webkit-)?image-set)$/i.test(name))
-		else if (token === ')') functions.pop()
-		else if (rule === 'namespace') continue
-		else if (unquoted !== undefined) {
-			const [start, end] = match.indices![1]!
-			urls.push({ start, end, url: unescapeCss(unquoted), sheet: rule === 'import' })
-		} else if (quoted !== undefined && (functions.length ? functions.at(-1) : rule === 'import')) {
-			urls.push({ start: match.index, end: match.index + token.length, url: unescapeCss(quoted), sheet: rule === 'import' })
+	const token = new RegExp(cssToken)
+	for (let match = token.exec(css); match; match = token.exec(css)) {
+		const [text, name, atRule] = match
+		const start = match.index
+		if (text === '/*') {
+			const end = css.indexOf('*/', token.lastIndex)
+			if (end < 0) break
+			token.lastIndex = end + 2
+		} else if (atRule) rule = atRule.toLowerCase()
+		else if (text === ';') rule = undefined
+		else if (text === ')') functions.pop()
+		else if (name !== undefined) {
+			functions.push(/^(?:url|(?:-webkit-)?image-set)$/i.test(name))
+			const from = cssEnd(css, token.lastIndex, /\S/g)
+			if (name.toLowerCase() !== 'url' || /["']/.test(css.charAt(from))) continue
+			const end = cssEnd(css, from, /\\[\s\S]|[)\s]/g)
+			if (rule !== 'namespace') urls.push({ start: from, end, url: unescapeCss(css.slice(from, end)), sheet: rule === 'import' })
+			token.lastIndex = end
+		} else if (text === '"' || text === "'") {
+			const end = cssEnd(css, token.lastIndex, text === '"' ? /\\[\s\S]|["\n]/g : /\\[\s\S]|['\n]/g)
+			const url = css.slice(token.lastIndex, end)
+			token.lastIndex = end + 1
+			if (rule !== 'namespace' && (functions.length ? functions.at(-1) : rule === 'import')) urls.push({ start, end: end + 1, url: unescapeCss(url), sheet: rule === 'import' })
 		}
 	}
 	return urls
