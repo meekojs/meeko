@@ -116,6 +116,12 @@ function configuredIdleTimeout(config: MeekoConfig): { readonly idleTimeout?: nu
 	return timeout === undefined ? {} : { idleTimeout: timeout }
 }
 
+/** `server.maxRequestBodySize` of the configuration as the field of `nodeServer`; its validation rejects it outside the bun adapter. */
+function configuredMaxRequestBodySize(config: MeekoConfig): { readonly maxRequestBodySize?: number } {
+	const bytes = config.server && 'maxRequestBodySize' in config.server ? config.server.maxRequestBodySize : undefined
+	return bytes === undefined ? {} : { maxRequestBodySize: bytes }
+}
+
 /** `server.workers` of the configuration, whatever adapter declares it; its validation rejects it in the others. */
 function configuredWorkers(config: MeekoConfig): number | 'auto' | undefined {
 	return config.server && 'workers' in config.server ? config.server.workers : undefined
@@ -249,7 +255,7 @@ export async function buildProject(projectRoot: string, options: BuildProjectOpt
 		const data: BuildAppData = {
 			client: clientAssets(viteManifest, clientEntry, hydrated),
 			assets: await assetManifest(clientDirectory, viteManifest, modules.publicFileImmutable, publicCache),
-			node: { host: listen.host ?? '127.0.0.1', port: listen.port ?? 4173, workers: configuredWorkers(config) ?? 1, ...configuredShutdownTimeout(config), ...configuredIdleTimeout(config) },
+			node: { host: listen.host ?? '127.0.0.1', port: listen.port ?? 4173, workers: configuredWorkers(config) ?? 1, ...configuredShutdownTimeout(config), ...configuredIdleTimeout(config), ...configuredMaxRequestBodySize(config) },
 			buildId,
 		}
 		await mkdir(resolve(root, '.meeko/build'), { recursive: true })

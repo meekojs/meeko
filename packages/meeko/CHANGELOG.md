@@ -1,5 +1,9 @@
 # Cambios de Meeko
 
+## Sin publicar
+
+- **`server.maxRequestBodySize` deja que la salida de Bun reciba cuerpos de más de 128 MiB.** Una ruta que lee `context.request.body` en stream y lo escribe en disco o en un bucket ya puede recibir, por ejemplo, un vídeo; Bun lo cortaba antes de llegar a ella. Se da en bytes, con `adapter: 'bun'`, y `MEEKO_MAX_REQUEST_BODY_SIZE` lo sustituye al arrancar. `bodyLimit` no cambia. Vale para todas las rutas: la que lee la petición por su cuenta debe comprobar su propio máximo ([#1071](https://github.com/meekojs/meeko/issues/1071)).
+
 ## 2.17.0 — 2026-12-29
 
 - **Una pestaña abierta antes de un despliegue ya no pinta los datos de la compilación nueva con su código anterior.** El payload dice de qué compilación es; si al navegar no coincide con la del documento, el destino carga como documento. Un refresco de datos no recarga la página, para no perder lo que alguien tenga a medias. Antes el render podía fallar con `Cannot read properties of undefined` si cambiaba lo que exporta `<script server>` ([#1237](https://github.com/meekojs/meeko/issues/1237)).

@@ -407,6 +407,14 @@ export function meekoShutdownTimeout(env: unknown, configured: number | undefine
 	return Number(value)
 }
 
+/** `server.maxRequestBodySize` of a build output, or `MEEKO_MAX_REQUEST_BODY_SIZE` (bytes) when it is set. */
+export function meekoMaxRequestBodySize(env: unknown, configured: number | undefined): number | undefined {
+	const value = envString(env, 'MEEKO_MAX_REQUEST_BODY_SIZE')
+	if (value === undefined) return configured
+	if (!/^[1-9]\d*$/.test(value) || !Number.isSafeInteger(Number(value))) throw new RangeError(`MEEKO_MAX_REQUEST_BODY_SIZE must be a positive integer of bytes, not ${JSON.stringify(value)}`)
+	return Number(value)
+}
+
 /** `server.workers` of a build output, or `MEEKO_WORKERS` when it is set. */
 export function meekoWorkers(env: unknown, configured: number | 'auto'): number | 'auto' {
 	const value = envString(env, 'MEEKO_WORKERS')

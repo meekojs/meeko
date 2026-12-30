@@ -251,6 +251,16 @@ export type MeekoServerConfig =
 			 */
 			readonly idleTimeout?: number
 			/**
+			 * Bytes del cuerpo más grande que Bun acepta (`Bun.serve({ maxRequestBodySize })`); a uno mayor
+			 * responde `413` antes de llegar a la aplicación. Un entero positivo. Por defecto, 128 MiB;
+			 * `MEEKO_MAX_REQUEST_BODY_SIZE` lo sustituye al arrancar. Súbelo para una ruta que lee
+			 * `request.body` en stream, sin guardarlo entero en memoria. Vale para todas las rutas: las que
+			 * declaran `body` o `form` conservan `bodyLimit`, que no pasa de 128 MiB, pero la que lee
+			 * `request` por su cuenta, también con `text()` o `json()`, debe comprobar su propio máximo.
+			 * @since 2.18.0
+			 */
+			readonly maxRequestBodySize?: number
+			/**
 			 * Milisegundos que el servidor espera, tras `SIGINT` o `SIGTERM`, a que terminen las
 			 * peticiones en curso antes de cortar sus conexiones. Los WebSocket de Socket no cuentan: se
 			 * cierran al empezar, con el código 1001. Un entero entre 0 y 2147483647. Por defecto, 8000,

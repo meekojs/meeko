@@ -262,6 +262,7 @@ export async function loadMeekoConfig(projectRoot: string): Promise<MeekoConfig>
 		if (server.workers !== undefined) validateServerWorkers(server.adapter as string, server.workers, file)
 		if (server.shutdownTimeout !== undefined) validateShutdownTimeout(server.adapter as string, server.shutdownTimeout, file)
 		if (server.idleTimeout !== undefined) validateIdleTimeout(server.adapter as string, server.idleTimeout, file)
+		if (server.maxRequestBodySize !== undefined) validateMaxRequestBodySize(server.adapter as string, server.maxRequestBodySize, file)
 		if (server.secureDefaults !== undefined) {
 			if (server.adapter === 'static') throw new TypeError(`${file}: server.secureDefaults sólo se aplica a los adaptadores con servidor; el adaptador static escribe las cabeceras de server.contentSecurityPolicy y server.headers`)
 			if (typeof server.secureDefaults !== 'boolean') throw new TypeError(`${file}: server.secureDefaults debe ser un booleano`)
@@ -464,6 +465,12 @@ function validateShutdownTimeout(adapter: string, timeout: unknown, file: string
 function validateIdleTimeout(adapter: string, timeout: unknown, file: string): void {
 	if (adapter !== 'bun') throw new TypeError(`${file}: server.idleTimeout sólo se aplica al adaptador bun`)
 	if (!Number.isSafeInteger(timeout) || (timeout as number) < 0 || (timeout as number) > 255) throw new TypeError(`${file}: server.idleTimeout debe ser un entero de segundos entre 0 y 255`)
+}
+
+/** Checks `server.maxRequestBodySize`: a whole number of bytes, and only with the bun adapter. */
+function validateMaxRequestBodySize(adapter: string, bytes: unknown, file: string): void {
+	if (adapter !== 'bun') throw new TypeError(`${file}: server.maxRequestBodySize sólo se aplica al adaptador bun; node y deno no limitan el cuerpo`)
+	if (!Number.isSafeInteger(bytes) || (bytes as number) < 1) throw new TypeError(`${file}: server.maxRequestBodySize debe ser un entero positivo de bytes`)
 }
 
 /** Checks the options of `server: { adapter: "static" }`. */
