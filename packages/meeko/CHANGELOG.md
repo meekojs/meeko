@@ -1,5 +1,9 @@
 # Cambios de Meeko
 
+## Sin publicar
+
+- **Los comentarios `<!--email_off-->` y `<!--/email_off-->` de una plantilla llegan al HTML.** Son los que piden a Cloudflare que no reescriba los correos que hay entre ellos; el compilador los vaciaba, como a cualquier otro comentario, y el correo reescrito rompía la hidratación de la página ([#1138](https://github.com/meekojs/meeko/issues/1138)).
+
 ## 2.17.0 — 2026-12-29
 
 - **Una pestaña abierta antes de un despliegue ya no pinta los datos de la compilación nueva con su código anterior.** El payload dice de qué compilación es; si al navegar no coincide con la del documento, el destino carga como documento. Un refresco de datos no recarga la página, para no perder lo que alguien tenga a medias. Antes el render podía fallar con `Cannot read properties of undefined` si cambiaba lo que exporta `<script server>` ([#1237](https://github.com/meekojs/meeko/issues/1237)).

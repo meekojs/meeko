@@ -70,11 +70,19 @@ export function* templateElements(root: TemplateNode): Generator<TemplateNode> {
 	yield* walk(root)
 }
 
+/**
+ * Comments whose text reaches the HTML; the others are written empty. Cloudflare rewrites the emails
+ * of the HTML it serves, which breaks hydration, except between these two.
+ */
+const keptComments: ReadonlySet<string> = new Set(['email_off', '/email_off'])
+
 interface ParsedNode {
 	nodeName: string
 	tagName?: string
 	namespaceURI?: string
 	value?: string
+	/** Text of a comment. */
+	data?: string
 	attrs?: Array<{ name: string; value: string }>
 	childNodes?: ParsedNode[]
 	content?: { childNodes?: ParsedNode[] }
@@ -207,6 +215,8 @@ function normalize(node: ParsedNode, context: NormalizeContext): TemplateNode {
 		result.componentName = componentName
 	}
 	if (node.value !== undefined) result.value = node.value
+	const keptComment = node.nodeName === '#comment' ? node.data?.trim() : undefined
+	if (keptComment !== undefined && keptComments.has(keptComment)) result.value = keptComment
 	if (attrs !== undefined) result.attrs = attrs
 	if (node.childNodes !== undefined) {
 		result.childNodes = normalizeChildren(node.childNodes, context)
