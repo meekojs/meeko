@@ -1,3 +1,4 @@
+import ts from '@typescript/typescript6'
 import assert from 'node:assert/strict'
 import { execFile } from 'node:child_process'
 import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises'
@@ -62,9 +63,9 @@ test('server contract generator emits shared-only API/RPC client types', async (
 		assert.equal(generated.apiCount, 3)
 		assert.equal(generated.rpcCount, 1)
 		const declaration = await readFile(generated.types, 'utf8')
-		assert.match(declaration, /"users\.byId": \{ get: import\("@meekojs\/meeko\/framework"\)\.ApiOperation/)
+		assert.match(declaration, /"users\.byId": \{ get: \{ readonly params: __Input</)
 		assert.match(declaration, /"users": \{ get: [^\n]+; post: [^\n]+ \};/)
-		assert.match(declaration, /"users\.get": import\("@meekojs\/meeko\/framework"\)\.RpcOperation/)
+		assert.match(declaration, /"users\.get": \{ readonly input: __Input</)
 		assert.doesNotMatch(declaration, /server[\\/]api|server[\\/]rpc|server[\\/]services/)
 		const publicManifest = JSON.parse(await readFile(generated.manifest, 'utf8')) as { api: Array<{ clientKey: string }>; rpc: Array<{ id: string }> }
 		assert.equal(publicManifest.api.length, 3)
@@ -105,6 +106,37 @@ rpc.users.get({ wrong: true });
 	}
 })
 
+test('a call to the generated clients does not resolve the schemas of the other routes', async () => {
+	const root = await fixture()
+	try {
+		const schema = (output: string): string => `type Count<N extends number, Items extends unknown[] = []> = Items["length"] extends N ? { total: N } : Count<N, [...Items, 0]>;
+export const reportSchema = { "~standard": { version: 1 as const, types: undefined as unknown as { input: undefined; output: ${output} }, validate: (value: unknown) => ({ value: value as ${output} }) } };\n`
+		const report = join(root, 'shared', 'schemas', 'report.ts')
+		await writeFile(report, schema('{ total: 1 }'))
+		await writeFile(join(root, 'server', 'api', 'report.get.ts'), 'import { defineApiRoute } from "@meekojs/meeko/server";\nimport { reportSchema } from "../../shared/schemas/report.js";\nexport default defineApiRoute({ response: reportSchema, handler: async () => ({ total: 1 as const }) });')
+		await writeFile(join(root, 'server', 'rpc', 'report.ts'), 'import { defineRpc } from "@meekojs/meeko/server";\nimport { reportSchema } from "../../shared/schemas/report.js";\nexport default defineRpc({ output: reportSchema, handler: async () => ({ total: 1 as const }) });')
+		await generateServerContracts(root)
+		const consumer = join(root, 'consumer.ts')
+		/** What the checker works out for some calls when the schema of the report is `output`. */
+		const work = async (calls: string, output: string): Promise<number> => {
+			await writeFile(report, schema(output))
+			await writeFile(consumer, `import { api, rpc } from "./.meeko/generated/clients.client.js";\n${calls}\n`)
+			const program = ts.createProgram([consumer], { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Bundler, strict: true, skipLibCheck: true, noEmit: true, types: [] })
+			assert.deepEqual(
+				program.getSemanticDiagnostics(program.getSourceFile(consumer)).map(({ messageText }) => messageText),
+				[],
+			)
+			return program.getInstantiationCount()
+		}
+		const others = 'export const name: string = (await api.users({ id: "1" }).get()).name + (await rpc.users.get({ id: "1" })).name;'
+		assert.equal(await work(others, 'Count<400>'), await work(others, '{ total: 1 }'))
+		const both = 'export const total: number = (await api.report.get()).total + (await rpc.report()).total;'
+		assert.ok((await work(both, 'Count<400>')) > (await work(both, '{ total: 1 }')))
+	} finally {
+		await removeDirectory(root)
+	}
+})
+
 test('server contract generator types an RPC without input or output and marks it in the manifest', async () => {
 	const root = await fixture()
 	try {
@@ -118,8 +150,8 @@ export default defineRpc({ output: userSchema, handler: async () => ({ id: "1", 
 		await writeFile(join(root, 'server', 'rpc', 'auth', 'logout.ts'), `import { defineRpc } from "@meekojs/meeko/server";\nexport default defineRpc({ handler: async () => {} });`)
 		const generated = await generateServerContracts(root)
 		const declaration = await readFile(generated.types, 'utf8')
-		assert.match(declaration, /"auth\.me": import\("@meekojs\/meeko\/framework"\)\.RpcOperation<undefined, __Output<[^>]+\["userSchema"\]>>/)
-		assert.match(declaration, /"auth\.logout": import\("@meekojs\/meeko\/framework"\)\.RpcOperation<undefined, null>/)
+		assert.match(declaration, /"auth\.me": \{ readonly input: undefined; readonly output: __Output<[^>]+\["userSchema"\]> \}/)
+		assert.match(declaration, /"auth\.logout": \{ readonly input: undefined; readonly output: null \}/)
 		const publicManifest = JSON.parse(await readFile(generated.manifest, 'utf8')) as { rpc: Array<{ id: string; input?: false }> }
 		assert.deepEqual(
 			publicManifest.rpc.map(({ id, input }) => [id, input]),
@@ -387,8 +419,8 @@ export default defineApiRoute({ params: userIdParams, status: 204, handler: asyn
 		)
 		const generated = await generateServerContracts(root)
 		const declaration = await readFile(generated.types, 'utf8')
-		assert.match(declaration, /post: import\("@meekojs\/meeko\/framework"\)\.ApiOperation<undefined, undefined, __Input<[^>]+\["createUserBody"\]>, __Output<[^>]+\["userSchema"\]>>/)
-		assert.match(declaration, /delete: import\("@meekojs\/meeko\/framework"\)\.ApiOperation<__Input<[^>]+\["userIdParams"\]>, undefined, undefined, undefined>/)
+		assert.match(declaration, /post: \{ readonly params: undefined; readonly query: undefined; readonly body: __Input<[^>]+\["createUserBody"\]>; readonly output: __Output<[^>]+\["userSchema"\]> \}/)
+		assert.match(declaration, /delete: \{ readonly params: __Input<[^>]+\["userIdParams"\]>; readonly query: undefined; readonly body: undefined; readonly output: undefined \}/)
 		const publicManifest = await readFile(generated.manifest, 'utf8')
 		assert.doesNotMatch(publicManifest, /status/)
 		const serverClients = await readFile(join(root, '.meeko', 'generated', 'clients.server.ts'), 'utf8')
@@ -514,7 +546,7 @@ void getUserInput;`,
 		)
 		const generated = await generateServerContracts(root)
 		const declaration = await readFile(generated.types, 'utf8')
-		assert.match(declaration, /"users\.list": import\("@meekojs\/meeko\/framework"\)\.RpcOperation<__Input<typeof import\("\.\/contract-schemas\/rpc\.users\.list\.input\.js"\)\["schema"\]>, __Output<typeof import\("\.\/contract-schemas\/rpc\.users\.list\.output\.js"\)\["schema"\]>>/)
+		assert.match(declaration, /"users\.list": \{ readonly input: __Input<typeof import\("\.\/contract-schemas\/rpc\.users\.list\.input\.js"\)\["schema"\]>; readonly output: __Output<typeof import\("\.\/contract-schemas\/rpc\.users\.list\.output\.js"\)\["schema"\]> \}/)
 		const composed = join(root, '.meeko', 'types', 'contract-schemas')
 		assert.equal(
 			await readFile(join(composed, 'rpc.users.list.output.ts'), 'utf8'),
@@ -638,7 +670,7 @@ test('server contract generator types an MCP server as a Response route and refu
 export default defineMcpServer({ name: "shop", version: "1.0.0", authorize: () => true, tools: {} });`
 		await writeFile(join(root, 'server/api/mcp.post.ts'), source)
 		const generated = await generateServerContracts(root)
-		assert.match(await readFile(generated.types, 'utf8'), /"mcp": \{ post: import\("@meekojs\/meeko\/framework"\)\.ApiOperation<undefined, undefined, undefined, Response> \}/)
+		assert.match(await readFile(generated.types, 'utf8'), /"mcp": \{ post: \{ readonly params: undefined; readonly query: undefined; readonly body: undefined; readonly output: Response \} \}/)
 
 		await writeFile(join(root, 'server/api/mcp.get.ts'), source)
 		await assert.rejects(generateServerContracts(root), /defineMcpServer va en un handler POST/)
@@ -679,8 +711,8 @@ test('server contract generator accepts the schemas of the shared/ of a layer', 
 		assert.equal(generated.apiCount, 4)
 		assert.equal(generated.rpcCount, 2)
 		const declaration = await readFile(generated.types, 'utf8')
-		assert.match(declaration, /"products\.total": \{ get: import\("@meekojs\/meeko\/framework"\)\.ApiOperation<undefined, undefined, undefined, __Output<typeof import\("[^"]*layers\/shop\/shared\/schemas\/products\.js"\)\["productsResponse"\]>>/)
-		assert.match(declaration, /"products\.get": import\("@meekojs\/meeko\/framework"\)\.RpcOperation<__Input<typeof import\("[^"]*products\.js"\)\["productsInput"\]>/)
+		assert.match(declaration, /"products\.total": \{ get: \{ readonly params: undefined; readonly query: undefined; readonly body: undefined; readonly output: __Output<typeof import\("[^"]*layers\/shop\/shared\/schemas\/products\.js"\)\["productsResponse"\]> \}/)
+		assert.match(declaration, /"products\.get": \{ readonly input: __Input<typeof import\("[^"]*products\.js"\)\["productsInput"\]>/)
 	} finally {
 		await removeDirectory(root)
 	}
