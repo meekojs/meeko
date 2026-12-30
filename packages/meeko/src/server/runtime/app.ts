@@ -21,7 +21,6 @@ import type { RequestContext } from './request-context'
 import type { SessionManager } from './sessions'
 import type { SessionDefaults } from './zero-config'
 
-import { escapeHtml } from '../../core/server'
 import { mergeDocumentConfigs, normalizeDocumentConfig } from '../../shared/head'
 import { CLIENT_ERRORS_PATH, isAccessRefusal, MONITORING_META_NAME, VITALS_META_NAME } from '../../shared/monitoring'
 import { POWERED_BY_HEADER, POWERED_BY_NAME } from '../../shared/powered-by'
@@ -47,6 +46,7 @@ import { createRequestScope, registerProcessErrors } from './process-errors'
 import { publicRateLimitOptions } from './rate-limit'
 import { buildRequestContext } from './request-context'
 import { requestStore, withRequestStore } from './request-store'
+import { createRouteStylesheets, stylesheetLinks } from './route-stylesheets'
 import { allowDevHosts, type Authenticator, createDisabledSessions, sessionsDisabled, setAuthenticator } from './sessions'
 import { createSessionDefaults, warnIgnoredSessionEnv } from './zero-config'
 
@@ -85,6 +85,17 @@ export interface ClientAssets {
 	 * @since 1.13.0
 	 */
 	readonly modulePreload?: {
+		readonly files: readonly string[]
+		readonly modules: Readonly<Record<string, readonly number[]>>
+	}
+	/**
+	 * Hojas que importa el `<script>` de esos módulos o el de los componentes que usan, con el mismo
+	 * formato que {@link ClientAssets.modulePreload} y sin las de {@link ClientAssets.css}. El
+	 * documento de cada ruta enlaza las suyas en `<head>`, antes de los `<style>` de los componentes.
+	 * `meeko build` lo escribe; sin él, llegan con el JavaScript de la ruta.
+	 * @since 2.18.0
+	 */
+	readonly stylesheets?: {
 		readonly files: readonly string[]
 		readonly modules: Readonly<Record<string, readonly number[]>>
 	}
@@ -729,10 +740,10 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 				return errorResponse(error, requestId)
 			}
 		}
-		// The page handler adds the `modulepreload` links of each document, with its nonce.
+		// The page handler adds the stylesheets of each route and the `modulepreload` links of each document, with its nonce.
 		// With monitoring, the page says where the browser sends its errors.
 		const monitoringTags = (clientErrors ? `<meta name="${MONITORING_META_NAME}" content="${CLIENT_ERRORS_PATH}">` : '') + (performanceMonitor ? `<meta name="${VITALS_META_NAME}" content="${performanceMonitor.sample}">` : '')
-		const clientHead = manifest.client.css.map((href) => `<link rel="stylesheet" href="${escapeHtml(href)}">`).join('') + monitoringTags
+		const clientHead = stylesheetLinks(manifest.client.css) + monitoringTags
 		// The host's document configuration refines the one baked into the build.
 		const documentConfig = mergeDocumentConfigs(normalizeDocumentConfig(manifest.document, 'manifest.document'), options.document?.config)
 		const document: DocumentOptions = {
@@ -762,6 +773,7 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 			onError: reportError,
 			clientEntry: manifest.client.entry,
 			modulePreload: createModulePreload(manifest.client),
+			routeStylesheets: createRouteStylesheets(manifest.client),
 			document,
 			// A `<MeekoTeleport>` without its target fails the render in development.
 			production: options.production,
