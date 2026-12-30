@@ -130,12 +130,12 @@ test('loadMeekoConfig accepts server.workers only as a positive integer or "auto
 	}
 })
 
-test('loadMeekoConfig accepts server.shutdownTimeout only as milliseconds of the node and bun adapters', async () => {
+test('loadMeekoConfig accepts server.shutdownTimeout only as milliseconds of the node, bun and deno adapters', async () => {
 	const root = await mkdtemp(join(tmpdir(), 'meeko-config-shutdown-'))
 	try {
 		const file = join(root, 'meeko.config.mjs')
 		for (const timeout of ['0', '120000', '2147483647']) {
-			for (const adapter of ['node', 'bun']) {
+			for (const adapter of ['node', 'bun', 'deno']) {
 				await writeFile(file, `export default { server: { adapter: "${adapter}", shutdownTimeout: ${timeout} } };\n`)
 				assert.deepEqual((await loadMeekoConfig(root)).server, { adapter, shutdownTimeout: JSON.parse(timeout) })
 			}
@@ -145,8 +145,7 @@ test('loadMeekoConfig accepts server.shutdownTimeout only as milliseconds of the
 			['{ adapter: "node", shutdownTimeout: 1.5 }', /server\.shutdownTimeout debe ser un entero de milisegundos/],
 			['{ adapter: "node", shutdownTimeout: "10s" }', /server\.shutdownTimeout debe ser un entero de milisegundos/],
 			['{ adapter: "node", shutdownTimeout: 2147483648 }', /server\.shutdownTimeout debe ser un entero de milisegundos/],
-			['{ adapter: "deno", shutdownTimeout: 5000 }', /server\.shutdownTimeout sólo se aplica a los adaptadores node y bun/],
-			['{ adapter: "cloudflare", shutdownTimeout: 5000 }', /server\.shutdownTimeout sólo se aplica a los adaptadores node y bun/],
+			['{ adapter: "cloudflare", shutdownTimeout: 5000 }', /server\.shutdownTimeout sólo se aplica a los adaptadores node, bun y deno/],
 		] as const) {
 			await writeFile(file, `export default { server: ${server} };\n`)
 			await assert.rejects(loadMeekoConfig(root), error, server)

@@ -28,7 +28,9 @@ export type PageBodyHead = PageHead | (() => PageHead)
 
 /**
  * Cómo ven el `<script>` y la plantilla de una página un export de su código de nivel superior de
- * servidor: el valor ya esperado, tal como llega en el payload y de sólo lectura en profundidad.
+ * servidor: el valor ya esperado, tal como llega en el payload y de sólo lectura en profundidad. Es el
+ * tipo de los datos de página: decláralo en el componente o composable que los recibe, porque un tipo
+ * mutable, como el que infiere un schema, no los acepta.
  *
  * @typeParam T Tipo del export en el bloque `<script server>`.
  * @since 1.1.0
@@ -40,6 +42,14 @@ export type PageBodyHead = PageHead | (() => PageHead)
  * // { readonly name: string; readonly tags: { readonly [n: number]: string; ... } }
  * declare const user: User;
  * const first = user.tags[0];
+ * ```
+ * @example
+ * ```ts
+ * // La prop de un componente que recibe los datos que cargó la página.
+ * import type { ServerData } from "@meekojs/meeko/framework";
+ *
+ * interface Store { id: string; tags: string[] }
+ * export interface Props { stores: ServerData<Store[]> }
  * ```
  */
 export type ServerData<T> = T extends string | number | boolean | bigint | symbol | null | undefined ? T : T extends Deferred<infer U> ? Deferred<ServerData<U>> : T extends (...args: never[]) => unknown ? T : T extends object ? { readonly [K in keyof T]: ServerData<T[K]> } : T
