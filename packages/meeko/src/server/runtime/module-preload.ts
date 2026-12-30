@@ -19,6 +19,18 @@ export function documentModules(routes: readonly RouteRecord[], errorPage?: Erro
 	return [...routes.flatMap((route) => [...hydrationModules(route), ...(route.error ? [route.error] : [])]), ...(errorPage ? hydrationModules(errorPage) : [])]
 }
 
+/** The URLs that a table of {@link ClientAssets} gives to `modules`, without repeating any nor those of `known`. */
+export function moduleFiles(table: ClientAssets['modulePreload'], modules: readonly string[], known: ReadonlySet<string>): string[] {
+	const found = new Set<string>()
+	for (const module of table ? modules : []) {
+		for (const index of table!.modules[module] ?? []) {
+			const url = table!.files[index]
+			if (url !== undefined && !known.has(url)) found.add(url)
+		}
+	}
+	return [...found]
+}
+
 /**
  * The `modulepreload` URLs of a document. `entry` are the static imports of the client entry, which
  * every document needs before anything runs, announced in the `<head>`. `route` are those of the
@@ -46,14 +58,7 @@ export function createModulePreload(client: ClientAssets): (record?: RouteRecord
 		if (!record) return entryOnly
 		let links = cache.get(record)
 		if (!links) {
-			const found = new Set<string>()
-			for (const module of hydrationModules(record)) {
-				for (const index of graph.modules[module] ?? []) {
-					const url = graph.files[index]
-					if (url !== undefined && !entry.has(url)) found.add(url)
-				}
-			}
-			links = { entry: client.preload, route: [...found] }
+			links = { entry: client.preload, route: moduleFiles(graph, hydrationModules(record), entry) }
 			cache.set(record, links)
 		}
 		return links
