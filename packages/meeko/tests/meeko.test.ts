@@ -599,6 +599,35 @@ test('los estilos con ámbito rechazan :global sin selector o en posiciones ambi
 	}
 })
 
+test('un <style> sin scoped desenvuelve :global(...)', () => {
+	const styled = (rules: string) => compile(`<template><p>x</p></template><style>${rules}</style>`, 'Global.meeko')
+	const cases: Array<[string, string]> = [
+		[':global(.b) { color: red; }', '.b { color: red; }'],
+		['.a > :global( .b .c ):hover, :GLOBAL(p) { color: red; }', '.a > .b .c:hover, p { color: red; }'],
+		['.a { & :global(.b) { color: red; } }', '.a { & .b { color: red; } }'],
+		['/* :global(.b) */ .a { color: red; }', '/* :global(.b) */ .a { color: red; }'],
+		['.a { color: red; ', '.a { color: red; '],
+	]
+	for (const [input, expected] of cases) {
+		const { css, warnings } = styled(input)
+		assert.equal(css, expected, input)
+		assert.equal(warnings, undefined, input)
+	}
+})
+
+test('un <style> sin scoped conserva y avisa de un :global que no se puede desenvolver', () => {
+	for (const rules of [':global .b {}', ':global(.b, .c) {}', '.a:not(:global(.b)) {}', '.a {} :global(.b) { color: red;']) {
+		const source = `<template><p>x</p></template>\r\n<style>\r\n.ok {}\r\n${rules}\r\n</style>`
+		const { css, warnings } = compile(source, 'Global.meeko')
+		assert.ok(css.includes(rules), rules)
+		assert.deepEqual(
+			warnings?.map(({ code, severity, location }) => [code, severity, location.line, location.offset]),
+			[['MEEK019', 'warning', 4, source.indexOf(':global')]],
+			rules,
+		)
+	}
+})
+
 test('SSR e hidratación coinciden con expresiones de texto anidadas', { timeout: 35_000 }, async () => {
 	const fixture = resolve('tests/fixtures/NestedInterpolation.meeko')
 	assert.deepEqual(await checkSource(await readFile(fixture, 'utf8'), fixture), [])

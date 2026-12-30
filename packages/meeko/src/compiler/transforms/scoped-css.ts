@@ -5,6 +5,8 @@ import type { ScopeTargets } from './scope-targets'
 
 import { compoundsOf, scopeTargets } from './scope-targets'
 
+type Fail = (message: string, node: selectorParser.Node) => never
+
 export function scopeCss(css: string, scopeAttribute: string): { css: string; targets: ScopeTargets } {
 	const root = postcss.parse(css)
 	const globalSubjects = new GlobalSubjects()
@@ -24,6 +26,36 @@ export function scopeCss(css: string, scopeAttribute: string): { css: string; ta
 		}).processSync(rule.selector)
 	})
 	return { css: root.toString(), targets: scopeTargets(root, scopeAttribute) }
+}
+
+/**
+ * Desenvuelve los `:global(...)` de un `<style>` sin `scoped`, donde todo ya es global: el navegador
+ * no conoce ese selector y descartaría la regla. Uno mal escrito se queda como está y sale en
+ * `invalid`; no es un error porque antes compilaba.
+ */
+export function unwrapGlobalCss(css: string): { css: string; invalid: postcss.CssSyntaxError[] } {
+	const invalid: postcss.CssSyntaxError[] = []
+	if (!/:global/i.test(css)) return { css, invalid }
+	try {
+		const root = postcss.parse(css)
+		root.walkRules(/:global/i, (rule) => {
+			const fail = (message: string, node: selectorParser.Node): never => {
+				throw rule.error(message, { index: node.sourceIndex })
+			}
+			try {
+				rule.selector = selectorParser((selectors) => {
+					selectors.each((selector) => unwrapGlobals(globalPseudos(selector, fail)))
+				}).processSync(rule.selector)
+			} catch (error) {
+				if (!(error instanceof postcss.CssSyntaxError)) throw error
+				invalid.push(error)
+			}
+		})
+		return { css: root.toString(), invalid }
+	} catch (error) {
+		if (!(error instanceof postcss.CssSyntaxError)) throw error
+		return { css, invalid: [error] }
+	}
 }
 
 /**
@@ -61,15 +93,8 @@ export function isGlobalCompound(compound: readonly selectorParser.Node[], globa
  * atributo. Tampoco si ese último compuesto lleva un `&` global: el selector del padre ya dice
  * hasta dónde llega.
  */
-function scopeSelector(selector: selectorParser.Selector, scopeAttribute: string, globalNesting: boolean, fail: (message: string, node: selectorParser.Node) => never): void {
-	const globals: selectorParser.Pseudo[] = []
-	selector.walkPseudos((pseudo) => {
-		if (!isGlobalPseudo(pseudo)) return
-		if (pseudo.parent !== selector) fail(':global(<selector>) debe ir en el nivel superior de un selector, no dentro de otra pseudoclase', pseudo)
-		if (pseudo.nodes.length > 1) fail(':global(...) admite un solo selector; escribe un :global(<selector>) por cada selector de la lista', pseudo)
-		if (!pseudo.nodes[0]?.nodes.some((node) => node.type !== 'comment')) fail(':global necesita un selector como argumento; usa :global(<selector>)', pseudo)
-		globals.push(pseudo)
-	})
+function scopeSelector(selector: selectorParser.Selector, scopeAttribute: string, globalNesting: boolean, fail: Fail): void {
+	const globals = globalPseudos(selector, fail)
 	const scoped = compoundsOf(selector.nodes)
 		.filter((compound) => compound.length > 0 && !compound.some(isGlobalPseudo))
 		.at(-1)
@@ -79,10 +104,27 @@ function scopeSelector(selector: selectorParser.Selector, scopeAttribute: string
 		if (pseudoElement) selector.insertBefore(pseudoElement, attribute)
 		else selector.insertAfter(scoped.at(-1)!, attribute)
 	}
+	unwrapGlobals(globals)
+}
+
+function unwrapGlobals(globals: readonly selectorParser.Pseudo[]): void {
 	for (const pseudo of globals) {
 		const inner = pseudo.nodes[0]!.nodes.slice()
 		inner[0]!.rawSpaceBefore = pseudo.rawSpaceBefore
 		inner.at(-1)!.rawSpaceAfter = pseudo.rawSpaceAfter
 		pseudo.replaceWith(...inner)
 	}
+}
+
+/** Los `:global(...)` de un selector; llama a `fail` con el primero mal escrito. */
+function globalPseudos(selector: selectorParser.Selector, fail: Fail): selectorParser.Pseudo[] {
+	const globals: selectorParser.Pseudo[] = []
+	selector.walkPseudos((pseudo) => {
+		if (!isGlobalPseudo(pseudo)) return
+		if (pseudo.parent !== selector) fail(':global(<selector>) debe ir en el nivel superior de un selector, no dentro de otra pseudoclase', pseudo)
+		if (pseudo.nodes.length > 1) fail(':global(...) admite un solo selector; escribe un :global(<selector>) por cada selector de la lista', pseudo)
+		if (!pseudo.nodes[0]?.nodes.some((node) => node.type !== 'comment')) fail(':global necesita un selector como argumento; usa :global(<selector>)', pseudo)
+		globals.push(pseudo)
+	})
+	return globals
 }

@@ -106,7 +106,7 @@ export const builtins: readonly BuiltinEntry[] = [
 		description: [
 			'Estilos globales que viven junto al componente. Sin `scoped`, el bloque pasa por el mismo PostCSS que `app/styles/main.css` y se aplica a **toda la página**, no sólo a la plantilla del componente: alcanza a los hijos y al contenido de `html="..."`, y una `.card` de este bloque afecta a la `.card` de cualquier otro componente.',
 			'',
-			'Vite lo empaqueta con el componente: el SSR lo enlaza en las páginas que usan el componente y la navegación cliente lo carga con su ruta. Una vez cargado sigue aplicándose al navegar a otras rutas, y su orden frente a otras hojas depende de cuándo se cargó. `:global(...)` sólo se transforma en `<style scoped>`; aquí llegaría tal cual al navegador.',
+			'Vite lo empaqueta con el componente: el SSR lo enlaza en las páginas que usan el componente y la navegación cliente lo carga con su ruta. Una vez cargado sigue aplicándose al navegar a otras rutas, y su orden frente a otras hojas depende de cuándo se cargó. Aquí todo ya es global, así que `:global(.x)` queda en `.x`; uno mal escrito se conserva y `meeko check` avisa con `MEEK019`.',
 			'',
 			'Úselo para estilos globales a propósito, con un prefijo propio. Para lo demás, `<style scoped>` con `:global(...)` alcanza a hijos y contenido de `html` sin perder el ámbito, y los estilos de toda la aplicación van mejor en `app/styles/main.css`.',
 		].join('\n'),

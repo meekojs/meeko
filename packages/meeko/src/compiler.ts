@@ -53,7 +53,7 @@ import { layoutShiftHints } from './compiler/transforms/layout-shift'
 import { dropLazyOnlyImports, lazyDirective, namespaceImports } from './compiler/transforms/lazy-load'
 import { PropAliasWriteError, rewriteLaterWrittenReads, rewritePropAliases } from './compiler/transforms/prop-aliases'
 import { propAliasReadsOnce, propsReadsOnce } from './compiler/transforms/props-reactivity'
-import { scopeCss } from './compiler/transforms/scoped-css'
+import { scopeCss, unwrapGlobalCss } from './compiler/transforms/scoped-css'
 import { analyzeServerScript, bindingIdentifiers, checkClientScript } from './compiler/transforms/server-script'
 import { earlyReads } from './compiler/transforms/setup-order'
 import { signalWithoutValueHints } from './compiler/transforms/signal-without-value'
@@ -3302,19 +3302,23 @@ export function compile(source: string, filename = 'anonymous.meeko', options: C
 	const pageData = serverScript?.body ? serverScript.exports : []
 	const componentId = createHash('sha256').update(filename).digest('hex').slice(0, 12)
 	const scopeAttribute = style?.attributes.some((attribute) => attribute.name === 'scoped') ? `data-meeko-s-${createHash('sha256').update(filename).digest('hex').slice(0, 8)}` : undefined
+	const styleErrorOffset = (error: postcss.CssSyntaxError): number => {
+		const lines = style!.content.split(/(?<=\r\n|\r(?!\n)|\n)/)
+		const prior = lines.slice(0, error.line! - 1).reduce((total, line) => total + line.length, 0)
+		return style!.contentStart + prior + error.column! - 1
+	}
 	let css: string
 	let targets: ScopeTargets = () => false
+	let invalidGlobals: readonly postcss.CssSyntaxError[] = []
 	try {
 		if (scopeAttribute) {
 			const scoped = scopeCss(style?.content ?? '', scopeAttribute)
 			css = scoped.css
 			targets = options.scopeAttribute === 'all' ? () => true : scoped.targets
-		} else css = style?.content ?? ''
+		} else ({ css, invalid: invalidGlobals } = unwrapGlobalCss(style?.content ?? ''))
 	} catch (error) {
 		if (error instanceof postcss.CssSyntaxError && style && error.line !== undefined && error.column !== undefined) {
-			const lines = style.content.split(/\r\n|\r|\n/)
-			const prior = lines.slice(0, error.line - 1).reduce((total, line) => total + line.length + 1, 0)
-			throw compileError(source, filename, 'MEEK019', error.reason, style.contentStart + prior + error.column - 1)
+			throw compileError(source, filename, 'MEEK019', error.reason, styleErrorOffset(error))
 		}
 		throw error
 	}
@@ -3545,6 +3549,8 @@ export function compile(source: string, filename = 'anonymous.meeko', options: C
 		...signalWithoutValueHints(source, filename, script.content, script.contentStart, parsed),
 		// MEEK160: `bind:html` on a native tag, which paints nothing.
 		...bindHtmlHints(source, filename, parsed),
+		// MEEK019: a `:global` that Meeko cannot unwrap in a `<style>` without `scoped`; the browser drops its rule.
+		...invalidGlobals.map((error): CompileDiagnostic => ({ code: 'MEEK019', filename, location: locate(source, styleErrorOffset(error)), severity: 'warning', message: error.reason })),
 		// MEEK159: `if:when`, the deprecated alias of `if`.
 		...conditionalAliasHints(source, filename, conditionalAliases),
 	]
