@@ -394,10 +394,10 @@ export function createDevAppReloader<T>(initial: T, replace: (prior: T, supersed
 
 /**
  * Dependency-scan globs that keep Vite's optimizer out of `.meeko`, where a
- * previous build leaves prerendered HTML. They are negated `optimizeDeps.entries`
- * patterns, relative to the Vite root.
+ * previous build leaves prerendered HTML, except `.meeko/generated`, which has the client entry.
+ * They are negated `optimizeDeps.entries` patterns, relative to the Vite root.
  */
-export const devScanIgnored: readonly string[] = ['!**/.meeko/**']
+export const devScanIgnored: readonly string[] = ['!**/.meeko/!(generated)/**']
 
 /**
  * The entry points of Meeko that the browser bundle of every app imports: the runtime of the
@@ -416,7 +416,7 @@ const runtimeEntryPoints: readonly string[] = ['@meekojs/meeko', '@meekojs/meeko
  * form; after an update of the packages it did so once per entry point. Only when Vite optimizes
  * Meeko (installed in `node_modules`, not linked from a workspace and not in
  * `optimizeDeps.exclude`): including them from a linked copy would bundle a second runtime. The
- * packages of the user are not listed: Meeko does not know which of them the pages import.
+ * packages of the user are not listed: `dependencyScanPlugin` finds which of them the pages import.
  */
 export function meekoOptimizeInclude(runtime: string, exclude: readonly string[] | undefined): string[] {
 	if (!runtime.replaceAll('\\', '/').includes('/node_modules/')) return []
