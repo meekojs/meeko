@@ -592,14 +592,29 @@ export interface SqlSessionStoreOptions {
 }
 
 /**
+ * `rateLimit` of a `SqlSessionStore`, required exactly when the one of its driver is. A mapped type over
+ * the driver keeps that, and `Pick` with a literal key makes it a base a class can extend. The
+ * intersection adds the optional member to a driver whose type has none.
+ */
+type SqlStoreRateLimit<Driver extends SqlSessionDriver> = Pick<{ readonly [Key in keyof (Driver & Pick<SqlSessionDriver, 'rateLimit'>)]: Key extends 'rateLimit' ? (key: string, windowMs: number) => Promise<RateLimitHit> : unknown }, 'rateLimit'>
+
+/** An empty class: it only gives `SqlSessionStore` the type above. */
+const RateLimitFromDriver = class {} as new <Driver extends SqlSessionDriver>() => SqlStoreRateLimit<Driver>
+
+/**
  * Store de sesiones SQL genérico y persistente: la aplicación aporta las sentencias mediante su
  * driver. Las filas caducadas se borran al leerlas. No notifica revocaciones a otras instancias.
- * Desde `1.7`, si el driver implementa `rateLimit`, los contadores de `rateLimit` viven en la base
- * de datos y los comparten todas las instancias.
+ * Desde `1.7`, si el driver implementa `rateLimit`, el store también: su `rateLimit(key, windowMs)`
+ * cuenta en la base de datos una petición de la ventana fija de `key`, y los límites los comparten
+ * todas las instancias. Sin él, se cuentan en la memoria de cada una, con un aviso en producción. Si
+ * el tipo del driver dice que lo tiene, como el de `createSqlDrivers`, el del store también, y éste
+ * sirve de `LoginGuardCounter`.
  * La duración propia de cada sesión (`SessionRecord.ttlMs`) se deduce de `expiresAt - createdAt`,
  * sin columna adicional.
  *
  * @typeParam T Datos de la aplicación en la sesión.
+ * @typeParam Driver Tipo del driver, que se deduce de él: decide si el store tiene `rateLimit`. Al
+ * escribir `T` a mano (`new SqlSessionStore<Data>(driver)`) no se deduce y `rateLimit` queda opcional.
  * @example
  * ```ts
  * export default defineServerRuntime(({ production, prerendering }) => ({
@@ -608,14 +623,8 @@ export interface SqlSessionStoreOptions {
  * ```
  * @see https://meekojs.com/docs/framework#sesiones-y-seguridad
  */
-export class SqlSessionStore<T = unknown> implements SessionStore<T> {
+export class SqlSessionStore<T = unknown, Driver extends SqlSessionDriver = SqlSessionDriver> extends RateLimitFromDriver<Driver> implements SessionStore<T> {
 	readonly persistent = true
-	/**
-	 * Cuenta una petición en la ventana fija `key` con `SqlSessionDriver.rateLimit` (desde `1.7`).
-	 * Sólo existe si el driver lo implementa; sin él, `rateLimit` cuenta en la memoria de cada
-	 * instancia y Meeko lo avisa una vez en producción.
-	 */
-	readonly rateLimit?: (key: string, windowMs: number) => Promise<RateLimitHit>
 	/**
 	 * Las sesiones activas de un usuario, con `SqlSessionDriver.listBySubject` (desde `1.15`). Sólo
 	 * existe si el driver implementa `listBySubject` y `revokeSubject`.
@@ -642,13 +651,15 @@ export class SqlSessionStore<T = unknown> implements SessionStore<T> {
 	 * función.
 	 */
 	constructor(
-		private readonly driver: SqlSessionDriver,
+		private readonly driver: Driver,
 		private readonly options: SqlSessionStoreOptions = {},
 	) {
+		super()
 		if (typeof driver.replace !== 'function' || typeof driver.revokeFamily !== 'function') throw new TypeError('SQL session driver requires atomic replace and family revocation')
 		if (driver.rateLimit !== undefined) {
 			if (typeof driver.rateLimit !== 'function') throw new TypeError('SQL session driver rateLimit must be a function')
-			this.rateLimit = (key, windowMs) => this.countRateLimit(key, windowMs)
+			// Typed by the base class, which a class member could not do: hence the assignment.
+			Object.assign(this, { rateLimit: (key: string, windowMs: number) => this.countRateLimit(key, windowMs) })
 		}
 		const listBySubject = driver.listBySubject
 		const revokeSubject = driver.revokeSubject

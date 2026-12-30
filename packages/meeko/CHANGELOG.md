@@ -3,6 +3,9 @@
 ## Sin publicar
 
 - **`form.maxFields` limita los campos de un envío nativo** de una ruta de API. Con más, responde `400 INVALID_FORM` y vuelve a su página, sin construir el objeto entero. Sin la opción no cambia nada: no hay máximo ([#1125](https://github.com/meekojs/meeko/issues/1125)).
+- **`verifyPassword` lee hashes scrypt en base64 normal,** con o sin relleno, como los que escribe `node:crypto` con `toString('base64')`: al migrar una aplicación con cuentas ya no hay que convertirlos, y antes el inicio de sesión fallaba con `TypeError`. `needsRehash` devuelve `true` para ellos. Los límites no cambian, y mezclar los dos alfabetos o un relleno incorrecto sigue siendo un hash inválido ([#1253](https://github.com/meekojs/meeko/issues/1253)).
+- **`SqlSessionStore` se acepta como `LoginGuardCounter` cuando su driver tiene `rateLimit`,** como el de `createSqlDrivers`, sin envolverlo ni aserciones. Con un driver que no lo tiene, o que puede no tenerlo, sigue siendo un error de tipos. Escribe `new SqlSessionStore(driver)`: con `<Data>` a mano el tipo no sale del driver ([#1256](https://github.com/meekojs/meeko/issues/1256)).
+- **`migrate` puede volver a la versión anterior de una aplicación.** Con `allowNewer: true` acepta las migraciones aplicadas que son posteriores a su último archivo, como las que quedan tras deshacer un despliegue. Sigue fallando si falta el archivo de una intermedia, si cambió su suma o si una pendiente es anterior a la última aplicada. Sin la opción no cambia nada ([#1257](https://github.com/meekojs/meeko/issues/1257)).
 
 ## 2.17.0 — 2026-12-29
 
