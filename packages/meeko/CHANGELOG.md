@@ -3,6 +3,7 @@
 ## Sin publicar
 
 - **`SqlSessionStore` se acepta como `LoginGuardCounter` cuando su driver tiene `rateLimit`,** como el de `createSqlDrivers`, sin envolverlo ni aserciones. Con un driver que no lo tiene, o que puede no tenerlo, sigue siendo un error de tipos. Escribe `new SqlSessionStore(driver)`: con `<Data>` a mano el tipo no sale del driver ([#1256](https://github.com/meekojs/meeko/issues/1256)).
+- **`migrate` puede volver a la versión anterior de una aplicación.** Con `allowNewer: true` acepta las migraciones aplicadas que son posteriores a su último archivo, como las que quedan tras deshacer un despliegue. Sigue fallando si falta el archivo de una intermedia, si cambió su suma o si una pendiente es anterior a la última aplicada. Sin la opción no cambia nada ([#1257](https://github.com/meekojs/meeko/issues/1257)).
 
 ## 2.17.0 — 2026-12-29
 
