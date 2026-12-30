@@ -59,22 +59,77 @@ export function claimDocumentLoad(browser: Window, url: string): boolean {
 /** How long a document load may take to replace the page before it is given up. */
 const LOAD_GRACE_MS = 10_000
 
+/** What shows that someone uses the page while the document that would replace it is on its way. */
+const USES = ['pointerdown', 'keydown', 'input'] as const
+
+/** A load of the current URL as a new document, which nobody asked for: the page stays usable until it comes. */
+export interface DocumentLoad {
+	/** Resolves if the new document is not coming, and this one stays. */
+	readonly settled: Promise<void>
+	/** Keeps this document. */
+	cancel(): void
+}
+
 /**
- * Loads the current URL as a new document, and resolves if that document has not come after
- * `LOAD_GRACE_MS`. `reload()` would repeat the POST that this one may answer, which no browser tells, so
- * it is only used for one from the HTTP cache: that one answers a GET, and may be out of date.
+ * Loads the current URL as a new document. It gives up, and this document stays as it was, when someone
+ * uses the page or leaves it meanwhile, since the new one would take away what they are doing; when
+ * `mayLeave` says no; and when the server has no better page or takes more than `LOAD_GRACE_MS`.
+ *
+ * The document is requested first with `fetch`: a copy in the HTTP cache, which names the files that are
+ * gone, would come back otherwise. `reload()` skips that copy too, but it would repeat the POST that this
+ * document may answer, and no browser tells whether it does.
  */
-export function loadDocumentAgain(browser: Window): Promise<void> {
+export function loadDocumentAgain(browser: Window & Pick<typeof globalThis, 'fetch'>, mayLeave: () => boolean): DocumentLoad {
 	const { location, history } = browser
-	const entry = browser.performance?.getEntriesByType?.('navigation')[0] as PerformanceNavigationTiming | undefined
-	if (entry && entry.transferSize === 0 && entry.decodedBodySize > 0 && entry.workerStart === 0) location.reload()
-	else {
-		const { href, pathname, search, hash } = location
+	const { href, pathname, search, hash } = location
+	const control = new AbortController()
+	const { signal } = control
+	let settle!: () => void
+	const settled = new Promise<void>((resolve) => (settle = resolve))
+	/** The browser is already loading the document. */
+	let leaving = false
+	/** The URL that this entry has while the document loads, when it is not its own. */
+	let provisional: string | undefined
+	const cancel = (): void => {
+		if (signal.aborted) return
+		control.abort()
+		browser.clearTimeout(timer)
+		if (leaving) browser.stop()
+		if (provisional !== undefined && location.href === provisional) history.replaceState(history.state, '', href)
+		settle()
+	}
+	const timer = browser.setTimeout(cancel, LOAD_GRACE_MS)
+	for (const use of USES) browser.addEventListener(use, cancel, { capture: true, passive: true, signal })
+	// Another load that the page starts goes first.
+	browser.addEventListener('beforeunload', () => void (leaving || cancel()), { signal })
+	browser.addEventListener(
+		'pagehide',
+		() => {
+			control.abort()
+			browser.clearTimeout(timer)
+			// Only the back/forward cache brings this document back.
+			browser.addEventListener('pageshow', settle, { once: true })
+		},
+		{ signal },
+	)
+	const request = async (): Promise<void> => {
+		const response = await browser.fetch(href, { cache: 'reload', credentials: 'same-origin', redirect: 'manual', headers: { accept: 'text/html' }, signal })
+		const useful = response.status < 500 && response.status !== 204 && response.status !== 205
+		// The browser keeps a copy only of a complete answer. One that it may not keep is requested again.
+		if (useful && !/\bno-store\b/.test(response.headers.get('cache-control') ?? '')) await response.arrayBuffer()
+		else void response.body?.cancel()
+		if (signal.aborted) return
+		if (!useful || !mayLeave()) return cancel()
+		leaving = true
 		// Loading the same URL with a fragment would only scroll to it.
-		if (hash) history.replaceState(history.state, '', `${pathname}${search ? `${search}&` : '?'}`)
+		if (hash) {
+			history.replaceState(history.state, '', `${pathname}${search ? `${search}&` : '?'}`)
+			provisional = location.href
+		}
 		location.replace(href)
 	}
-	return new Promise((resolve) => void browser.setTimeout(resolve, LOAD_GRACE_MS))
+	request().catch(cancel)
+	return { settled, cancel }
 }
 
 /**

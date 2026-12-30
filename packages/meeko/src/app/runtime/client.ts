@@ -8,6 +8,7 @@ import type { HydrationPayload } from './client-payload'
 import type { ComponentErrorHandler } from './component-errors'
 import type { DeferredInternals } from './deferred'
 import type { NavigationTrace } from './devtools-activity'
+import type { DocumentLoad } from './document-load'
 import type { BrowserLayoutWriter, LayoutSlot } from './layout'
 import type { LoadEnd } from './load-observer'
 import type { LiveRoute, NavigationState, RouteState } from './navigation'
@@ -741,6 +742,19 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 	const canReload = (url: string): boolean => browser.navigator?.onLine !== false && canClaimDocumentLoad(browser, url)
 	/** A recovery already asked for a document, which replaces this one. */
 	let documentRequested = false
+	/** The load of the current URL that is on its way, if any. */
+	let documentLoad: DocumentLoad | undefined
+	/** Asks for this URL as a new document; resolves if it does not come, and this one stays. */
+	const requestDocument = async (accepted: boolean): Promise<void> => {
+		documentRequested = true
+		documentLoad = loadDocumentAgain(browser, () => {
+			leaveGuards.letGo(accepted)
+			return accepted || !leaveGuards.blocking()
+		})
+		await documentLoad.settled
+		documentLoad = undefined
+		documentRequested = false
+	}
 	/** The load that replaces the document that is hydrating; settles if the new one does not come. */
 	let reloading: Promise<void> | undefined
 	/** `canReload` for the document that is hydrating, which nobody asked to leave: not if it was already used. */
@@ -748,11 +762,7 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 	const reloadFirst = (): Promise<void> | undefined => {
 		if (reloading) return reloading
 		if (!canReloadFirst() || !claimDocumentLoad(browser, initialUrl.href)) return undefined
-		documentRequested = true
-		return (reloading = loadDocumentAgain(browser).then(() => {
-			reloading = undefined
-			documentRequested = false
-		}))
+		return (reloading = requestDocument(false).then(() => void (reloading = undefined)))
 	}
 	/** `loadPage` before the page hydrates: what is missing loads the document again. If the new one does not come, the page goes on with what there is. */
 	const loadFirst = async (file: string): Promise<ClientComponent> => {
@@ -866,6 +876,8 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 	}
 	// Server middleware already guarded the first load of a client page.
 	let initialClientLoad = clientFirst
+	/** A navigation started: the first page may no longer be the one on screen. */
+	let navigated = false
 	let navigationCount = 0
 	const consumeStream = (lines: AsyncGenerator<string> | undefined, values: ReadonlyMap<number, DeferredInternals>, signal: AbortSignal | undefined): void => {
 		const receiver = deferredReceiver(values, reportDeferred)
@@ -1483,7 +1495,12 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 	 */
 	const recoverMissingChunk = (error: unknown, context: RenderContext, initialLoad: boolean): boolean => {
 		if (context.signal.aborted || !missesChunk(error)) return false
-		if (initialLoad && reloading) return true
+		if (initialLoad && reloading) {
+			void reloading.then(() => {
+				if (!disposed) reportNavigationError(browser, error, observeNavigationError)
+			})
+			return true
+		}
 		return loadTargetDocument(context, initialLoad, error)
 	}
 	const loadTargetDocument = (context: RenderContext, initialLoad: boolean, reason?: unknown): boolean => {
@@ -1501,13 +1518,12 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 		const navigation = navigationCount
 		browser.setTimeout(() => {
 			if (disposed || navigation !== navigationCount) return
-			documentRequested = true
-			loadDocument(() => {
-				if (browser.location.href !== target) return browser.location.replace(target)
-				void loadDocumentAgain(browser).then(() => {
-					documentRequested = false
-					if (!disposed && reason !== undefined) reportNavigationError(browser, reason, observeNavigationError)
-				})
+			if (browser.location.href !== target) {
+				documentRequested = true
+				return loadDocument(() => browser.location.replace(target))
+			}
+			void requestDocument(leaveAccepted).then(() => {
+				if (!disposed && reason !== undefined) reportNavigationError(browser, reason, observeNavigationError)
 			})
 		}, 0)
 		return true
@@ -1522,12 +1538,13 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 		// Its other components fail for the same reason while the new document arrives.
 		if (documentRequested) return true
 		if (pending.value || pageEdits.any() || leaveGuards.blocking() || !claimDocumentLoad(browser, browser.location.href)) return false
-		documentRequested = true
-		void loadDocumentAgain(browser).then(() => (documentRequested = false))
+		void requestDocument(false).then(() => {
+			if (!disposed) reportNavigationError(browser, error, observeNavigationError)
+		})
 		return true
 	}
 	// A stylesheet that the server linked fails without stopping anything: the page hydrates meanwhile.
-	stylesheets.onLinkedMissing(() => (browser.location.href === initialUrl.href ? reloadFirst() : undefined))
+	stylesheets.onLinkedMissing(() => (navigated || browser.location.href !== initialUrl.href || leaveGuards.blocking() ? undefined : reloadFirst()))
 	const releaseModuleRecovery = onFailedModuleLoad(recoverLazyChunk)
 	/** The browser brought this document back from its back/forward cache: the one it asked for is not coming. */
 	const onDocumentRestored = (event: PageTransitionEvent): void => {
@@ -1546,6 +1563,12 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 		if (dataPrefetch && dataPrefetch.key !== dataPrefetchKey(context.url)) discardDataPrefetch()
 		const initialLoad = initialClientLoad
 		initialClientLoad = false
+		if (!initialLoad) {
+			navigated = true
+			// The document of the page that the person leaves would come over the one they go to.
+			if (documentLoad) discardDataPrefetch()
+			documentLoad?.cancel()
+		}
 		pending.value = true
 		// Only a click passes its link: a programmatic navigation or a history traversal marks no link.
 		const link = clickedLink
@@ -1760,6 +1783,7 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 			leaveGuards.dispose()
 			pageEdits.dispose()
 			releaseModuleRecovery()
+			documentLoad?.cancel()
 			stylesheets.dispose()
 			browser.removeEventListener('pageshow', onDocumentRestored)
 			refreshControl?.abort()

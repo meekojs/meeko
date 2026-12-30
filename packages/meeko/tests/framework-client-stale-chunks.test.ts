@@ -45,6 +45,7 @@ async function withStaleTab(failure: unknown, run: (tab: StaleTab) => Promise<vo
 	browser.location.assign = (url: string) => void documents.push(['assign', url])
 	browser.location.replace = (url: string) => void documents.push(['replace', url])
 	browser.location.reload = () => void documents.push(['reload', browser.location.href])
+	Object.assign(browser, { fetch: async () => new Response('<!doctype html>'), stop() {} })
 	Object.defineProperty(browser.navigator, 'onLine', { value: online })
 	Object.defineProperty(browser.navigator, 'userActivation', { value: { hasBeenActive: interacted } })
 	const app = await mountClientApp({
@@ -391,13 +392,14 @@ interface FirstLoad {
 }
 
 /** The first load of `/start` in a tab, which `load` repeats as the documents that follow. */
-async function withFirstLoad(run: (tab: FirstLoad) => Promise<void>, { interacted = false, online = true, arrives = true } = {}): Promise<void> {
+async function withFirstLoad(run: (tab: FirstLoad) => Promise<void>, { interacted = false, online = true, arrives = true, answer = () => new Response('<!doctype html>') } = {}): Promise<void> {
 	const browser = new HappyWindow({ url: `${ORIGIN}/start` })
 	const errors: unknown[] = []
 	let reloads = 0
 	browser.location.replace = () => void reloads++
+	Object.assign(browser, { fetch: async () => answer(), stop() {} })
 	// The new document replaces the page before any timer; one that never comes lets them run out.
-	if (!arrives) browser.setTimeout = ((done: () => void) => setTimeout(done, 0)) as unknown as typeof browser.setTimeout
+	if (!arrives) browser.setTimeout = ((done: () => void) => setTimeout(done, 5)) as unknown as typeof browser.setTimeout
 	Object.defineProperty(browser.navigator, 'onLine', { value: online })
 	Object.defineProperty(browser.navigator, 'userActivation', { value: { hasBeenActive: interacted } })
 	const load: FirstLoad['load'] = async (loadPage) => {
@@ -466,14 +468,20 @@ test('the first load goes on with what there is when the new document never come
 		{ arrives: false },
 	))
 
-test('a document from the HTTP cache is validated again, instead of loading the same one', () =>
-	withFirstLoad(async ({ browser, load, reloads }) => {
-		let validated = 0
-		browser.location.reload = () => void validated++
-		Object.defineProperty(browser, 'performance', { value: { getEntriesByType: () => [{ transferSize: 0, decodedBodySize: 900, workerStart: 0 }] } })
-		await assert.rejects(load(withoutCode), /neither mounted nor failed/)
-		assert.deepEqual([validated, reloads()], [1, 0])
-	}))
+for (const [name, answer] of [
+	['no document', () => new Response(null, { status: 204 })],
+	['a failure', () => new Response('Bad gateway', { status: 502 })],
+	['nothing', () => Promise.reject(new TypeError('Failed to fetch'))],
+] as const) {
+	test(`the first load keeps its document when the server answers ${name}`, () =>
+		withFirstLoad(
+			async ({ load, reloads }) => {
+				assert.deepEqual(await load(withoutCode), { thrown: missingModule })
+				assert.equal(reloads(), 0)
+			},
+			{ answer: answer as () => Response },
+		))
+}
 
 for (const [name, options] of [
 	['someone already used', { interacted: true }],
