@@ -32,6 +32,8 @@ export interface NodeServerData {
 	readonly shutdownTimeout?: number
 	/** `server.idleTimeout` of the Bun output, in seconds. Missing in a build before 2.14. */
 	readonly idleTimeout?: number
+	/** `server.maxRequestBodySize` of the Bun output, in bytes; `MEEKO_MAX_REQUEST_BODY_SIZE` overrides it. Missing in a build before 2.18. */
+	readonly maxRequestBodySize?: number
 }
 
 /** Values only known after the client build; baked into the server bundle. */

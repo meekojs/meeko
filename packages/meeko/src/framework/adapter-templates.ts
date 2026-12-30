@@ -69,7 +69,7 @@ import { networkInterfaces } from "node:os";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createBunAssetReader, createBunServer } from "@meekojs/meeko/bun";
-import { listeningMessage, meekoEnv, meekoShutdownTimeout, meekoWorkers, serveReusePortWorkers, stopBunServer } from "@meekojs/meeko/internal";
+import { listeningMessage, meekoEnv, meekoMaxRequestBodySize, meekoShutdownTimeout, meekoWorkers, serveReusePortWorkers, stopBunServer } from "@meekojs/meeko/internal";
 import { handleProcessErrors } from "@meekojs/meeko/server";
 import type { PrerenderSource, PrerenderedPage } from "@meekojs/meeko/server";
 import { nodeServer } from "virtual:meeko-server-app";
@@ -114,13 +114,14 @@ const host = meekoEnv(env, "HOST") || nodeServer.host;
 const shutdownTimeout = meekoShutdownTimeout(env, nodeServer.shutdownTimeout) ?? 8_000;
 // Leaves room to close the application after the grace period of open responses.
 const closeTimeout = Math.min(Math.max(shutdownTimeout + 5_000, 15_000), 2_147_483_647);
+const maxRequestBodySize = meekoMaxRequestBodySize(env, nodeServer.maxRequestBodySize);
 
 /** Serves the application in this process; \`listen\` says how it shares the port with the others. */
 async function serve(listen: { readonly port?: number; readonly reusePort: boolean }) {
   const app = await createBunApp();
   const handlers = createBunServer(app);
   const port = meekoEnv(env, "PORT");
-  const server = bun.serve({ hostname: host, port: listen.port ?? (port ? Number(port) : nodeServer.port), ...(listen.reusePort ? { reusePort: true } : {}), idleTimeout: nodeServer.idleTimeout ?? 120, ...handlers });
+  const server = bun.serve({ hostname: host, port: listen.port ?? (port ? Number(port) : nodeServer.port), ...(listen.reusePort ? { reusePort: true } : {}), ...(maxRequestBodySize === undefined ? {} : { maxRequestBodySize }), idleTimeout: nodeServer.idleTimeout ?? 120, ...handlers });
   let closing: Promise<void> | undefined;
   const close = () => closing ??= (async () => {
     try { await stopBunServer(server, handlers.websocket, shutdownTimeout); }

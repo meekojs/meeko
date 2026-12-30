@@ -581,6 +581,12 @@
 					]
 				},
 				{
+					"name": "withViewTransition",
+					"symbols": [
+						"@meekojs/meeko#withViewTransition"
+					]
+				},
+				{
 					"name": "documentHtml",
 					"symbols": [
 						"@meekojs/meeko/framework#documentHtml"

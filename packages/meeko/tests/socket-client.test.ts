@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
+import type { SocketTransportError } from '../src/app/runtime/socket-error.ts'
+
 import { useSocketChannel } from '../src/app/composables/use-socket-channel.ts'
 import { useSocketClient } from '../src/app/composables/use-socket-client.ts'
 import { createAppErrorChannel, provideAppErrorChannel, provideErrorHandler } from '../src/app/runtime/component-errors.ts'
@@ -474,6 +476,45 @@ test('a failed reconnect attempt is reported and retried', async () => {
 	peers[1]!.open()
 	assert.equal(client.state.value, 'open')
 	client.close()
+})
+
+test('a channel that does not connect again is an outage once, and a connection that opens starts the count again', async () => {
+	const errors: unknown[] = []
+	const peers: FakeSocket[] = []
+	const client = createSocketClient(
+		'ws://localhost/chat',
+		{
+			clientToServer: { message: stringSchema },
+			serverToClient: { message: stringSchema },
+		},
+		{
+			retryMs: 1,
+			maxRetryMs: 1,
+			onError: (error) => errors.push(error),
+			webSocketFactory: () => {
+				const peer = new FakeSocket()
+				peers.push(peer)
+				return peer as unknown as WebSocket
+			},
+		},
+	)
+	const failConnections = async (count: number): Promise<boolean[]> => {
+		errors.length = 0
+		for (let index = 0; index < count; index++) {
+			const peer = peers.at(-1)!
+			peer.dispatchEvent(new Event('error'))
+			peer.close(1006)
+			while (peers.at(-1) === peer) await new Promise((resolve) => setTimeout(resolve, 1))
+		}
+		return errors.map((error) => (error as SocketTransportError).startsOutage)
+	}
+	try {
+		assert.deepEqual(await failConnections(3), [false, false, false])
+		peers.at(-1)!.open()
+		assert.deepEqual(await failConnections(8), [false, false, false, false, false, true, false, false])
+	} finally {
+		client.close()
+	}
 })
 
 test('an active WebSocket transport error reaches the error observer once', () => {

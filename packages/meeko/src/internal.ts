@@ -50,7 +50,7 @@ export { definePageBody, pageData, pageDataView } from './server/runtime/page-bo
 export type { JsonShape, SerializableExport, ServerData } from './server/runtime/page-body'
 export { restoreBunEnv } from './server/runtime/bun-env'
 export { stopBunServer } from './server/runtime/bun-shutdown'
-export { meekoEnv, meekoShutdownTimeout, meekoWorkers } from './server/runtime/env'
+export { meekoEnv, meekoMaxRequestBodySize, meekoShutdownTimeout, meekoWorkers } from './server/runtime/env'
 export { restartWithMemoryFlags } from './server/runtime/node-memory'
 export { listeningMessage } from './server/runtime/listen-address'
 export { serveReusePortWorkers } from './server/runtime/process-cluster'
