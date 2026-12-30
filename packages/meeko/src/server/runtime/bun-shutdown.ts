@@ -1,6 +1,8 @@
 // How the Bun output closes: `Bun.serve` waits for the open responses and for the open WebSockets
 // alike, and a WebSocket has no end of its own. The peers of `createBunServer` close first.
 
+import { waitAtMost } from './shutdown-deadline'
+
 /** What this module uses of a `ServerWebSocket` of Bun. */
 interface ClosableSocket {
 	readonly readyState: number
@@ -53,12 +55,9 @@ export function registerBunPeers(websocket: object, peers: BunPeers): void {
 export async function stopBunServer(server: StoppableServer, websocket: object, timeout: number): Promise<void> {
 	const stopped = Promise.resolve(server.stop())
 	registry.get(websocket)?.close()
-	let deadline: ReturnType<typeof setTimeout> | undefined
-	const expired = new Promise<void>((resolve) => (deadline = setTimeout(resolve, timeout)))
 	try {
-		await Promise.race([stopped, expired])
+		await waitAtMost(stopped, timeout)
 	} finally {
-		clearTimeout(deadline)
 		await server.stop(true)
 	}
 }
