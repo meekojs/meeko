@@ -220,3 +220,18 @@ test('an untrusted workspace runs nothing of the project and writes nothing in i
 		await client.dispose()
 	}
 })
+
+test('a module keeps the types of a namespace that an autoimport folder exports again', async () => {
+	const files = {
+		'generated/client.ts': 'export namespace Prisma { export interface User { id: number } export const sql = "" }\n',
+		'app/utils/database.ts': 'export { Prisma } from "../../generated/client"\n',
+		'app/utils/shout.ts': 'export const shout = (name: string) => name\nexport const user: Prisma.User = { id: "1" }\n',
+	}
+	const client = await languageClient({ 'tsconfig.json': tsconfig, [page]: usesShout(), ...files }, readOnlyWorkspaces.untrusted)
+	try {
+		await client.open(page)
+		await client.diagnosed(page, ["app/utils/shout.ts:2:36 Type 'string' is not assignable to type 'number'."])
+	} finally {
+		await client.dispose()
+	}
+})
