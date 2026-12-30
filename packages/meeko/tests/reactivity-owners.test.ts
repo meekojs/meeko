@@ -409,3 +409,27 @@ for (const { name, start } of cycles) {
 		release()
 	})
 }
+
+test('an endless update that creates its observers again on every lap is cut', () => {
+	const on = signal(false)
+	let laps = 0
+	const lap = (): void => {
+		// Without the cut the test would never end.
+		if (++laps > 500_000) throw new Error('the cycle was not cut')
+		const first = signal(0)
+		const second = signal(0)
+		effect(() => {
+			if (first.value) untrack(lap)
+		})
+		effect(() => {
+			first.value = second.value
+		})
+		second.value = 1
+	}
+	effect(() => {
+		if (on.value) untrack(lap)
+	})
+	assert.throws(() => {
+		on.value = true
+	}, /Reactive update cycle exceeded 100000 iterations/)
+})
