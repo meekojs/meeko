@@ -491,6 +491,135 @@ test('two forms of one component never blur each other; their listeners go when 
 	}
 })
 
+/** Dispatches an event of the pointer (or of what a press ends with) on `target`, as the browser would. */
+function fire(browser: HappyWindow, target: Parameters<HappyWindow['document']['body']['appendChild']>[0] | HappyWindow, type: string, init: Record<string, unknown> = {}): void {
+	const event = type.startsWith('pointer') ? new browser.PointerEvent(type, { bubbles: true, ...init }) : new browser.Event(type, { bubbles: true })
+	;(target as unknown as EventTarget).dispatchEvent(event as unknown as Event)
+}
+
+/** A mounted `validateOn: 'blur'` form with its email control and a button under it, to press. */
+function pressable(browser: HappyWindow) {
+	const { value: form, unmount } = mount(browser, () => useForm({ schema: signup, initial: blank, submit: () => 'ok', validateOn: 'blur' }))
+	const email = useField(form, 'email')
+	page(browser, email.id)
+	const button = browser.document.createElement('button')
+	browser.document.body.appendChild(button)
+	return { email, button, unmount }
+}
+
+test('leaving a field by pressing waits for the click, and validates before the handlers of what was pressed', async () => {
+	const browser = new HappyWindow({ url: 'https://example.test/' })
+	try {
+		const { email, button, unmount } = pressable(browser)
+		const seen: (string | undefined)[] = []
+		button.addEventListener('click', () => seen.push(email.error.value))
+
+		fire(browser, button, 'pointerdown')
+		fire(browser, button, 'mousedown')
+		leave(browser, email.id)
+		await flush()
+		assert.deepEqual([email.touched.value, email.errors.value], [false, []], 'nothing changes while the button is held')
+		fire(browser, button, 'pointerup')
+		fire(browser, button, 'mouseup')
+		fire(browser, button, 'click')
+		assert.deepEqual(seen, ['Escribe un correo.'])
+
+		// The press is over: the next time it is left, by keyboard or by program, it validates at once.
+		email.reset()
+		leave(browser, email.id)
+		assert.equal(email.touched.value, true)
+		unmount()
+	} finally {
+		await browser.happyDOM.close()
+	}
+})
+
+test('a press that ends without a click validates the field that was left all the same', async () => {
+	const ends: [string, string, Record<string, unknown>?][] = [
+		['released away from where it started', 'mouseup'],
+		['scrolled with the finger', 'pointercancel'],
+		['dragged', 'dragstart'],
+		['with the right button', 'contextmenu'],
+		['interrupted by the keyboard', 'keydown'],
+		['released where the page is not told', 'pointermove', { pointerType: 'mouse', buttons: 0 }],
+		['with the window left', 'blur'],
+	]
+	for (const [how, type, init] of ends) {
+		const browser = new HappyWindow({ url: 'https://example.test/' })
+		try {
+			const { email, button, unmount } = pressable(browser)
+			fire(browser, button, 'pointerdown')
+			fire(browser, button, 'mousedown')
+			leave(browser, email.id)
+			fire(browser, type === 'blur' ? browser : button, type, init)
+			await flush()
+			assert.equal(email.touched.value, true, how)
+			assert.equal(email.error.value, 'Escribe un correo.', how)
+			unmount()
+		} finally {
+			await browser.happyDOM.close()
+		}
+	}
+})
+
+test('on a touch screen, where the focus leaves after the finger is up, it waits for the click all the same', async () => {
+	const browser = new HappyWindow({ url: 'https://example.test/' })
+	try {
+		const { email, button, unmount } = pressable(browser)
+		fire(browser, button, 'pointerdown', { pointerType: 'touch' })
+		fire(browser, button, 'pointerup', { pointerType: 'touch' })
+		await flush()
+		fire(browser, button, 'mousedown')
+		leave(browser, email.id)
+		assert.equal(email.touched.value, false)
+		fire(browser, button, 'mouseup')
+		fire(browser, button, 'click')
+		assert.equal(email.touched.value, true)
+
+		// A tap that gives no mouse events takes the focus nowhere: what leaves it afterwards is the program.
+		email.reset()
+		fire(browser, button, 'pointerdown', { pointerType: 'touch' })
+		fire(browser, button, 'pointerup', { pointerType: 'touch' })
+		leave(browser, email.id)
+		assert.equal(email.touched.value, true)
+		unmount()
+	} finally {
+		await browser.happyDOM.close()
+	}
+})
+
+test('a form released during a press validates nothing, and leaves no listener on the window', async () => {
+	const browser = new HappyWindow({ url: 'https://example.test/' })
+	try {
+		const listening = new Map<unknown, { readonly type: string; readonly signal: AbortSignal | undefined }>()
+		const target = browser as unknown as Window
+		const add = target.addEventListener.bind(target)
+		const remove = target.removeEventListener.bind(target)
+		target.addEventListener = ((type: string, listener: EventListener, options?: boolean | AddEventListenerOptions) => {
+			listening.set(listener, { type, signal: typeof options === 'object' ? options.signal : undefined })
+			add(type, listener, options)
+		}) as typeof target.addEventListener
+		target.removeEventListener = ((type: string, listener: EventListener, options?: boolean) => {
+			listening.delete(listener)
+			remove(type, listener, options)
+		}) as typeof target.removeEventListener
+		const active = () => [...listening.values()].filter((entry) => !entry.signal?.aborted).map((entry) => entry.type)
+
+		const { email, button, unmount } = pressable(browser)
+		fire(browser, button, 'pointerdown')
+		fire(browser, button, 'click')
+		assert.deepEqual(active(), ['pointerdown'], 'the listeners of a press go with it')
+		fire(browser, button, 'pointerdown')
+		leave(browser, email.id)
+		unmount()
+		assert.deepEqual(active(), [])
+		fire(browser, button, 'click')
+		assert.equal(email.touched.value, false)
+	} finally {
+		await browser.happyDOM.close()
+	}
+})
+
 test('a released form stops listening to focusout', async () => {
 	const browser = new HappyWindow({ url: 'https://example.test/' })
 	try {
@@ -513,6 +642,9 @@ test('no listener is added in SSR, outside a component, or without a browser', a
 		document.addEventListener = ((type: string) => {
 			adds.push(type)
 		}) as typeof document.addEventListener
+		;(browser as unknown as Window).addEventListener = ((type: string) => {
+			adds.push(type)
+		}) as Window['addEventListener']
 		// SSR and the render that precedes a mount: the queue is discarded.
 		createRoot(() => {
 			provideBrowserWindow(browser as unknown as Window)

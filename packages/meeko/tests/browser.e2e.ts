@@ -1102,6 +1102,8 @@ const newsEmail = useField(news, "email");
     <input type="text" model="newsEmail.value" bind="newsEmail.attrs.value">
     <p class="error" data-for="news-email" if="newsEmail.error.value" bind:id="newsEmail.errorId">{newsEmail.error.value}</p>
     <span data-touched="news-email">{newsEmail.touched.value ? "yes" : "no"}</span>
+    <button type="submit">Suscribirme</button>
+    <span data-sent="news">{news.submitCount.value}</span>
   </form>
 </template>
 `
@@ -1212,6 +1214,31 @@ browserTest('useForm en Chrome real: validateOn blur por focusout, fieldValidate
 		assert.equal(await message('email').innerText(), emailMessage)
 		assert.equal(await message('plan').count(), 0)
 		assert.equal(await message('nick').count(), 1)
+
+		// 6. One press on the submit button under a wrong field: the message moves the button, so it waits for the release.
+		for (const hasTouch of [false, true]) {
+			const pressed = await browser.newPage({ hasTouch })
+			await pressed.goto(`${origin}/`)
+			await pressed.waitForFunction(() => performance.getEntriesByName('meeko-hydration').length > 0)
+			const field = pressed.locator('#news input[type="text"]')
+			const button = pressed.locator('#news button[type="submit"]')
+			const error = pressed.locator('.error[data-for="news-email"]')
+			await field.fill('x')
+			await button.scrollIntoViewIfNeeded()
+			const box = (await button.boundingBox())!
+			const [x, y] = [box.x + box.width / 2, box.y + 2]
+			if (hasTouch) await pressed.touchscreen.tap(x, y)
+			else {
+				await pressed.mouse.move(x, y)
+				await pressed.mouse.down()
+				// Two frames: whatever the press changed is on screen by now.
+				await pressed.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))))
+				assert.equal(await error.count(), 0, 'nothing moves while the button is held')
+				await pressed.mouse.up()
+			}
+			await error.waitFor()
+			assert.equal(await pressed.locator('[data-sent="news"]').innerText(), '1', `the press sends the form (touch: ${hasTouch})`)
+		}
 		assert.deepEqual(errors, [])
 	})
 })

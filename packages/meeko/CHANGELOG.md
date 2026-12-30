@@ -3,6 +3,7 @@
 ## Sin publicar
 
 - **`MEEK160` avisa de `bind:html` en una etiqueta HTML nativa.** `html` no es un atributo de ningún elemento: el HTML de un elemento se pinta con `html="expr"`, y con `bind:html` salía un atributo literal y el elemento quedaba vacío sin ningún error, por ejemplo al mover la prop `html` de `UIProse` a un `<div>`. Ahora `meeko check` y el editor avisan y proponen `html="…"`. Los componentes, que sí reciben `html` como prop, no avisan ([#1154](https://github.com/meekojs/meeko/issues/1154)).
+- **Con `validateOn: 'blur'`, un solo clic envía el formulario desde un campo que queda mal.** El mensaje aparecía al apretar el botón, el formulario crecía y el botón se apartaba del puntero antes de recibir el clic. Ahora, si el foco sale de un control con `bind="campo.attrs"` apretando el puntero, el campo se valida en el `click`, antes de sus manejadores, o al soltar o cancelar la pulsación; con el teclado o por programa, al momento como antes. `blur()` no cambia ([#1231](https://github.com/meekojs/meeko/issues/1231)).
 
 ## 2.16.0 — 2026-12-29
 
