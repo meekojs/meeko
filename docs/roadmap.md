@@ -8,9 +8,4 @@ Plan por versión de lo que entra a continuación. El detalle de cada punto (qu�
 - Las fechas son orientativas. Lo que no aparece en ningún hito sigue sin planificar.
 - Al publicar una versión, borra su hito.
 
-## 2.18 — Memoria
-
-- **Fecha objetivo:** 2027-01-19
-- **Meta:** que `meeko build` quepa en máquinas y contenedores pequeños.
-
-- #687 Memoria de `meeko build`: falta confirmarla en el proyecto que la reportó
+No hay ninguna versión planificada: la siguiente se decide con las incidencias abiertas.

@@ -1,6 +1,6 @@
 # Cambios de Meeko
 
-## Sin publicar
+## 2.18.0 — 2026-12-30
 
 - **`<MeekoLink>` y `href()` admiten `hash`.** `<MeekoLink to="/users/[id]" hash="billing" bind:params="{ id: user.id }">` (o `bind:hash`) pinta `/users/7#billing`, y `href('/users/[id]', { params, search, hash })` lo mismo: el fragmento va al final, después de `search`, sin `#`, como en `navigate`; la navegación en el cliente se desplaza hasta el elemento. Antes `meeko check` aceptaba `bind:hash` sin avisar y el enlace salía sin ancla ([#1307](https://github.com/meekojs/meeko/issues/1307)).
 - **`MEEK161` avisa cuando el setup lee una señal que empieza con un valor que cambia entre el servidor y el navegador.** El valor de una señal de primer nivel viaja con el HTML, pero al hidratar se asigna después de ejecutar el `<script>`: con `const copy = signal(openedAt.value)` y `openedAt = signal(Date.now())`, el setup leía la hora del navegador, y la hidratación fallaba con `Hydration mismatch` sólo si los relojes diferían. Ahora `meeko check` y el editor avisan de la lectura de `.value` de una señal que empieza con `Date.now()`, `new Date()`, `Math.random()`, `performance.now()` o `crypto.randomUUID()`; no avisan si se lee dentro de una función o un `computed`. Se evita con un dato del `<script server>` o con `useState` ([#1302](https://github.com/meekojs/meeko/issues/1302)).
