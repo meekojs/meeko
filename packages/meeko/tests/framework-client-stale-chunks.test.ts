@@ -312,16 +312,18 @@ for (const [name, build] of [
 		))
 }
 
-test('a page payload names the build of the server only when it has one', async () => {
-	const payloadOf = async (buildId: string | undefined): Promise<{ build?: string }> => {
+test('a page payload names the code of the build of the server, or the build, only when it has one', async () => {
+	const payloadOf = async (buildId: string | undefined, codeId?: string): Promise<{ build?: string }> => {
 		const handle = createPageHandler({
 			routes: createRouteManifest([{ id: '/', file: 'start.meeko', layouts: [] }]),
 			loadPage: async () => component('Start'),
 			...(buildId === undefined ? {} : { buildId }),
+			...(codeId === undefined ? {} : { codeId }),
 		})
 		return (await (await handle(new Request(`${ORIGIN}/`, { headers: { accept: 'application/meeko+json' } }))).json()) as { build?: string }
 	}
 	assert.equal((await payloadOf('b1')).build, 'b1')
+	assert.equal((await payloadOf('b1', 'c1')).build, 'c1')
 	assert.equal('build' in (await payloadOf(undefined)), false)
 })
 
