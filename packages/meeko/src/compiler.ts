@@ -51,6 +51,7 @@ import { templateEventType } from './compiler/transforms/events'
 import { namesWrittenLater } from './compiler/transforms/later-writes'
 import { layoutShiftHints } from './compiler/transforms/layout-shift'
 import { dropLazyOnlyImports, lazyDirective, namespaceImports } from './compiler/transforms/lazy-load'
+import { nondeterministicStateHints } from './compiler/transforms/nondeterministic-state'
 import { PropAliasWriteError, rewriteLaterWrittenReads, rewritePropAliases } from './compiler/transforms/prop-aliases'
 import { propAliasReadsOnce, propsReadsOnce } from './compiler/transforms/props-reactivity'
 import { scopeCss, unwrapGlobalCss } from './compiler/transforms/scoped-css'
@@ -3568,6 +3569,8 @@ export function compile(source: string, filename = 'anonymous.meeko', options: C
 		...signalWithoutValueHints(source, filename, script.content, script.contentStart, parsed),
 		// MEEK160: `bind:html` on a native tag, which paints nothing.
 		...bindHtmlHints(source, filename, parsed),
+		// MEEK161: the setup reads a signal that starts with a value that differs between server and browser.
+		...nondeterministicStateHints(source, filename, script.content, script.contentStart),
 		// MEEK019: a `:global` that Meeko cannot unwrap in a `<style>` without `scoped`; the browser drops its rule.
 		...invalidGlobals.map((error): CompileDiagnostic => ({ code: 'MEEK019', filename, location: locate(source, styleErrorOffset(error)), severity: 'warning', message: error.reason })),
 		// MEEK159: `if:when`, the deprecated alias of `if`.
