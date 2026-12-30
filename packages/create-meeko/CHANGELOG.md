@@ -1,5 +1,9 @@
 # Cambios de create-meeko
 
+## Sin publicar
+
+- `npm create meeko` pregunta en un terminal interactivo si añade `@meekojs/ui`, `@meekojs/i18n` y el despliegue con Docker, con `--ui`, `--i18n`, `--deploy docker` y `--yes` para decirlo sin preguntas ([#1049](https://github.com/meekojs/meeko/issues/1049)).
+
 ## 2.17.0 — 2026-12-29
 
 - Publicación coordinada con `@meekojs/meeko` 2.17.0, sin cambios funcionales en este paquete.

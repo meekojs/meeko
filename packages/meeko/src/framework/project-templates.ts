@@ -1,3 +1,7 @@
+import type { DocumentConfig } from '../shared/head'
+
+import { serializeJson } from '../core/server'
+
 /** Vite entry modules generated for a framework application. */
 export const clientEntrySource = `import { mountClientApp, readHydrationDocument, type ClientComponent, type ClientRoute, type RouteMiddleware } from "@meekojs/meeko/framework";
 import { reportHydrationError } from "@meekojs/meeko/internal";
@@ -63,6 +67,14 @@ performance.measure("meeko-hydration", { start: hydrationStart, end: performance
  */
 export const staticClientEntrySource = clientEntrySource.replace('serverData: true,', 'serverData: "static",')
 if (staticClientEntrySource === clientEntrySource) throw new Error('The static client entry template lost its serverData option')
+
+const documentOption = '...(documentConfig ? { document: documentConfig } : {}),'
+if (!staticClientEntrySource.includes(documentOption)) throw new Error('The client entry template lost its document option')
+
+/** {@link staticClientEntrySource} with the document of `server.inlineScripts: false`, whose scripts are files. */
+export function scriptlessClientEntrySource(document: DocumentConfig | undefined): string {
+	return document ? staticClientEntrySource.replace(documentOption, () => `document: ${serializeJson(document)},`) : staticClientEntrySource
+}
 
 /** Adapter-neutral application entry: the baked manifest plus its module map. */
 export const serverEntrySource = `import { createServerApp, type ServerApp, type ServerAppOptions } from "@meekojs/meeko/server";
