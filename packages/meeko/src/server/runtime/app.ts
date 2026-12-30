@@ -89,15 +89,18 @@ export interface ClientAssets {
 		readonly modules: Readonly<Record<string, readonly number[]>>
 	}
 	/**
-	 * Hojas que importa el `<script>` de esos módulos o el de los componentes que usan, con el mismo
-	 * formato que {@link ClientAssets.modulePreload} y sin las de {@link ClientAssets.css}. El
-	 * documento de cada ruta enlaza las suyas en `<head>`, antes de los `<style>` de los componentes.
+	 * Hojas de esos módulos y de los componentes que usan, con el mismo formato que
+	 * {@link ClientAssets.modulePreload} y sin las de {@link ClientAssets.css}. `imported` son los
+	 * índices de las que tienen CSS importado por un `<script>`; las demás sólo repiten los `<style>`
+	 * que el documento ya lleva. Si una ruta usa alguna de `imported`, su documento enlaza todas las
+	 * suyas al final de `<head>`, tras los `<style>` y en el orden en que las carga el cliente.
 	 * `meeko build` lo escribe; sin él, llegan con el JavaScript de la ruta.
 	 * @since 2.18.0
 	 */
 	readonly stylesheets?: {
 		readonly files: readonly string[]
 		readonly modules: Readonly<Record<string, readonly number[]>>
+		readonly imported: readonly number[]
 	}
 }
 
