@@ -9,6 +9,7 @@ import { assetLocation, assetResponse, etagMatches, findAsset } from './server/r
 import { setSocketAddress, trustProxyOf } from './server/runtime/env'
 import { createTrackedPlatform, fetchApp, positiveInteger, publicOriginOf, rebaseRequest, visibleHost } from './server/runtime/fetch-host'
 import { handleProcessErrors } from './server/runtime/process-errors'
+import { shutdownDeadline, waitAtMost } from './server/runtime/shutdown-deadline'
 import { createSocketUpgradeHandler } from './server/runtime/upgrade'
 
 // Minimal structural views of the Deno namespace, so this entry type-checks without Deno's types.
@@ -77,6 +78,14 @@ export interface ServeDenoOptions {
 	 * rechazadas sin manejar y a las excepciones no capturadas (véase `handleProcessErrors`).
 	 */
 	readonly handleSignals?: boolean
+	/**
+	 * Milisegundos que `close` espera a que terminen las respuestas abiertas antes de cerrar la
+	 * aplicación. Deno no permite cortarlas: las que queden siguen abiertas, y `finished` pendiente,
+	 * hasta que terminen o acabe el proceso, así que termínelo con `Deno.exit()` tras `close`; la
+	 * salida de `meeko build` ya lo hace. Por defecto, sin límite.
+	 * @since 2.18.0
+	 */
+	readonly shutdownTimeout?: number
 }
 
 /**
@@ -95,7 +104,10 @@ export interface DenoServer {
 	readonly url: string
 	/** Se resuelve cuando el servidor HTTP se ha detenido. */
 	readonly finished: Promise<void>
-	/** Cierra los peers de Socket con `1001` y HTTP, espera las tareas en segundo plano y cierra la aplicación. */
+	/**
+	 * Cierra los peers de Socket con `1001` y HTTP, espera las tareas en segundo plano y cierra la
+	 * aplicación. Las respuestas abiertas se esperan hasta `shutdownTimeout`; sin él, sin límite.
+	 */
 	close(): Promise<void>
 }
 
@@ -133,6 +145,8 @@ export async function serveDeno(app: ServerApp, options: ServeDenoOptions = {}):
 	const configuredOrigin = options.publicOrigin ? publicOriginOf(options.publicOrigin) : app.publicOrigin
 	const maxMessageBytes = positiveInteger(options.maxMessageBytes ?? app.socket?.maxMessageBytes ?? 64 * 1024, 'maxMessageBytes')
 	const idleTimeout = positiveInteger(options.idleTimeout ?? 60, 'idleTimeout')
+	const { shutdownTimeout } = options
+	if (shutdownTimeout !== undefined && (!Number.isFinite(shutdownTimeout) || shutdownTimeout < 0 || shutdownTimeout > 2_147_483_647)) throw new RangeError(`Invalid shutdownTimeout: ${shutdownTimeout}`)
 	const denoPlatform = createTrackedPlatform('deno', deno.env.toObject(), (error) => report(error, crypto.randomUUID()))
 	const platform = options.platform ?? denoPlatform
 	// The environment of each request: a mistyped MEEKO_TRUST_PROXY stops startup, not every request.
@@ -306,7 +320,8 @@ export async function serveDeno(app: ServerApp, options: ServeDenoOptions = {}):
 				async () => {
 					for (const peer of peers) peer.close(1001, 'Server shutting down')
 				},
-				() => server.shutdown(),
+				// Deno offers no way to cut a response once `shutdown` has started, so after the deadline it is left behind.
+				() => (shutdownTimeout === undefined ? server.shutdown() : waitAtMost(server.shutdown(), shutdownTimeout)),
 				() => denoPlatform.settle(),
 				() => app.close(),
 			]
@@ -333,7 +348,7 @@ export async function serveDeno(app: ServerApp, options: ServeDenoOptions = {}):
 			}
 		}
 		// The server owns the process: its rejections and exceptions follow `processErrors`.
-		releaseProcessErrors = handleProcessErrors(app, { close, ...(options.onError ? { onError: options.onError } : {}) })
+		releaseProcessErrors = handleProcessErrors(app, { close, ...(shutdownTimeout === undefined ? {} : { shutdownTimeout: shutdownDeadline(shutdownTimeout) }), ...(options.onError ? { onError: options.onError } : {}) })
 	}
 	return { url, finished: server.finished, close }
 }

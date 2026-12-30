@@ -229,6 +229,20 @@ export type MeekoServerConfig =
 			 * @since 2.0.0
 			 */
 			readonly workers?: number | 'auto'
+			/**
+			 * Milisegundos que el servidor espera, tras `SIGINT` o `SIGTERM`, a que terminen las
+			 * peticiones en curso. Al vencer, cierra la aplicación y termina el proceso, que corta las que
+			 * queden: Deno no permite cortarlas de otro modo mientras se cierra. Los WebSocket de Socket no
+			 * cuentan: se cierran al empezar, con el código 1001. Un entero entre 0 y 2147483647;
+			 * `MEEKO_SHUTDOWN_TIMEOUT` lo sustituye al arrancar. Por defecto, sin límite, y no los 8000 de
+			 * `bun`: la salida de Deno siempre ha esperado a que terminen, y un plazo cortaría descargas
+			 * que hoy acaban. Configúralo si hay respuestas que no terminan solas, como las de
+			 * `text/event-stream`, y por debajo del plazo de quien detiene el proceso (10 s en Docker). El
+			 * trabajo de `waitUntil` se espera siempre, sin este límite; con `workers`, hasta 5 s después
+			 * del plazo y nunca menos de 15 s en total.
+			 * @since 2.18.0
+			 */
+			readonly shutdownTimeout?: number
 	  } & ServerListenConfig &
 			ServerResponseConfig)
 	| ({

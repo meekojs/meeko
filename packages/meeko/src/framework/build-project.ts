@@ -106,7 +106,7 @@ export interface BuildProjectResult {
 	readonly output: string
 }
 
-/** `server.shutdownTimeout` of the configuration as the field of `nodeServer`; its validation rejects it outside the node and bun adapters. */
+/** `server.shutdownTimeout` of the configuration as the field of `nodeServer`; its validation rejects it outside the node, bun and deno adapters. */
 function configuredShutdownTimeout(config: MeekoConfig): { readonly shutdownTimeout?: number } {
 	const timeout = config.server && 'shutdownTimeout' in config.server ? config.server.shutdownTimeout : undefined
 	return timeout === undefined ? {} : { shutdownTimeout: timeout }
