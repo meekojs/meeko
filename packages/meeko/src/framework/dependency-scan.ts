@@ -162,9 +162,11 @@ export function dependencyScanPlugin({ root, registry, sourceRoots, environment,
 			}
 		},
 		load: {
-			filter: { id: crawled },
+			filter: { id: [crawled, optimizable] },
 			async handler(id) {
 				if (!scanning) return undefined
+				// Rolldown stops the whole scan at a file that is not UTF-8.
+				if (optimizable.test(id)) return { code: await readFile(id, 'utf8').catch(() => ''), moduleType: 'js' }
 				if (id.endsWith('.meeko')) return { code: await readFile(id, 'utf8'), moduleType: 'ts' }
 				const loaded = await environment()?.pluginContainer.load(id)
 				const code = typeof loaded === 'string' ? loaded : loaded?.code

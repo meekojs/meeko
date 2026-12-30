@@ -46,7 +46,7 @@ const page = (script: string, template = '<p>Page</p>', server = ''): string => 
  * Runs `meeko dev` without Vite's cache on an application with an installed copy of Meeko: a linked
  * one is served as source, without the optimizer.
  */
-async function startInstalledApp(context: { after(fn: () => Promise<void>): void }, files: Readonly<Record<string, string>>): Promise<{ root: string; origin: string; logs: () => string }> {
+async function startInstalledApp(context: { after(fn: () => Promise<void>): void }, files: Readonly<Record<string, string | Uint8Array>>): Promise<{ root: string; origin: string; logs: () => string }> {
 	let child: ChildProcess | undefined
 	const root = await tempProject(context, 'dependency-scan', () => stopChild(child))
 	await writeFrameworkApp(root)
@@ -165,8 +165,11 @@ test('a package that Vite cannot bundle leaves the rest of the application worki
 		'app/pages/assets.meeko': page('onMounted(async () => void (await import("with-assets")));'),
 		...Object.assign({}, ...Object.values(broken)),
 		// The scan reads what a component of a package imports, where the same errors must not stop it.
-		...packageWith('kit', '', { 'Card.meeko': page([...Object.keys(broken), 'broken-commonjs', 'not-installed'].map((name, index) => `import { value as value${index} } from "${name}";\nvoid value${index};`).join('\n')), 'package.json': JSON.stringify({ name: 'kit', version: '1.0.0', type: 'module', exports: { './*': './*' } }) }),
+		...packageWith('kit', '', { 'Card.meeko': page([...Object.keys(broken), 'broken-commonjs', 'latin1-package', 'not-installed'].map((name, index) => `import { value as value${index} } from "${name}";\nvoid value${index};`).join('\n')), 'package.json': JSON.stringify({ name: 'kit', version: '1.0.0', type: 'module', exports: { './*': './*' } }) }),
 		...packageWith('broken-commonjs', 'exports.value = require("node:fs") || require("./absent") || require("not-installed");\n', { 'package.json': JSON.stringify({ name: 'broken-commonjs', version: '1.0.0', main: './index.js' }) }),
+		// Not UTF-8, which Rolldown refuses to read by itself.
+		...packageWith('latin1-package', ''),
+		'node_modules/latin1-package/index.js': Buffer.from('/* España */\nexport const value = 1;\n', 'latin1'),
 		'app/pages/kit.meeko': page('onMounted(async () => void (await import("kit/Card.meeko")));'),
 		...Object.fromEntries(Object.keys(broken).map((name) => [`app/pages/${name}.meeko`, page(`onMounted(async () => void (await import("${name}")));`)])),
 	})
