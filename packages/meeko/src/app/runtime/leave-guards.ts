@@ -15,6 +15,8 @@ export interface LeaveGuards {
 	blocking(): boolean
 	/** `true` when no guard objects or the user accepts to leave. */
 	allow(): Promise<boolean>
+	/** Lets the next `beforeunload` pass without the browser's question, if `accepted`: the user already said yes to this document load. */
+	letGo(accepted: boolean): void
 	dispose(): void
 }
 
@@ -33,6 +35,8 @@ function defaultQuestion(browser: Window): string {
 export function createLeaveGuards(browser: Window): LeaveGuards {
 	const guards = new Set<LeaveGuard>()
 	let question: Promise<boolean> | undefined
+	/** The user accepted the document load on its way. The load uses it up: if it keeps this document, the guards ask again. */
+	let accepted = false
 	const blocking = (): boolean => [...guards].some((guard) => guard.active())
 	const ask = async (): Promise<boolean> => {
 		for (const guard of [...guards]) {
@@ -44,7 +48,8 @@ export function createLeaveGuards(browser: Window): LeaveGuards {
 	}
 	// The browser shows its own text: a page cannot change it, nor wait for another dialog.
 	const onBeforeUnload = (event: BeforeUnloadEvent): void => {
-		if (blocking()) event.preventDefault()
+		if (accepted) accepted = false
+		else if (blocking()) event.preventDefault()
 	}
 	const listen = (): void => browser.addEventListener('beforeunload', onBeforeUnload)
 	const unlisten = (): void => browser.removeEventListener('beforeunload', onBeforeUnload)
@@ -64,6 +69,9 @@ export function createLeaveGuards(browser: Window): LeaveGuards {
 				question = undefined
 			})
 			return question
+		},
+		letGo(next) {
+			accepted = next
 		},
 		dispose() {
 			guards.clear()

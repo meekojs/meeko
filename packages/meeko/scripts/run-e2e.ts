@@ -15,6 +15,7 @@ const suites = [
 	'hydration-errors',
 	'lazy-load',
 	'link-prefetch-data',
+	'leave-guard',
 	'chunk-styles',
 	'static-spa',
 	'component-is-content',

@@ -636,6 +636,15 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 	reportAuth = (error) => reportNavigationError(browser, error, observeNavigationError)
 	const pending = signal(false)
 	const leaveGuards = createLeaveGuards(browser)
+	/** The user accepted to leave the page for the navigation in progress. */
+	let leaveAccepted = false
+	/** The redirect that is starting a navigation comes from one the user accepted; `run` reads it as it reads `clickedLink`. */
+	let redirectAccepted = false
+	/** Loads a document for a navigation, without the browser asking what the user already accepted. */
+	const loadDocument = (load: () => void): void => {
+		leaveGuards.letGo(leaveAccepted)
+		load()
+	}
 	/** The `<a>` whose click is starting a navigation, read by `run` before its first `await`. */
 	let clickedLink: Element | undefined
 	/** The link that started the pending navigation: it carries `data-pending` until that navigation settles. */
@@ -849,7 +858,7 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 		// A failed outlet update or hydration can leave live scopes attached to a
 		// partially replaced tree. Recreate the last committed route with SSR.
 		try {
-			browser.location.replace(stableUrl)
+			loadDocument(() => browser.location.replace(stableUrl))
 		} catch (recoveryError) {
 			throw new AggregateError([error, recoveryError], 'Meeko navigation failed and could not restore the previous route', { cause: recoveryError })
 		}
@@ -912,10 +921,17 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 	const followRedirect = (target: URL, source: string): void => {
 		if (target.protocol !== 'http:' && target.protocol !== 'https:') throw new Error(`${source} redirected to a ${target.protocol} URL; only http: and https: redirects are followed`)
 		if (target.origin === browser.location.origin && matchRoute(options.routes, target.pathname)) {
+			const accepted = leaveAccepted
 			queueMicrotask(() => {
-				if (!disposed) navigator.navigate(target.href).catch((error: unknown) => reportNavigationError(browser, error, observeNavigationError))
+				if (disposed) return
+				redirectAccepted = accepted
+				try {
+					navigator.navigate(target.href).catch((error: unknown) => reportNavigationError(browser, error, observeNavigationError))
+				} finally {
+					redirectAccepted = false
+				}
 			})
-		} else browser.location.assign(target.href)
+		} else loadDocument(() => browser.location.assign(target.href))
 	}
 	const renderRouteData = async (context: RenderContext, initialLoad: boolean, prepared: Promise<void> | undefined, stream: NavigationStream): Promise<void | boolean> => {
 		const match = context.match
@@ -1011,7 +1027,7 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 				// break cross-origin redirects, so the browser loads it as a document;
 				// the server answers app/error.meeko when nothing else does.
 				if (context.signal.aborted || disposed) return false
-				browser.location.assign(context.url.href)
+				loadDocument(() => browser.location.assign(context.url.href))
 				return false
 			}
 		} else if (route.render === 'client') {
@@ -1050,7 +1066,7 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 			if (redirect && options.serverData === 'static') {
 				void response.body?.cancel().catch(() => {})
 				if (context.signal.aborted || disposed) return false
-				browser.location.assign(context.url.href)
+				loadDocument(() => browser.location.assign(context.url.href))
 				return false
 			}
 			if (redirect) {
@@ -1078,8 +1094,7 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 					void response.body?.cancel().catch(() => {})
 					if (context.signal.aborted || disposed) return false
 					// History navigation already shows this URL: load it in place of its entry.
-					if (browser.location.href === context.url.href) browser.location.replace(context.url.href)
-					else browser.location.assign(context.url.href)
+					loadDocument(() => (browser.location.href === context.url.href ? browser.location.replace(context.url.href) : browser.location.assign(context.url.href)))
 					return false
 				}
 				serverCsrfToken = response.headers.get('x-meeko-csrf-token')
@@ -1470,7 +1485,7 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 		if (!claimDocumentLoad(browser, target)) return false
 		if (browser.location.href !== target) {
 			documentRequested = true
-			browser.location.assign(target)
+			loadDocument(() => browser.location.assign(target))
 			return true
 		}
 		// The entry already shows the target (a traversal or the first load). The router first puts the
@@ -1479,10 +1494,12 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 		browser.setTimeout(() => {
 			if (disposed || navigation !== navigationCount) return
 			documentRequested = true
-			if (browser.location.href !== target) return browser.location.replace(target)
-			void loadDocumentAgain(browser).then(() => {
-				documentRequested = false
-				if (!disposed && reason !== undefined) reportNavigationError(browser, reason, observeNavigationError)
+			loadDocument(() => {
+				if (browser.location.href !== target) return browser.location.replace(target)
+				void loadDocumentAgain(browser).then(() => {
+					documentRequested = false
+					if (!disposed && reason !== undefined) reportNavigationError(browser, reason, observeNavigationError)
+				})
 			})
 		}, 0)
 		return true
@@ -1515,6 +1532,8 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 		viewTransitions.skip()
 		const trace = traceNavigation(browser, context.match?.route.id ?? null)
 		const token = ++navigationCount
+		leaveAccepted = redirectAccepted
+		leaveGuards.letGo(false)
 		// Only this URL may use the data a link prefetched; that of any other is dropped.
 		if (dataPrefetch && dataPrefetch.key !== dataPrefetchKey(context.url)) discardDataPrefetch()
 		const initialLoad = initialClientLoad
@@ -1531,7 +1550,7 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 				trace?.finish('cancel')
 				return false
 			}
-			if (!initialLoad && leaveGuards.blocking()) {
+			if (!initialLoad && !leaveAccepted && leaveGuards.blocking()) {
 				// The application waits for the user, not for a page.
 				pending.value = false
 				markNavigation(false)
@@ -1540,6 +1559,7 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 					trace?.finish('cancel')
 					return false
 				}
+				leaveAccepted = true
 				pending.value = true
 				markNavigation(true, link)
 			}
