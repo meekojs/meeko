@@ -217,7 +217,30 @@ const notes = await useApi("/api/notes", () => ({ query: { q: id.value } }));
 </script>
 <template><p class="notes">{notes.data.value.join(",")}</p></template>`
 
+/** A menu that marks the selected element while its page is open, and a page that clears the selection. */
+const menuLayout = `<script lang="ts">
+import { computed, signal, type Component } from "@meekojs/meeko";
+import { useRoute } from "@meekojs/meeko/framework";
+import { provideName } from "./context.ts";
+const props = defineProps<{ outlet: Component<Record<string, unknown>> }>();
+const route = useRoute();
+const selected = signal<string | null>("1");
+const active = computed(() => selected.value === route.params.value.id);
+provideName(selected);
+</script>
+<template><p class="active">{active.value ? "active" : "none"}</p><component is="props.outlet"></component></template>`
+
+const menuNotesPage = `<script lang="ts">
+import { useName } from "./context.ts";
+import { useApi } from "./data.ts";
+useName().value = null;
+const notes = await useApi("/api/notes", { query: { q: "a" } });
+</script>
+<template><p class="notes">{notes.data.value.join(",")}</p></template>`
+
 const pages: Record<string, string> = {
+	'menu.meeko': menuLayout,
+	'menu-notes.meeko': menuNotesPage,
 	'title.meeko': titleLayout('signal("")'),
 	'shared-title.meeko': titleLayout('sharedTitle'),
 	'titled.meeko': titledPage,
@@ -290,6 +313,8 @@ const routes: readonly RouteRecord[] = createRouteManifest([
 	{ id: '/shared-title/notes', file: 'titled.meeko', layouts: ['shared-title.meeko'] },
 	{ id: '/people/[id]', file: 'home.meeko', layouts: ['person.meeko'] },
 	{ id: '/people/[id]/notes', file: 'person-notes.meeko', layouts: ['person.meeko'], error: 'error.meeko' },
+	{ id: '/menu/[id]', file: 'home.meeko', layouts: ['menu.meeko'] },
+	{ id: '/menu/[id]/notes', file: 'menu-notes.meeko', layouts: ['menu.meeko'] },
 	{ id: '/renamed', file: 'named.meeko', layouts: ['outer.meeko', 'renamed.meeko'], error: 'error.meeko' },
 	{ id: '/renamed/team', file: 'member.meeko', layouts: ['outer.meeko', 'renamed.meeko'], sidecar: 'client.route.ts', render: 'client', error: 'error.meeko' },
 ])
@@ -656,6 +681,21 @@ test('a page that awaits data reads what its kept layout derives from the route 
 		assert.equal(await navigation, true)
 		assert.deepEqual(data.calls, ['GET /api/notes?q=2'])
 		assert.deepEqual([text(root, '.person'), text(root, '.notes'), trace], ['2', '21,22', ['layout 2']])
+		app.dispose()
+		browser.happyDOM.abort()
+	} finally {
+		await cleanup()
+	}
+})
+
+test('a page that awaits data and changes what its kept layout derives from the route updates the layout', async () => {
+	installDataServer()
+	const { modules, cleanup } = await loadPages()
+	try {
+		const { app, browser, root } = await boot(modules, 'https://example.test/menu/1', false)
+		assert.equal(text(root, '.active'), 'active')
+		assert.equal(await app.navigate('/menu/2/notes'), true)
+		assert.equal(text(root, '.active'), 'none')
 		app.dispose()
 		browser.happyDOM.abort()
 	} finally {

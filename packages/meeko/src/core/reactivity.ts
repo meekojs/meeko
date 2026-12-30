@@ -204,9 +204,13 @@ function readSignal(this: SignalObject): unknown {
 	return state.value
 }
 
+/** The value that each signal written during a `previewDry` had before it. */
+let overwritten: Map<SignalState, unknown> | undefined
+
 /** Sets the value of a signal without its write interception; false if it was the same. */
 function commitSignal(state: SignalState, next: unknown): boolean {
 	if (Object.is(state.value, next)) return false
+	if (overwritten && !overwritten.has(state)) overwritten.set(state, state.value)
 	state.value = next
 	return true
 }
@@ -680,7 +684,11 @@ export function interceptedSignal<T>(initial: T, write: (next: T) => void): { re
 	const result = createSignal(initial, interceptedAccessors)
 	const state = result[signalState]
 	interceptedWrites.set(state, write as (next: never) => void)
-	const refresh = (): void => notify(state)
+	const refresh = (): void => {
+		// Its readers run again though the value is the same: no value equals this one.
+		overwritten?.set(state, overwritten)
+		notify(state)
+	}
 	const commit = (next: T): void => {
 		if (commitSignal(state, next)) refresh()
 	}
@@ -791,13 +799,30 @@ export function flushEffects(): void {
 }
 
 /**
- * Applies `change` inside a dry render for its derived values only: no effect hears about it. The
- * caller undoes it the same way before the render ends. Internal.
+ * Runs `work` in a dry render with `change` applied, and then `undo`. Derived values follow the change.
+ * An effect that only noticed it does not run: one stays waiting for `flushEffects` if something it
+ * read no longer has the value it saw, whatever changed it. Internal.
  */
-export function changeDry(change: () => void): void {
+export function previewDry<T>(change: () => void, undo: () => void, work: () => T): T {
 	const waiting = new Set(pending.heap.filter((observer) => observer.queued))
-	change()
-	for (const observer of [...pending.heap]) if (!observer.derived && !waiting.has(observer)) pending.delete(observer)
+	const previous = overwritten
+	const seen = (overwritten = new Map<SignalState, unknown>())
+	const differs = (state: SignalState): boolean => seen.has(state) && !Object.is(seen.get(state), state.value)
+	return finishWithCleanup(
+		() => {
+			change()
+			return work()
+		},
+		() => {
+			undo()
+			overwritten = previous
+			for (const observer of [...pending.heap]) {
+				if (observer.derived || waiting.has(observer)) continue
+				const { dependency, dependencies } = observer
+				if (!(dependency && differs(dependency)) && !dependencies?.some(differs)) pending.delete(observer)
+			}
+		},
+	)
 }
 
 /** True inside `runDry`: a render whose output is discarded and must not touch the browser. Internal. */
