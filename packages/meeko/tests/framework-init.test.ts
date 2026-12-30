@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdtemp, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises'
+import { cp, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import test, { type TestContext } from 'node:test'
@@ -58,9 +58,10 @@ async function runNewProject(context: TestContext, features: { ui?: boolean; i18
 	const target = await tempProject(context, 'framework-init-run')
 	await initFrameworkProject(target, features)
 	await linkRepositoryPackages(target)
-	// The optional packages are installed for the webs of this repository, not at its root.
-	for (const name of [...(features.ui ? ['ui'] : []), ...(features.i18n ? ['i18n'] : [])]) {
-		await symlink(await realpath(resolve('../../apps/meeko/node_modules/@meekojs', name)), join(target, 'node_modules/@meekojs', name), 'junction')
+	// The optional packages are installed for the webs of this repository, not at its root. Copied, as an
+	// install leaves them: on Windows the repository may be on another drive, with no relative path to it.
+	for (const name of [...(features.ui ? ['ui', 'icon'] : []), ...(features.i18n ? ['i18n'] : [])]) {
+		await cp(await realpath(resolve('../../apps/meeko/node_modules/@meekojs', name)), join(target, 'node_modules/@meekojs', name), { recursive: true })
 	}
 	const run = (args: readonly string[]) => {
 		// Inside this suite's runner NODE_TEST_CONTEXT would make the child a worker of ours, and a real store would hide a start without one.
