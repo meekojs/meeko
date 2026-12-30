@@ -88,7 +88,7 @@ export async function checkFrameworkPageContracts(projectRoot: string, options: 
 				target: 'ES2022',
 				module: 'ESNext',
 				moduleResolution: 'Bundler',
-				lib: ['ES2022', 'DOM'],
+				lib: ['ES2024', 'DOM'],
 				types: [],
 				strict: true,
 				noEmit: true,

@@ -476,7 +476,7 @@ export interface MeekoConfig {
 	 * la versión del lenguaje de la aplicación; el resto (módulos, rutas, aliases y tipos) lo sigue
 	 * decidiendo Meeko. Sirve sobre todo para adoptar Meeko en una base de código que ya existe:
 	 * Meeko activa por defecto `exactOptionalPropertyTypes` y `noUncheckedIndexedAccess`, y apunta a
-	 * `ES2022`. Admite `target`, `lib`, `exactOptionalPropertyTypes`, `noUncheckedIndexedAccess`,
+	 * `ES2022` y a la biblioteca `ES2024`. Admite `target`, `lib`, `exactOptionalPropertyTypes`, `noUncheckedIndexedAccess`,
 	 * `noImplicitOverride`, `noImplicitReturns`, `noFallthroughCasesInSwitch`,
 	 * `noPropertyAccessFromIndexSignature`, `noUnusedLocals`, `noUnusedParameters` y
 	 * `useUnknownInCatchVariables`; cualquier otra opción detiene `meeko check` con un error. `lib`
@@ -750,7 +750,7 @@ export function defineMeekoConfig<const T extends MeekoConfig>(config: T & Meeko
 export interface MeekoTypeScriptCompilerOptions {
 	/** Versión de JavaScript del código comprobado. Por defecto, `"ES2022"`. */
 	readonly target?: string
-	/** Bibliotecas de tipos; sustituye la lista entera. Por defecto, `["ES2022", "DOM"]`. */
+	/** Bibliotecas de tipos; sustituye la lista entera. Por defecto, `["ES2024", "DOM"]`. */
 	readonly lib?: readonly string[]
 	/** Por defecto, `true`. */
 	readonly exactOptionalPropertyTypes?: boolean

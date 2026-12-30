@@ -426,7 +426,7 @@ test('GET /api/hello greets', async () => {
 		"target": "ES2022",
 		"module": "ESNext",
 		"moduleResolution": "Bundler",
-		"lib": ["ES2022", "DOM"],
+		"lib": ["ES2024", "DOM"],
 		"types": ["node", "vite/client"],
 		"strict": true,
 		"noEmit": true,
