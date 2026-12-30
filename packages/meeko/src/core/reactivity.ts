@@ -588,20 +588,30 @@ function detach(observer: Observer): void {
 	if (observer.readSites) observer.readSites = undefined
 }
 
+/** Rounds that one observer may start in an update before it is taken for a cycle. */
+const maxUpdateRounds = 1000
+
 function flush(): void {
 	if (flushing || batchDepth > 0) return
 	flushing = true
 	const failures: unknown[] = []
 	try {
-		// A round is a pass in creation order; going back to an older observer starts a new one. An
-		// observer that keeps writing what it reads loops forever, so the rounds are bounded.
+		// A round is a pass in creation order; going back to an older observer starts a new one. Many
+		// rounds alone are no cycle: each row of a long list may wake an older observer of its own. In
+		// a cycle the same observer starts rounds forever, so past the limit those starts are counted
+		// by observer; until then an update pays only for the counter.
 		let rounds = 0
 		let lastId = Infinity
+		let roundsByObserver: Map<Observer, number> | undefined
 		for (let observer = pending.pop(); observer; observer = pending.pop()) {
-			if (observer.id <= lastId && ++rounds > 1000) {
-				pending.clear()
-				failures.push(new Error('Reactive update cycle exceeded 1000 iterations'))
-				break
+			if (observer.id <= lastId && ++rounds > maxUpdateRounds) {
+				const started = ((roundsByObserver ??= new Map()).get(observer) ?? 0) + 1
+				if (started > maxUpdateRounds) {
+					pending.clear()
+					failures.push(new Error(`Reactive update cycle exceeded ${maxUpdateRounds} iterations`))
+					break
+				}
+				roundsByObserver.set(observer, started)
 			}
 			lastId = observer.id
 			if (observer.disposed) continue

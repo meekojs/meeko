@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import { reactiveProps } from '../src/app/runtime/props.ts'
-import { batch, computed, createContext, createRoot, effect, findContext, inject, interceptedSignal, isSignal, isWritableSignal, onCleanup, provide, restoreSignal, signal, writableComputed } from '../src/core/reactivity.ts'
+import { batch, computed, createContext, createRoot, effect, findContext, inject, interceptedSignal, isSignal, isWritableSignal, onCleanup, provide, restoreSignal, signal, untrack, writableComputed } from '../src/core/reactivity.ts'
 
 test('a signal stays a plain object with its own value accessor', () => {
 	const count = signal(1)
@@ -294,3 +294,118 @@ test('a batch runs each observer once after its writes', () => {
 	assert.deepEqual(runs, [3, 30])
 	stop()
 })
+
+test('thousands of observers that each wake an older one are not a cycle', () => {
+	const source = signal(0)
+	const seen: number[] = []
+	const release = createRoot((dispose) => {
+		for (let row = 0; row < 5000; row++) {
+			const copy = signal(0)
+			effect(() => {
+				seen[row] = copy.value
+			})
+			effect(() => {
+				copy.value = source.value
+			})
+		}
+		return dispose
+	})
+	source.value = 1
+	assert.deepEqual(seen, Array(5000).fill(1))
+	release()
+})
+
+/** Each case starts an endless update when `on` becomes true, and calls `tick` once per lap. */
+const cycles: { name: string; start: (on: { readonly value: boolean }, tick: () => void) => void }[] = [
+	{
+		name: 'an effect that writes what it reads',
+		start(on, tick) {
+			const count = signal(0)
+			effect(() => {
+				if (!on.value) return
+				tick()
+				count.value = count.value + 1
+			})
+		},
+	},
+	{
+		name: 'two effects that wake each other',
+		start(on, tick) {
+			const left = signal(0)
+			const right = signal(0)
+			effect(() => {
+				if (on.value) right.value = left.value + 1
+			})
+			effect(() => {
+				if (!on.value) return
+				tick()
+				left.value = right.value + 1
+			})
+		},
+	},
+	{
+		name: 'an effect that creates new observers on every lap',
+		start(on, tick) {
+			const count = signal(0)
+			const echo = signal(0)
+			effect(() => {
+				if (!on.value) return
+				tick()
+				void count.value
+				effect(() => {
+					if (echo.value > 0) count.value = untrack(() => count.value) + 1
+				})
+			})
+			effect(() => {
+				echo.value = count.value + 1
+			})
+		},
+	},
+	{
+		name: 'an effect that loops among thousands that run once',
+		start(on, tick) {
+			for (let row = 0; row < 3000; row++) {
+				const copy = signal(false)
+				effect(() => void copy.value)
+				effect(() => {
+					copy.value = on.value
+				})
+			}
+			const count = signal(0)
+			effect(() => {
+				if (!on.value) return
+				tick()
+				count.value = count.value + 1
+			})
+		},
+	},
+]
+
+for (const { name, start } of cycles) {
+	test(`an endless update is cut: ${name}`, () => {
+		const on = signal(false)
+		let laps = 0
+		const release = createRoot((dispose) => {
+			start(on, () => {
+				// Without the cut the test would never end.
+				if (++laps > 100_000) throw new Error('the cycle was not cut')
+			})
+			return dispose
+		})
+		assert.throws(() => {
+			on.value = true
+		}, /Reactive update cycle exceeded 1000 iterations/)
+		assert.ok(laps >= 1000 && laps <= 5000, `${laps} laps`)
+
+		// The queue is clean: other observers still update.
+		const other = signal(0)
+		let seen = -1
+		const stop = effect(() => {
+			seen = other.value
+		})
+		other.value = 1
+		assert.equal(seen, 1)
+		stop()
+		release()
+	})
+}
