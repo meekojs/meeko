@@ -100,6 +100,17 @@ export const svgTemplateCases: ReadonlyArray<{ name: string; template: string; n
 		marks: [['0'], [], ['2'], ['tres']],
 	},
 	{
+		name: '<title> with a comparison',
+		template: '<svg><title class="mark">{step.value < 2 ? "<uno>" : "dos"}<template if="step.value"> más</template></title><path d="M0 0" /></svg>',
+		marks: [['<uno>'], ['<uno> más'], ['dos más']],
+	},
+	{
+		name: 'a component inside <title>',
+		template: '<svg><g><title><Dot bind:r="step.value" /></title></g></svg>',
+		namespace: 'html',
+		marks: [['0'], ['1']],
+	},
+	{
 		name: 'MathML',
 		template: '<math><template if="step.value !== 1"><mi class="mark">x</mi></template><template else><mn class="mark">{step.value}</mn></template></math>',
 		namespace: 'math',

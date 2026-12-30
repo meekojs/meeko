@@ -2,6 +2,7 @@
 
 ## Sin publicar
 
+- **El `<title>` de un `<svg>` admite expresiones con `<` y componentes.** Se leía como el de HTML, que sólo tiene texto, y `<title>{total < 2 ? 'uno' : 'varios'}</title>` o `<title><Label /></title>` daban `MEEK001` ([#1109](https://github.com/meekojs/meeko/issues/1109)).
 - **Lo que va detrás de un `<svg>` ya no acaba dentro de él.** Con un componente o una etiqueta autocerrada en `<foreignObject>` o `<desc>`, como `<foreignObject><Dot /></foreignObject>`, el resto de la plantilla se pintaba dentro de ese elemento, sin ningún aviso ([#1109](https://github.com/meekojs/meeko/issues/1109)).
 - **Un nombre reexportado desde una carpeta de autoimport conserva sus tipos.** Con `export { Prisma } from '../../prisma/generated/client'` en `server/utils/`, `Prisma.UserWhereInput` daba `TS2503` sin un import escrito, y una clase o un `enum` reexportados así daban `TS2749` al usarlos como tipo. Ahora valen como valor, tipo y espacio de nombres, en `meeko check` y en el editor ([#1175](https://github.com/meekojs/meeko/issues/1175)).
 - **Un `<style>` sin `scoped` admite `:global(...)`: queda su selector.** Llegaba tal cual al navegador, que no lo conoce y descarta la regla, así que al quitar `scoped` de un componente sus reglas `:global(...)` dejaban de aplicarse sin que nada avisara. Uno mal escrito, como `:global .b` o `:global(.a, .b)`, se conserva y `meeko check` avisa con `MEEK019` ([#1159](https://github.com/meekojs/meeko/issues/1159)).
