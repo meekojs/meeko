@@ -22,7 +22,12 @@ export const rpcErrors = {
 	internal: -32603,
 	headerMismatch: -32020,
 	unsupportedVersion: -32022,
+	/** Before 2026-07-28, which uses `invalidParams`. */
+	legacyResourceNotFound: -32002,
 } as const
+
+/** Methods whose `Mcp-Name` header repeats what they ask for. */
+const namedMethods = new Set(['tools/call', 'resources/read', 'prompts/get'])
 
 export type RequestId = string | number
 export type JsonObject = Record<string, unknown>
@@ -108,6 +113,7 @@ export function readMessage(message: unknown, headers: Headers): McpRequest | un
 	if (declared !== modernVersion) unsupported(declared)
 	if (!isObject(meta[`${metaPrefix}clientCapabilities`])) fail(rpcErrors.invalidParams, `params._meta needs ${metaPrefix}clientCapabilities`)
 	if (mirroredHeader(headers, 'mcp-method') !== method) fail(rpcErrors.headerMismatch, 'Header mismatch: Mcp-Method is missing or differs from the body')
-	if (method === 'tools/call' && mirroredHeader(headers, 'mcp-name') !== params.name) fail(rpcErrors.headerMismatch, 'Header mismatch: Mcp-Name is missing or differs from the body')
+	const named = method === 'resources/read' ? params.uri : params.name
+	if (namedMethods.has(method) && mirroredHeader(headers, 'mcp-name') !== named) fail(rpcErrors.headerMismatch, 'Header mismatch: Mcp-Name is missing or differs from the body')
 	return { id: requestId, method, params, modern: true }
 }

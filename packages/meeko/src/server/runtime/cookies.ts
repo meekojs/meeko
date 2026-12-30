@@ -326,6 +326,18 @@ export class ResponseState {
 	repeatHeaders(writes: readonly HeaderWrite[]): void {
 		for (const [method, name, value] of writes) this.headers[method](name, value)
 	}
+	/** Keeps what the request has written so far, and returns a function that undoes every later write. */
+	checkpoint(): () => void {
+		const [values, pending, added, recorded] = [this.values && new Map(this.values), new Map(this.pending), new Map(this.added), this.recorded?.length]
+		return () => {
+			this.values = values
+			this.pending.clear()
+			for (const [key, cookie] of pending) this.pending.set(key, cookie)
+			this.added.clear()
+			for (const [name, value] of added) this.added.set(name, value)
+			if (recorded !== undefined) this.recorded!.length = recorded
+		}
+	}
 	/** Whether the request wrote a cookie. */
 	get wroteCookies(): boolean {
 		return this.pending.size > 0

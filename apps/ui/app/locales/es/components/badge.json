@@ -40,6 +40,14 @@
 			},
 			"overlays": {
 				"title": "En un menú, un popover, un modal y un panel lateral"
+			},
+			"filled": {
+				"title": "Relleno de su color",
+				"description": "Con variant=\"inverted\" y status, para una cifra que hay que ver de lejos. El texto dice lo mismo que el color."
+			},
+			"end": {
+				"title": "Al final de un botón",
+				"description": "Con end, queda tan lejos del borde como el texto del otro lado."
 			}
 		},
 		"demo": {
@@ -101,7 +109,11 @@
 			"invoice": "Factura",
 			"received": "Recibidos",
 			"pending": "Pendientes",
-			"archived": "Archivados"
+			"archived": "Archivados",
+			"threeOverdue": "3 vencidas",
+			"twoDue": "2 vencen hoy",
+			"twelvePaid": "12 pagadas",
+			"oneNew": "1 nueva"
 		}
 	}
 }

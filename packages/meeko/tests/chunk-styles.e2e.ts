@@ -1,6 +1,6 @@
 import type { Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
-import type { Browser } from 'playwright-core'
+import type { Browser, Page } from 'playwright-core'
 
 import assert from 'node:assert/strict'
 import { mkdir, writeFile } from 'node:fs/promises'
@@ -24,7 +24,7 @@ export const route = definePage({ ${options}load: () => ({ ok: true }) })
 ${imports}
 const count = signal(0)
 </script>
-<template>${title}<button id="count" on:click="() => count.value++">{count.value}</button></template>
+<template>${title}<button id="count" on:click="() => count.value++">{count.value}</button><input id="field"><MeekoLink to="/" id="to-home">home</MeekoLink></template>
 `
 
 const imported = { imports: "import '../styles/imported.css'" }
@@ -48,7 +48,10 @@ const files: Record<string, string> = {
 	'app/pages/imported-client.meeko': page('<h1 id="title" class="imported">title</h1>', { ...imported, options: client }),
 }
 
-async function withServedApp(run: (origin: string) => Promise<void>): Promise<void> {
+/** Answers a request that reaches the server; `next` gives the answer of the application. Unlike a route of the browser, it leaves its HTTP cache on. */
+type Serve = (request: Request, next: () => Promise<Response>) => Promise<Response>
+
+async function withServedApp(run: (origin: string, during: (serve: Serve, work: () => Promise<void>) => Promise<void>) => Promise<void>): Promise<void> {
 	const project = await createTempProject('chunk-styles-e2e')
 	const root = project.root
 	type ServerModule = typeof framework_server_tsTypes
@@ -74,9 +77,18 @@ async function withServedApp(run: (origin: string) => Promise<void>): Promise<vo
 		const running = app
 		// A server that answers a form with the page itself, as a proxy or a middleware may do.
 		const answer = (request: Request): Promise<Response> => running.fetch(request.method === 'POST' ? new Request(request.url, { headers: { accept: 'text/html' } }) : request)
-		server = createHttpServer(toNodeListener(answer))
+		let serve: Serve = (_request, next) => next()
+		server = createHttpServer(toNodeListener((request: Request) => serve(request, () => answer(request))))
 		await new Promise<void>((ready) => server!.listen(0, '127.0.0.1', ready))
-		await run(`http://127.0.0.1:${(server.address() as AddressInfo).port}`)
+		await run(`http://127.0.0.1:${(server.address() as AddressInfo).port}`, async (next, work) => {
+			const previous = serve
+			serve = next
+			try {
+				await work()
+			} finally {
+				serve = previous
+			}
+		})
 	} finally {
 		if (server) await new Promise<void>((done) => server!.close(() => done()))
 		await app?.close()
@@ -120,12 +132,28 @@ async function openFailing(browser: Browser, file: RegExp, fails: (tab: { readon
 	}
 }
 
+/** A server where a file is missing, which holds the second and the third request of a document until the test lets each one go. */
+function heldDocuments(path: string, missing: RegExp) {
+	const held = [2, 3].map(() => ({ reached: Promise.withResolvers<void>(), gate: Promise.withResolvers<void>() }))
+	let documents = 0
+	const serve: Serve = async (request, next) => {
+		const { pathname } = new URL(request.url)
+		if (missing.test(pathname)) return new Response('missing', { status: 404, headers: { 'cache-control': 'no-store' } })
+		if (pathname !== path) return next()
+		const step = held[++documents - 2]
+		step?.reached.resolve()
+		await step?.gate.promise
+		return next()
+	}
+	return { serve, reached: (step: 0 | 1) => held[step]!.reached.promise, open: (step: 0 | 1) => held[step]!.gate.resolve() }
+}
+
 const styled = 'rgb(1, 2, 3)'
 const unstyled = 'rgb(0, 0, 0)'
 const stylesheet = /\/assets\/.*\.css/
 
 test('a page answers although a file of its code fails while a deployment spreads', { timeout: 600_000 }, async (context) => {
-	await withServedApp(async (origin) => {
+	await withServedApp(async (origin, during) => {
 		for (const engine of e2eEngines)
 			await context.test(engine, async (context) => {
 				const browser = await launchEngine(engine)
@@ -213,6 +241,100 @@ test('a page answers although a file of its code fails while a deployment spread
 						assert.deepEqual(opened.documents, ['GET /', 'POST /component', 'GET /component'])
 						assert.equal(new URL(opened.tab.url()).hash, '#title')
 						await opened.close()
+					})
+
+					// The new document is requested first to renew the copy of the browser, and then to show it.
+					// Playwright holds its actions on elements while a document is on its way: these only use the keyboard and the mouse.
+					for (const [step, last] of [
+						['is requested', 0],
+						['comes', 1],
+					] as const) {
+						/** Opens `path`, prepares the page, and acts once the new document is at `step`; then the document may come. */
+						const whileLoading = async (path: string, missing: RegExp, prepare: (tab: Page) => Promise<() => Promise<unknown>>, check: (opened: Awaited<ReturnType<typeof openFailing>>) => Promise<void>): Promise<void> => {
+							const { serve, open, reached } = heldDocuments(new URL(path, origin).pathname, missing)
+							await during(serve, async () => {
+								const opened = await openFailing(browser, /^$/, () => false)
+								await opened.tab.goto(origin + path, { waitUntil: 'commit' })
+								await reached(0)
+								const act = await prepare(opened.tab)
+								if (last === 1) {
+									open(0)
+									await reached(1)
+								}
+								await act()
+								open(last)
+								await opened.tab.evaluate(() => fetch('/').then((response) => response.text()))
+								await check(opened)
+								await opened.close()
+							})
+						}
+						for (const [path, missing, hydrates] of [
+							['/imported', stylesheet, true],
+							['/component', /\/assets\/component-.*\.js/, false],
+						] as const) {
+							await context.test(`${path}: what is typed while the new document ${step} stays`, () =>
+								whileLoading(
+									`${path}#title`,
+									missing,
+									async (tab) => {
+										if (hydrates) await tab.waitForSelector('html[data-meeko-hydrated]')
+										await tab.locator('#field').evaluate((field: HTMLElement) => field.focus())
+										return () => tab.keyboard.type('hello')
+									},
+									async (opened) => {
+										assert.equal(await opened.tab.locator('#field').inputValue(), 'hello')
+										assert.equal(opened.tab.url(), `${origin}${path}#title`)
+										if (hydrates) assert.equal(await opened.color(), unstyled)
+									},
+								),
+							)
+						}
+						for (const how of ['click', 'script'] as const) {
+							await context.test(`a navigation that a ${how} starts while the new document ${step} is the one that stays`, () =>
+								whileLoading(
+									'/imported',
+									stylesheet,
+									async (tab) => {
+										await tab.waitForSelector('html[data-meeko-hydrated]')
+										const { x, y } = (await tab.locator('#to-home').boundingBox())!
+										if (how === 'click') return () => tab.mouse.click(x + 2, y + 2)
+										// A move of the mouse is not a use of the page: only the navigation is.
+										await tab.evaluate(() => addEventListener('mousemove', () => document.querySelector<HTMLElement>('#to-home')!.click(), { once: true }))
+										return () => tab.mouse.move(x + 200, y + 200)
+									},
+									async (opened) => {
+										await opened.tab.waitForSelector('#home')
+										assert.equal(opened.tab.url(), `${origin}/`)
+										assert.deepEqual(opened.errors, [])
+										assert.ok(
+											opened.reports.every((report) => report.includes('Unable to load the stylesheet')),
+											opened.reports.join('\n'),
+										)
+									},
+								),
+							)
+						}
+					}
+
+					await context.test('a document that the browser may keep is not loaded again from its copy', async () => {
+						let documents = 0
+						const serve: Serve = async (request, next) => {
+							const { pathname } = new URL(request.url)
+							if (documents < 2 && /\/assets\/component-.*\.js/.test(pathname)) return new Response('missing', { status: 404, headers: { 'cache-control': 'no-store' } })
+							const response = await next()
+							if (pathname !== '/component') return response
+							documents++
+							const headers = new Headers(response.headers)
+							headers.set('cache-control', 'private, max-age=60')
+							return new Response(response.body, { status: response.status, headers })
+						}
+						await during(serve, async () => {
+							// Without `openFailing`: a route of the browser turns its cache off.
+							const tab = await browser.newPage()
+							await tab.goto(`${origin}/component`)
+							await tab.waitForSelector('html[data-meeko-hydrated] #title', { timeout: 15_000 })
+							await tab.close()
+						})
 					})
 
 					await context.test('a client page that someone already used is not loaded again', async () => {

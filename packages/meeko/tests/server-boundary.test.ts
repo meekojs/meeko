@@ -174,6 +174,8 @@ test('server, node, bun, deno, cloudflare and build subpaths expose exactly thei
 		'defineApiRoute',
 		'defineCollection',
 		'defineInvalidation',
+		'defineMcpPrompt',
+		'defineMcpResource',
 		'defineMcpServer',
 		'defineMcpTool',
 		'defineOutboundRedirect',
@@ -238,6 +240,7 @@ test('server, node, bun, deno, cloudflare and build subpaths expose exactly thei
 	const tools = await import(pathToFileURL(await entry('./build')).href)
 	assert.deepEqual(Object.keys(tools).sort(), [
 		'buildProject',
+		'buildStandalone',
 		'composeFrameworkRoutes',
 		'discoverConfiguredRoutes',
 		'discoverErrorPage',

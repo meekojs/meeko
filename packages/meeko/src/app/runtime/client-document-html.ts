@@ -2,7 +2,6 @@ import type { HydrationPayload } from './client-payload'
 
 import { ndjsonLines } from './client-deferred'
 import { readPayload } from './client-payload'
-import { claimDocumentLoad } from './document-load'
 
 /** The URL no longer answers this document: only a new document can show what it should have. */
 class StaleDocument extends Error {}
@@ -48,13 +47,14 @@ export interface DocumentHtmlRecovery {
  *
  * When the URL no longer answers that value (it was republished or removed, or the response is a
  * redirect, another route or not a Meeko payload), the page is out of date and nothing here can
- * repair it, so the document loads again, at most once per `RELOAD_WINDOW_MS`: that also takes the
- * user wherever the server now sends them. After that, the element stays empty and the error goes to
- * the navigation observer. A request that fails leaves the document valid, so it does not reload: it
+ * repair it, so `loadAgain` asks for the document again: that also takes the user wherever the server
+ * now sends them. Without a new document, the element stays empty and the error goes to the
+ * navigation observer. `loadAgain` returns `false` when it may not load it, and otherwise reports the
+ * error itself if the document does not come. A request that fails leaves the document valid, so it does not reload: it
  * reports the error and the next render of the element tries again.
  */
-export function documentHtmlRecovery(options: { readonly browser: Window; readonly payload: HydrationPayload; readonly url: URL; readonly request: (url: URL, signal: AbortSignal) => Promise<Response>; readonly report: (error: unknown) => void }): DocumentHtmlRecovery {
-	const { browser, payload, url, request, report } = options
+export function documentHtmlRecovery(options: { readonly payload: HydrationPayload; readonly url: URL; readonly request: (url: URL, signal: AbortSignal) => Promise<Response>; readonly report: (error: unknown) => void; readonly loadAgain: (error: Error) => boolean }): DocumentHtmlRecovery {
+	const { payload, url, request, report, loadAgain } = options
 	const work = new AbortController()
 	/** Kept once it has the values: they are identified by their content, so they cannot go stale. */
 	let values: Promise<ReadonlyMap<string, string>> | undefined
@@ -90,8 +90,8 @@ export function documentHtmlRecovery(options: { readonly browser: Window; readon
 		values = undefined
 		if (settled === response) return
 		settled = response
-		if (claimDocumentLoad(browser, browser.location.href)) browser.location.reload()
-		else report(new Error(`Document HTML could not be recovered, and loading the document again did not help: ${reason}. A value marked with documentHtml must be the same in the document and in the navigation response.`))
+		const error = new Error(`Document HTML could not be recovered: ${reason}, and no new document replaced this one. A value marked with documentHtml must be the same in the document and in the navigation response.`)
+		if (!loadAgain(error)) report(error)
 	}
 	return {
 		async read(index) {

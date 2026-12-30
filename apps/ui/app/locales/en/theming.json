@@ -34,7 +34,11 @@
 				"radius": "That of a control, that of a card and the round one.",
 				"page": "The width of the content of a page and the space at its sides.",
 				"floating": "The shadow of what floats, and the maximum height of an open list.",
-				"disabled": "What cannot be used."
+				"disabled": "What cannot be used.",
+				"selected": "The background and the text of what is chosen in a menu, tabs or a segmented control. Optional.",
+				"accents": "The icons of a menu and the focus line. Optional.",
+				"namedSpaces": "What they separate: the parts of a page, the edge of a card, the blocks, the rows and what goes side by side.",
+				"spaceScale": "For everything else: the number says how many times --spacing."
 			}
 		},
 		"fonts": {
@@ -44,12 +48,16 @@
 		"css": {
 			"title": "Your CSS over the pieces",
 			"intro": "Try first with the brand and the variables, and then with the props. <code>class</code> reaches the root of each piece, for what only happens in one place, such as its width. If you repeat the same, wrap the piece in a component of yours.",
-			"layers": "The styles of the package go in the <code>ui</code> layer, so an unlayered rule of yours always wins, without <code>!important</code>. The classes that start with <code>ui-</code> are internal and can change: do not use them in your rules.",
+			"layers": "The styles of the package go in the <code>ui</code> layer, so a rule of yours without a layer always wins, without <code>!important</code>. Of the classes that start with <code>ui-</code> you can name the public ones of each piece; the rest are internal and may change.",
 			"tailwind": "No piece needs Tailwind. If your application uses it, its utilities win over the pieces. <code>--spacing</code>, <code>--font-sans</code>, <code>--font-mono</code>, <code>--text-lg</code>, <code>--radius-md</code> and <code>--radius-lg</code> have the same name in both: if you change them in its <code>@theme</code>, they change here too."
 		},
 		"messages": {
 			"title": "Texts and languages",
 			"intro": "The pieces speak Spanish and English, and with <code>@meekojs/i18n</code> they follow the language of the page. With <messages>ui.messages</messages> you change what you want or add another language."
+		},
+		"optional": {
+			"title": "What is chosen, in your color",
+			"intro": "What is chosen is gray, also with a brand. If you want it there, say so in your sheet."
 		}
 	}
 }
