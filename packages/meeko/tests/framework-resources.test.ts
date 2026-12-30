@@ -40,7 +40,7 @@ interface DataServer {
 	csrf: string | undefined
 }
 
-const globals = globalThis as unknown as { meekoData?: DataServer; meekoDataFetch?: typeof fetch; meekoCsrf?: () => string | undefined; meekoContextKeys?: { name: ContextKey<unknown> }; meekoContextTrace?: string[] }
+const globals = globalThis as unknown as { meekoData?: DataServer; meekoDataFetch?: typeof fetch; meekoCsrf?: () => string | undefined; meekoContextKeys?: { name: ContextKey<unknown> }; meekoSharedTitle?: { value: string }; meekoContextTrace?: string[] }
 
 /** Answers the endpoints of the test application and records every request. */
 function installDataServer(): DataServer {
@@ -147,8 +147,9 @@ const me = await useRpcQuery("auth.me");
 <template><p class="me">{me.data.value.name}</p></template>`
 
 /** The contexts of the layouts below, in a module of their own as a project writes them. */
-const contextModule = (runtime: string): string => `import { createContext, inject, provide } from ${runtime};
+const contextModule = (runtime: string): string => `import { createContext, inject, provide, signal } from ${runtime};
 const { name, team } = (globalThis.meekoContextKeys ??= { name: createContext("name"), team: createContext("team") });
+export const sharedTitle = globalThis.meekoSharedTitle ??= signal("");
 export const provideName = (value) => provide(name, value);
 export const useName = () => inject(name);
 export const provideTeam = (value) => provide(team, value);
@@ -177,7 +178,51 @@ const notes = await useApi("/api/notes", { query: { q: "${q}" } });
 </script>
 <template><p class="context">{context}:{notes.data.value.join(",")}</p></template>`
 
+/** A layout that paints the title its pages write. The tests load its data in the browser: a server in this process would write the same signals. */
+const titleLayout = (title: string): string => `<script lang="ts">
+import { signal, type Component } from "@meekojs/meeko";
+import { provideName, sharedTitle } from "./context.ts";
+const props = defineProps<{ outlet: Component<Record<string, unknown>> }>();
+const title = ${title};
+provideName(title);
+</script>
+<template><h1 if="title.value" class="title">{title.value}</h1><component is="props.outlet"></component></template>`
+
+const titledPage = `<script lang="ts">
+import { useName } from "./context.ts";
+import { useApi } from "./data.ts";
+const title = useName();
+title.value = "Notes";
+const notes = await useApi("/api/notes", { query: { q: "a" } });
+</script>
+<template><p class="notes">{notes.data.value.join(",")}</p><button class="rename" on:click="() => { title.value = 'Renamed' }">r</button></template>`
+
+const personLayout = `<script lang="ts">
+import { computed, effect, type Component } from "@meekojs/meeko";
+import { useRoute } from "@meekojs/meeko/framework";
+import { provideName, trace } from "./context.ts";
+const props = defineProps<{ outlet: Component<Record<string, unknown>> }>();
+const route = useRoute();
+const id = computed(() => String(route.params.value.id));
+provideName(id);
+effect(() => { trace.push("layout " + id.value) });
+</script>
+<template><h1 class="person">{id.value}</h1><component is="props.outlet"></component></template>`
+
+const personNotesPage = `<script lang="ts">
+import { useName } from "./context.ts";
+import { useApi } from "./data.ts";
+const id = useName();
+const notes = await useApi("/api/notes", () => ({ query: { q: id.value } }));
+</script>
+<template><p class="notes">{notes.data.value.join(",")}</p></template>`
+
 const pages: Record<string, string> = {
+	'title.meeko': titleLayout('signal("")'),
+	'shared-title.meeko': titleLayout('sharedTitle'),
+	'titled.meeko': titledPage,
+	'person.meeko': personLayout,
+	'person-notes.meeko': personNotesPage,
 	'outer.meeko': outletLayout('provideName("Ana");'),
 	'team.meeko': outletLayout('provideTeam("Core");'),
 	'renamed.meeko': outletLayout('provideName("Eva");'),
@@ -239,6 +284,12 @@ const routes: readonly RouteRecord[] = createRouteManifest([
 	{ id: '/team', file: 'home.meeko', layouts: ['outer.meeko', 'team.meeko'], error: 'error.meeko' },
 	{ id: '/team/member', file: 'member.meeko', layouts: ['outer.meeko', 'team.meeko'], error: 'error.meeko' },
 	{ id: '/team/name', file: 'named.meeko', layouts: ['outer.meeko', 'team.meeko'], sidecar: 'client.route.ts', render: 'client', error: 'error.meeko' },
+	{ id: '/title', file: 'home.meeko', layouts: ['title.meeko'] },
+	{ id: '/title/notes', file: 'titled.meeko', layouts: ['title.meeko'] },
+	{ id: '/shared-title', file: 'home.meeko', layouts: ['shared-title.meeko'] },
+	{ id: '/shared-title/notes', file: 'titled.meeko', layouts: ['shared-title.meeko'] },
+	{ id: '/people/[id]', file: 'home.meeko', layouts: ['person.meeko'] },
+	{ id: '/people/[id]/notes', file: 'person-notes.meeko', layouts: ['person.meeko'], error: 'error.meeko' },
 	{ id: '/renamed', file: 'named.meeko', layouts: ['outer.meeko', 'renamed.meeko'], error: 'error.meeko' },
 	{ id: '/renamed/team', file: 'member.meeko', layouts: ['outer.meeko', 'renamed.meeko'], sidecar: 'client.route.ts', render: 'client', error: 'error.meeko' },
 ])
@@ -558,6 +609,54 @@ test('a cancelled navigation leaves nothing of its data pass in the kept layout,
 		assert.deepEqual(data.calls.splice(0), ['GET /api/notes?q=n', 'GET /api/notes?q=n'], 'each navigation loads its data, not what the application cached')
 		app.dispose()
 		assert.equal(trace.filter((entry) => entry === 'Ana').length, trace.filter((entry) => entry === 'cleanup').length)
+		browser.happyDOM.abort()
+	} finally {
+		await cleanup()
+	}
+})
+
+for (const [name, path] of [
+	['that its layout provides', '/title'],
+	['of the whole application', '/shared-title'],
+] as const) {
+	test(`a page that awaits data and writes a signal ${name} leaves the layout live`, async () => {
+		installDataServer()
+		const { modules, cleanup } = await loadPages()
+		try {
+			if (globals.meekoSharedTitle) globals.meekoSharedTitle.value = ''
+			const { app, browser, root } = await boot(modules, `https://example.test${path}`, false)
+			assert.equal(text(root, '.title'), undefined)
+			assert.equal(await app.navigate(`${path}/notes`), true)
+			assert.equal(text(root, '.title'), 'Notes')
+			;(root.querySelector('.rename') as unknown as { click(): void }).click()
+			assert.equal(text(root, '.title'), 'Renamed', 'the region that appeared while the data loaded still updates')
+			app.dispose()
+			browser.happyDOM.abort()
+		} finally {
+			await cleanup()
+		}
+	})
+}
+
+test('a page that awaits data reads what its kept layout derives from the route with the route it goes to', async () => {
+	const data = installDataServer()
+	const trace = (globals.meekoContextTrace ??= [])
+	const { modules, cleanup } = await loadPages()
+	try {
+		const { app, browser, root } = await boot(modules, 'https://example.test/people/1', false)
+		data.calls.length = 0
+		trace.length = 0
+		let open = (): void => {}
+		data.gate = new Promise((resolve) => (open = resolve))
+		const navigation = app.navigate('/people/2/notes')
+		await flush()
+		assert.deepEqual([text(root, '.person'), trace], ['1', []], 'nothing of the layout changes while the data loads')
+		data.gate = undefined
+		open()
+		assert.equal(await navigation, true)
+		assert.deepEqual(data.calls, ['GET /api/notes?q=2'])
+		assert.deepEqual([text(root, '.person'), text(root, '.notes'), trace], ['2', '21,22', ['layout 2']])
+		app.dispose()
 		browser.happyDOM.abort()
 	} finally {
 		await cleanup()

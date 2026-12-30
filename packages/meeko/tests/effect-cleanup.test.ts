@@ -3,7 +3,7 @@ import test from 'node:test'
 
 import type { EffectResult } from '../src/index.ts'
 
-import { bindingEffect, computed, createContext, createRoot, effect, inject, onCleanup, provide, runDry, signal, untrack } from '../src/core/reactivity.ts'
+import { bindingEffect, computed, createContext, createRoot, effect, flushEffects, inject, onCleanup, provide, runDry, signal, untrack } from '../src/core/reactivity.ts'
 
 void (() => {
 	// A cleanup returned from an effect is accepted, with or without an annotation.
@@ -280,4 +280,25 @@ test('onCleanup after an await is not registered anywhere and warns in developme
 	assert.match(String(rejection), /After an await there is no active root/)
 	assert.equal(warnings.length, 1)
 	assert.deepEqual(log, [])
+})
+
+test('a write in a dry render updates the computed values at once and leaves the live effects for later, oldest first', () => {
+	const user = signal<{ name: string } | null>({ name: 'Ada' })
+	const seen: string[] = []
+	createRoot((dispose) => {
+		const name = computed(() => user.value?.name ?? 'nobody')
+		// A region that hides releases what would fail with the value that hides it.
+		effect(() => {
+			seen.push(`region ${name.value}`)
+			if (user.value) computed(() => user.value!.name)
+		})
+		runDry(() => {
+			user.value = null
+			assert.equal(name.value, 'nobody')
+			assert.deepEqual(seen, ['region Ada'])
+		})
+		flushEffects()
+		assert.deepEqual(seen, ['region Ada', 'region nobody'])
+		dispose()
+	})
 })

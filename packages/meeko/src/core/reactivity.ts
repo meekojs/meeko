@@ -100,6 +100,8 @@ interface Observer {
 	dependency: SignalState | undefined
 	dependencies: SignalState[] | undefined
 	disposed: boolean
+	/** Keeps a derived value (`computed`) instead of having effects: it also runs in a dry render. */
+	readonly derived: boolean
 	/** Lecturas atribuidas a tramos concretos durante la última ejecución; sólo en desarrollo. */
 	readSites: { owner: Owner | undefined; bySignal: Map<SignalState, EffectSource[]> } | undefined
 	/**
@@ -593,9 +595,17 @@ const maxUpdateRounds = 1000
 /** Rounds of a whole update. It cuts a cycle that creates its observers again on every lap, so none starts many. */
 const maxTotalRounds = 100_000
 
+/**
+ * Runs the pending observers. In a dry render only the derived values follow a write: the effects of
+ * what is mounted wait for {@link flushEffects}, since the regions they mount must be live and must not
+ * take part in the discarded render. A derived value that fails there waits too: an older effect may
+ * be about to release it.
+ */
 function flush(): void {
 	if (flushing || batchDepth > 0) return
 	flushing = true
+	const dry = dryDepth > 0
+	let postponed: Observer[] | undefined
 	const failures: unknown[] = []
 	try {
 		// A round is a pass in creation order; going back to an older observer starts a new one. Many
@@ -617,14 +627,20 @@ function flush(): void {
 			}
 			lastId = observer.id
 			if (observer.disposed) continue
+			if (dry && !observer.derived) {
+				;(postponed ??= []).push(observer)
+				continue
+			}
 			try {
 				observer.run()
 			} catch (error) {
-				failures.push(error)
+				if (dry) (postponed ??= []).push(observer)
+				else failures.push(error)
 			}
 		}
 	} finally {
 		flushing = false
+		if (postponed) for (const observer of postponed) pending.add(observer)
 	}
 	if (failures.length === 1) throw failures[0]
 	if (failures.length > 1) throw new AggregateError(failures, 'Meeko reactive observers failed')
@@ -757,7 +773,8 @@ let dryDepth = 0
 
 /**
  * Runs `work` as a dry render: an `effect` created inside never runs and its stop does nothing;
- * `computed` still derives its value. Internal to the framework's data loading.
+ * `computed` still derives its value. The effects of what is already mounted that its writes wake
+ * wait for `flushEffects`, which the caller runs after it. Internal to the framework's data loading.
  */
 export function runDry<T>(work: () => T): T {
 	dryDepth++
@@ -766,6 +783,21 @@ export function runDry<T>(work: () => T): T {
 	} finally {
 		dryDepth--
 	}
+}
+
+/** Runs the effects that the writes of a dry render left waiting. Internal. */
+export function flushEffects(): void {
+	flush()
+}
+
+/**
+ * Applies `change` inside a dry render for its derived values only: no effect hears about it. The
+ * caller undoes it the same way before the render ends. Internal.
+ */
+export function changeDry(change: () => void): void {
+	const waiting = new Set(pending.heap.filter((observer) => observer.queued))
+	change()
+	for (const observer of [...pending.heap]) if (!observer.derived && !waiting.has(observer)) pending.delete(observer)
 }
 
 /** True inside `runDry`: a render whose output is discarded and must not touch the browser. Internal. */
@@ -875,12 +907,14 @@ class EffectObserver implements Observer {
 	private readonly fn: () => unknown
 	/** The root it belongs to, active while it runs unless it has its own `scope`. */
 	private readonly owner: Owner | undefined
+	readonly derived: boolean
 
-	constructor(id: number, fn: () => unknown, owner: Owner | undefined, scope: Owner | undefined) {
+	constructor(id: number, fn: () => unknown, owner: Owner | undefined, scope: Owner | undefined, derived: boolean) {
 		this.id = id
 		this.fn = fn
 		this.owner = owner
 		this.scope = scope
+		this.derived = derived
 	}
 
 	run(): void {
@@ -920,10 +954,10 @@ class EffectObserver implements Observer {
 	}
 }
 
-function observe(fn: () => unknown, source?: EffectSource, order = nextObserverId++, scoped = false): () => void {
+function observe(fn: () => unknown, source?: EffectSource, order = nextObserverId++, scoped = false, derived = false): () => void {
 	const owner = activeOwner
 	// One owner per effect, reused by every run: released before the next one and when it stops.
-	const observer = new EffectObserver(order, fn, owner, scoped ? createOwner(owner) : undefined)
+	const observer = new EffectObserver(order, fn, owner, scoped ? createOwner(owner) : undefined, derived)
 	if (source) effectSources.set(observer, { owner, source })
 	if (owner) linkObserver(owner, observer)
 	try {
@@ -978,7 +1012,7 @@ export function captureParentOwner(): <T>(work: () => T) => T {
 export function trackReadSite<T>(source: EffectSource, read: () => T): T {
 	const outer = activeObserver
 	if (!outer) return read()
-	const probe: Observer = { id: nextObserverId++, queued: false, run() {}, dependency: undefined, dependencies: undefined, disposed: false, readSites: undefined, scope: undefined }
+	const probe: Observer = { id: nextObserverId++, queued: false, run() {}, dependency: undefined, dependencies: undefined, disposed: false, derived: false, readSites: undefined, scope: undefined }
 	activeObserver = probe
 	try {
 		return read()
@@ -1051,9 +1085,10 @@ export function computed<T>(fn: () => T): ReadonlySignal<T> {
 
 /** Keeps `state` equal to what `read` returns. Without side effects, it also works in a dry render. */
 function derive(state: SignalState, read: () => unknown): void {
-	observe(() => {
+	const update = (): void => {
 		if (commitSignal(state, read())) notify(state)
-	})
+	}
+	observe(update, undefined, nextObserverId++, false, true)
 }
 
 /**
