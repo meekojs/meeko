@@ -15,7 +15,7 @@ import { documentHeadInput } from '../shared/head'
 import { cloudflareEntrySource } from './adapter-templates'
 import { buildDataFile, findRuntimeFile, frameworkClientEntry, frameworkNodeEntry, portableErrorPage, portableRoutes } from './app-manifest'
 import { assetKey } from './asset-key'
-import { assetManifest, clientAssets, readViteManifest } from './build-assets'
+import { assetManifest, clientAssets, importedStylesheets, readViteManifest } from './build-assets'
 import { adapterOutput, assertBuildAdapter, bundledAdapters, clientOutput, cloudflareAdapter, nodeOutput, prerenderServer, prerenderStaging, staticClientEntry } from './build-outputs'
 import { clientCodeSplitting } from './client-chunks'
 import { cloudflareAssetsDirectory, cloudflarePrerenderDirectory, cloudflareTaskTrigger, wranglerConfig, wranglerSource } from './cloudflare-build'
@@ -206,11 +206,12 @@ export async function buildProject(projectRoot: string, options: BuildProjectOpt
 		sourceRoots: (await resolveConfigSources(root, config)).map((source) => source.root),
 		moduleDirectories: modules.componentsDirs.map(({ dir }) => dir),
 	})
+	const importedStyles = new Set<string>()
 	await build({
 		root,
 		configFile: false,
 		css: clientCssOptions(),
-		plugins: [componentsInUse, meeko()],
+		plugins: [componentsInUse, importedStylesheets(importedStyles), meeko()],
 		logLevel: 'warn',
 		build: {
 			outDir: clientOutput,
@@ -235,7 +236,7 @@ export async function buildProject(projectRoot: string, options: BuildProjectOpt
 	}
 	const listen = configuredListen(config)
 	const viteManifest = await readViteManifest(root)
-	// The modules each document hydrates with: their static imports are preloaded by route.
+	// The modules each document hydrates with: their static imports are preloaded by route, and their stylesheets linked.
 	const hydrated = documentModules(portableRoutes(root, await discoverConfiguredRoutes(root), { sidecars: 'client' }), await portableErrorPage(root))
 	// One id for the whole build, also when the Node server is built twice (with a sitemap).
 	const buildId = randomUUID()
@@ -247,7 +248,7 @@ export async function buildProject(projectRoot: string, options: BuildProjectOpt
 	}
 	const writeData = async (): Promise<void> => {
 		const data: BuildAppData = {
-			client: clientAssets(viteManifest, clientEntry, hydrated),
+			client: clientAssets(viteManifest, clientEntry, hydrated, importedStyles),
 			assets: await assetManifest(clientDirectory, viteManifest, modules.publicFileImmutable, publicCache),
 			node: { host: listen.host ?? '127.0.0.1', port: listen.port ?? 4173, workers: configuredWorkers(config) ?? 1, ...configuredShutdownTimeout(config), ...configuredIdleTimeout(config) },
 			buildId,

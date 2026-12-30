@@ -1,5 +1,9 @@
 # Cambios de Meeko
 
+## Sin publicar
+
+- **La hoja que importa el `<script>` de una página o un componente va en el HTML de su ruta.** Con `import '@/styles/theme.css'`, la página se pintaba sin esa hoja, que llegaba con el JavaScript, y cambiaba de aspecto a la vista. Ahora `meeko build` la enlaza en el `<head>`, tras la global y antes de los `<style>` de los componentes, también en las páginas prerenderizadas y en las de error, y la hidratación no la vuelve a pedir. Sólo la enlazan las rutas que la usan ([#1254](https://github.com/meekojs/meeko/issues/1254)).
+
 ## 2.17.0 — 2026-12-29
 
 - **Una pestaña abierta antes de un despliegue ya no pinta los datos de la compilación nueva con su código anterior.** El payload dice de qué compilación es; si al navegar no coincide con la del documento, el destino carga como documento. Un refresco de datos no recarga la página, para no perder lo que alguien tenga a medias. Antes el render podía fallar con `Cannot read properties of undefined` si cambiaba lo que exporta `<script server>` ([#1237](https://github.com/meekojs/meeko/issues/1237)).
