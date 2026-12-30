@@ -10,7 +10,7 @@ import type { PropsSource } from './props'
 import type { Snippet, SnippetData } from './snippets'
 
 import { observeCallback } from '../../core/error-observer'
-import { batch, bindingEffect, createContext, createRoot, createRootWithContext, currentEffectOwner, effectInOrder, findContext, finishWithCleanup, provide, reserveUpdateOrder, signal, switchOwner, untrack } from '../../core/reactivity'
+import { batch, bindingEffect, createContext, createRoot, createRootWithContext, currentEffectOwner, effectInOrder, findContext, finishWithCleanup, isDevelopment, provide, reserveUpdateOrder, signal, switchOwner, untrack } from '../../core/reactivity'
 import { attributeValue, rawHtml, serializeJson } from '../../core/server'
 import { documentHtmlIndex } from '../../shared/document-html'
 import { describeMarker, isRegionStart, itemStart, REGION_END, regionHtml, regionKindOf, regionStart, WAITING_MARKER } from '../../shared/hydration-markers'
@@ -26,6 +26,7 @@ import { styleWriter } from './inline-style'
 import { afterMountBatch, mountBatch } from './lifecycle'
 import { writableModel } from './models'
 import { reactiveProps } from './props'
+import { noticeRemount } from './remount-notice'
 import { resolvedComponentInput } from './resolved-component'
 import { snippetOf } from './snippets'
 import { isLateSuspension, isPassSuspension, lateRender, loadDeferred } from './suspense'
@@ -711,6 +712,8 @@ export function bindComponent<Props extends object>(scope: DomScope, id: number,
 			loading = undefined
 			task?.end()
 			const mounted = release !== unmounted
+			// `import.meta.env?.DEV` is the exact text a bundler replaces: a production build drops the notice.
+			if (mounted && nextComponent === component && ((import.meta as { env?: { DEV?: boolean } }).env?.DEV ?? isDevelopment())) noticeRemount(component, props, next, location)
 			const previousState = release.snapshot?.()
 			const state = nextComponent === component ? previousState : undefined
 			let html: string

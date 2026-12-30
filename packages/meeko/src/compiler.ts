@@ -3468,7 +3468,8 @@ export function compile(source: string, filename = 'anonymous.meeko', options: C
 	// `__meekoReactiveProps` tells a parent's binding that this module reads its props reactively,
 	// so new props reach a mounted instance in place instead of rebuilding it. A module with a
 	// top-level data await is still rebuilt: its requests were built from the props it rendered with,
-	// and new props that need other data mount it again once they load.
+	// and new props that need other data mount it again once they load. `noticeRemount` explains it
+	// in development.
 	const dataMarks = `export const hasDataAwait: boolean = ${scriptParts.dataAwait};\nexport const __meekoChildren: (() => readonly unknown[]) | null = ${children ? `() => [${children.join(', ')}]` : 'null'};\nexport const __meekoReactiveProps: boolean = ${!scriptParts.dataAwait};\n`
 	const resolvedProps = scriptParts.defaults ? `__meeko_resolveProps${A}(__inputProps)` : '__inputProps'
 	// onMounted callbacks only run after hydrateScope; an HTML render discards them.
