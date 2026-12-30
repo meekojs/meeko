@@ -185,6 +185,40 @@ test('a field is dirty when its value differs from the baseline of form.dirty, b
 	assert.equal(name.dirty.value, true)
 })
 
+test('form.revert goes back to the baseline of dirty, the initial, loaded or committed values, and clears the messages', async () => {
+	const form = useForm({ schema: signup, initial: blank, submit: () => 'ok' })
+	const email = useField(form, 'email')
+	const moves: [name: string, move: () => void, baseline: string][] = [
+		['initial', () => {}, ''],
+		['load', () => form.load({ email: 'loaded@b.c' }), 'loaded@b.c'],
+		['commit', () => form.commit({ email: 'saved@b.c' }), 'saved@b.c'],
+	]
+	for (const [name, move, baseline] of moves) {
+		move()
+		form.fields.email.value = 'typed'
+		assert.equal(await form.submit(), undefined, name)
+		assert.deepEqual([form.dirty.value, email.invalid.value, email.touched.value], [true, true, true], name)
+		form.revert()
+		assert.equal(form.fields.email.value, baseline, name)
+		assert.deepEqual([form.dirty.value, form.errors.value, form.error.value, email.touched.value, form.submitCount.value], [false, {}, null, false, 0], name)
+	}
+	// reset() still returns to `initial`.
+	form.reset()
+	assert.equal(form.fields.email.value, '')
+})
+
+test('form.revert restores a copy of each object and list, and works as the handler of a native reset', () => {
+	const form = useForm({ initial: { tags: ['a'] }, submit: () => 'ok' })
+	form.commit({ tags: ['saved'] })
+	form.fields.tags.value.push('edited in place')
+	let prevented = false
+	form.revert({ preventDefault: () => void (prevented = true) } as Event)
+	assert.deepEqual([form.fields.tags.value, form.dirty.value, prevented], [['saved'], false, true])
+	form.fields.tags.value.push('again')
+	form.revert()
+	assert.deepEqual(form.fields.tags.value, ['saved'], 'the baseline is not the value of the field')
+})
+
 test('touched is set by blur, a submission and validate; reset and load clear it; commit keeps it', async () => {
 	const form = useForm({ schema: signup, initial: blank, submit: () => 'ok' })
 	const email = useField(form, 'email')

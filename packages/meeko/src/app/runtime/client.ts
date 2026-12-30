@@ -16,7 +16,7 @@ import type { Component, DomScope } from './renderer'
 import type { ErrorPageRecord, NamedLayoutRecord, NavigationContext, Navigator, RouteMatch, RouteRecord, UnmatchedNavigationContext } from './router'
 
 import { markingObserver } from '../../core/error-observer'
-import { batch, finishWithCleanup, provide, runDry, signal, untrack } from '../../core/reactivity'
+import { batch, currentEffectOwner, finishWithCleanup, provide, runDry, signal, untrack } from '../../core/reactivity'
 import { AUTH_STATE_KEY } from '../../shared/auth'
 import { ClientError } from '../../shared/clients'
 import { errorTitleEntry, routeHeadInput } from '../../shared/head'
@@ -33,7 +33,7 @@ import { documentHtmlRecovery } from './client-document-html'
 import { readPayload } from './client-payload'
 import { createAppErrorChannel, provideAppErrorChannel } from './component-errors'
 import { traceNavigation, traceResourceCacheHit } from './devtools-activity'
-import { chunkRecoveryKey, claimDocumentLoad, isMissingChunk, onFailedModuleLoad, watchPageEdits } from './document-load'
+import { canClaimDocumentLoad, chunkRecoveryKey, claimDocumentLoad, createPageLoader, documentUsed, isMissingChunk, onFailedModuleLoad, watchPageEdits } from './document-load'
 import { watchGlobalErrors } from './global-errors'
 import { BrowserHead, provideHead, withHeadLevel } from './head'
 import { withIdRoot } from './ids'
@@ -47,7 +47,7 @@ import { reactiveProps } from './props'
 import { hasRegionRecoveryFailure, parseRegionHtml, provideDocumentHtmlReader } from './renderer'
 import { activateRouteManifest, createAppNavigator, matchRoute, reportNavigationError, sameDocument } from './router'
 import { hydrateWithStateStore, StateStore, withStateStore } from './state'
-import { lateRender, mayAwaitData, renderWithSuspense } from './suspense'
+import { lateRender, mayAwaitData, renderWithSuspense, withOwner } from './suspense'
 import { BrowserTheme, registerBrowserTheme } from './theme-browser'
 import { createViewTransitionController } from './view-transitions'
 
@@ -379,6 +379,19 @@ interface LayoutInstance {
 	outlet: { value: Component<Record<string, unknown>> }
 	/** The props of a named layout, which the page writes with `useLayout()`. */
 	slot?: LayoutSlot
+	/** The root its outlet mounts in, with every context that the content of the outlet reads. */
+	outletOwner?: object | undefined
+}
+
+/** `component` for the outlet of `layout`, which learns the root where it mounts. */
+function inOutlet(layout: LayoutInstance, component: Component<Record<string, unknown>>): Component<Record<string, unknown>> {
+	return {
+		...component,
+		hydrateScope: (scope, props, state) => {
+			layout.outletOwner = currentEffectOwner()
+			return component.hydrateScope(scope, props, state)
+		},
+	}
 }
 
 /**
@@ -451,18 +464,21 @@ async function createTree(chain: readonly string[], props: Record<string, unknow
 			// The named layout's props are reactive: the page changes them without remounting it.
 			const slot = createLayoutSlot(named.record!.name, named.declared, component, owner)
 			writer = browserLayoutWriter(slot, owner)
-			slot.outlet.value = withLayoutWriter(component, writer)
+			const instance: LayoutInstance = { file, outlet: slot.outlet, slot }
+			slot.outlet.value = inOutlet(instance, withLayoutWriter(component, writer))
 			component = withHeadLevel(bind(layout, slot.props), index)
-			layouts.unshift({ file, outlet: slot.outlet, slot })
+			layouts.unshift(instance)
 			continue
 		}
 		const outlet = signal(component)
+		const instance: LayoutInstance = { file, outlet }
+		outlet.value = inOutlet(instance, component)
 		const layoutProps = Object.defineProperty({}, 'outlet', {
 			enumerable: true,
 			get: () => outlet.value,
 		}) as Record<string, unknown>
 		component = withHeadLevel(bind(layout, layoutProps), index)
-		layouts.unshift({ file, outlet })
+		layouts.unshift(instance)
 	}
 	return { component, layouts, modules, writer, declared: named.declared }
 }
@@ -709,12 +725,17 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 		resolveLink: plugins.resolveLink,
 		report: (error) => reportNavigationError(browser, error, observeNavigationError),
 	})
+	const loadPage = createPageLoader(options.loadPage, (error) => reportNavigationError(browser, error, observeNavigationError))
+	/** Whether a document load of `url` may bring files this one misses; offline, it would only replace the page with the browser's error. */
+	const canReload = (url: string): boolean => browser.navigator?.onLine !== false && canClaimDocumentLoad(browser, url)
+	/** The same for the document that is hydrating, which nobody asked to leave: not if it was already used. */
+	const canReloadFirst = (): boolean => !documentUsed(browser) && canReload(initialUrl.href)
 	try {
 		// The named layout hydrates with the props the server rendered it with.
 		const initialLayout = initial ? initial.route.layout : appError!.layout
 		const initialLayouts = initial ? initial.route.layouts : appError!.layouts
 		const named: TreeLayout = { record: initialLayout, declared: payload.layoutProps ?? { ...initialLayout?.props } }
-		first = await createTree(initialLayouts, initialProps.props, options.loadPage, 0, initialError ?? (clientFirst ? emptyOutlet : initial!.route.file), named)
+		first = await createTree(initialLayouts, initialProps.props, (file) => loadPage(file, canReloadFirst), 0, initialError ?? (clientFirst ? emptyOutlet : initial!.route.file), named)
 		// Awaited data comes from the payload: hydration stays synchronous and never requests it again.
 		const initialData = new ResourceScope('read', payload.resources, undefined, payload.resourceErrors)
 		// onMounted callbacks run once the whole tree has hydrated. The head adopts the SSR tags once,
@@ -738,6 +759,12 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 		releaseGlobalErrors()
 		releaseTheme()
 		releaseAuth()
+		// The code of the page did not arrive, as in the first moments of a deployment: the document loads
+		// again, once, and replaces this one. A second failure is thrown.
+		if (isMissingChunk(error) && canReloadFirst() && claimDocumentLoad(browser, initialUrl.href)) {
+			browser.location.reload()
+			return new Promise<never>(() => {})
+		}
 		throw error
 	}
 	const pageEdits = watchPageEdits(browser)
@@ -871,6 +898,7 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 	}
 	const renderRouteData = async (context: RenderContext, initialLoad: boolean, prepared: Promise<void> | undefined, stream: NavigationStream): Promise<void | boolean> => {
 		const match = context.match
+		const loadTarget = (file: string): Promise<ClientComponent> => loadPage(file, () => canReload(context.url.href))
 		// The server guarded the first load of a client page, except a static shell's, which no server rendered for this URL.
 		if (match && hasRouteMiddleware(match.route, options) && (!initialLoad || payload.shell)) {
 			const response = await runRouteMiddleware(await routeMiddlewareChain(match.route, options), {
@@ -989,7 +1017,7 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 		} else if (options.serverData && !options.loadRoute) {
 			// The code of the page and of the layouts it adds downloads while its data is requested, not
 			// after it: `createTree` awaits the same imports below, where a failed one is reported.
-			for (const file of [route.file, ...route.layouts.slice(Math.min(context.retainedLayouts, layouts.length))]) void options.loadPage(file).catch(() => {})
+			for (const file of [route.file, ...route.layouts.slice(Math.min(context.retainedLayouts, layouts.length))]) void loadPage(file, () => true).catch(() => {})
 			// A static host serves each page's payload as a file next to its index.html.
 			// The response a link prefetched for this URL, once, or the request of every navigation.
 			const response = await (takeDataPrefetch(context.url, context.signal) ?? requestPayload(context.url, context.signal))
@@ -1070,7 +1098,7 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 		const retained = Math.min(context.retainedLayouts, layouts.length)
 		const namedLayout = (): TreeLayout => ({ record: route ? route.layout : appError?.layout, declared: layoutDeclared })
 		let nextProps = reactiveProps(props)
-		let next = await createTree(route ? route.layouts : appError!.layouts, nextProps.props, options.loadPage, retained, errorPage ?? route!.file, namedLayout(), layouts)
+		let next = await createTree(route ? route.layouts : appError!.layouts, nextProps.props, loadTarget, retained, errorPage ?? route!.file, namedLayout(), layouts)
 		if (context.signal.aborted || disposed) return
 		// The new page and its components load their top-level data awaits before the commit, while
 		// the previous page stays visible. These passes are dry, like SSR: a throwaway state keeps them
@@ -1083,15 +1111,23 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 			await renderWithSuspense(
 				() => {
 					scope.beginPass()
+					// The layouts that stay are not rendered again: the tree reads their contexts from the outlet it will mount in.
+					const owner = layouts[retained - 1]?.outletOwner
 					return runDry(() =>
 						withResourceScope(scope, () =>
-							withStateStore(new StateStore(preview), () => {
-								// The dry pass already sees the route it is loading, as the commit will.
-								provideRoute(fixedRoute(target, resolveLink))
-								provideBrowserWindow(browser)
-								plugins.apply()
-								return withIdRoot(options.document?.idPrefix, () => tree.component.renderWithState({}))
-							}),
+							withOwner(owner, () =>
+								withStateStore(new StateStore(preview), () => {
+									// The dry pass already sees the route it is loading, as the commit will.
+									provideRoute(fixedRoute(target, resolveLink))
+									// A navigation requests its data: what the application cached is for what mounts later.
+									provideResourceCache(new ResourceCache())
+									if (!owner) {
+										provideBrowserWindow(browser)
+										plugins.apply()
+									}
+									return withIdRoot(options.document?.idPrefix, () => tree.component.renderWithState({}))
+								}),
+							),
 						),
 					)
 				},
@@ -1116,7 +1152,7 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 			errorPage = routeError
 			layoutDeclared = groupLayoutProps()
 			nextProps = reactiveProps(props)
-			next = await createTree(route ? route.layouts : appError!.layouts, nextProps.props, options.loadPage, retained, routeError, namedLayout(), layouts)
+			next = await createTree(route ? route.layouts : appError!.layouts, nextProps.props, loadTarget, retained, routeError, namedLayout(), layouts)
 			if (context.signal.aborted || disposed) return
 			pageData = await prepare(next)
 		}
@@ -1150,7 +1186,7 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 					withStateStore(stateStore, () =>
 						batch(() => {
 							keptSlot?.reset(next.declared, next.writer.owner)
-							outlet.value = next.component
+							outlet.value = inOutlet(layouts[retained - 1]!, next.component)
 							committedRoute.set(target)
 						}),
 					)
@@ -1614,13 +1650,7 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 		// A failed import is retried by the next intent, and reported by the navigation that needs it.
 		const failed = (): void => void prefetched.delete(route.id)
 		plugins.prepareRoute(link.url, route.id).catch(failed)
-		for (const file of [route.file, ...route.layouts]) {
-			try {
-				options.loadPage(file).catch(failed)
-			} catch {
-				failed()
-			}
-		}
+		for (const file of [route.file, ...route.layouts]) loadPage(file, () => true).catch(failed)
 	}
 	let hoverAnchor: HTMLAnchorElement | undefined
 	let hoverTimer: ReturnType<Window['setTimeout']> | undefined

@@ -21,12 +21,11 @@ import type { RequestContext } from './request-context'
 import type { SessionManager } from './sessions'
 import type { SessionDefaults } from './zero-config'
 
-import { escapeHtml } from '../../core/server'
 import { mergeDocumentConfigs, normalizeDocumentConfig } from '../../shared/head'
 import { CLIENT_ERRORS_PATH, isAccessRefusal, MONITORING_META_NAME, VITALS_META_NAME } from '../../shared/monitoring'
 import { POWERED_BY_HEADER, POWERED_BY_NAME } from '../../shared/powered-by'
 import { errorResponse } from '../contract-runtime'
-import { normalizeServerError, observeServerError, reportServerError } from '../errors'
+import { ApiError, normalizeServerError, observeServerError, reportServerError } from '../errors'
 import { consumeFormFlash, formFlashPlugin, readFormFlash } from '../forms/index'
 import { resolveMcpOAuth } from '../mcp/oauth-server'
 import { composeServerMiddleware } from '../middleware/index'
@@ -37,7 +36,7 @@ import { createClientErrorsEndpoint, isClientErrorsEndpoint } from './client-err
 import { ResponseState } from './cookies'
 import { contentSecurityPolicy, JSON_CONTENT_SECURITY_POLICY } from './csp'
 import { createContextDispatcher, createLocalServerFetch, loadSocketChannels } from './discovery'
-import { copySocketAddress, isClusterWorker, requestPathname, requestTargetUrl, setRequestEnvironment, trustProxyOf, warnOnce } from './env'
+import { copySocketAddress, hasNullByte, isClusterWorker, requestPathname, requestTargetUrl, setRequestEnvironment, trustProxyOf, warnOnce } from './env'
 import { createPageHandler } from './framework-render'
 import { createModulePreload } from './module-preload'
 import { errorReporterFromEnv } from './monitoring'
@@ -47,6 +46,7 @@ import { createRequestScope, registerProcessErrors } from './process-errors'
 import { publicRateLimitOptions } from './rate-limit'
 import { buildRequestContext } from './request-context'
 import { requestStore, withRequestStore } from './request-store'
+import { createRouteStylesheets, stylesheetLinks } from './route-stylesheets'
 import { allowDevHosts, type Authenticator, createDisabledSessions, sessionsDisabled, setAuthenticator } from './sessions'
 import { createSessionDefaults, warnIgnoredSessionEnv } from './zero-config'
 
@@ -85,6 +85,17 @@ export interface ClientAssets {
 	 * @since 1.13.0
 	 */
 	readonly modulePreload?: {
+		readonly files: readonly string[]
+		readonly modules: Readonly<Record<string, readonly number[]>>
+	}
+	/**
+	 * Hojas que importa el `<script>` de esos módulos o el de los componentes que usan, con el mismo
+	 * formato que {@link ClientAssets.modulePreload} y sin las de {@link ClientAssets.css}. El
+	 * documento de cada ruta enlaza las suyas en `<head>`, antes de los `<style>` de los componentes.
+	 * `meeko build` lo escribe; sin él, llegan con el JavaScript de la ruta.
+	 * @since 2.18.0
+	 */
+	readonly stylesheets?: {
 		readonly files: readonly string[]
 		readonly modules: Readonly<Record<string, readonly number[]>>
 	}
@@ -172,9 +183,11 @@ export interface AppManifest {
 	 */
 	readonly poweredBy?: boolean | undefined
 	/**
-	 * Identificador del build, distinto en cada `meeko build`. Entra en el `ETag` de las páginas con
-	 * `cache`, así que un despliegue nuevo invalida las copias del navegador. Sin él, cada proceso
-	 * usa uno aleatorio.
+	 * Identificador del build. Entra en el `ETag` de las páginas con `cache`, así que un despliegue
+	 * con otro código invalida las copias del navegador, y el payload lo lleva para que una pestaña
+	 * abierta no mezcle dos compilaciones. Desde 2.18 sale del contenido (el código del cliente y del
+	 * servidor, la configuración, `public/` y el lockfile): construir dos veces lo mismo da el mismo.
+	 * Sin él, cada proceso usa uno aleatorio.
 	 * @since 1.7.0
 	 */
 	readonly buildId?: string | undefined
@@ -727,10 +740,10 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 				return errorResponse(error, requestId)
 			}
 		}
-		// The page handler adds the `modulepreload` links of each document, with its nonce.
+		// The page handler adds the stylesheets of each route and the `modulepreload` links of each document, with its nonce.
 		// With monitoring, the page says where the browser sends its errors.
 		const monitoringTags = (clientErrors ? `<meta name="${MONITORING_META_NAME}" content="${CLIENT_ERRORS_PATH}">` : '') + (performanceMonitor ? `<meta name="${VITALS_META_NAME}" content="${performanceMonitor.sample}">` : '')
-		const clientHead = manifest.client.css.map((href) => `<link rel="stylesheet" href="${escapeHtml(href)}">`).join('') + monitoringTags
+		const clientHead = stylesheetLinks(manifest.client.css) + monitoringTags
 		// The host's document configuration refines the one baked into the build.
 		const documentConfig = mergeDocumentConfigs(normalizeDocumentConfig(manifest.document, 'manifest.document'), options.document?.config)
 		const document: DocumentOptions = {
@@ -760,6 +773,7 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 			onError: reportError,
 			clientEntry: manifest.client.entry,
 			modulePreload: createModulePreload(manifest.client),
+			routeStylesheets: createRouteStylesheets(manifest.client),
 			document,
 			// A `<MeekoTeleport>` without its target fails the render in development.
 			production: options.production,
@@ -894,6 +908,8 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 				// A static file says nothing about the framework, so it does not pay for the header.
 				let poweredBy = manifest.poweredBy === true
 				return run(platform, async () => {
+					// Before anything of the application reads the URL. Not reported: any visitor can send it.
+					if (hasNullByte(request.url)) return errorResponse(new ApiError('INVALID_URL', 400), crypto.randomUUID())
 					// clientAddress(request) in server middleware applies this platform's MEEKO_TRUST_PROXY.
 					const normalized = setRequestEnvironment(withPublicOrigin(request), platform.env)
 					if (options.assets) {
