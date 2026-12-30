@@ -64,7 +64,8 @@ export interface McpResourceDefinition<in Subject = unknown, S = unknown> {
 	readonly meta?: McpMeta
 	/**
 	 * Decide si quien llama puede leer el recurso. Con `false` no aparece en `resources/list` y leerlo
-	 * responde lo mismo que uno que no existe. Se comprueba también en cada lectura.
+	 * responde lo mismo que uno que no existe; también si lanza un `ApiError` `4xx`, salvo un `429`, que
+	 * llega al cliente. Se comprueba también en cada lectura.
 	 */
 	readonly authorize?: ((subject: Subject, context: RequestContext<S>) => boolean | Promise<boolean>) | undefined
 	/**

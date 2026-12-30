@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import type { McpServerOptions, Schema } from '../src/framework-server.ts'
+import type { McpServerOptions, McpTool, McpToolResult, Schema } from '../src/framework-server.ts'
 
 import { ApiError, defineMcpPrompt, defineMcpResource, defineMcpServer, defineMcpTool } from '../src/framework-server.ts'
+import { RateLimitedError } from '../src/server/contract-runtime.ts'
 import { call, type Json, post } from './helpers/mcp-client.ts'
 
 const serverInfo = { 'io.modelcontextprotocol/serverInfo': { name: 'shop', version: '1.0.0' } }
@@ -46,6 +47,7 @@ const open: McpServerOptions = {
 	},
 	tools: {
 		open_panel: defineMcpTool({ description: 'Abre el panel', meta: { ui: { resourceUri: panel.uri } }, handler: () => ({ text: 'Tres pedidos', structuredContent: { pending: 3 }, meta: { trace: 'a1' } }) }),
+		both: defineMcpTool({ description: 'Los dos', handler: () => ({ content: [{ type: 'text', text: 'From content' }], text: 'From text' }) as McpToolResult }),
 		list: defineMcpTool({ description: 'Una lista', handler: () => ({ text: 'Uno', structuredContent: [1] }) }),
 	},
 }
@@ -56,7 +58,7 @@ test('defineMcpServer announces resources and prompts only when it has them', as
 	assert.deepEqual((await result('server/discover')).capabilities, { tools: {}, resources: {}, prompts: {} })
 	const bare: McpServerOptions = { ...open, resources: {}, prompts: {}, tools: {} }
 	assert.deepEqual((await call(bare, 'server/discover')).body!.result.capabilities, { tools: {} })
-	for (const method of ['resources/list', 'resources/read', 'prompts/list', 'prompts/get']) assert.equal((await call(bare, method)).body!.error.code, -32601, method)
+	for (const method of ['resources/list', 'resources/templates/list', 'resources/read', 'prompts/list', 'prompts/get']) assert.equal((await call(bare, method)).body!.error.code, -32601, method)
 })
 
 test('resources/list describes the resources and resources/read gives their content with its _meta', async () => {
@@ -73,6 +75,7 @@ test('resources/list describes the resources and resources/read gives their cont
 		cacheScope: 'private',
 		_meta: serverInfo,
 	})
+	assert.deepEqual((await result('resources/templates/list')).resourceTemplates, [])
 	assert.deepEqual((await result('resources/read', { uri: 'shop://logo' })).contents, [{ uri: 'shop://logo', mimeType: 'image/png', blob: 'aGk=', _meta: { version: 2 } }])
 })
 
@@ -101,6 +104,7 @@ test('a tool declares its view with _meta and returns structuredContent and _met
 	assert.deepEqual(tools[0]._meta, { ui: { resourceUri: 'ui://shop/panel' } })
 	assert.deepEqual(await result('tools/call', { name: 'open_panel' }), { resultType: 'complete', content: [{ type: 'text', text: 'Tres pedidos' }], structuredContent: { pending: 3 }, _meta: { trace: 'a1', ...serverInfo } })
 	assert.deepEqual((await result('tools/call', { name: 'list' })).structuredContent, [1])
+	assert.deepEqual((await result('tools/call', { name: 'both' })).content, [{ type: 'text', text: 'From content' }], 'content wins over text')
 })
 
 test('a client that opens with initialize gets the results and the error codes of its revision', async () => {
@@ -124,9 +128,20 @@ test('a read or a prompt that fails shows only the public part of its error', as
 })
 
 test('each resource, prompt and tool is authorized in its list and again when used, and a hidden one answers as one that does not exist', async () => {
-	const refusals: [string, () => boolean][] = [
+	type Authorize = NonNullable<McpTool['authorize']>
+	const refusals: [string, Authorize][] = [
 		['false', () => false],
-		['an ApiError', fail(new ApiError('FORBIDDEN', 403))],
+		['a 403', fail(new ApiError('FORBIDDEN', 403))],
+		['a 402', fail(new ApiError('PLAN_REQUIRED', 402))],
+		[
+			'a 401 that writes headers and cookies',
+			async (_subject, { cookies, responseHeaders }) => {
+				await Promise.resolve()
+				responseHeaders.set('www-authenticate', 'Bearer realm="secret"')
+				cookies.set('upgrade', 'yes')
+				throw new ApiError('UNAUTHENTICATED', 401)
+			},
+		],
 	]
 	for (const [label, authorize] of refusals) {
 		let ran = false
@@ -145,15 +160,31 @@ test('each resource, prompt and tool is authorized in its list and again when us
 			['prompts', 'get', 'name', 'secret', 'nope'],
 			['tools', 'call', 'name', 'secret', 'nope'],
 		] as const) {
-			assert.deepEqual((await call(options, `${kind}/list`)).body!.result[kind], [], `${kind}, ${label}`)
+			const listed = await call(options, `${kind}/list`)
+			const none = await call({ ...options, [kind]: { other: kind === 'resources' ? panel : kind === 'prompts' ? open.prompts!.today : open.tools.list } }, `${kind}/list`)
+			assert.deepEqual([listed.status, listed.body!.result[kind], [...listed.headers.keys()]], [200, [], [...none.headers.keys()]], `${kind}, ${label}`)
 			// Invalid arguments must not tell it apart either.
 			const forbidden = await call(options, `${kind}/${use}`, { [key]: hidden, arguments: { plan: 'gold' } })
 			const missing = await call(options, `${kind}/${use}`, { [key]: unknown, arguments: { plan: 'gold' } })
 			assert.equal(missing.body!.error.code, -32602)
-			assert.deepEqual([forbidden.status, forbidden.body, forbidden.errors], [missing.status, missing.body, missing.errors], `${kind}, ${label}`)
+			assert.deepEqual([forbidden.status, forbidden.body, [...forbidden.headers.keys()], forbidden.errors], [missing.status, missing.body, [...missing.headers.keys()], missing.errors], `${kind}, ${label}`)
 		}
 		assert.equal(ran, false)
 	}
+})
+
+test('an item whose authorize is rate limited tells the client, and one that is allowed keeps the headers it wrote', async () => {
+	const options: McpServerOptions = {
+		...open,
+		resources: {
+			busy: defineMcpResource({ uri: 'shop://busy', name: 'busy', authorize: fail(new RateLimitedError(9)), read: () => ({ text: 'x' }) }),
+			mine: defineMcpResource({ uri: 'shop://mine', name: 'mine', authorize: (_subject, { responseHeaders }) => (responseHeaders.set('x-plan', 'pro'), true), read: () => ({ text: 'x' }) }),
+		},
+		tools: {},
+	}
+	const busy = await call(options, 'resources/read', { uri: 'shop://busy' })
+	assert.deepEqual([busy.status, busy.body!.error.message, busy.headers.get('retry-after')], [429, 'RATE_LIMITED', '9'])
+	assert.equal((await call(options, 'resources/read', { uri: 'shop://mine' })).headers.get('x-plan'), 'pro')
 })
 
 test('the authorize of the server receives the caller and its subject reaches each item', async () => {
@@ -193,7 +224,7 @@ test('the new methods keep the size limit, the rate limit, the mirrored header a
 		await call(limited, method, params)
 		assert.equal((await call(limited, method, params)).status, 429, method)
 	}
-	for (const method of ['resources/list', 'prompts/list']) assert.equal((await call(open, method, { cursor: 'x' })).body!.error.code, -32602, method)
+	for (const method of ['resources/list', 'resources/templates/list', 'prompts/list']) assert.equal((await call(open, method, { cursor: 'x' })).body!.error.code, -32602, method)
 })
 
 test('defineMcpServer refuses resources, prompts and views that it could not serve', () => {

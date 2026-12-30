@@ -55,7 +55,8 @@ export interface McpPromptDefinition<I extends Schema | undefined = undefined, S
 	readonly meta?: McpMeta
 	/**
 	 * Decide si quien llama puede usar el prompt. Con `false` no aparece en `prompts/list` y pedirlo
-	 * responde lo mismo que uno que no existe. Se comprueba también en cada petición.
+	 * responde lo mismo que uno que no existe; también si lanza un `ApiError` `4xx`, salvo un `429`, que
+	 * llega al cliente. Se comprueba también en cada petición.
 	 */
 	readonly authorize?: (subject: Subject, context: RequestContext<S>) => boolean | Promise<boolean>
 	/**

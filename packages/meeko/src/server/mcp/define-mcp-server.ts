@@ -11,6 +11,7 @@ import type { McpResource, PreparedResource } from './resources'
 import { protocolRoute } from '../api/contracts'
 import { defaultMaxBodyBytes, RateLimitedError, readJson, validate } from '../contract-runtime'
 import { ApiError, normalizeServerError, publicIssues, sentDetails, sentIssues } from '../errors'
+import { responseStateOf } from '../runtime/request-context'
 import { getPrompt, preparePrompt } from './prompts'
 import { isObject, legacyVersions, McpProtocolError, readMessage, rpcErrorResponse, rpcErrors, rpcResponse, serverInfoKey, supportedVersions } from './protocol'
 import { prepareResources, readResource } from './resources'
@@ -140,14 +141,16 @@ export interface McpToolDefinition<I extends Schema | undefined = undefined, O e
 	readonly annotations?: McpToolAnnotations
 	/**
 	 * `_meta` de la herramienta. Con `ui.resourceUri`, el cliente enseña su resultado en esa vista de
-	 * MCP Apps, que tiene que estar en `resources` del servidor. `ui.visibility` lo aplica el cliente:
-	 * no es un permiso.
+	 * MCP Apps, que tiene que estar en `resources` del servidor con el mismo `authorize` que la
+	 * herramienta: quien no pueda leerla no ve el resultado en ella. `ui.visibility` lo aplica el
+	 * cliente: no es un permiso.
 	 * @since 2.18.0
 	 */
 	readonly meta?: McpMeta
 	/**
 	 * Decide si quien llama puede usar la herramienta. Con `false` no aparece en `tools/list` y
-	 * llamarla responde lo mismo que una que no existe. Anota el tipo de `subject` para que
+	 * llamarla responde lo mismo que una que no existe; también si lanza un `ApiError` `4xx`, salvo un
+	 * `429`, que llega al cliente. Anota el tipo de `subject` para que
 	 * TypeScript lo lleve al handler: `authorize: (subject: StoredApiKeySubject) => …`.
 	 */
 	readonly authorize?: (subject: Subject, context: RequestContext<S>) => boolean | Promise<boolean>
@@ -190,8 +193,9 @@ export interface McpTool<in Subject = unknown> {
 	readonly annotations?: McpToolAnnotations
 	/**
 	 * `_meta` de la herramienta. Con `ui.resourceUri`, el cliente enseña su resultado en esa vista de
-	 * MCP Apps, que tiene que estar en `resources` del servidor. `ui.visibility` lo aplica el cliente:
-	 * no es un permiso.
+	 * MCP Apps, que tiene que estar en `resources` del servidor con el mismo `authorize` que la
+	 * herramienta: quien no pueda leerla no ve el resultado en ella. `ui.visibility` lo aplica el
+	 * cliente: no es un permiso.
 	 * @since 2.18.0
 	 */
 	readonly meta?: McpMeta
@@ -405,7 +409,7 @@ async function callTool({ item: tool }: PreparedTool, args: JsonObject, subject:
 	}
 	if (typeof result === 'string') return textResult(result)
 	if (!isObject(result)) throw new ApiError('INVALID_OUTPUT', 500)
-	const content = typeof result.text === 'string' ? [{ type: 'text', text: result.text }] : result.content
+	const content = !Array.isArray(result.content) && typeof result.text === 'string' ? [{ type: 'text', text: result.text }] : result.content
 	if (!Array.isArray(content)) throw new ApiError('INVALID_OUTPUT', 500)
 	const { structuredContent, meta } = result
 	return {
@@ -419,14 +423,18 @@ async function callTool({ item: tool }: PreparedTool, args: JsonObject, subject:
 /** A tool, a resource or a prompt with its entry of the list. */
 type PreparedItem = PreparedTool | PreparedResource | PreparedPrompt
 
-/** Whether the caller may see and use the item. A refusal thrown by `authorize` is a `false`: its status would tell that the item exists. */
+/**
+ * Whether the caller may see and use the item. A refusal thrown by `authorize` is a `false`: its
+ * status would tell that the item exists. Only a 429 reaches the client, which has to wait.
+ */
 async function allowed({ item }: PreparedItem, subject: never, context: RequestContext): Promise<boolean> {
 	if (!item.authorize) return true
 	try {
 		return (await item.authorize(subject, context)) === true
 	} catch (error) {
-		if ([401, 403, 404].includes(normalizeServerError(error).status)) return false
-		throw error
+		const { status } = normalizeServerError(error)
+		if (status >= 500 || status === 429) throw error
+		return false
 	}
 }
 
@@ -524,14 +532,24 @@ export function defineMcpServer<S = unknown, A extends AuthorizeResult = Authori
 		const list = async (items: ReadonlyMap<string, PreparedItem>): Promise<JsonObject[]> => {
 			if (params.cursor !== undefined) throw new McpProtocolError(200, rpcErrors.invalidParams, 'Invalid cursor', request.id)
 			const entries = [...items.values()]
-			const visible = await Promise.all(entries.map((entry) => allowed(entry, subject, context)))
-			return entries.filter((_, index) => visible[index]).map(({ description }) => description)
+			// They run at once, so what a hidden item wrote cannot be told apart: the list keeps no header or cookie of any.
+			const undo = responseStateOf(context)?.checkpoint()
+			try {
+				const visible = await Promise.all(entries.map((entry) => allowed(entry, subject, context)))
+				return entries.filter((_, index) => visible[index]).map(({ description }) => description)
+			} finally {
+				undo?.()
+			}
 		}
 		/** The item to use, checked again; one that the caller may not use answers as one that does not exist. */
 		const find = async <Item extends PreparedItem>(items: ReadonlyMap<string, Item>, key: unknown, missing: McpProtocolError): Promise<Item> => {
 			const found = typeof key === 'string' ? items.get(key) : undefined
-			if (!found || !(await allowed(found, subject, context))) throw missing
-			return found
+			if (!found) throw missing
+			// A header such as `www-authenticate` from its `authorize` would tell that it exists.
+			const undo = responseStateOf(context)?.checkpoint()
+			if (await allowed(found, subject, context)) return found
+			undo?.()
+			throw missing
 		}
 		if (method === 'tools/call') {
 			const found = await find(tools, params.name, new McpProtocolError(200, rpcErrors.invalidParams, 'Unknown tool', request.id))
@@ -540,6 +558,8 @@ export function defineMcpServer<S = unknown, A extends AuthorizeResult = Authori
 		}
 		if (method === 'tools/list') return { tools: (await list(tools)).map((description) => (modern ? description : legacyDescription(description))), ...cacheable }
 		if (resources.size && method === 'resources/list') return { resources: await list(resources), ...cacheable }
+		// Meeko has no templates, but a client may ask for them when it sees the capability.
+		if (resources.size && method === 'resources/templates/list') return { resourceTemplates: await list(new Map()), ...cacheable }
 		if (resources.size && method === 'resources/read') {
 			// Until 2025-11-25 a missing resource had its own code.
 			const notFound = modern ? rpcErrors.invalidParams : rpcErrors.legacyResourceNotFound
