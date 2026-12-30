@@ -1,5 +1,9 @@
 # Cambios de Meeko
 
+## Sin publicar
+
+- **`form.maxFields` limita los campos de un envío nativo** de una ruta de API. Con más, responde `400 INVALID_FORM` y vuelve a su página, sin construir el objeto entero. Sin la opción no cambia nada: no hay máximo ([#1125](https://github.com/meekojs/meeko/issues/1125)).
+
 ## 2.17.0 — 2026-12-29
 
 - **Una pestaña abierta antes de un despliegue ya no pinta los datos de la compilación nueva con su código anterior.** El payload dice de qué compilación es; si al navegar no coincide con la del documento, el destino carga como documento. Un refresco de datos no recarga la página, para no perder lo que alguien tenga a medias. Antes el render podía fallar con `Cannot read properties of undefined` si cambiaba lo que exporta `<script server>` ([#1237](https://github.com/meekojs/meeko/issues/1237)).
