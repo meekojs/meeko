@@ -111,9 +111,9 @@ function isImportedStylesheet(id: string): boolean {
  * it, so the layouts every route shares and the chunks every page imports are not repeated.
  *
  * `importedStyles` are the stylesheets of the build that hold CSS imported from a script
- * ({@link importedStylesheets}): each module lists those of its closure in the order in which Vite
- * links them, the ones of its imports first. The others only repeat the `<style>` of components
- * that the document already inlines.
+ * ({@link importedStylesheets}). Each module lists every stylesheet of its closure in the order in
+ * which Vite's loader links them, the ones of its imports first, and `imported` says which are
+ * those: the others only repeat the `<style>` of components that the document already inlines.
  */
 export function clientAssets(manifest: ViteManifest, entryKey: string, modules: readonly string[] = [], importedStyles: ReadonlySet<string> = new Set()): BuildAppData['client'] {
 	const entry = manifest[entryKey]
@@ -142,18 +142,20 @@ export function clientAssets(manifest: ViteManifest, entryKey: string, modules: 
 			seen.add(file)
 			if (file !== entry.file && !preload.has(file)) closure.push(url(file))
 			for (const child of chunk.imports ?? []) add(child)
-			for (const sheet of chunk.css ?? []) if (importedStyles.has(sheet) && !css.has(sheet)) sheets.add(url(sheet))
+			for (const sheet of chunk.css ?? []) if (!css.has(sheet)) sheets.add(url(sheet))
 		}
 		// Vite's manifest keys are relative to the project root, without the leading slash.
 		add(module.slice(1))
 		scripts.add(module, closure)
 		styles.add(module, sheets)
 	}
+	const importedUrls = new Set([...importedStyles].map(url))
+	const imported = styles.files.flatMap((file, index) => (importedUrls.has(file) ? [index] : []))
 	return {
 		entry: url(entry.file),
 		css: [...css].map(url),
 		preload: [...preload].map(url),
 		...(scripts.files.length ? { modulePreload: { files: scripts.files, modules: scripts.modules } } : {}),
-		...(styles.files.length ? { stylesheets: { files: styles.files, modules: styles.modules } } : {}),
+		...(imported.length ? { stylesheets: { files: styles.files, modules: styles.modules, imported } } : {}),
 	}
 }

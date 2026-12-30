@@ -10,7 +10,7 @@
 
 import type { DataResource } from '../composables/resources/engine'
 
-import { runDry, switchOwner } from '../../core/reactivity'
+import { finishWithCleanup, flushEffects, runDry, switchOwner } from '../../core/reactivity'
 
 /**
  * Thrown through a render pass while data it needs is loading. Never an `Error`. `late` marks a
@@ -243,11 +243,16 @@ export async function renderWithSuspense<T>(render: (pass: number) => T, options
 		collector = current
 		let result: T | undefined
 		try {
-			result = render(pass)
+			result = finishWithCleanup(
+				() => render(pass),
+				() => {
+					collector = previous
+					// What a dry pass wrote reaches the mounted application once the pass is over.
+					flushEffects()
+				},
+			)
 		} catch (error) {
 			if (!(error instanceof Suspension)) throw error
-		} finally {
-			collector = previous
 		}
 		if (current.promises.size === 0) return result as T
 		if (pass >= maxPasses) {
