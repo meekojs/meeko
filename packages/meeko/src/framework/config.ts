@@ -600,6 +600,15 @@ function staticConfigObject(file: string): ts.ObjectLiteralExpression | undefine
 	return config && ts.isObjectLiteralExpression(config) ? config : undefined
 }
 
+/** `server.adapter` of the configuration, read without running it: `undefined` when it is not a literal string. */
+export function readServerAdapter(projectRoot: string): string | undefined {
+	const file = configFileOf(resolve(projectRoot))
+	const config = file ? staticConfigObject(file) : undefined
+	const server = config && property(config, 'server')
+	const adapter = server && ts.isObjectLiteralExpression(server) ? property(server, 'adapter') : undefined
+	return adapter && ts.isStringLiteralLike(adapter) ? adapter.text : undefined
+}
+
 /** The value of the property `name` of an object literal, when it is a plain assignment. */
 function property(node: ts.ObjectLiteralExpression, name: string): ts.Expression | undefined {
 	const item = node.properties.find((entry) => ts.isPropertyAssignment(entry) && ((ts.isIdentifier(entry.name) && entry.name.text === name) || (ts.isStringLiteral(entry.name) && entry.name.text === name)))

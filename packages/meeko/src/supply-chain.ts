@@ -6,7 +6,7 @@ import { type PackageManager, packageManagerCommands, packageManagerField } from
 /** Pinned like the workflows of this repository: the commit is what runs, the comment is for people. */
 export const checkoutAction = 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1'
 export const setupNodeAction = 'actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0'
-const setupBunAction = 'oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0'
+export const setupBunAction = 'oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0'
 export const setupPnpmAction = 'pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1'
 
 /** Minutes a version must have been published before pnpm or Bun installs it (3 days): compromised releases are usually pulled within hours or a few days. */
