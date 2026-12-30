@@ -217,13 +217,31 @@ function awaits(node: ts.Node): boolean {
 	return !ts.isFunctionLike(node) && ts.forEachChild(node, (child) => awaits(child) || undefined) === true
 }
 
+/** Whether the options of a page say `render: "client"`: nothing of it runs on the server. */
+function rendersInBrowser(options: ts.ObjectLiteralExpression): boolean {
+	const render = optionProperty(options, 'render')
+	return render !== undefined && ts.isPropertyAssignment(render) && ts.isStringLiteralLike(render.initializer) && render.initializer.text === 'client'
+}
+
+/** Whether the `<script server>` of a page declares `export const route = definePage({ render: "client" })`. */
+export function isBrowserPage(server: string): boolean {
+	if (!server.includes('client')) return false
+	const file = ts.createSourceFile('server.ts', server, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS)
+	return file.statements.some(
+		(statement) =>
+			ts.isVariableStatement(statement) &&
+			statement.declarationList.declarations.some(({ name, initializer }) => {
+				const options = ts.isIdentifier(name) && name.text === 'route' && initializer ? optionsObject(initializer) : undefined
+				return options !== undefined && rendersInBrowser(options)
+			}),
+	)
+}
+
 /** Whether the options of a page run the block once per module: a loader, a page of the browser, or options that read what the block declares. */
 function usesModuleCode(initializer: ts.Expression | undefined, names: ReadonlySet<string>): boolean {
 	if (!initializer) return false
 	const options = optionsObject(initializer)
-	const render = options && optionProperty(options, 'render')
-	if (options && optionProperty(options, 'load')) return true
-	if (render && ts.isPropertyAssignment(render) && ts.isStringLiteralLike(render.initializer) && render.initializer.text === 'client') return true
+	if (options && (optionProperty(options, 'load') || rendersInBrowser(options))) return true
 	let reads = false
 	visitReferences(initializer, (identifier) => {
 		reads ||= names.has(identifier.text)
@@ -452,9 +470,8 @@ export function analyzeServerScript(source: string, filename: string, section: S
 			if (routeHead) fail('MEEK072', '<script server> exporta head y además declara route.head; deja sólo uno de los dos', routeHead)
 			const routeLayoutProps = options && layoutProps && optionProperty(options, 'layoutProps')
 			if (routeLayoutProps) fail('MEEK072', '<script server> exporta layoutProps y además declara route.layoutProps; deja sólo uno de los dos', routeLayoutProps)
-			const render = options && optionProperty(options, 'render')
-			if (render && ts.isPropertyAssignment(render) && (ts.isStringLiteral(render.initializer) || ts.isNoSubstitutionTemplateLiteral(render.initializer)) && render.initializer.text === 'client') {
-				fail('MEEK074', 'Una página render: "client" no puede tener código de servidor de nivel superior: su <script server> se ejecuta en el navegador. Pide los datos con useApi o useRpcQuery, o renderiza en el servidor', render)
+			if (options && rendersInBrowser(options)) {
+				fail('MEEK074', 'Una página render: "client" no puede tener código de servidor de nivel superior: su <script server> se ejecuta en el navegador. Pide los datos con useApi o useRpcQuery, o renderiza en el servidor', optionProperty(options, 'render')!)
 			}
 		}
 		const written = initializer ? optionsObject(initializer) : undefined

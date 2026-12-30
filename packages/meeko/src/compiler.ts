@@ -3577,7 +3577,7 @@ export function compile(source: string, filename = 'anonymous.meeko', options: C
 		// MEEK160: `bind:html` on a native tag, which paints nothing.
 		...bindHtmlHints(source, filename, parsed),
 		// MEEK161: the setup reads a signal that starts with a value that differs between server and browser.
-		...nondeterministicStateHints(source, filename, script.content, script.contentStart),
+		...nondeterministicStateHints(source, filename, script.content, script.contentStart, server?.content),
 		// MEEK019: a `:global` that Meeko cannot unwrap in a `<style>` without `scoped`; the browser drops its rule.
 		...invalidGlobals.map((error): CompileDiagnostic => ({ code: 'MEEK019', filename, location: locate(source, styleErrorOffset(error)), severity: 'warning', message: error.reason })),
 		// MEEK159: `if:when`, the deprecated alias of `if`.
