@@ -11,6 +11,10 @@
 				"title": "Icons only",
 				"description": "With collapsible, the button at the bottom leaves only the icons, and it is remembered. Hover one or reach it with the keyboard and its name shows."
 			},
+			"submenus": {
+				"title": "With submenus",
+				"description": "An item with children, instead of to, opens and closes its pages, also without JavaScript. That of the page you are on arrives open. Collapse the bar: with only the icons, they open in a menu beside it."
+			},
 			"otherAddresses": {
 				"title": "Other addresses",
 				"description": "When the links come from data or go to another site, write them with href instead of to. They are marked the same, and those of this site also open without reloading."
@@ -40,7 +44,10 @@
 			"new": "New",
 			"salesReports": "Sales reports by store",
 			"access": "Sign in",
-			"account": "Account"
+			"account": "Account",
+			"reports": "Reports",
+			"sales": "Sales",
+			"stock": "Stock"
 		}
 	}
 }

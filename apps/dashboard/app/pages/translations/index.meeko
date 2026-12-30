@@ -31,9 +31,9 @@
 	const kinds: readonly Kind[] = ['guide', 'reference']
 	const pick = <T extends string>(value: string, allowed: readonly T[]): T | All => (allowed.includes(value as T) ? (value as T) : 'all')
 
-	/** A row of the table: an entry with the date of its translation and the id its actions open. */
-	type Row = TranslationEntryRow & { readonly imported: string | null; readonly actions: number }
-	const entries: readonly Row[] = (translations.ok ? translations.data.entries : []).map((entry) => ({ ...entry, imported: entry.translation?.importedAt ?? null, actions: entry.original.id }))
+	/** A row of the table: an entry with the date of its translation and the id of its original. */
+	type Row = TranslationEntryRow & { readonly id: number; readonly imported: string | null }
+	const entries: readonly Row[] = (translations.ok ? translations.data.entries : []).map((entry) => ({ ...entry, id: entry.original.id, imported: entry.translation?.importedAt ?? null }))
 	const counts = translations.ok ? translations.data.counts : { translated: 0, outdated: 0, missing: 0, total: 0 }
 
 	const status = signal<TranslationStatus | All>(pick(initial.status, statuses))
@@ -94,7 +94,6 @@
 		{ key: 'status', label: t('translations.columns.status') },
 		{ key: 'file', label: t('translations.columns.file') },
 		{ key: 'imported', label: t('translations.columns.imported') },
-		{ key: 'actions', label: t('translations.columns.actions'), numeric: true },
 	] satisfies UITableColumn<Row>[]
 </script>
 
@@ -142,7 +141,7 @@
 					{t('translations.count', { shown: format.number(rows.value.length), total: format.number(counts.total) })}
 				</p>
 				<UITable
-					rowKey="actions"
+					rowKey="id"
 					bind:columns="columns"
 					bind:emptyText="counts.total ? t('translations.emptyFiltered') : t('translations.empty')"
 					bind:label="t('translations.caption')"
@@ -181,7 +180,7 @@
 						<span class="dash-nowrap">{format.date(row.imported)}</span>
 					</snippet>
 					<snippet
-						name="cell-actions"
+						name="rowEnd"
 						params="row"
 					>
 						<span class="dash-actions dash-actions-end">

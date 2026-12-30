@@ -11,6 +11,10 @@
 				"title": "Solo iconos",
 				"description": "Con collapsible, el botón de abajo deja solo los iconos, y se recuerda. Al pasar por uno o llegar con el teclado, sale su nombre."
 			},
+			"submenus": {
+				"title": "Con submenús",
+				"description": "Un elemento con children, en lugar de to, abre y cierra sus páginas, también sin JavaScript. El de la página en la que estás llega abierto. Pliega la barra: con solo los iconos, se abren en un menú al lado."
+			},
 			"otherAddresses": {
 				"title": "Otras direcciones",
 				"description": "Cuando los enlaces salen de unos datos o van a otra web, se escriben con href en lugar de to. Se marcan igual, y los de esta web también abren sin recargar."
@@ -40,7 +44,10 @@
 			"new": "Nuevo",
 			"salesReports": "Informes de ventas por tienda",
 			"access": "Acceso",
-			"account": "Cuenta"
+			"account": "Cuenta",
+			"reports": "Informes",
+			"sales": "Ventas",
+			"stock": "Existencias"
 		}
 	}
 }

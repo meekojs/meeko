@@ -44,8 +44,8 @@
 		"en": "The property that tells a row from the others."
 	},
 	"selectable": {
-		"es": "Con una casilla en cada fila, o solo en las que diga la función. Las elegidas están en `selected`.",
-		"en": "With a checkbox in each row, or only in those that the function says. Which ones are chosen is in `selected`."
+		"es": "Con una casilla en cada fila, o solo en las que diga la función. Las elegidas están en `selected`. Con Mayús, todas desde la última que se pulsó.",
+		"en": "With a checkbox in each row, or only in those that the function says. Which ones are chosen is in `selected`. With Shift, all of them from the last one that was pressed."
 	},
 	"total": {
 		"es": "Cuántas filas hay en total, contando las que no están aquí: las de otras páginas, con `manual`, o las que aún no se han pedido.",

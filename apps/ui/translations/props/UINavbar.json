@@ -20,8 +20,8 @@
 		"en": "Where its name goes."
 	},
 	"items": {
-		"es": "Enlaces, y grupos de ellos con título, que se abren como un menú.",
-		"en": "Links, and groups of them with a title, which open as a menu."
+		"es": "Enlaces, y grupos de ellos con título, que se abren como un menú. Los `children` de un enlace de un grupo van en él, bajo su nombre.",
+		"en": "Links, and groups of them with a title, which open as a menu. The `children` of a link of a group go in it under their name."
 	},
 	"label": {
 		"es": "El nombre de sus enlaces para el lector de pantalla cuando hay otros en la página. Por defecto, el del sitio.",

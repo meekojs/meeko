@@ -119,7 +119,7 @@ test('the documentation is searched, navigated and copied, and a form of its exa
 
 			await goto('/')
 			await page.getByRole('button', { name: 'Reservar', exact: true }).click()
-			await page.getByRole('log').filter({ hasText: 'Reserva guardada' }).waitFor()
+			await page.getByRole('log').getByText('Reserva guardada').waitFor()
 			await page.screenshot({ path: output + '/documentation-desktop.png', fullPage: true })
 
 			await page.setViewportSize({ width: 390, height: 844 })

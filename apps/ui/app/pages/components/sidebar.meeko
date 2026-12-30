@@ -39,6 +39,22 @@
 		{ items: [{ icon: 'lucide:user', label: t('sidebar.demo.access'), to: '/components/navbar' }], title: t('sidebar.demo.account') },
 	]
 
+	const submenus: UINavGroup[] = [
+		{
+			items: [
+				{ icon: 'lucide:layout-dashboard', label: t('sidebar.demo.panel'), to: '/components/page' },
+				{
+					children: [
+						{ label: t('sidebar.demo.sales'), to: '/components/sidebar' },
+						{ label: t('sidebar.demo.stock'), to: '/components/navbar' },
+					],
+					icon: 'lucide:chart-column',
+					label: t('sidebar.demo.reports'),
+				},
+			],
+		},
+	]
+
 	// A menu that does not fit: that of this site.
 	const siteGroups: UINavGroup[] = navigation.map(({ en, items, title }) => ({
 		items: items.map((item) => ({ label: locale === 'en' ? item.en.label : item.label, to: item.href })),
@@ -74,6 +90,24 @@
 				>
 					<snippet name="icon"><UIIcon name="lucide:hexagon" /></snippet>
 					<snippet name="footer"><UITheme /></snippet>
+				</UISidebar>
+				<p class="docs-frame-content">{t('sidebar.demo.content')}</p>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="submenus"
+			bind:description="t('sidebar.examples.submenus.description')"
+			bind:title="t('sidebar.examples.submenus.title')"
+		>
+			<div class="docs-frame">
+				<UISidebar
+					class="docs-frame-sidebar"
+					collapsible
+					title="Meeko"
+					bind:groups="submenus"
+				>
+					<snippet name="icon"><UIIcon name="lucide:hexagon" /></snippet>
 				</UISidebar>
 				<p class="docs-frame-content">{t('sidebar.demo.content')}</p>
 			</div>

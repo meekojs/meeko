@@ -24,7 +24,7 @@
 		"en": "The logo, before the name."
 	},
 	"groups": {
-		"es": "Los enlaces, en grupos con un título opcional.",
-		"en": "The links, in groups with an optional title."
+		"es": "Los enlaces, en grupos con un título opcional. Uno con `children` los abre y los cierra.",
+		"en": "The links, in groups with an optional title. One with `children` opens and closes them."
 	}
 }

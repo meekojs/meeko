@@ -1,0 +1,44 @@
+{
+	"surface": {
+		"title": "Surface",
+		"description": "Una parte de la página con su propio color de fondo, que cambia con el tema.",
+		"examples": {
+			"theme": {
+				"title": "Con el color de lo que enseña",
+				"description": "Elige un color y cambia el tema: el fondo pasa de un tono claro a uno oscuro, y los textos, la tarjeta, los campos y los avisos de dentro se ajustan solos para leerse. Con class le das su espacio y su forma."
+			},
+			"colors": {
+				"title": "Los tonos de cada color",
+				"description": "Con un solo color salen los dos tonos, el claro y el oscuro. El que das se usa tal cual en el tema que le toca, si ya es bastante claro o bastante oscuro."
+			},
+			"wholePage": {
+				"title": "La página entera",
+				"description": "Con as=\"main\" es toda la página, sin una UIPage dentro. Para una parte, usa article o section si tiene su propio título."
+			},
+			"charts": {
+				"title": "Una gráfica, mejor fuera",
+				"description": "Los colores de sus series se eligen para el fondo de la página, y sobre otro color se distinguen peor."
+			}
+		},
+		"demo": {
+			"pink": "Rosa",
+			"sand": "Arena",
+			"yellow": "Amarillo",
+			"green": "Verde",
+			"navy": "Marino",
+			"purple": "Morado",
+			"fabric": "Algodón orgánico, con el borde cosido a mano.",
+			"scarf": "Pañuelo de lunares",
+			"available": "Disponible",
+			"yours": "Tu pañuelo",
+			"letters": "Hasta 12 letras.",
+			"initials": "Iniciales",
+			"gift": "Envolver para regalo",
+			"add": "Añadir al carrito",
+			"save": "Guardar",
+			"left": "Quedan 3",
+			"next": "La próxima tanda llega en enero.",
+			"soldOut": "El tamaño grande está agotado"
+		}
+	}
+}

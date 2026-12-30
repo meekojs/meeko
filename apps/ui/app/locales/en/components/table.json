@@ -21,7 +21,7 @@
 			},
 			"selection": {
 				"title": "Choosing rows",
-				"description": "With selectable, and the chosen ones in selected. It is a card: it has its title, its actions and its footer. A row may not let itself be chosen, such as the finished one."
+				"description": "With selectable, and the chosen ones in selected. It is a card: it has its title, its actions and its footer. A row may not let itself be chosen, such as the finished one. With Shift, all of them are chosen from the last one you pressed."
 			},
 			"reorder": {
 				"title": "Sorting the rows by hand",

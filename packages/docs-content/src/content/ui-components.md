@@ -2,7 +2,7 @@
 
 # `@meekojs/ui` component catalog
 
-**Check this catalog before writing a custom component or adding an external UI dependency.** 77 components of `@meekojs/ui` 5, auto-registered with the `UI` prefix (no imports); the ones of a package of its own, such as `@meekojs/editor`, say so. A version after a name is the one that added it: check the installed version before using it.
+**Check this catalog before writing a custom component or adding an external UI dependency.** 78 components of `@meekojs/ui` 5, auto-registered with the `UI` prefix (no imports); the ones of a package of its own, such as `@meekojs/editor`, say so. A version after a name is the one that added it: check the installed version before using it.
 
 Notation: `prop*` is a required prop, `prop: a|b` takes one of those values, `prop: UIStep[]` a list of that type, `model` and `model:x` are two-way models, `S:` are snippets (with their parameters) and `E:` events. Most components also take `class`, which is not listed, and many the attributes of their HTML element. The types, `UI<Name>Props` among them, are in `@meekojs/ui/runtime`; how each component is used is in its `notes` in the `api.json` of the package.
 
@@ -47,6 +47,7 @@ Usage notes and recipes are in [tooling.md](tooling.md#meekojsui).
 - `UISplitView`: Two panels, whose sizes the visitor chooses. Props: `fixed`, `height`, `label`, `max`, `min`, `orientation: horizontal|vertical`, `storageKey`. Models: `model:size`, `model:pane`. S: `end`, `start`.
 - `UIStat`: A figure that matters, and how much it has changed. Props: `better: higher|lower`, `border`, `description`, `format`, `href`, `label*`, `loading`, `previous`, `trend`, `value`, `variant: default|ghost|inverted|page`.
 - `UISteps`: The steps of something that goes in order, and the current one. Props: `done`, `items*: UIStep[]`, `label*`, `loading`, `orientation: horizontal|vertical`, `pressable`, `status: danger|info|neutral|success|warning`. Models: `model`. S: `content(item, place)`.
+- `UISurface` (5.4): A part of the page with a background color of its own, that changes with the theme. Props: `as: article|div|main|section`, `color*`. S: `default`.
 - `UITable`: Rows and columns that are sorted, chosen, paged and loaded. Props: `autoMore`, `border`, `columns*: UITableColumn<T>[]`, `description`, `descriptionId`, `divide`, `emptyText`, `hasMore`, `headingLevel: 1|2|3|4|5|6`, `label`, `loading`, `loadingMore`, `loadingRows`, `manual`, `pageSize`, `reorderable`, `rowKey*`, `rows*`, `selectable`, `title`, `titleId`, `total`, `variant: default|ghost|inverted|page`. Models: `model:sort`, `model:page`, `model:selected`. S: `actions`, `empty`, `footer`, `header`, `headerStart`, `rowEnd(row)`, `rowStart(row)`. E: `more`, `reorder(rows)`.
 - `UITableOfContents`: The parts of a page, and the one being read. Props: `items*: UITableOfContentsItem[]`, `label`.
 - `UITheme`: Changes between light and dark. Props: `border`, `disabled`, `label`, `rounded`, `size: md|sm`, `tooltip`, `unavailable`, `variant: default|ghost|inverted|page`. S: `default`.

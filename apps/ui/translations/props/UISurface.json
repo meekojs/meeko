@@ -1,0 +1,10 @@
+{
+	"as": {
+		"es": "`main` cuando es toda la página y no hay una UIPage dentro.",
+		"en": "`main` when it is all the page, and there is no UIPage inside."
+	},
+	"color": {
+		"es": "Cualquier color de CSS. En claro, su fondo es un tono claro de él y, en oscuro, uno oscuro; si ya lo es, es ese mismo. Los textos, las cards y los avisos se calculan a partir de él, para que siempre se lean.",
+		"en": "Any color of CSS. In light its background is a light tone of it, and in dark a dark one: when it is already so, it is that same one. The texts, the cards and the statuses are worked out from it, so that they can always be read."
+	}
+}
