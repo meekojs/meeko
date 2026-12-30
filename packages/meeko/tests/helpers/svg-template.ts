@@ -117,6 +117,15 @@ export const svgTemplateCases: ReadonlyArray<{ name: string; template: string; n
 		marks: [['x'], ['1'], ['x']],
 	},
 	{
+		name: 'what follows a component inside <mi> or <foreignObject>',
+		template: '<math><mi><Dot bind:r="step.value" /></mi><mo>+</mo></math><p class="mark">{step.value}</p><svg><template if="step.value"><foreignObject><Dot r="9" /></foreignObject></template></svg><b class="mark">fin</b>',
+		namespace: 'html',
+		marks: [
+			['0', '0', 'fin'],
+			['1', '1', '9', 'fin'],
+		],
+	},
+	{
 		name: 'components and their snippets',
 		template: '<svg><template if="step.value !== 1"><Dot bind:r="step.value" /><Group><template if="step.value"><path class="mark" d="M0 9" /></template><snippet name="mark" params="size"><template each:of="[size]" each:as="r"><Dot bind:r="r" /></template></snippet></Group></template></svg>',
 		marks: [['0', '4'], [], ['2', 'M0 9', '4']],

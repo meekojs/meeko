@@ -438,7 +438,11 @@ function rejectSelectClosers(nodes: readonly TemplateNode[], inSelect: boolean, 
 /**
  * The HTML parser with `<Name />` and `<div />` still open, as `maskComponentTags` leaves them. Inside
  * `<foreignObject>`, `<desc>` or `<title>` of SVG, whose content is HTML, it ignores an end tag of SVG
- * while an HTML element is open, and all that follows would stay inside: those are closed first.
+ * while an HTML element is open, and all that follows would stay inside: those are closed first. It
+ * happens the same in the elements of MathML with HTML content, such as `<mi>`.
+ *
+ * `Parser` is internal to parse5, whose public API gives no way to close an element. That is why the
+ * catalog has its exact version: a minor one could break the compilation of every template.
  */
 class TemplateParser extends Parser<DefaultTreeAdapterMap> {
 	private selfClosing: ReadonlySet<number> = new Set()

@@ -47,7 +47,11 @@ test('<tag /> is an empty element that keeps the next nodes as siblings', () => 
 		// The parser ignores the end tag of these elements of SVG with one of HTML still open inside.
 		[`<svg><foreignObject><b>a</b><AppButton /><div /></foreignObject><path /></svg><p>x</p>`, `svg(foreignObject(b AppButton/ div/) path) p`],
 		[`<svg><g><desc><AppButton /></desc></g><AppButton /></svg><p>x</p>`, `svg(g(desc(AppButton/)) AppButton/) p`],
-		[`<math><mi><AppButton /></mi><mn>1</mn></math><p>x</p>`, `math(mi(AppButton/) mn) p`],
+		[`<svg><template if="show"><foreignObject><AppButton /></foreignObject></template></svg><p>x</p>`, `svg(template(foreignObject(AppButton/))) p`],
+		[`<svg><foreignObject><div><AppButton /><p /></div><AppButton /></foreignObject></svg><p>x</p>`, `svg(foreignObject(div(AppButton/ p/) AppButton/)) p`],
+		[`<math><mi><AppButton /></mi><mo>+</mo></math><p>x</p>`, `math(mi(AppButton/) mo) p`],
+		[`<math><annotation-xml encoding="text/html"><div /><AppButton /></annotation-xml><mi>y</mi></math><p>x</p>`, `math(annotation-xml(div/ AppButton/) mi) p`],
+		[`<math><annotation-xml><AppButton /></annotation-xml><mi>y</mi></math><p>x</p>`, `math(annotation-xml(AppButton/) mi) p`],
 		// Inside another one of the same name, whose end tag must close the outer one.
 		[`<AppButton><AppButton /></AppButton><p>x</p>`, `AppButton(AppButton/) p`],
 		[`<AppButton><AppButton /><AppButton>y</AppButton><em>z</em></AppButton><p>x</p>`, `AppButton(AppButton/ AppButton em) p`],

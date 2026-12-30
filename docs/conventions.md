@@ -22,6 +22,7 @@ Cada dependencia externa se declara como `"catalog:"` en su `package.json` y su 
 - `trustedDependencies` son los únicos paquetes que ejecutan su script de instalación.
 - Dependabot no lee `bun.lock`: `.github/workflows/audit.yml` ejecuta `bun audit` cada día. `bun audit fix` sube lo que admiten los rangos.
 - `@types/node` sigue el mínimo de `engines.node`; no lo subas de versión mayor por `bun outdated`.
+- `parse5` va con su versión exacta: el parser de plantillas (`packages/meeko/src/compiler/parser/template.ts`) extiende su clase `Parser`, que no es API pública y puede cambiar en una versión menor. Al subirla, ejecuta `tests/self-closing.test.ts` y `tests/svg-template.test.ts`.
 - En dependencias publicadas usa rangos (`^x.y.z`) salvo que la versión exacta sea necesaria: `bun pm pack` sustituye `catalog:` por ese valor en el paquete publicado.
 
 ## Desarrollo local
