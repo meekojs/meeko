@@ -1,5 +1,9 @@
 # Cambios de Meeko
 
+## Sin publicar
+
+- **`meeko dev` avisa cuando el navegador va a descartar una cookie `Secure`.** Al abrir la aplicación por `http` desde otro equipo, con la IP de la red local o de una VPN, iniciar sesión parecía funcionar y la página volvía a salir vacía, como si la contraseña estuviera mal. La terminal lo dice ahora una vez, con el nombre de la cookie y cómo resolverlo: `https`, `localhost` o `secure: production` en `SessionManager` ([#1255](https://github.com/meekojs/meeko/issues/1255)).
+
 ## 2.17.0 — 2026-12-29
 
 - **Una pestaña abierta antes de un despliegue ya no pinta los datos de la compilación nueva con su código anterior.** El payload dice de qué compilación es; si al navegar no coincide con la del documento, el destino carga como documento. Un refresco de datos no recarga la página, para no perder lo que alguien tenga a medias. Antes el render podía fallar con `Cannot read properties of undefined` si cambiaba lo que exporta `<script server>` ([#1237](https://github.com/meekojs/meeko/issues/1237)).
