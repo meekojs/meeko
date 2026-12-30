@@ -9,7 +9,7 @@ import type { GenerateTypesOptions } from '../types'
 
 import { discoverAutoImports, discoverComponents } from '../autoimports/registry'
 import { checkSources } from '../check'
-import { aliasCandidates } from '../compiler/aliases'
+import { componentImportFile } from '../compiler/component-import'
 import { moduleSpecifiers } from '../compiler/import-graph'
 import { MeekoCompileError } from '../compiler/parser/sfc'
 import { onceByRoot } from '../compiler/project-root'
@@ -294,9 +294,8 @@ async function testsComponents(root: string): Promise<string[]> {
 		if (!source.includes('.meeko')) continue
 		for (const { value } of moduleSpecifiers(source, importer)) {
 			if (!value.endsWith('.meeko')) continue
-			const candidates = value.startsWith('.') ? [resolve(dirname(importer), value)] : (aliasCandidates(aliases, value) ?? [])
-			const file = candidates.find((candidate) => existsSync(candidate))
-			if (file && inside(root, file) && !relative(root, file).split(sep).includes('node_modules')) files.add(file)
+			const file = componentImportFile(value, importer, aliases)
+			if (file && existsSync(file) && inside(root, file) && !relative(root, file).split(sep).includes('node_modules')) files.add(file)
 		}
 	}
 	return [...files]

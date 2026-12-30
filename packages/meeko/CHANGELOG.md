@@ -2,6 +2,7 @@
 
 ## Sin publicar
 
+- **Un componente de un paquete se puede importar por su nombre** si el paquete lo publica en sus `exports` con su `.d.meeko.ts` al lado: `import * as Button from '@acme/ui/components/Button.meeko'`. Así una aplicación escribe su versión de una pieza sobre la original sin un alias a la carpeta interna del paquete. `meeko check` y el editor lo rechazaban con `MEEK033`, que sigue señalando el que no se publica ([#1210](https://github.com/meekojs/meeko/issues/1210)).
 - **`meeko check` y `meeko build` dan sus tipos a un `.meeko` que se importa desde `tests/`.** Con una app de prueba en `tests/fixture/`, `import { hydrate } from './Counter.meeko'` daba `TS2307`, porque sólo los tenían los componentes de la aplicación. Si declaraste `declare module '*.meeko'` para evitarlo, ya puedes quitarlo ([#1041](https://github.com/meekojs/meeko/issues/1041)).
 - **El `<title>` de un `<svg>` admite expresiones con `<` y componentes.** Se leía como el de HTML, que sólo tiene texto, y `<title>{total < 2 ? 'uno' : 'varios'}</title>` o `<title><Label /></title>` daban `MEEK001` ([#1109](https://github.com/meekojs/meeko/issues/1109)).
 - **Lo que va detrás de un `<svg>` o un `<math>` ya no acaba dentro de él.** Con un componente o una etiqueta autocerrada en `<foreignObject>`, `<desc>`, `<mi>` o `<annotation-xml encoding="text/html">`, como `<foreignObject><Dot /></foreignObject>`, el resto de la plantilla se pintaba dentro de ese elemento, sin ningún aviso, o no compilaba con `MEEK008` ([#1108](https://github.com/meekojs/meeko/issues/1108)).
