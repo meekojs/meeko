@@ -11,7 +11,7 @@ In 5.0, which changes the components and props of 4.x (`MIGRATION.md` of the pac
 - The look is `variant` (`default`, `page`, `ghost`, `inverted`), `border` (`all`, `none`, a side, `x` or `y`) and `status`, plus `danger` for what cannot be undone. There is no `color`, `radius` or `ui` prop. The primary action of a screen is its only `inverted` button.
 - A form control has its own `label`, `description` and `error`, and takes `bind:field="form.field('x')"` of `useForm`.
 - Mount `<UIApp><MeekoOutlet /></UIApp>` once, in `app/app.meeko`: `useToast()`, `useModal()` and `useConfirm()` need it.
-- Style with your own `class` and the public CSS variables (`--color-*`, `--radius-*`, `--size-control`, `--text-*`, in `DESIGN.md` of the package). The `ui-…` classes of the components are internal.
+- Style with your own `class` and the public CSS variables (`--color-*`, `--radius-*`, `--size-control`, `--text-*`, in `DESIGN.md` of the package). As a last resort, after those variables, the props and `class`, name in your sheet a public class: those of the `classes` of a component in `api.json` of the package and its `utilities` (`ui-visually-hidden`), which only change in a major version. Every other `ui-…` class and the `--_…` variables are internal.
 
 Usage notes and recipes are in [tooling.md](tooling.md#meekojsui).
 
