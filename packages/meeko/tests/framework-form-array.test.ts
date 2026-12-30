@@ -432,6 +432,20 @@ test('dirty of a row compares with the row of the same key, and the array also n
 	extra.field('name').reset()
 	assert.equal(extra.field('name').error.value, undefined)
 	assert.equal(extra.field('name').value.value, 'new')
+	// revert() takes the rows back to the reference, not to `initial`.
+	form.commit({ items: [item('x'), item('y')] })
+	items.remove(0)
+	items.push(item('z'))
+	form.revert()
+	assert.deepEqual(names(form), ['x', 'y'])
+	assert.deepEqual(
+		items.rows.value.map((row) => [row.field('name').value.value, row.dirty.value]),
+		[
+			['x', false],
+			['y', false],
+		],
+	)
+	assert.equal(form.dirty.value, false)
 	// load makes the loaded array the reference.
 	form.load({ items: [item('p'), item('q')] })
 	assert.equal(items.dirty.value, false)

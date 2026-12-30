@@ -15,18 +15,20 @@ import { documentHeadInput } from '../shared/head'
 import { cloudflareEntrySource } from './adapter-templates'
 import { buildDataFile, findRuntimeFile, frameworkClientEntry, frameworkNodeEntry, portableErrorPage, portableRoutes } from './app-manifest'
 import { assetKey } from './asset-key'
-import { assetManifest, clientAssets, readViteManifest } from './build-assets'
+import { assetManifest, clientAssets, importedStylesheets, readViteManifest } from './build-assets'
 import { adapterOutput, assertBuildAdapter, bundledAdapters, clientOutput, cloudflareAdapter, nodeOutput, prerenderServer, prerenderStaging, staticClientEntry } from './build-outputs'
 import { clientCodeSplitting } from './client-chunks'
 import { cloudflareAssetsDirectory, cloudflarePrerenderDirectory, cloudflareTaskTrigger, wranglerConfig, wranglerSource } from './cloudflare-build'
+import { codeIdentifier, pendingCodeId } from './code-id'
 import { configuredListen, discoverConfiguredRoutes, loadConfiguredModules, resolveConfigSources } from './config'
 import { configuredContentSecurityPolicy, configuredSite, warnBlockedResources } from './csp-build-warnings'
 import { dependencyFiles } from './dependency-files'
+import { externalizeDocumentScripts } from './external-scripts'
 import { resolvedDocument, resolveSiteOrigin } from './module-loader'
 import { knownPublicFiles, writeModulePublicFiles } from './module-public-files'
 import { prepareProject } from './prepare-project'
 import { prerenderForBuild } from './prerender'
-import { staticClientEntrySource } from './project-templates'
+import { scriptlessClientEntrySource, staticClientEntrySource } from './project-templates'
 import { publicCacheControl } from './public-cache'
 import { discoverErrorPage } from './routes-discovery'
 import { assertNoLegacySessionFile } from './runtime-migration'
@@ -104,7 +106,7 @@ export interface BuildProjectResult {
 	readonly output: string
 }
 
-/** `server.shutdownTimeout` of the configuration as the field of `nodeServer`; its validation rejects it outside the node and bun adapters. */
+/** `server.shutdownTimeout` of the configuration as the field of `nodeServer`; its validation rejects it outside the node, bun and deno adapters. */
 function configuredShutdownTimeout(config: MeekoConfig): { readonly shutdownTimeout?: number } {
 	const timeout = config.server && 'shutdownTimeout' in config.server ? config.server.shutdownTimeout : undefined
 	return timeout === undefined ? {} : { shutdownTimeout: timeout }
@@ -192,9 +194,10 @@ export async function buildProject(projectRoot: string, options: BuildProjectOpt
 	// On a static host navigation reads each page's payload file instead of negotiating Accept. That
 	// entry has its own file: the shared one in .meeko/generated stays the server-negotiating entry.
 	const clientEntry = adapter === 'static' ? staticClientEntry : frameworkClientEntry
+	const scriptless = adapter === 'static' && config.server?.adapter === 'static' && config.server.inlineScripts === false ? externalizeDocumentScripts(resolvedDocument(config, modules)) : undefined
 	if (adapter === 'static') {
 		await mkdir(resolve(root, dirname(staticClientEntry)), { recursive: true })
-		await writeFile(resolve(root, staticClientEntry), staticClientEntrySource, 'utf8')
+		await writeFile(resolve(root, staticClientEntry), scriptless ? scriptlessClientEntrySource(scriptless.document) : staticClientEntrySource, 'utf8')
 	}
 	await modules.callHook('routes:resolved', { routes: await discoverConfiguredRoutes(root) })
 	const vite = await import('vite')
@@ -206,11 +209,12 @@ export async function buildProject(projectRoot: string, options: BuildProjectOpt
 		sourceRoots: (await resolveConfigSources(root, config)).map((source) => source.root),
 		moduleDirectories: modules.componentsDirs.map(({ dir }) => dir),
 	})
+	const importedStyles = new Set<string>()
 	await build({
 		root,
 		configFile: false,
 		css: clientCssOptions(),
-		plugins: [componentsInUse, meeko()],
+		plugins: [componentsInUse, importedStylesheets(importedStyles), meeko()],
 		logLevel: 'warn',
 		build: {
 			outDir: clientOutput,
@@ -223,6 +227,10 @@ export async function buildProject(projectRoot: string, options: BuildProjectOpt
 	const clientDirectory = resolve(root, clientOutput)
 	// Module public files join the client build before its asset manifest is computed.
 	await writeModulePublicFiles(clientDirectory, modules)
+	for (const [file, code] of scriptless?.files ?? []) {
+		await mkdir(dirname(join(clientDirectory, file)), { recursive: true })
+		await writeFile(join(clientDirectory, file), code, 'utf8')
+	}
 	const sitemapUrl = siteFiles.sitemap && origin ? new URL('/sitemap.xml', origin).href : undefined
 	if (siteFiles.sitemap && existsSync(join(clientDirectory, 'sitemap.xml'))) {
 		throw new Error('El archivo público sitemap.xml (de public/ o de un módulo) choca con el que genera la opción sitemap de meeko.config.ts; quita uno de los dos')
@@ -235,10 +243,12 @@ export async function buildProject(projectRoot: string, options: BuildProjectOpt
 	}
 	const listen = configuredListen(config)
 	const viteManifest = await readViteManifest(root)
-	// The modules each document hydrates with: their static imports are preloaded by route.
+	// The modules each document hydrates with: their static imports are preloaded by route, and their stylesheets linked.
 	const hydrated = documentModules(portableRoutes(root, await discoverConfiguredRoutes(root), { sidecars: 'client' }), await portableErrorPage(root))
 	// One id for the whole build, also when the Node server is built twice (with a sitemap).
 	const buildId = randomUUID()
+	// The first server bundle gives the one of its code, before it renders any page; every later one carries it.
+	let codeId = pendingCodeId
 	const publicCache = await publicCacheControl(resolve(root, 'public'), config.server && config.server.adapter !== 'static' ? config.server.publicCache : undefined)
 	// An asset carries its own policy, which `publicFileHeaders` does not replace: it goes in the manifest.
 	for (const [path, headers] of modules.publicFileHeaders) {
@@ -247,10 +257,12 @@ export async function buildProject(projectRoot: string, options: BuildProjectOpt
 	}
 	const writeData = async (): Promise<void> => {
 		const data: BuildAppData = {
-			client: clientAssets(viteManifest, clientEntry, hydrated),
+			client: clientAssets(viteManifest, clientEntry, hydrated, importedStyles),
 			assets: await assetManifest(clientDirectory, viteManifest, modules.publicFileImmutable, publicCache),
 			node: { host: listen.host ?? '127.0.0.1', port: listen.port ?? 4173, workers: configuredWorkers(config) ?? 1, ...configuredShutdownTimeout(config), ...configuredIdleTimeout(config) },
 			buildId,
+			codeId,
+			...(scriptless ? { scriptless: { ...(scriptless.document ? { document: scriptless.document } : {}) } } : {}),
 		}
 		await mkdir(resolve(root, '.meeko/build'), { recursive: true })
 		await writeFile(resolve(root, buildDataFile), JSON.stringify(data, null, 2) + '\n', 'utf8')
@@ -260,7 +272,7 @@ export async function buildProject(projectRoot: string, options: BuildProjectOpt
 		build({
 			root,
 			configFile: false,
-			plugins: [meeko(), dependencyFiles(root, { report: outDir === nodeOutput || adapter === 'static' })],
+			plugins: [meeko(), dependencyFiles(root, { report: outDir === nodeOutput || adapter === 'static' }), ...(codeId === pendingCodeId ? [codeIdentifier(root, buildId, (id) => (codeId = id))] : [])],
 			logLevel: 'warn',
 			ssr: { external: ['@meekojs/meeko'] },
 			build: {
@@ -269,7 +281,8 @@ export async function buildProject(projectRoot: string, options: BuildProjectOpt
 				outDir,
 				emptyOutDir: true,
 				copyPublicDir: false,
-				rollupOptions: { output: { entryFileNames: 'index.mjs', chunkFileNames: 'chunks/[name]-[hash].mjs' } },
+				// Without the comments that name each module: their paths depend on the folder of the build, and so would its id.
+				rollupOptions: { experimental: { attachDebugInfo: 'none' }, output: { entryFileNames: 'index.mjs', chunkFileNames: 'chunks/[name]-[hash].mjs' } },
 			},
 		})
 	// A Node server renders the prerendered pages for every adapter. The sitemap lists those pages
@@ -277,6 +290,7 @@ export async function buildProject(projectRoot: string, options: BuildProjectOpt
 	// a sitemap Node renders them with an intermediate server and builds its own afterwards.
 	const nodeTarget = adapter === 'node' && !siteFiles.sitemap ? nodeOutput : prerenderServer
 	await buildNodeServer(nodeTarget)
+	await writeData()
 	// The routes whose options name sitemapEntries: only their modules are loaded to evaluate it.
 	const sitemapRoutes = siteFiles.sitemap ? await sitemapEntryRoutes(await discoverConfiguredRoutes(root)) : new Set<string>()
 	const { sitemap: declared } = await prerenderForBuild(root, `${nodeTarget}/index.mjs`, prerenderStaging, { sitemapRoutes })

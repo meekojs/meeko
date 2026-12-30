@@ -16,7 +16,7 @@ import type { Component, DomScope } from './renderer'
 import type { ErrorPageRecord, NamedLayoutRecord, NavigationContext, Navigator, RouteMatch, RouteRecord, UnmatchedNavigationContext } from './router'
 
 import { markingObserver } from '../../core/error-observer'
-import { batch, finishWithCleanup, provide, runDry, signal, untrack } from '../../core/reactivity'
+import { batch, currentEffectOwner, finishWithCleanup, previewDry, provide, runDry, signal, untrack } from '../../core/reactivity'
 import { AUTH_STATE_KEY } from '../../shared/auth'
 import { ClientError } from '../../shared/clients'
 import { errorTitleEntry, routeHeadInput } from '../../shared/head'
@@ -47,7 +47,7 @@ import { reactiveProps } from './props'
 import { hasRegionRecoveryFailure, parseRegionHtml, provideDocumentHtmlReader } from './renderer'
 import { activateRouteManifest, createAppNavigator, matchRoute, reportNavigationError, sameDocument } from './router'
 import { hydrateWithStateStore, StateStore, withStateStore } from './state'
-import { lateRender, mayAwaitData, renderWithSuspense } from './suspense'
+import { lateRender, mayAwaitData, renderWithSuspense, withOwner } from './suspense'
 import { BrowserTheme, registerBrowserTheme } from './theme-browser'
 import { createViewTransitionController } from './view-transitions'
 
@@ -379,6 +379,19 @@ interface LayoutInstance {
 	outlet: { value: Component<Record<string, unknown>> }
 	/** The props of a named layout, which the page writes with `useLayout()`. */
 	slot?: LayoutSlot
+	/** The root its outlet mounts in, with every context that the content of the outlet reads. */
+	outletOwner?: object | undefined
+}
+
+/** `component` for the outlet of `layout`, which learns the root where it mounts. */
+function inOutlet(layout: LayoutInstance, component: Component<Record<string, unknown>>): Component<Record<string, unknown>> {
+	return {
+		...component,
+		hydrateScope: (scope, props, state) => {
+			layout.outletOwner = currentEffectOwner()
+			return component.hydrateScope(scope, props, state)
+		},
+	}
 }
 
 /**
@@ -451,18 +464,21 @@ async function createTree(chain: readonly string[], props: Record<string, unknow
 			// The named layout's props are reactive: the page changes them without remounting it.
 			const slot = createLayoutSlot(named.record!.name, named.declared, component, owner)
 			writer = browserLayoutWriter(slot, owner)
-			slot.outlet.value = withLayoutWriter(component, writer)
+			const instance: LayoutInstance = { file, outlet: slot.outlet, slot }
+			slot.outlet.value = inOutlet(instance, withLayoutWriter(component, writer))
 			component = withHeadLevel(bind(layout, slot.props), index)
-			layouts.unshift({ file, outlet: slot.outlet, slot })
+			layouts.unshift(instance)
 			continue
 		}
 		const outlet = signal(component)
+		const instance: LayoutInstance = { file, outlet }
+		outlet.value = inOutlet(instance, component)
 		const layoutProps = Object.defineProperty({}, 'outlet', {
 			enumerable: true,
 			get: () => outlet.value,
 		}) as Record<string, unknown>
 		component = withHeadLevel(bind(layout, layoutProps), index)
-		layouts.unshift({ file, outlet })
+		layouts.unshift(instance)
 	}
 	return { component, layouts, modules, writer, declared: named.declared }
 }
@@ -1083,15 +1099,31 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 			await renderWithSuspense(
 				() => {
 					scope.beginPass()
+					// The layouts that stay are not rendered again: the tree reads their contexts from the outlet it will mount in.
+					const owner = layouts[retained - 1]?.outletOwner
 					return runDry(() =>
 						withResourceScope(scope, () =>
-							withStateStore(new StateStore(preview), () => {
-								// The dry pass already sees the route it is loading, as the commit will.
-								provideRoute(fixedRoute(target, resolveLink))
-								provideBrowserWindow(browser)
-								plugins.apply()
-								return withIdRoot(options.document?.idPrefix, () => tree.component.renderWithState({}))
-							}),
+							withOwner(owner, () =>
+								withStateStore(new StateStore(preview), () => {
+									// The dry pass already sees the route it is loading, as the commit will.
+									provideRoute(fixedRoute(target, resolveLink))
+									// A navigation requests its data: what the application cached is for what mounts later.
+									provideResourceCache(new ResourceCache())
+									if (!owner) {
+										provideBrowserWindow(browser)
+										plugins.apply()
+									}
+									const render = () => withIdRoot(options.document?.idPrefix, () => tree.component.renderWithState({}))
+									if (!owner) return render()
+									// What the layouts that stay derive from their route follows it too, only for this pass.
+									const current = committedRoute.current()
+									return previewDry(
+										() => committedRoute.set(target),
+										() => committedRoute.set(current),
+										render,
+									)
+								}),
+							),
 						),
 					)
 				},
@@ -1150,7 +1182,7 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 					withStateStore(stateStore, () =>
 						batch(() => {
 							keptSlot?.reset(next.declared, next.writer.owner)
-							outlet.value = next.component
+							outlet.value = inOutlet(layouts[retained - 1]!, next.component)
 							committedRoute.set(target)
 						}),
 					)
