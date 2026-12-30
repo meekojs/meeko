@@ -43,6 +43,11 @@ export interface GenerateTypesOptions {
 	 * vuelve a compilar su componente.
 	 */
 	readonly adjacent?: boolean
+	/**
+	 * Proyecto en cuyo `.meeko/types` se escriben las declaraciones; sin él, el del componente. Una app
+	 * dentro de `tests/` con su propio `package.json` la comprueba el proyecto que la contiene.
+	 */
+	readonly projectRoot?: string
 	/** Text of a `.meeko` that is not the saved one, such as a component open in the editor. */
 	readonly read?: (filename: string) => string | undefined
 	/**
@@ -89,8 +94,8 @@ async function previousDeclaration(output: string): Promise<string | undefined> 
 /** Genera declaraciones TypeScript para un componente y sus imports .meeko relativos. */
 export async function generateTypes(source: string, filename: string, options: GenerateTypesOptions = {}): Promise<string[]> {
 	if (!filename.endsWith('.meeko')) throw new TypeError(`meeko types necesita un componente .meeko: ${filename}`)
-	const root = projectRoot(filename)
-	const aliases = await resolveProjectAliases(root)
+	const root = options.projectRoot ?? projectRoot(filename)
+	const aliases = await resolveProjectAliases(projectRoot(filename))
 	const outputOf = (path: string): string => (options.adjacent ? path.replace(/\.meeko$/, '.d.meeko.ts') : componentTypesPath(root, path))
 	interface Declaration {
 		readonly text: string

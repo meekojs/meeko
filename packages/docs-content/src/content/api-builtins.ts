@@ -106,7 +106,7 @@ export const builtins: readonly BuiltinEntry[] = [
 		description: [
 			'Estilos globales que viven junto al componente. Sin `scoped`, el bloque pasa por el mismo PostCSS que `app/styles/main.css` y se aplica a **toda la página**, no sólo a la plantilla del componente: alcanza a los hijos y al contenido de `html="..."`, y una `.card` de este bloque afecta a la `.card` de cualquier otro componente.',
 			'',
-			'Vite lo empaqueta con el componente: el SSR lo enlaza en las páginas que usan el componente y la navegación cliente lo carga con su ruta. Una vez cargado sigue aplicándose al navegar a otras rutas, y su orden frente a otras hojas depende de cuándo se cargó. `:global(...)` sólo se transforma en `<style scoped>`; aquí llegaría tal cual al navegador.',
+			'Vite lo empaqueta con el componente: el SSR lo enlaza en las páginas que usan el componente y la navegación cliente lo carga con su ruta. Una vez cargado sigue aplicándose al navegar a otras rutas, y su orden frente a otras hojas depende de cuándo se cargó. Aquí todo ya es global, así que `:global(.x)` queda en `.x`; uno mal escrito se conserva y `meeko check` avisa con `MEEK019`.',
 			'',
 			'Úselo para estilos globales a propósito, con un prefijo propio. Para lo demás, `<style scoped>` con `:global(...)` alcanza a hijos y contenido de `html` sin perder el ámbito, y los estilos de toda la aplicación van mejor en `app/styles/main.css`.',
 		].join('\n'),
@@ -124,7 +124,7 @@ export const builtins: readonly BuiltinEntry[] = [
 		description: [
 			'Estilos con ámbito del componente. `<style scoped>` añade el atributo `data-meeko-s-<hash>` al último compuesto de cada selector, antes de un pseudoelemento si lo hay (`.card::before` se convierte en `.card[data-meeko-s-…]::before`). Las reglas dentro de `@keyframes` no se modifican.',
 			'',
-			'`:global(<selector>)` emite el selector interno sin el atributo de ámbito: `.card :global(.icon)` da `.card[data-meeko-s-…] .icon` y `:global(html.dark)` queda sin atributo. `:global` sin paréntesis o vacío, una lista de selectores dentro de `:global(...)` y un `:global(...)` anidado en otra pseudoclase fallan con `MEEK019`.',
+			'`:global(<selector>)` emite el selector interno sin el atributo de ámbito: `.card :global(.icon)` da `.card[data-meeko-s-…] .icon` y `:global(html.dark)` queda sin atributo. En una regla anidada, el `&` que representa a un elemento global también lo es: en `:global(.card) { &.open { … } }` ninguna de las dos lleva el atributo. `:global` sin paréntesis o vacío, una lista de selectores dentro de `:global(...)` y un `:global(...)` anidado en otra pseudoclase fallan con `MEEK019`.',
 			'',
 			'El contenido de `html="..."` y los elementos de un componente hijo no reciben el atributo del padre: selecciónelos con `:global(...)`. Desde `1.2`, `css.scopeAttribute: "matched"` de `meeko.config.ts` pone el atributo sólo en los elementos que algún selector con ámbito puede seleccionar; el valor por defecto en `1.x` es `"all"`.',
 		].join('\n'),

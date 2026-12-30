@@ -69,7 +69,7 @@ import { networkInterfaces } from "node:os";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createBunAssetReader, createBunServer } from "@meekojs/meeko/bun";
-import { listeningMessage, meekoEnv, meekoShutdownTimeout, meekoWorkers, serveReusePortWorkers, stopBunServer } from "@meekojs/meeko/internal";
+import { listeningMessage, meekoEnv, meekoMaxRequestBodySize, meekoShutdownTimeout, meekoWorkers, serveReusePortWorkers, shutdownDeadline, stopBunServer } from "@meekojs/meeko/internal";
 import { handleProcessErrors } from "@meekojs/meeko/server";
 import type { PrerenderSource, PrerenderedPage } from "@meekojs/meeko/server";
 import { nodeServer } from "virtual:meeko-server-app";
@@ -112,15 +112,15 @@ export async function createBunApp() {
 const host = meekoEnv(env, "HOST") || nodeServer.host;
 // Under the 10 s that Docker waits before it kills the process, so that the application closes too.
 const shutdownTimeout = meekoShutdownTimeout(env, nodeServer.shutdownTimeout) ?? 8_000;
-// Leaves room to close the application after the grace period of open responses.
-const closeTimeout = Math.min(Math.max(shutdownTimeout + 5_000, 15_000), 2_147_483_647);
+const closeTimeout = shutdownDeadline(shutdownTimeout);
+const maxRequestBodySize = meekoMaxRequestBodySize(env, nodeServer.maxRequestBodySize);
 
 /** Serves the application in this process; \`listen\` says how it shares the port with the others. */
 async function serve(listen: { readonly port?: number; readonly reusePort: boolean }) {
   const app = await createBunApp();
   const handlers = createBunServer(app);
   const port = meekoEnv(env, "PORT");
-  const server = bun.serve({ hostname: host, port: listen.port ?? (port ? Number(port) : nodeServer.port), ...(listen.reusePort ? { reusePort: true } : {}), idleTimeout: nodeServer.idleTimeout ?? 120, ...handlers });
+  const server = bun.serve({ hostname: host, port: listen.port ?? (port ? Number(port) : nodeServer.port), ...(listen.reusePort ? { reusePort: true } : {}), ...(maxRequestBodySize === undefined ? {} : { maxRequestBodySize }), idleTimeout: nodeServer.idleTimeout ?? 120, ...handlers });
   let closing: Promise<void> | undefined;
   const close = () => closing ??= (async () => {
     try { await stopBunServer(server, handlers.websocket, shutdownTimeout); }
@@ -156,7 +156,7 @@ import { resolve } from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { createDenoAssetReader, serveDeno } from "@meekojs/meeko/deno";
-import { listeningMessage, meekoEnv, meekoWorkers, serveReusePortWorkers } from "@meekojs/meeko/internal";
+import { listeningMessage, meekoEnv, meekoShutdownTimeout, meekoWorkers, serveReusePortWorkers, shutdownDeadline } from "@meekojs/meeko/internal";
 import type { PrerenderSource, PrerenderedPage } from "@meekojs/meeko/server";
 import { nodeServer } from "virtual:meeko-server-app";
 import { createApp, load, manifest } from "./entry-server.ts";
@@ -200,6 +200,8 @@ export async function createDenoApp() {
 
 const env = deno.env.toObject();
 const host = meekoEnv(env, "HOST") || nodeServer.host;
+// Without one, the process waits for the open responses with no limit.
+const shutdownTimeout = meekoShutdownTimeout(env, nodeServer.shutdownTimeout);
 
 // Deno only accepts reusePort with --unstable-net. \`fork\` passes on a command line that starts with
 // "run" as it is, and takes any other flag for one of Node or V8.
@@ -214,15 +216,23 @@ if (!workerPermissions.length && ["run", "read", "write", "net", "env", "sys", "
 /** Serves the application in this process; \`listen\` says how it shares the port with the others. */
 async function serve(listen: { readonly port?: number; readonly reusePort: boolean }) {
   const port = meekoEnv(env, "PORT");
-  return serveDeno(await createDenoApp(), {
+  const server = await serveDeno(await createDenoApp(), {
     host,
     port: listen.port ?? (port ? Number(port) : nodeServer.port),
     reusePort: listen.reusePort,
     handleSignals: true,
+    ...(shutdownTimeout === undefined ? {} : { shutdownTimeout }),
   });
+  if (shutdownTimeout !== undefined) {
+    // Deno cannot cut a response while the server closes: only the end of the process does.
+    const stop = () => void server.close().then(() => process.exit(), () => process.exit(1));
+    process.once("SIGINT", stop);
+    process.once(process.platform === "win32" ? "SIGBREAK" : "SIGTERM", stop);
+  }
+  return server;
 }
 
-${workersSource('env', ', execArgv: workerExecArgv')}
+${workersSource('env', ', execArgv: workerExecArgv', '...(shutdownTimeout === undefined ? {} : { shutdownTimeout: shutdownDeadline(shutdownTimeout) }),')}
       // Shows localhost for loopback; the network addresses need --allow-sys=networkInterfaces, never a prompt.
       const interfaces = () => deno.permissions.querySync({ name: "sys", kind: "networkInterfaces" }).state === "granted" ? deno.networkInterfaces() : [];
       console.log(listeningMessage(host, Number(new URL(url).port) || 80, interfaces).trimEnd());

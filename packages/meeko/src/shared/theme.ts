@@ -87,6 +87,8 @@ export interface ResolvedThemeConfig {
 	readonly cookie: string
 	readonly storageKey: string | false
 	readonly clientHints: boolean
+	/** URL of the file with {@link themeScript}, in a static build without inline scripts; without it, the script goes inline. */
+	readonly script?: string
 }
 
 /**
@@ -210,7 +212,7 @@ export function resolveThemeConfig(value: unknown, label = 'theme'): ResolvedThe
 	if (value === undefined || value === false) return undefined
 	if (value !== true && (typeof value !== 'object' || value === null || Array.isArray(value))) fail(label, 'debe ser true, false o un objeto')
 	const options = (value === true ? {} : value) as Record<string, unknown>
-	const known = ['themes', 'default', 'system', 'darkThemes', 'attribute', 'colorScheme', 'cookie', 'storageKey', 'clientHints']
+	const known = ['themes', 'default', 'system', 'darkThemes', 'attribute', 'colorScheme', 'cookie', 'storageKey', 'clientHints', 'script']
 	for (const name of Object.keys(options)) if (!known.includes(name)) fail(label, `campo desconocido ${name}`)
 	const names = (raw: unknown, field: string): string[] => {
 		if (!Array.isArray(raw) || raw.some((entry) => typeof entry !== 'string')) fail(label, `${field} debe ser un array de nombres de tema`)
@@ -254,6 +256,8 @@ export function resolveThemeConfig(value: unknown, label = 'theme'): ResolvedThe
 	for (const field of ['colorScheme', 'clientHints'] as const) {
 		if (options[field] !== undefined && typeof options[field] !== 'boolean') fail(label, `${field} debe ser un booleano`)
 	}
+	// Only the build writes it, in the configuration that it bakes.
+	if (options.script !== undefined && (typeof options.script !== 'string' || !options.script.startsWith('/assets/'))) fail(label, 'campo desconocido script')
 	return {
 		themes,
 		default: choice,
@@ -264,6 +268,7 @@ export function resolveThemeConfig(value: unknown, label = 'theme'): ResolvedThe
 		cookie,
 		storageKey: storageKey as string | false,
 		clientHints: options.clientHints !== false,
+		...(options.script === undefined ? {} : { script: options.script as string }),
 	}
 }
 

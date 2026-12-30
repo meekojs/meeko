@@ -18,10 +18,10 @@ import { UnexposedRefError } from './app/runtime/element-refs'
 import { discoverAutoImports } from './autoimports/registry'
 import { applyAutoImports, compileWithAutoImports } from './autoimports/transform'
 import { checkedByAnotherProject, serverOnlyAutoImports } from './autoimports/typescript'
-import { aliasCandidates } from './compiler/aliases'
 import { attributeData, closedAttributeValuesOf, plainTagName } from './compiler/attribute-values'
 import { routeBlockTypeSource } from './compiler/codegen/route-block-types'
 import { pageRouteId } from './compiler/codegen/server-script'
+import { componentImportFile } from './compiler/component-import'
 import { moduleSpecifiers, replaceModuleSpecifiers } from './compiler/import-graph'
 import { originalOffset } from './compiler/mapping'
 import { compileError, locate, MeekoCompileError } from './compiler/parser/sfc'
@@ -256,15 +256,13 @@ async function compileGraph(inputs: readonly CheckInput[], options: CheckSourceO
 			const bare = !value.endsWith('.meeko') && !value.startsWith('.')
 			const dependency = bare && installed ? packageDependency(value, original, entry.generated) : undefined
 			if (bare && !dependency) continue
-			// Since 1.5 a path alias also names a component (`@/components/Card.meeko`): the first file that exists.
-			const aliased = value.startsWith('.') ? undefined : aliasCandidates(aliases.aliases, value)
-			if (value.endsWith('.meeko') && !value.startsWith('.') && !aliased) {
-				throw compileError(content, original, 'MEEK033', 'Los imports de componentes deben usar rutas .meeko relativas o un alias de ruta (@/, ~/…)', originalOffset(entry.mappings, start) ?? 0)
-			}
 			let destination: string
 			if (dependency) destination = dependency
 			else if (value.endsWith('.meeko')) {
-				const childFilename = aliased?.find((candidate) => existsSync(candidate)) ?? aliased?.[0] ?? resolve(dirname(original), value)
+				const childFilename = componentImportFile(value, original, aliases.aliases)
+				if (!childFilename) {
+					throw compileError(content, original, 'MEEK033', `No se puede importar el componente ${value}: usa una ruta .meeko relativa, un alias de ruta (@/, ~/…) o el nombre de un paquete que lo publique en sus exports con su .d.meeko.ts al lado`, originalOffset(entry.mappings, start) ?? 0)
+				}
 				let childSource: string
 				try {
 					childSource = await readFile(childFilename, 'utf8')

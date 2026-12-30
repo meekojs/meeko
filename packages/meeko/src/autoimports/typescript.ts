@@ -240,8 +240,8 @@ function autoImportDeclaration(outputDirectory: string, scope: DeclarationScope,
 			return `  export import ${entry.name} = ${namespaceFor(targetSpecifier)}.${target.imported};`
 		}
 		// Classes, enums and values merged with a type keep every meaning: the value,
-		// the type and, for enums, member types such as `Scope.App`.
-		if (entry.alsoType && !entry.component) return `  export import ${entry.name} = ${namespaceFor(specifier)}.${entry.imported};`
+		// the type and, for enums and namespaces, member types such as `Scope.App`.
+		if ((entry.alsoType || entry.mayBeType) && !entry.component) return `  export import ${entry.name} = ${namespaceFor(specifier)}.${entry.imported};`
 		const value = entry.component ? `typeof import(${specifier})` : `typeof import(${specifier})[${JSON.stringify(entry.imported)}]`
 		return `  const ${entry.name}: ${value};`
 	}

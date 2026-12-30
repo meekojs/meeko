@@ -229,6 +229,20 @@ export type MeekoServerConfig =
 			 * @since 2.0.0
 			 */
 			readonly workers?: number | 'auto'
+			/**
+			 * Milisegundos que el servidor espera, tras `SIGINT` o `SIGTERM`, a que terminen las
+			 * peticiones en curso. Al vencer, cierra la aplicación y termina el proceso, que corta las que
+			 * queden: Deno no permite cortarlas de otro modo mientras se cierra. Los WebSocket de Socket no
+			 * cuentan: se cierran al empezar, con el código 1001. Un entero entre 0 y 2147483647;
+			 * `MEEKO_SHUTDOWN_TIMEOUT` lo sustituye al arrancar. Por defecto, sin límite, y no los 8000 de
+			 * `bun`: la salida de Deno siempre ha esperado a que terminen, y un plazo cortaría descargas
+			 * que hoy acaban. Configúralo si hay respuestas que no terminan solas, como las de
+			 * `text/event-stream`, y por debajo del plazo de quien detiene el proceso (10 s en Docker). El
+			 * trabajo de `waitUntil` se espera siempre, sin este límite; con `workers`, hasta 5 s después
+			 * del plazo y nunca menos de 15 s en total.
+			 * @since 2.18.0
+			 */
+			readonly shutdownTimeout?: number
 	  } & ServerListenConfig &
 			ServerResponseConfig)
 	| ({
@@ -250,6 +264,16 @@ export type MeekoServerConfig =
 			 * @since 2.14.0
 			 */
 			readonly idleTimeout?: number
+			/**
+			 * Bytes del cuerpo más grande que Bun acepta (`Bun.serve({ maxRequestBodySize })`); a uno mayor
+			 * responde `413` antes de llegar a la aplicación. Un entero positivo. Por defecto, 128 MiB;
+			 * `MEEKO_MAX_REQUEST_BODY_SIZE` lo sustituye al arrancar. Súbelo para una ruta que lee
+			 * `request.body` en stream, sin guardarlo entero en memoria. Vale para todas las rutas: las que
+			 * declaran `body` o `form` conservan `bodyLimit`, que no pasa de 128 MiB, pero la que lee
+			 * `request` por su cuenta, también con `text()` o `json()`, debe comprobar su propio máximo.
+			 * @since 2.18.0
+			 */
+			readonly maxRequestBodySize?: number
 			/**
 			 * Milisegundos que el servidor espera, tras `SIGINT` o `SIGTERM`, a que terminen las
 			 * peticiones en curso antes de cortar sus conexiones. Los WebSocket de Socket no cuentan: se
@@ -296,6 +320,15 @@ export type MeekoServerConfig =
 			 * @since 1.3.0
 			 */
 			readonly headerFiles?: readonly StaticHeaderFile[]
+			/**
+			 * `false` escribe las páginas sin ningún script en línea, para un sitio con `script-src
+			 * 'self'` y sin hashes, como una extensión de Chrome (Manifest V3): el de `theme` y los de
+			 * `document.head.script` van como archivos en `/assets/`, y la precarga de módulos, como
+			 * `<link>`. El build falla si queda otro, como uno de `useHead`, o un atributo `on*`. No
+			 * afecta a `meeko dev`. Por defecto, `true`.
+			 * @since 2.18.0
+			 */
+			readonly inlineScripts?: boolean
 	  }
 
 /**

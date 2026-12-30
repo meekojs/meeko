@@ -173,7 +173,7 @@ export interface ApiRouteDefinition<P extends Schema | undefined, Q extends Sche
 	 * `form.maxBytes`, que manda si se declara.
 	 *
 	 * El servidor puede imponer su propio máximo, que no cambia: Bun rechaza por encima de 128 MiB
-	 * (`maxRequestBodySize`) y Cloudflare Workers por encima del límite de su plan (100 MB en Free y
+	 * (`server.maxRequestBodySize`) y Cloudflare Workers por encima del límite de su plan (100 MB en Free y
 	 * Pro, 200 MB en Business y hasta 5 GB, configurable, en Enterprise), ambos antes de llegar a Meeko. Node y Deno no
 	 * fijan uno, así que decide `bodyLimit`.
 	 *

@@ -22,6 +22,11 @@ export interface AutoImport {
 	/** A value export that also names a type: a class, an enum or a value merged with a type. */
 	alsoType?: boolean
 	/**
+	 * A value of an export list (`export { Prisma } from './client'`), which does not say whether the
+	 * name is also a type or a namespace: its declaration is in another file.
+	 */
+	mayBeType?: boolean
+	/**
 	 * A type of an autoimported component (`AppCardProps`, `AppCardSnippets`…): `imported` is its
 	 * generic name in the component's module (`ComponentProps`…). Also the props type of a built-in
 	 * tag (`MeekoLinkProps`), from `@meekojs/meeko/framework`. It yields to any other autoimport with
@@ -342,7 +347,7 @@ function addFileImports(result: AutoImport[], root: string, directory: string, f
 				if (element.name.text === 'default') continue
 				const typeOnly = statement.isTypeOnly || element.isTypeOnly
 				const valueType = !typeOnly && !statement.moduleSpecifier && localValueTypes.has(element.propertyName?.text ?? element.name.text)
-				addAutoImport(result, { name: element.name.text, imported: element.name.text, file, scope, typeOnly, component: false, ...(valueType ? { alsoType: true } : {}) })
+				addAutoImport(result, { name: element.name.text, imported: element.name.text, file, scope, typeOnly, component: false, ...(valueType ? { alsoType: true } : typeOnly ? {} : { mayBeType: true }) })
 			}
 		}
 	}
