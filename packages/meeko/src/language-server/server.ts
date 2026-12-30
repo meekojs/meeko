@@ -475,14 +475,23 @@ export function startLanguageServer(connection: Connection): void {
 				const project = documentProject(document.uri, filename)
 				project.setDocument(filename, document.getText())
 				checkedDeclarations.set(document.uri, generatedDeclarationsVersion(project.root))
-				componentDiagnostics(project, document, filename, locate, reportConfig, foreground.turns()).then(
+				// Another check is on its way for a text that changed meanwhile.
+				const superseded = {
+					get isCancellationRequested() {
+						return (documents.get(document.uri)?.version ?? version) !== version
+					},
+				}
+				componentDiagnostics(project, document, filename, locate, reportConfig, foreground.turns(superseded)).then(
 					(found) => {
 						if (documents.get(document.uri)?.version !== version) return
 						// CSS errors and unused classes of <style>: read from the text, also when the script fails.
 						ownDiagnostics.set(document.uri, [...found, ...styleDiagnostics(document)])
 						publish(document.uri)
 					},
-					(error: unknown) => log(`${filename}: ${error instanceof Error ? error.message : String(error)}`),
+					(error: unknown) => {
+						if (superseded.isCancellationRequested) return
+						log(`${filename}: ${error instanceof Error ? error.message : String(error)}`)
+					},
 				)
 			}, delay),
 		)

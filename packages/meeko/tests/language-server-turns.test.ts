@@ -29,6 +29,20 @@ test('a check does not go on while something the editor waits for is running', a
 	assert.deepEqual(order, ['formatted', 'checked'])
 })
 
+test('a check that is no longer needed stops, also while it waits for something with priority', async () => {
+	const foreground = new Foreground()
+	const superseded = { isCancellationRequested: false }
+	const turn = foreground.turns(superseded)
+	await turn()
+	const formatting = Promise.withResolvers<void>()
+	const formatted = foreground.run(formatting.promise)
+	const checked = turn()
+	superseded.isCancellationRequested = true
+	formatting.resolve()
+	await formatted
+	await assert.rejects(checked, { code: LSPErrorCodes.RequestCancelled })
+})
+
 test('work with priority that fails does not stop the checks', async () => {
 	const foreground = new Foreground()
 	await assert.rejects(foreground.run(Promise.reject(new Error('no'))))

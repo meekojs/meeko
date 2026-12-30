@@ -11,7 +11,7 @@ export type Turn = () => Promise<void>
 const turnLength = 40
 
 /** Los turnos de una petición. */
-export function turnsOf(token: CancellationToken | undefined): Turn {
+export function turnsOf(token: Pick<CancellationToken, 'isCancellationRequested'> | undefined): Turn {
 	let start = performance.now()
 	return async () => {
 		if (performance.now() - start >= turnLength) {
@@ -38,12 +38,14 @@ export class Foreground {
 		return work
 	}
 
-	/** Los turnos de una comprobación: además de cederlos, espera a lo que tiene prioridad. */
-	turns(): Turn {
-		const cede = turnsOf(undefined)
+	/** Los turnos de una comprobación: además de cederlos, espera a lo que tiene prioridad. `token` la cancela si ya no hace falta. */
+	turns(token?: Pick<CancellationToken, 'isCancellationRequested'>): Turn {
+		const cede = turnsOf(token)
 		return async () => {
-			await cede()
-			while (this.running.size) await Promise.allSettled(this.running)
+			do {
+				await Promise.allSettled(this.running)
+				await cede()
+			} while (this.running.size)
 		}
 	}
 }
