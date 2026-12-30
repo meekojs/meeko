@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
-import test from 'node:test'
+import test, { type TestContext } from 'node:test'
 import { pathToFileURL } from 'node:url'
 
 import { nodeCommand } from './helpers/node-command.ts'
@@ -73,13 +73,19 @@ async function writeProject(root: string): Promise<void> {
 	}
 }
 
-test('the test loader resolves imports as the project does and adds its autoimports under node:test', { timeout: 60_000 }, async (context) => {
+/** The project of the tests, with the loader as the package publishes it: compiled from the sources. */
+async function projectWithLoader(context: TestContext): Promise<{ root: string; loader: string }> {
 	const root = await tempProject(context, 'test-loader')
 	await writeProject(root)
 	await linkRepositoryPackages(root)
-	// The package publishes compiled files; here they are bundled from the sources with the dependencies external.
 	await build({ absWorkingDir: resolve('.'), entryPoints: ['src/test-loader.ts', 'src/test-loader/hooks.ts'], outdir: join(root, 'loader'), outbase: 'src', bundle: true, packages: 'external', platform: 'node', format: 'esm', logLevel: 'silent' })
-	const loader = pathToFileURL(join(root, 'loader/test-loader.js')).href
+	return { root, loader: join(root, 'loader/test-loader.js') }
+}
+
+test('the test loader resolves imports as the project does and adds its autoimports under node:test', { timeout: 60_000 }, async (context) => {
+	const project = await projectWithLoader(context)
+	const { root } = project
+	const loader = pathToFileURL(project.loader).href
 	// Inside this suite's runner that variable would make the child run the file as a worker of ours.
 	const env = { ...process.env }
 	delete env.NODE_TEST_CONTEXT
@@ -96,4 +102,24 @@ test('the test loader resolves imports as the project does and adds its autoimpo
 	const failed = run('tests/missing.test.ts')
 	assert.notEqual(failed.status, 0, 'an import that names no file still fails')
 	assert.match(failed.stdout + failed.stderr, /ERR_MODULE_NOT_FOUND/)
+})
+
+test('the test loader works as a preload of bunfig.toml, for bun test and for scripts', { timeout: 60_000, skip: !process.versions['bun'] }, async (context) => {
+	const { root } = await projectWithLoader(context)
+	await writeFile(join(root, 'bunfig.toml'), 'preload = ["./loader/test-loader.js"]\n\n[test]\npreload = ["./loader/test-loader.js"]\n')
+	await writeFile(join(root, 'script.ts'), 'import { rows } from "~/server/db"\nimport { order } from "./server/services/orders"\nconsole.log(rows, order())\n')
+	const env = { ...process.env }
+	delete env.NODE_TEST_CONTEXT
+	const run = (...args: string[]) => spawnSync(process.execPath, args, { cwd: root, encoding: 'utf8', timeout: 45_000, env })
+
+	const passed = run('test', './tests/imports.test.ts', './tests/autoimports.test.ts')
+	assert.equal(passed.status, 0, passed.stdout + passed.stderr)
+	assert.match(passed.stderr, /\b4 pass\b/)
+
+	const script = run('run', 'script.ts')
+	assert.equal(script.status, 0, script.stdout + script.stderr)
+	assert.equal(script.stdout, '6 audited order\n')
+
+	const failed = run('test', './tests/missing.test.ts')
+	assert.notEqual(failed.status, 0, 'an import that names no file still fails')
 })
