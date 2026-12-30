@@ -161,7 +161,7 @@ test('components with load:lazy whose code is gone load the document again, once
 	const { page, open } = pageWithLazy(missingChunks[0][1], { lazy: 2 })
 	return withLazyPage(page, async ({ documents, errors }) => {
 		await open()
-		assert.deepEqual(documents, [['reload', `${ORIGIN}/start`]])
+		assert.deepEqual(documents, [['replace', `${ORIGIN}/start`]])
 		assert.deepEqual(errors, [])
 	})
 })
@@ -212,7 +212,7 @@ test('what was typed in a page that is gone does not stop the recovery of the ne
 			type(browser)
 			await app.navigate('/next')
 			await open()
-			assert.deepEqual(documents, [['reload', `${ORIGIN}/next`]])
+			assert.deepEqual(documents, [['replace', `${ORIGIN}/next`]])
 			assert.deepEqual(errors, [])
 		},
 		{ html: '<input>', loadPage: async (file) => (file === 'next.meeko' ? page : component('Start')) },
@@ -259,7 +259,7 @@ test('a component of resolveComponent whose code is gone loads the document agai
 				),
 				new Promise<string>((done) => setTimeout(done, 200, 'waiting')),
 			])
-			assert.deepEqual(documents, [['reload', `${ORIGIN}/start`]])
+			assert.deepEqual(documents, [['replace', `${ORIGIN}/start`]])
 			assert.equal(outcome, 'waiting', 'the new document answers, not this one: nothing is left to report')
 		}),
 	))
@@ -312,16 +312,18 @@ for (const [name, build] of [
 		))
 }
 
-test('a page payload names the build of the server only when it has one', async () => {
-	const payloadOf = async (buildId: string | undefined): Promise<{ build?: string }> => {
+test('a page payload names the code of the build of the server, or the build, only when it has one', async () => {
+	const payloadOf = async (buildId: string | undefined, codeId?: string): Promise<{ build?: string }> => {
 		const handle = createPageHandler({
 			routes: createRouteManifest([{ id: '/', file: 'start.meeko', layouts: [] }]),
 			loadPage: async () => component('Start'),
 			...(buildId === undefined ? {} : { buildId }),
+			...(codeId === undefined ? {} : { codeId }),
 		})
 		return (await (await handle(new Request(`${ORIGIN}/`, { headers: { accept: 'application/meeko+json' } }))).json()) as { build?: string }
 	}
 	assert.equal((await payloadOf('b1')).build, 'b1')
+	assert.equal((await payloadOf('b1', 'c1')).build, 'c1')
 	assert.equal('build' in (await payloadOf(undefined)), false)
 })
 
@@ -362,7 +364,7 @@ test('a tab the browser restores with Back recovers a component whose code is go
 			await open()
 			assert.deepEqual(documents, [
 				['assign', `${ORIGIN}/next`],
-				['reload', `${ORIGIN}/start`],
+				['replace', `${ORIGIN}/start`],
 			])
 		},
 		{ ...newerData('new'), html: page.renderToString({}), loadPage: async () => page },
@@ -383,6 +385,7 @@ function unstyledImport<M>(module: M): () => Promise<M> {
 }
 
 interface FirstLoad {
+	readonly browser: HappyWindow
 	/** Mounts the application in the document that the tab shows now. */
 	readonly load: (loadPage: ClientAppOptions['loadPage']) => Promise<'hydrated' | 'reloading' | { readonly thrown: unknown }>
 	readonly reloads: () => number
@@ -390,11 +393,13 @@ interface FirstLoad {
 }
 
 /** The first load of `/start` in a tab, which `load` repeats as the documents that follow. */
-async function withFirstLoad(run: (tab: FirstLoad) => Promise<void>, { interacted = false, online = true } = {}): Promise<void> {
+async function withFirstLoad(run: (tab: FirstLoad) => Promise<void>, { interacted = false, online = true, arrives = true } = {}): Promise<void> {
 	const browser = new HappyWindow({ url: `${ORIGIN}/start` })
 	const errors: unknown[] = []
 	let reloads = 0
-	browser.location.reload = () => void reloads++
+	browser.location.replace = () => void reloads++
+	// The new document replaces the page before any timer; one that never comes lets them run out.
+	if (!arrives) browser.setTimeout = ((done: () => void) => setTimeout(done, 0)) as unknown as typeof browser.setTimeout
 	Object.defineProperty(browser.navigator, 'onLine', { value: online })
 	Object.defineProperty(browser.navigator, 'userActivation', { value: { hasBeenActive: interacted } })
 	const load: FirstLoad['load'] = async (loadPage) => {
@@ -420,7 +425,7 @@ async function withFirstLoad(run: (tab: FirstLoad) => Promise<void>, { interacte
 		return settled ?? (reloads > before ? 'reloading' : assert.fail('the application neither mounted nor failed'))
 	}
 	try {
-		await run({ load, reloads: () => reloads, errors })
+		await run({ browser, load, reloads: () => reloads, errors })
 	} finally {
 		await browser.happyDOM.abort()
 	}
@@ -450,6 +455,26 @@ test('the first load whose code does not arrive loads the document again once, a
 		assert.equal(await load(withoutCode), 'reloading')
 		assert.deepEqual(await load(withoutCode), { thrown: missingModule })
 		assert.equal(reloads(), 1)
+	}))
+
+test('the first load goes on with what there is when the new document never comes', () =>
+	withFirstLoad(
+		async ({ browser, load, reloads, errors }) => {
+			assert.deepEqual(await load(withoutCode), { thrown: missingModule })
+			browser.sessionStorage.clear()
+			assert.equal(await load(withoutStyles()), 'hydrated')
+			assert.deepEqual([reloads(), errors], [2, [missingStyles]])
+		},
+		{ arrives: false },
+	))
+
+test('a document from the HTTP cache is validated again, instead of loading the same one', () =>
+	withFirstLoad(async ({ browser, load, reloads }) => {
+		let validated = 0
+		browser.location.reload = () => void validated++
+		Object.defineProperty(browser, 'performance', { value: { getEntriesByType: () => [{ transferSize: 0, decodedBodySize: 900, workerStart: 0 }] } })
+		await assert.rejects(load(withoutCode), /neither mounted nor failed/)
+		assert.deepEqual([validated, reloads()], [1, 0])
 	}))
 
 for (const [name, options] of [

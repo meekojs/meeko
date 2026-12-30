@@ -154,3 +154,56 @@ test('Chrome: una aplicación sólo render: "client" se sirve como archivos est�
 		await project.remove()
 	}
 })
+
+test("Chrome: with inlineScripts: false, a page under script-src 'self' applies the stored theme before it hydrates and blocks nothing", { timeout: 240_000 }, async () => {
+	const project = await createTempProject('static-inline-scripts-e2e')
+	let server: Server | undefined
+	const browser = await chromium.launch({
+		...(process.env.MEEKO_CHROME_PATH ? { executablePath: process.env.MEEKO_CHROME_PATH } : { channel: 'chrome' as const }),
+		headless: true,
+	})
+	try {
+		await writeStaticClientApp(project.root, `{ theme: true, document: { head: { script: [{ children: "window.boot = 1" }] } }, server: { adapter: "static", inlineScripts: false, headerFiles: ["_headers"], contentSecurityPolicy: { "script-src": ["'self'"] } } }`)
+		const { output } = await buildProject(project.root)
+		server = await serveStatic(output)
+		const origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
+		const page = await browser.newPage()
+		const errors: string[] = []
+		page.on('pageerror', (error) => errors.push(error.message))
+		page.on('console', (message) => {
+			if (message.type() === 'error' || message.type() === 'warning') errors.push(`${message.type()}: ${message.text()}`)
+		})
+		await page.addInitScript(() => {
+			localStorage.setItem('meeko-theme', 'dark')
+			// The first element of the body, before the module of the entry runs.
+			new MutationObserver((_, observer) => {
+				if (!document.body) return
+				observer.disconnect()
+				;(window as unknown as { __early: string }).__early = String(document.documentElement.getAttribute('data-theme'))
+			}).observe(document, { childList: true, subtree: true })
+		})
+		for (const [path, selector] of [
+			['/docs/a', '#doc'],
+			['/users/42', '#user'],
+		] as const) {
+			const response = await page.goto(`${origin}${path}`)
+			assert.equal(response?.headers()['content-security-policy'], "script-src 'self'")
+			await page.waitForFunction(() => performance.getEntriesByName('meeko-hydration').length > 0)
+			await page.locator(selector).waitFor()
+			const state = await page.evaluate(() => ({
+				early: (window as unknown as { __early: string }).__early,
+				boot: (window as unknown as { boot?: number }).boot,
+				inline: [...document.scripts].filter((script) => !script.src && script.type !== 'application/json').length,
+				theme: document.querySelectorAll('script[src^="/assets/theme-"]').length,
+			}))
+			assert.deepEqual(state, { early: 'dark', boot: 1, inline: 0, theme: 1 }, path)
+		}
+		await page.locator('#nav-home').click()
+		await page.locator('#home').waitFor()
+		assert.deepEqual(errors, [])
+	} finally {
+		await browser.close()
+		await new Promise<void>((done) => (server ? server.close(() => done()) : done()))
+		await project.remove()
+	}
+})
