@@ -15,7 +15,7 @@ type __MeekoRouteUnion<K extends string, A extends string = K> = K extends unkno
 type __MeekoLinkOptions<K extends string> = (keyof __MeekoRoutes extends never ? { params?: Record<string, string> | undefined }
   : true extends __MeekoRouteUnion<K> ? { params?: __MeekoLinkParams<K> | undefined }
   : keyof __MeekoLinkParams<K> extends never ? { params?: undefined } : { params: __MeekoLinkParams<K> })
-  & { search?: Readonly<Record<string, string | number | boolean | null | undefined>> | undefined };
+  & { search?: Readonly<Record<string, string | number | boolean | null | undefined>> | undefined; hash?: string | undefined };
 const __meeko_href = __meeko_href_overloads as <K extends __MeekoRouteId>(id: K, options: __MeekoLinkOptions<K>) => string;
 type __MeekoEmits = __meeko.Emits<{ click: [event: MouseEvent] }>;
 type __MeekoEmitProps = __meeko.EmitProps<__MeekoEmits>;
@@ -28,8 +28,8 @@ export type { __MeekoEmits as ComponentEmits };
 function __setup(__props: __MeekoComponentProps) {
 const __meeko_route = __meeko_useRoute();
 const __meeko_links = __meeko.linkResolver();
-const __meeko_props = __meeko.withoutEventProps(__props, ["onClick"]) as Readonly<Props> & __meeko.PropKeysCheck<[__meeko.PropKey<Props, "to">, __meeko.PropKey<Props, "params">, __meeko.PropKey<Props, "search">, __meeko.PropKey<Props, "match">, __meeko.PropKey<Props, "resolve">]>;
-const rest = __meeko.restProps(__meeko_props, ["to","params","search","match","resolve"]) as __meeko.RestProps<typeof __meeko_props, "to" | "params" | "search" | "match" | "resolve">;
+const __meeko_props = __meeko.withoutEventProps(__props, ["onClick"]) as Readonly<Props> & __meeko.PropKeysCheck<[__meeko.PropKey<Props, "to">, __meeko.PropKey<Props, "params">, __meeko.PropKey<Props, "search">, __meeko.PropKey<Props, "hash">, __meeko.PropKey<Props, "match">, __meeko.PropKey<Props, "resolve">]>;
+const rest = __meeko.restProps(__meeko_props, ["to","params","search","hash","match","resolve"]) as __meeko.RestProps<typeof __meeko_props, "to" | "params" | "search" | "hash" | "match" | "resolve">;
 const emit: __meeko.Emit<__MeekoEmits> = __meeko.createEmit<__MeekoEmits, __meeko.NoEmitConflict<__MeekoDeclaredProps, __MeekoEmits>>(__props);
 const snippets: __meeko.SnippetMap<__MeekoSnippets> = __meeko.useSnippets<__MeekoSnippets>(__props);
 return { __meeko_route, __meeko_links, __meeko_props, rest, emit, snippets };
@@ -51,7 +51,7 @@ const __meeko_transfer = true;
 const __bindings = __meeko.collectMounted(null, () => __setup(__inputProps));
 const { __meeko_route, __meeko_links, __meeko_props, rest, emit, snippets } = __bindings;
 return __meeko.finishWithCleanup(() => {
-const __meeko_html = "<a" + __meeko.renderSpread(__meeko.spreadEntries("a", rest, ["href","aria-current"])) + __meeko.renderAttribute("href", __meeko.linkHref(__meeko_links, (__meeko_props.to), __meeko_href(__meeko_props.to, { params: __meeko_props.params, search: __meeko_props.search }), __meeko.linkHreflang(rest), __meeko_props.resolve)) + __meeko.renderAttribute("aria-current", __meeko.linkCurrent(__meeko_route, __meeko.linkHref(__meeko_links, (__meeko_props.to), __meeko_href(__meeko_props.to, { params: __meeko_props.params, search: __meeko_props.search }), __meeko.linkHreflang(rest), __meeko_props.resolve), (__meeko_props.to) === "/" ? undefined : __meeko_props.match ?? 'exact', __meeko.linkSpreadCurrent(rest))) + " data-meeko=\"0\"" + ">" + __meeko.renderSnippet(0, snippets.default, []) + "</a>";
+const __meeko_html = "<a" + __meeko.renderSpread(__meeko.spreadEntries("a", rest, ["href","aria-current"])) + __meeko.renderAttribute("href", __meeko.linkHref(__meeko_links, (__meeko_props.to), __meeko_href(__meeko_props.to, { params: __meeko_props.params, search: __meeko_props.search, hash: __meeko_props.hash }), __meeko.linkHreflang(rest), __meeko_props.resolve)) + __meeko.renderAttribute("aria-current", __meeko.linkCurrent(__meeko_route, __meeko.linkHref(__meeko_links, (__meeko_props.to), __meeko_href(__meeko_props.to, { params: __meeko_props.params, search: __meeko_props.search, hash: __meeko_props.hash }), __meeko.linkHreflang(rest), __meeko_props.resolve), (__meeko_props.to) === "/" ? undefined : __meeko_props.match ?? 'exact', __meeko.linkSpreadCurrent(rest))) + " data-meeko=\"0\"" + ">" + __meeko.renderSnippet(0, snippets.default, []) + "</a>";
 const __meeko_state = __meeko.transferState(__bindings, "app/components/MeekoLink/MeekoLink.meeko");
 return { html: __meeko_html, state: __meeko_state };
 }, __meeko_dispose);
@@ -63,7 +63,7 @@ const __meeko_transfer = false;
 const __bindings = __meeko.collectMounted(null, () => __setup(__inputProps));
 __meeko.restoreSignals(__bindings, __state);
 const { __meeko_route, __meeko_links, __meeko_props, rest, emit, snippets } = __bindings;
-return __meeko.finishWithCleanup(() => "<a" + __meeko.renderSpread(__meeko.spreadEntries("a", rest, ["href","aria-current"])) + __meeko.renderAttribute("href", __meeko.linkHref(__meeko_links, (__meeko_props.to), __meeko_href(__meeko_props.to, { params: __meeko_props.params, search: __meeko_props.search }), __meeko.linkHreflang(rest), __meeko_props.resolve)) + __meeko.renderAttribute("aria-current", __meeko.linkCurrent(__meeko_route, __meeko.linkHref(__meeko_links, (__meeko_props.to), __meeko_href(__meeko_props.to, { params: __meeko_props.params, search: __meeko_props.search }), __meeko.linkHreflang(rest), __meeko_props.resolve), (__meeko_props.to) === "/" ? undefined : __meeko_props.match ?? 'exact', __meeko.linkSpreadCurrent(rest))) + " data-meeko=\"0\"" + ">" + __meeko.renderSnippet(0, snippets.default, []) + "</a>", __meeko_dispose);
+return __meeko.finishWithCleanup(() => "<a" + __meeko.renderSpread(__meeko.spreadEntries("a", rest, ["href","aria-current"])) + __meeko.renderAttribute("href", __meeko.linkHref(__meeko_links, (__meeko_props.to), __meeko_href(__meeko_props.to, { params: __meeko_props.params, search: __meeko_props.search, hash: __meeko_props.hash }), __meeko.linkHreflang(rest), __meeko_props.resolve)) + __meeko.renderAttribute("aria-current", __meeko.linkCurrent(__meeko_route, __meeko.linkHref(__meeko_links, (__meeko_props.to), __meeko_href(__meeko_props.to, { params: __meeko_props.params, search: __meeko_props.search, hash: __meeko_props.hash }), __meeko.linkHreflang(rest), __meeko_props.resolve), (__meeko_props.to) === "/" ? undefined : __meeko_props.match ?? 'exact', __meeko.linkSpreadCurrent(rest))) + " data-meeko=\"0\"" + ">" + __meeko.renderSnippet(0, snippets.default, []) + "</a>", __meeko_dispose);
 });
 }
 export function hydrate(root: Element, __inputProps: __MeekoComponentProps, __state?: __meeko.HotState): () => void {
@@ -79,9 +79,9 @@ __meeko.restoreSignals(__bindings, __state);
 const { __meeko_route, __meeko_links, __meeko_props, rest, emit, snippets } = __bindings;
 const __release = (() => { const __meeko_cleanups: Array<() => void> = [];
   try {
-    __meeko_cleanups.push(__meeko.bindAttribute(__scope, 0, "href", () => (__meeko.linkHref(__meeko_links, (__meeko_props.to), __meeko_href(__meeko_props.to, { params: __meeko_props.params, search: __meeko_props.search }), __meeko.linkHreflang(rest), __meeko_props.resolve)), "MeekoLink.meeko:28:12 (attribute href)"));
-__meeko_cleanups.push(__meeko.bindAttribute(__scope, 0, "aria-current", () => (__meeko.linkCurrent(__meeko_route, __meeko.linkHref(__meeko_links, (__meeko_props.to), __meeko_href(__meeko_props.to, { params: __meeko_props.params, search: __meeko_props.search }), __meeko.linkHreflang(rest), __meeko_props.resolve), (__meeko_props.to) === "/" ? undefined : __meeko_props.match ?? 'exact', __meeko.linkSpreadCurrent(rest))), "MeekoLink.meeko:28:12 (attribute aria-current)"));
-__meeko_cleanups.push(__meeko.bindSpread(__scope, 0, () => __meeko.spreadEntries("a", rest, ["href","aria-current"]), "MeekoLink.meeko:33:9 (bind)"));
+    __meeko_cleanups.push(__meeko.bindAttribute(__scope, 0, "href", () => (__meeko.linkHref(__meeko_links, (__meeko_props.to), __meeko_href(__meeko_props.to, { params: __meeko_props.params, search: __meeko_props.search, hash: __meeko_props.hash }), __meeko.linkHreflang(rest), __meeko_props.resolve)), "MeekoLink.meeko:28:12 (attribute href)"));
+__meeko_cleanups.push(__meeko.bindAttribute(__scope, 0, "aria-current", () => (__meeko.linkCurrent(__meeko_route, __meeko.linkHref(__meeko_links, (__meeko_props.to), __meeko_href(__meeko_props.to, { params: __meeko_props.params, search: __meeko_props.search, hash: __meeko_props.hash }), __meeko.linkHreflang(rest), __meeko_props.resolve), (__meeko_props.to) === "/" ? undefined : __meeko_props.match ?? 'exact', __meeko.linkSpreadCurrent(rest))), "MeekoLink.meeko:28:12 (attribute aria-current)"));
+__meeko_cleanups.push(__meeko.bindSpread(__scope, 0, () => __meeko.spreadEntries("a", rest, ["href","aria-current"]), "MeekoLink.meeko:34:9 (bind)"));
 {
       __meeko_cleanups.push(__meeko.bindEvent(__scope, 0, "click", (__meeko_event: Event) => {
         return ((__meeko_handler: (event: __meeko.EventOf<"click", false> & { readonly currentTarget: __meeko.ElementOf<"a", false> }) => unknown) => __meeko_handler(__meeko_event as __meeko.EventOf<"click", false> & { readonly currentTarget: __meeko.ElementOf<"a", false> }))((event) => emit('click', event));

@@ -6,7 +6,7 @@ import type { RouteRecord } from '../src/app/runtime/router.ts'
 import type { AutoImport } from '../src/autoimports/registry.ts'
 
 import { fixedRoute } from '../src/app/runtime/navigation.ts'
-import { activateRouteManifest, createRouteManifest } from '../src/app/runtime/router.ts'
+import { activateRouteManifest, createRouteManifest, href } from '../src/app/runtime/router.ts'
 import { compileWithAutoImports } from '../src/autoimports/transform.ts'
 import { compile, shadowedBuiltinTags } from '../src/compiler.ts'
 import { MeekoCompileError } from '../src/compiler/parser/sfc.ts'
@@ -55,6 +55,24 @@ test('<MeekoLink> is an <a> with a typed href, aria-current and every other attr
 	assert.equal(errorCode('<template><MeekoLink to="/" href="/x">x</MeekoLink></template>', layout), 'MEEK105')
 	assert.equal(errorCode('<template><MeekoLink to="/" params="x">x</MeekoLink></template>', layout), 'MEEK105')
 	assert.equal(errorCode('<template><MeekoLink>x</MeekoLink></template>', layout), 'MEEK105')
+})
+
+test('<MeekoLink> takes a hash, written or bound, and builds it with href()', () => {
+	const written = compile('<template><MeekoLink to="/users/[id]" bind:params="{ id: \'7\' }" bind:search="{ tab: \'x\' }" hash="billing">x</MeekoLink></template>', layout).code
+	assert.match(written, /__meeko_href\("\/users\/\[id\]", \{ params: \{ id: '7' \}, search: \{ tab: 'x' \}, hash: "billing" \}\)/)
+	const bound = compile('<script lang="ts">\nconst section = signal("a");\n</script>\n<template><MeekoLink to="/docs" bind:hash="section.value">x</MeekoLink></template>', layout).code
+	assert.match(bound, /__meeko_href\("\/docs", \{ hash: section\.value \}\)/)
+	assert.match(bound, /bindAttribute\(__scope, \d+, "href"/, 'a bound fragment is not a fixed href')
+	assert.equal(errorCode('<template><MeekoLink to="/docs" hash>x</MeekoLink></template>', layout), 'MEEK105')
+	assert.equal(errorCode('<template><MeekoLink to="/docs" hash="a" bind:hash="b">x</MeekoLink></template>', layout), 'MEEK105')
+})
+
+test('href() puts the fragment last, after the query, with or without its #', () => {
+	const routes = createRouteManifest([{ id: '/users/[id]', file: 'user.meeko', layouts: [] }])
+	assert.equal(href(routes, '/users/[id]', { params: { id: '7' }, search: { tab: 'x' }, hash: 'billing' }), '/users/7?tab=x#billing')
+	assert.equal(href(routes, '/users/[id]', { params: { id: '7' }, hash: '#billing' }), '/users/7#billing')
+	assert.equal(href(routes, '/users/[id]', { params: { id: '7' }, hash: '' }), '/users/7')
+	assert.equal(href(routes, '/users/[id]', { params: { id: '7' } }), '/users/7')
 })
 
 test('a static <MeekoLink> renders its resolved href and binds only aria-current', () => {
@@ -263,7 +281,7 @@ test('the editor completes the attributes of <MeekoLink> and the routes of to=""
 	const text = `<script lang="ts"></script>\n<template><MeekoLink c></MeekoLink><MeekoLink to=""></MeekoLink></template>`
 	const document = TextDocument.create('file:///Nav.meeko', 'meeko', 1, text)
 	const attributes = directiveNameCompletion(document, document.positionAt(text.indexOf('MeekoLink c') + 11))!.map((item) => item.label)
-	assert.deepEqual(attributes.slice(0, 4), ['to', 'bind:params', 'bind:search', 'match'])
+	assert.deepEqual(attributes.slice(0, 5), ['to', 'bind:params', 'bind:search', 'hash', 'match'])
 	const match = directiveNameCompletion(document, document.positionAt(text.indexOf('MeekoLink c') + 11))!.find((item) => item.label === 'match')
 	assert.equal((match?.textEdit as { newText?: string } | undefined)?.newText, 'match="${1|exact,prefix|}"')
 	assert.ok(attributes.includes('on:') && attributes.includes('if') && attributes.includes('class'), JSON.stringify(attributes))

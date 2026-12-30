@@ -66,9 +66,9 @@ export function targetUrl(routes: readonly RouteRecord[], resolver: LinkResolver
 	const built = href(routes, target.to, {
 		...(target.params ? { params: target.params } : {}),
 		...(target.search ? { search: target.search } : {}),
+		...(target.hash ? { hash: target.hash } : {}),
 	})
-	const hash = target.hash ? `#${target.hash.replace(/^#/, '')}` : ''
-	return linkHref(resolver, target.to, built + hash, target.hreflang, target.resolve)
+	return linkHref(resolver, target.to, built, target.hreflang, target.resolve)
 }
 
 /**

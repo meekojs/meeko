@@ -162,6 +162,19 @@ export const builtinTags: readonly BuiltinTag[] = [
 				},
 			},
 			{
+				name: 'hash',
+				attributes: ['hash', 'bind:hash'],
+				type: 'string',
+				optional: true,
+				get documentation() {
+					return t('URL fragment without `#`, like `hash="billing"`. It goes after the query, and client navigation scrolls to the element with that id.')
+				},
+				insert: 'hash="$1"',
+				get detail() {
+					return t('URL fragment, like "billing"')
+				},
+			},
+			{
 				name: 'match',
 				attributes: ['match', 'bind:match'],
 				type: '"exact" | "prefix"',
