@@ -39,8 +39,10 @@ export interface BuildAppData {
 	readonly client: ClientAssets
 	readonly assets: AssetManifest
 	readonly node: NodeServerData
-	/** Id of the build, from its code (see `buildIdentifier`); part of the ETag of cached pages. Missing in a build before 1.7. */
+	/** Unique per `meeko build`; part of the ETag of cached pages. Missing in a build before 1.7. */
 	readonly buildId?: string
+	/** Id of the code of the build (see `codeIdentifier`), which the payloads carry. Missing in a build before 2.18. */
+	readonly codeId?: string
 }
 
 /** Converts an absolute source file into the project-relative key used by bundles. */
@@ -292,7 +294,7 @@ export async function serverAppSource(projectRoot: string, build: BuildAppData |
 	const client: ClientAssets = build?.client ?? { entry: `/${frameworkClientEntry}`, css: [], preload: [] }
 	const discovered = await discoverAppManifest(projectRoot, client, build?.assets)
 	const { modules, runtime } = discovered
-	const manifest: AppManifest = build?.buildId ? { ...discovered.manifest, buildId: build.buildId } : discovered.manifest
+	const manifest: AppManifest = { ...discovered.manifest, ...(build?.buildId ? { buildId: build.buildId } : {}), ...(build?.codeId ? { codeId: build.codeId } : {}) }
 	const entries = modules.map((key) => `  ${JSON.stringify(key)}: () => import(${JSON.stringify(key)})`).join(',\n')
 	const root = resolve(projectRoot)
 	const plugins = pluginRegistrations(
