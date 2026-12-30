@@ -1,3 +1,5 @@
+import type { Plugin } from 'vite'
+
 import { createHash } from 'node:crypto'
 import { readdir, readFile } from 'node:fs/promises'
 import { extname, join, relative, resolve, sep } from 'node:path'
@@ -58,6 +60,48 @@ export async function readViteManifest(root: string): Promise<ViteManifest> {
 	return JSON.parse(await readFile(resolve(root, clientOutput, '.vite/manifest.json'), 'utf8')) as ViteManifest
 }
 
+/** The files of each module as indices into a table of URLs without repetitions. */
+class UrlTable {
+	readonly files: string[] = []
+	readonly modules: Record<string, number[]> = {}
+	readonly #indices = new Map<string, number>()
+
+	add(module: string, urls: Iterable<string>): void {
+		const found = [...urls].map((url) => {
+			let index = this.#indices.get(url)
+			if (index === undefined) this.#indices.set(url, (index = this.files.push(url) - 1))
+			return index
+		})
+		if (found.length) this.modules[module] = found
+	}
+}
+
+/**
+ * Plugin of the client build that fills `found` with the stylesheets that hold CSS imported from a
+ * script (`import '@/styles/theme.css'`). Vite joins it in one file per chunk with the `<style>` of
+ * the components, and its manifest does not tell them apart.
+ */
+export function importedStylesheets(found: Set<string>): Plugin {
+	return {
+		name: 'meeko:imported-stylesheets',
+		// Before Vite removes the chunks that only hold CSS and gives their stylesheet to the importers.
+		enforce: 'pre',
+		generateBundle(_options, bundle) {
+			for (const output of Object.values(bundle)) {
+				if (output.type !== 'chunk' || !output.moduleIds.some(isImportedStylesheet)) continue
+				for (const file of output.viteMetadata?.importedCss ?? []) found.add(file)
+			}
+		},
+	}
+}
+
+const stylesheetId = /\.(?:css|less|sass|scss|styl|stylus|pcss|postcss|sss)(?:$|\?)/
+
+/** Whether a module is a stylesheet whose CSS goes to the page: not the `<style>` of a component, nor a sheet read as text or as a URL. */
+function isImportedStylesheet(id: string): boolean {
+	return stylesheetId.test(id) && !/[?&](?:meeko-style|inline|raw|url)(?:[=&]|$)/.test(id)
+}
+
 /**
  * Client files of the build: the entry, its stylesheets and the static imports it preloads and,
  * for each module in `modules` (keys such as `/app/pages/index.meeko`: the pages, layouts and
@@ -65,8 +109,13 @@ export async function readViteManifest(root: string): Promise<ViteManifest> {
  * what the entry already preloads. A module's dynamic imports are never followed: they load when a
  * component asks for them. The URLs live once in a shared table and each module lists indices into
  * it, so the layouts every route shares and the chunks every page imports are not repeated.
+ *
+ * `importedStyles` are the stylesheets of the build that hold CSS imported from a script
+ * ({@link importedStylesheets}): each module lists those of its closure in the order in which Vite
+ * links them, the ones of its imports first. The others only repeat the `<style>` of components
+ * that the document already inlines.
  */
-export function clientAssets(manifest: ViteManifest, entryKey: string, modules: readonly string[] = []): BuildAppData['client'] {
+export function clientAssets(manifest: ViteManifest, entryKey: string, modules: readonly string[] = [], importedStyles: ReadonlySet<string> = new Set()): BuildAppData['client'] {
 	const entry = manifest[entryKey]
 	if (!entry?.file) throw new Error(`Missing ${entryKey} in the Vite client manifest`)
 	const css = new Set(entry.css ?? [])
@@ -80,35 +129,31 @@ export function clientAssets(manifest: ViteManifest, entryKey: string, modules: 
 	}
 	for (const key of entry.imports ?? []) visit(key)
 	const url = (file: string): string => assetKey(file.split('/'))
-	const files: string[] = []
-	const indices = new Map<string, number>()
-	const graph: Record<string, number[]> = {}
+	const scripts = new UrlTable()
+	const styles = new UrlTable()
 	for (const module of [...new Set(modules)].sort()) {
-		const closure: number[] = []
+		const closure: string[] = []
+		const sheets = new Set<string>()
 		const seen = new Set<string>()
 		const add = (key: string): void => {
 			const chunk = manifest[key]
 			const file = chunk?.file
 			if (!file || seen.has(file)) return
 			seen.add(file)
-			if (file !== entry.file && !preload.has(file)) {
-				let index = indices.get(file)
-				if (index === undefined) {
-					index = files.push(url(file)) - 1
-					indices.set(file, index)
-				}
-				closure.push(index)
-			}
+			if (file !== entry.file && !preload.has(file)) closure.push(url(file))
 			for (const child of chunk.imports ?? []) add(child)
+			for (const sheet of chunk.css ?? []) if (importedStyles.has(sheet) && !css.has(sheet)) sheets.add(url(sheet))
 		}
 		// Vite's manifest keys are relative to the project root, without the leading slash.
 		add(module.slice(1))
-		if (closure.length) graph[module] = closure
+		scripts.add(module, closure)
+		styles.add(module, sheets)
 	}
 	return {
 		entry: url(entry.file),
 		css: [...css].map(url),
 		preload: [...preload].map(url),
-		...(files.length ? { modulePreload: { files, modules: graph } } : {}),
+		...(scripts.files.length ? { modulePreload: { files: scripts.files, modules: scripts.modules } } : {}),
+		...(styles.files.length ? { stylesheets: { files: styles.files, modules: styles.modules } } : {}),
 	}
 }

@@ -98,14 +98,16 @@ export class InvalidFormError extends ApiError {
  * `constructor`, `prototype`) or an empty one leaves the entry out, as a reserved or empty name
  * always did. `_csrf` and `return` are taken apart. An empty file input (no file chosen) is left out.
  * `files` is whether files are accepted: in any field, or only in the fields (names without `[]`) of a set.
+ * With `maxFields`, more entries than that, `_csrf` and `return` aside, are an {@link InvalidFormError} too.
  */
-export function formObject(entries: Iterable<[string, FormDataEntryValue]>, files: boolean | ReadonlySet<string>, maxIndex: number = defaultMaxFormIndex): ParsedForm {
+export function formObject(entries: Iterable<[string, FormDataEntryValue]>, files: boolean | ReadonlySet<string>, maxIndex: number = defaultMaxFormIndex, maxFields: number = Infinity): ParsedForm {
 	const fields: Record<string, FormNode> = Object.create(null)
 	const arrays: unknown[][] = []
 	let csrf: string | undefined
 	let returnTo: string | undefined
 	let rejectedFile = false
 	let invalid = false
+	let count = 0
 	for (const [rawName, value] of entries) {
 		if (rawName === '_csrf') {
 			if (csrf === undefined && typeof value === 'string') csrf = value
@@ -117,6 +119,11 @@ export function formObject(entries: Iterable<[string, FormDataEntryValue]>, file
 		}
 		// After the first structural error only `return` is still read, to know where to go back.
 		if (invalid) continue
+		// Every entry counts, also the ones left out below: the limit is on what arrived.
+		if (++count > maxFields) {
+			invalid = true
+			continue
+		}
 		const list = rawName.endsWith('[]')
 		const name = list ? rawName.slice(0, -2) : rawName
 		if (!name) continue

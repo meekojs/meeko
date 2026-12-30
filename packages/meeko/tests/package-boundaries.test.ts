@@ -86,6 +86,7 @@ test('package.json exports exactly the public subpaths', async () => {
 		'./grammar',
 		'./test-loader',
 		'./testing',
+		'./catalog.json',
 		'./lighthouse.json',
 		'./package.json',
 	])
@@ -145,6 +146,7 @@ test('the root entry exposes only the documented public runtime', async () => {
 		'trustHtml',
 		'untrack',
 		'useId',
+		'withViewTransition',
 		'writableComputed',
 	])
 })

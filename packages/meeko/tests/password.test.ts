@@ -66,6 +66,51 @@ test('a malformed or out-of-bounds hash is a configuration error, never a wrong 
 	await assert.rejects(verifyPassword('x', undefined as never), /Invalid password hash/)
 })
 
+// Every group of three 0xfb bytes is `+/v7` in base64 and `-_v7` in base64url, so the two alphabets differ.
+const saltBytes = Buffer.alloc(16, 0xfb)
+const withPadding = (bytes: Buffer) => bytes.toString('base64')
+const withoutPadding = (bytes: Buffer) => bytes.toString('base64').replace(/=+$/, '')
+
+test('hashes in standard base64, as node:crypto writes them, verify and ask to be rehashed', async () => {
+	const key = scryptSync('secret', saltBytes, 32, { N: 1024, r: 8, p: 1 })
+	for (const [name, salt, encodedKey] of [
+		['padded', withPadding(saltBytes), withPadding(key)],
+		['unpadded', withoutPadding(saltBytes), withoutPadding(key)],
+		['a padded salt and an unpadded key', withPadding(saltBytes), withoutPadding(key)],
+	] as const) {
+		const hash = `scrypt$1024$8$1$${salt}$${encodedKey}`
+		assert.equal(await verifyPassword('secret', hash), true, name)
+		assert.equal(await verifyPassword('Secret', hash), false, name)
+	}
+	// With the default parameters, only the encoding is old.
+	const full = Buffer.alloc(32, 0xfb)
+	for (const encode of [withPadding, withoutPadding]) assert.equal(needsRehash(`scrypt$131072$8$1$${encode(saltBytes)}$${encode(full)}`), true, encode(saltBytes))
+	assert.equal(needsRehash(`scrypt$131072$8$1$${saltBytes.toString('base64url')}$${full.toString('base64url')}`), false)
+})
+
+test('standard base64 keeps the limits, and mixed alphabets or wrong padding are rejected', async () => {
+	const key = withPadding(Buffer.alloc(32, 0xfb))
+	const salt = withPadding(saltBytes)
+	const urlSalt = saltBytes.toString('base64url')
+	for (const [name, encodedSalt, encodedKey] of [
+		['both alphabets in one value', salt.replace('+', '-'), key],
+		['a different alphabet in each value', urlSalt, key],
+		['padded base64url', `${urlSalt}==`, Buffer.alloc(32, 0xfb).toString('base64url')],
+		['too little padding', salt.slice(0, -1), key],
+		['too much padding', salt, `${key}=`],
+		['padding in the middle', `${salt}AAAA`, key],
+		['bits set after the last byte', salt.replace(/.==$/, '/=='), key],
+		['a short salt', withPadding(Buffer.alloc(7, 0xfb)), key],
+		['a short key', salt, withPadding(Buffer.alloc(15, 0xfb))],
+		['a long key', salt, withPadding(Buffer.alloc(129, 0xfb))],
+	] as const) {
+		const hash = `scrypt$1024$8$1$${encodedSalt}$${encodedKey}`
+		await assert.rejects(verifyPassword('x', hash), /Invalid password hash/, name)
+		assert.equal(needsRehash(hash), true, name)
+	}
+	await assert.rejects(verifyPassword('x', `scrypt$${2 ** 21}$8$1$${salt}$${key}`), /Invalid password hash/)
+})
+
 test('passwords must be strings of 1 to 4096 bytes', async () => {
 	await assert.rejects(hashPassword(''), /The password is empty/)
 	await assert.rejects(hashPassword('x'.repeat(4097)), /exceeds 4096 bytes/)
