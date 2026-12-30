@@ -46,7 +46,7 @@ const props = defineProps<{ label: string }>()
 b { color: rgb(4, 5, 6); }
 </style>
 `,
-		'app/views/hostile.ts': `export const hostile = ${JSON.stringify(hostileText)}\n`,
+		'app/views/hostile.ts': `export const hostile = 'aa'.replace(/(?<script>a)\\k<script>/, ${JSON.stringify(hostileText)})\n`,
 		'app/views/late.ts': "export const late = 'cargado'\n",
 		'app/views/logo.svg': '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8"/></svg>\n',
 		...files,

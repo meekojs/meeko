@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { readdir } from 'node:fs/promises'
+import { readdir, symlink } from 'node:fs/promises'
 import { join } from 'node:path'
 import test from 'node:test'
 
@@ -19,19 +19,34 @@ test('inlineModuleScript keeps the value of the code and leaves nothing that end
 		['return 1 /* <!-- <script> */', 1],
 		['const a = 1, script = 2; return a<script', true],
 		['return 1 // </script>\n', 1],
+		['return /(?<script>a+)-\\k<script>/.exec("aa-aa").groups.script', 'aa'],
+		['return /(?<!--)b/.test("--b")', false],
+		['return /[(?<!--]/.test("&")', true],
+		['return "ñ🙂\0" + `\0` + "\\\0" + "\\\\\0"', 'ñ🙂\0\0\0\\\0'],
+		['return /^\0$/.test("\0")', true],
 	]
 	for (const [body, value] of cases) {
 		const inline = inlineModuleScript(`export function run(){${body}\n}`)
-		assert.doesNotMatch(inline, /<!--|<\/?script/i, body)
+		assert.doesNotMatch(inline, /<!--|<\/?script|\0/i, body)
 		assert.deepEqual((new Function(inline.replace('export function run()', 'return (function()').replace(/\}$/, '})()')) as () => unknown)(), value, body)
 	}
-	assert.throws(() => inlineModuleScript('String.raw`</script>`'), /tagged template/)
+	for (const text of ['</script>', '\0']) assert.throws(() => inlineModuleScript(`String.raw\`${text}\``), /tagged template/)
 	assert.equal(inlineModuleScript('a < b'), 'a < b')
 })
 
 test('a stylesheet cannot end its <style>, and its external URLs are found', () => {
 	assert.equal(inlineStylesheet('a::after{content:"</style>"}'), 'a::after{content:"<\\/style>"}')
-	assert.deepEqual(stylesheetReferences('@import "a.css";/* url(no.png) */b{background:url(data:image/png;base64,AA) url("/b.png");mask:url(#m);cursor:image-set("c.png" 1x)}'), ['/b.png', 'a.css', 'c.png'])
+	const cases: [string, string[]][] = [
+		['@import "a.css";b{content:"no.png"}', ['a.css']],
+		['@import url(a.css) supports(display: grid);', ['a.css']],
+		['@namespace svg url(http://www.w3.org/2000/svg);', []],
+		['/* url(no.png) */b{background:url(data:image/png;base64,AA) url( "/b.png" ) URL(c.png);mask:url(#m)}', ['/b.png', 'c.png']],
+		['a{content:"/*"}b{background:url(https://x.test/a.png)}c{content:"*/"}', ['https://x.test/a.png']],
+		['a{background:image-set("data:image/png,a" 1x, "https://x.test/2.png" type("image/png") 2x)}', ['https://x.test/2.png']],
+		['a{background:-webkit-image-set(url(a.png) 1x, url("b.png") 2x)}', ['a.png', 'b.png']],
+		['.a\\"b{background:url(a\\).png)}.c\\"{color:red}', ['a).png']],
+	]
+	for (const [css, urls] of cases) assert.deepEqual(stylesheetReferences(css), urls, css)
 })
 
 test('buildStandalone writes one document that holds its code, styles, image and props', { timeout: 120_000 }, async (context) => {
@@ -59,7 +74,7 @@ test('inlineStylesheetUrls replaces the addresses of the site that it knows', as
 		['/f.woff2', 'data:F'],
 		['/s.svg', 'data:S'],
 	])
-	assert.equal(await inlineStylesheetUrls(css, async (path) => known.get(path)), 'a{src:url("data:F");mask:url("data:S#m");background:url(/missing.png) url(//cdn.example/x.png) url(b.png)}')
+	assert.equal(await inlineStylesheetUrls(css, async (url) => known.get(url.replace(/[?#].*$/, ''))), 'a{src:url("data:F");mask:url("data:S#m");background:url(/missing.png) url(//cdn.example/x.png) url(b.png)}')
 })
 
 test('buildStandalone holds the global sheets and the public files of the project and its modules with ui', { timeout: 120_000 }, async (context) => {
@@ -71,11 +86,21 @@ export default defineMeekoModule({ meta: { name: 'fonts' }, setup(_options, meek
 `,
 		'public/dot.png': 'PUBLIC',
 		'app/styles/main.css': "@font-face { font-family: A; src: url('/_fonts/a.woff2'); }\nbody { background: url('/dot.png'); }\n",
-		'app/views/Dot.meeko': `<script lang="ts">\nimport dot from '/dot.png'\n</script>\n\n<template><img bind:src="dot" alt="" /></template>\n`,
+		'app/views/Dot.meeko': `<script lang="ts">
+import dot from '/dot.png'
+
+const address = new URL('/dot.png', import.meta.url).href
+const relative = new URL('./logo.svg', import.meta.url).href
+</script>
+
+<template><img bind:src="dot" alt="" /><img bind:src="address" alt="" /><img bind:src="relative" alt="" /></template>
+`,
 	})
 	const { html } = await buildStandalone({ root, entry: 'app/views/Dot.meeko', ui: true })
 	const image = `data:image/png;base64,${btoa('PUBLIC')}`
-	assert.ok(html.includes(`<img src="${image}"`))
+	const sources = [...html.matchAll(/<img src="(data:[^"]+)"/g)].map((match) => match[1])
+	assert.deepEqual(sources.slice(0, 2), [image, image])
+	assert.match(sources[2] ?? '', /^data:image\/svg\+xml;base64,/)
 	const { styles, scripts } = inlineSources(html)
 	assert.ok(styles[0]!.includes(`url("${image}")`))
 	assert.ok(styles[0]!.includes(`url("data:font/woff2;base64,${btoa('FONT')}")`))
@@ -91,9 +116,33 @@ test('buildStandalone names what cannot go in the file or needs the application'
 		'app/views/Remote.meeko': view("onMounted(() => void import('https://cdn.example/lib.js'))"),
 		'app/views/Font.meeko': view('', '<p>x</p>', '<style>p { background: url("https://cdn.example/a.png"); }</style>\n'),
 		'app/views/Data.meeko': view("const orders = useApi('/api/orders')"),
+		'app/views/Whole.meeko': view("import * as fw from '@meekojs/meeko/framework'\nonMounted(() => void fw.navigate('/'))"),
+		'app/views/Lazy.meeko': view("onMounted(async () => void (await import('@meekojs/meeko/framework')).navigate('/'))"),
+		'app/views/Barrel.meeko': view("import { useApi as read } from './barrel'\nread('/api/orders')"),
+		'app/views/barrel.ts': "export { useApi } from '@meekojs/meeko/framework'\n",
+		'app/views/Address.meeko': view("const url = new URL('/missing.png', import.meta.url).href"),
+		'.env': 'PRIVATE=1\n',
+		'public/dot.png': 'PUBLIC',
+		'app/views/Up.meeko': view('', '<p>x</p>', '<style>p { background: url("/../.env"); }</style>\n'),
+		'app/views/Encoded.meeko': view('', '<p>x</p>', '<style>p { background: url("/%2e%2e/.env"); }</style>\n'),
+		'app/views/Linked.meeko': view('', '<p>x</p>', '<style>p { background: url("/linked.txt"); }</style>\n'),
+		'app/views/ImportUp.meeko': view("import env from '/../.env?raw'\nconst text = env"),
+		'app/views/ImportLinked.meeko': view("import env from '/linked.txt?raw'\nconst text = env"),
+		'app/views/Percent.meeko': view('', '<p>x</p>', '<style>p { background: url("/100%.png"); }</style>\n'),
 		'app/views/Link.meeko': view('', '<MeekoLink to="/">Inicio</MeekoLink>'),
 	})
+	await symlink(join(root, '.env'), join(root, 'public', 'linked.txt'))
 	const cases: [string, RegExp][] = [
+		['Whole', /app\/views\/Whole\.meeko importa @meekojs\/meeko\/framework entero/],
+		['Lazy', /app\/views\/Lazy\.meeko importa @meekojs\/meeko\/framework entero/],
+		['Barrel', /app\/views\/barrel\.ts usa useApi/],
+		['Address', /no caben en un único archivo HTML:\n- \/missing\.png/],
+		['Up', /\/\.\.\/\.env sale de la carpeta public/],
+		['Encoded', /\/%2e%2e\/\.env sale de la carpeta public/],
+		['Linked', /\/linked\.txt sale de la carpeta public/],
+		['ImportUp', /\/\.\.\/\.env\?raw sale de la carpeta public/],
+		['ImportLinked', /\/linked\.txt\?raw sale de la carpeta public/],
+		['Percent', /\/100%\.png no es una dirección válida/],
 		['Worker', /no caben en un único archivo HTML:\n- .*task/],
 		['Remote', /no caben en un único archivo HTML:\n- https:\/\/cdn\.example\/lib\.js/],
 		['Font', /no caben en un único archivo HTML:\n- https:\/\/cdn\.example\/a\.png/],

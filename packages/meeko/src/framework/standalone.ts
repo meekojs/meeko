@@ -1,12 +1,13 @@
 import type { InlineConfig, Plugin } from 'vite'
 
 import { randomUUID } from 'node:crypto'
-import { existsSync } from 'node:fs'
+import { existsSync, realpathSync, statSync } from 'node:fs'
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
-import { basename, extname, isAbsolute, join, relative, resolve } from 'node:path'
+import { basename, dirname, extname, isAbsolute, join, relative, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 import type { ResolvedThemeConfig } from '../shared/theme'
+import type { SyntaxNode } from './inline-code'
 import type { ResolvedModules } from './module-loader'
 
 import { linkComponentSpecifier } from '../autoimports/components'
@@ -15,8 +16,8 @@ import { themeScript } from '../shared/theme'
 import { clientCssOptions } from './build-project'
 import { loadConfiguredModules } from './config'
 import { contentTypes } from './content-types'
-import { dependencyFiles } from './dependency-files'
-import { inlineModuleScript, inlineStylesheet, inlineStylesheetUrls, stylesheetReferences } from './inline-code'
+import { dependencyFiles, within } from './dependency-files'
+import { inlineModuleScript, inlineModuleUrls, inlineStylesheet, inlineStylesheetUrls, moduleReferences, stylesheetReferences, visitNodes } from './inline-code'
 import { resolvedDocument } from './module-loader'
 import { knownPublicFiles, publicFileContents } from './module-public-files'
 import { prepareProject } from './prepare-project'
@@ -72,10 +73,15 @@ export interface StandaloneBuild {
 /** What `@meekojs/meeko/framework` exports that needs the server or the router of the application. */
 const unavailable: ReadonlySet<string> = new Set(['useState', 'useTheme', 'useApi', 'useRpcQuery', 'useApiMutation', 'useRpcMutation', 'useSocket', 'useRoute', 'useNavigation', 'navigate', 'useSearchParam', 'useLinkHref', 'useLayout', 'useAuth', 'invalidate'])
 
-interface ImportNode {
-	readonly type: string
-	readonly source?: { readonly value: unknown }
-	readonly specifiers?: readonly { readonly imported?: { readonly name?: string }; readonly local?: { readonly name: string } }[]
+interface ImportNode extends SyntaxNode {
+	readonly source?: { readonly value?: unknown } | null
+	readonly specifiers?: readonly { readonly type: string; readonly imported?: { readonly name?: string }; readonly local?: { readonly name?: string } }[]
+}
+
+/** The file of a module inside the project, from `root`; `undefined` for the packages and what Meeko generates. */
+function projectSource(root: string, id: string): string | undefined {
+	const file = relative(root, id.replace(/\?.*$/, '')).replaceAll('\\', '/')
+	return !/\.(?:meeko|[cm]?[jt]s)$/.test(file) || isAbsolute(file) || /(?:^|\/)node_modules\/|^\.\.\/|^\.meeko\//.test(file) ? undefined : file
 }
 
 /** Refuses the project's modules that ask for data or navigate: there is no server and no router. */
@@ -86,20 +92,26 @@ function withoutServer(root: string): Plugin {
 			// After the plugin that compiles `.meeko` files and writes the auto-imports.
 			order: 'post',
 			handler(code, id) {
-				const file = relative(root, id.replace(/\?.*$/, '')).replaceAll('\\', '/')
-				if (!/\.(?:meeko|[cm]?[jt]s)$/.test(file) || isAbsolute(file) || /(?:^|\/)node_modules\/|^\.\.\/|^\.meeko\//.test(file)) return null
+				const file = projectSource(root, id)
+				if (!file) return null
 				const refused = new Set<string>()
-				for (const node of (this.parse(code) as unknown as { readonly body: readonly ImportNode[] }).body) {
-					if (node.type !== 'ImportDeclaration') continue
-					const source = String(node.source?.value).replaceAll('\\', '/')
+				visitNodes(this.parse(code), (visited) => {
+					const node = visited as ImportNode
+					if (!/^(?:Import|ExportNamed|ExportAll)(?:Declaration|Expression)$/.test(node.type) || typeof node.source?.value !== 'string') return
+					const source = node.source.value.replaceAll('\\', '/')
 					const generated = /\/\.meeko\/generated\/clients\.client(?:\.[jt]s)?$/.test(source)
-					for (const { imported, local } of node.specifiers ?? []) {
-						const name = imported?.name ?? '*'
-						// What the compiler imports for a link that the template writes.
-						if (source === linkComponentSpecifier || (name === 'useRoute' && local?.name.startsWith('__meeko'))) refused.add('<MeekoLink>')
-						else if (generated || (source === '@meekojs/meeko/framework' && unavailable.has(name))) refused.add(name)
+					if (source !== linkComponentSpecifier && source !== '@meekojs/meeko/framework' && !generated) return
+					// Which of its names the module uses is not known: a call would fail in the browser.
+					if (!node.specifiers || node.specifiers.some(({ type }) => type === 'ImportNamespaceSpecifier')) {
+						if (source !== linkComponentSpecifier) throw new Error(`buildStandalone: ${file} importa ${source} entero; importa por su nombre lo que usa, para comprobar que no necesita la aplicación`)
 					}
-				}
+					for (const { imported, local } of node.specifiers ?? [{ type: '' }]) {
+						const name = imported?.name ?? local?.name ?? ''
+						// What the compiler imports for a link that the template writes.
+						if (source === linkComponentSpecifier || (name === 'useRoute' && local?.name?.startsWith('__meeko'))) refused.add('<MeekoLink>')
+						else if (generated || unavailable.has(name)) refused.add(name)
+					}
+				})
 				if (refused.size) throw new Error(`buildStandalone: ${file} usa ${[...refused].join(', ')}, que necesita el servidor, el router o el estado de la aplicación; pasa los datos por props o por postMessage`)
 				return null
 			},
@@ -107,27 +119,61 @@ function withoutServer(root: string): Plugin {
 	}
 }
 
-/** Vite leaves an import such as `/logo.png` as the address of the file of `public/`: here it is a file to inline. */
-function publicImports(root: string): Plugin {
+/** A file of `public/` by its path in it; `undefined` if there is none. One that leaves the folder, also through a link, is refused with its `url`. */
+function publicFile(root: string, path: string, url: string): string | undefined {
+	const directory = join(root, 'public')
+	const file = join(directory, path)
+	const refuse = (): never => {
+		throw new Error(`buildStandalone: ${url} sale de la carpeta public/`)
+	}
+	if (!within(directory, file)) refuse()
+	if (!statSync(file, { throwIfNoEntry: false })?.isFile()) return undefined
+	if (!within(realpathSync(directory), realpathSync(file))) refuse()
+	return file
+}
+
+const dataUrl = (name: string, bytes: string | Uint8Array): string => `data:${contentTypes[extname(name).toLowerCase()] ?? 'application/octet-stream'};base64,${Buffer.from(bytes).toString('base64')}`
+
+/** The content of a URL of `public/` or of a module as `data:`; `undefined` if nobody has it. */
+async function publicDataUrl(root: string, modules: ResolvedModules, url: string): Promise<string | undefined> {
+	let name: string
+	try {
+		name = decodeURIComponent(url.replace(/[?#].*$/s, '').slice(1))
+	} catch {
+		throw new Error(`buildStandalone: ${url} no es una dirección válida; escribe % como %25`)
+	}
+	const contents = modules.publicFiles.get(name)
+	if (contents !== undefined) return dataUrl(name, await publicFileContents(contents))
+	const file = publicFile(root, name, url)
+	return file && dataUrl(name, await readFile(file))
+}
+
+/**
+ * The files that the project names by address: an import such as `/logo.png`, which Vite leaves as it
+ * is, and `new URL("./logo.png", import.meta.url)`, which has no base in the document and which the
+ * server would resolve from its own bundle. Both builds inline them, so that they paint the same.
+ */
+function fileUrls(root: string, modules: ResolvedModules): Plugin {
 	return {
-		name: 'meeko:standalone-public-imports',
+		name: 'meeko:standalone-file-urls',
 		enforce: 'pre',
 		resolveId(source) {
 			const [, path, query] = /^(\/[^?]+)(\?.*)?$/.exec(source) ?? []
-			const file = path && join(root, 'public', path)
-			return file && existsSync(file) ? `${file.replaceAll('\\', '/')}${query ?? ''}` : null
+			const file = path && publicFile(root, path, source)
+			return file ? `${file.replaceAll('\\', '/')}${query ?? ''}` : null
+		},
+		async transform(code, id) {
+			const file = projectSource(root, id)
+			if (!file || !code.includes('import.meta.url')) return null
+			const inlined = await inlineModuleUrls(file.replace(/\.meeko$/, '.ts'), code, async (url) => {
+				if (/^\/(?!\/)/.test(url)) return publicDataUrl(root, modules, url)
+				const asset = resolve(dirname(id), url.replace(/[?#].*$/s, ''))
+				// A script or a sheet needs its own build: Vite takes it, and what it cannot inline is refused later.
+				return contentTypes[extname(asset).toLowerCase()] && !/\.(?:m?js|css|html)$/i.test(asset) && existsSync(asset) ? dataUrl(asset, await readFile(asset)) : undefined
+			})
+			return inlined === code ? null : { code: inlined, map: null }
 		},
 	}
-}
-
-/** The content of a file of `public/` or of a module as `data:`; `undefined` if nobody has it. */
-async function publicDataUrl(root: string, modules: ResolvedModules, path: string): Promise<string | undefined> {
-	const name = decodeURIComponent(path.slice(1))
-	const contents = modules.publicFiles.get(name)
-	const file = join(root, 'public', name)
-	if (contents === undefined && !existsSync(file)) return undefined
-	const bytes = contents === undefined ? await readFile(file) : await publicFileContents(contents)
-	return `data:${contentTypes[extname(name).toLowerCase()] ?? 'application/octet-stream'};base64,${Buffer.from(bytes).toString('base64')}`
 }
 
 interface ClientOutput {
@@ -136,16 +182,18 @@ interface ClientOutput {
 }
 
 /** The only script and the styles of a client build; anything else that it wrote or left outside is refused by its name. */
-async function singleOutput(result: unknown, entry: string, dataUrl: (path: string) => Promise<string | undefined>): Promise<ClientOutput> {
+async function singleOutput(result: unknown, entry: string, publicUrl: (url: string) => Promise<string | undefined>): Promise<ClientOutput> {
 	const { output } = (Array.isArray(result) ? result[0] : result) as { readonly output: readonly { readonly type: string; readonly fileName: string; readonly isEntry?: boolean; readonly code?: string; readonly source?: string | Uint8Array; readonly imports?: readonly string[]; readonly dynamicImports?: readonly string[]; readonly originalFileNames?: readonly string[] }[] }
 	const chunk = output.find((file) => file.type === 'chunk' && file.isEntry)!
 	const sheets = output.filter((file) => file.fileName.endsWith('.css')).map((file) => (typeof file.source === 'string' ? file.source : new TextDecoder().decode(file.source)))
-	const css = await inlineStylesheetUrls(sheets.join('\n'), dataUrl)
+	const css = await inlineStylesheetUrls(sheets.join('\n'), publicUrl)
 	const outside = [
 		...output.filter((file) => file !== chunk && !file.fileName.endsWith('.css')).map((file) => file.originalFileNames?.[0] ?? file.fileName),
 		// A lazy module of the project is in the same chunk, which then names itself.
 		...[...(chunk.imports ?? []), ...(chunk.dynamicImports ?? [])].filter((name) => name !== chunk.fileName),
 		...stylesheetReferences(css),
+		// The address of a file of this build is already in the list, by its source.
+		...moduleReferences(chunk.code!).filter((url) => !output.some(({ fileName }) => url.endsWith(fileName))),
 	]
 	if (outside.length) throw new Error(`buildStandalone: ${entry} necesita recursos que no caben en un único archivo HTML:\n${[...new Set(outside)].map((name) => `- ${name}`).join('\n')}`)
 	return { script: chunk.code!, css }
@@ -159,6 +207,9 @@ async function singleOutput(result: unknown, entry: string, dataUrl: (path: stri
  * El componente no tiene servidor ni router: recibe los datos por props o, ya en el navegador, por
  * `postMessage`. Una dirección escrita en la plantilla, como `<img src="/logo.png">`, no se toca:
  * importa el archivo para que vaya dentro. Usa Vite: llámala al construir, no en cada petición.
+ *
+ * Lo que el componente lea de `process.env` al pintarse queda escrito en el HTML: no leas ahí secretos.
+ * El código va escapado para el `<script>`: `.source` de una expresión regular puede salir con ese escape.
  *
  * @param options Componente, props y estilos.
  * @returns El documento.
@@ -199,7 +250,7 @@ export async function buildStandalone(options: BuildStandaloneOptions): Promise<
 		const client = await singleOutput(
 			await build({
 				css: clientCssOptions(),
-				plugins: [publicImports(root), meeko(), withoutServer(root), knownPublicFiles(modules)],
+				plugins: [meeko(), fileUrls(root, modules), withoutServer(root), knownPublicFiles(modules)],
 				build: {
 					write: false,
 					copyPublicDir: false,
@@ -211,10 +262,10 @@ export async function buildStandalone(options: BuildStandaloneOptions): Promise<
 				},
 			}),
 			options.entry,
-			(path) => publicDataUrl(root, modules, path),
+			(url) => publicDataUrl(root, modules, url),
 		)
 		await build({
-			plugins: [publicImports(root), meeko(), dependencyFiles(root)],
+			plugins: [meeko(), fileUrls(root, modules), dependencyFiles(root)],
 			ssr: { external: ['@meekojs/meeko'] },
 			build: { ssr: join(work, 'server.js'), outDir: join(work, 'out'), copyPublicDir: false, assetsInlineLimit: () => true, rollupOptions: { output: { entryFileNames: 'index.mjs' } } },
 		})
