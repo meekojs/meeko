@@ -1,5 +1,9 @@
 # Cambios de Meeko
 
+## Sin publicar
+
+- **Un archivo que falla en la primera carga ya no deja la página sin responder.** Si no llegaba el código o una hoja de estilos de la página o de sus layouts, como en los primeros momentos de un despliegue, la página se veía pero no se hidrataba. Ahora el documento se carga otra vez, una sola vez por minuto y nunca si alguien ya lo ha tocado o no hay conexión. Si lo que sigue faltando es una hoja de estilos, la página funciona sin ella, también al navegar, y `onError` recibe el fallo; si es código, el error se muestra como antes ([#1258](https://github.com/meekojs/meeko/issues/1258)).
+
 ## 2.17.0 — 2026-12-29
 
 - **Una pestaña abierta antes de un despliegue ya no pinta los datos de la compilación nueva con su código anterior.** El payload dice de qué compilación es; si al navegar no coincide con la del documento, el destino carga como documento. Un refresco de datos no recarga la página, para no perder lo que alguien tenga a medias. Antes el render podía fallar con `Cannot read properties of undefined` si cambiaba lo que exporta `<script server>` ([#1237](https://github.com/meekojs/meeko/issues/1237)).
