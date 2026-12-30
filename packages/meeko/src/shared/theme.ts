@@ -306,7 +306,9 @@ export function themeScript(config: ResolvedThemeConfig): string {
 	const scheme = config.colorScheme ? `d.style.colorScheme=${json(config.darkThemes)}.indexOf(r)<0?"light":"dark";` : ''
 	return [
 		`(function(){var d=document.documentElement,t=${json(config.themes)},s=${json(config.system || null)},n=${json(`${config.cookie}=`)},c,i,`,
-		`p=document.cookie.split(";"),ok=function(v){return v==="system"?!!s:t.indexOf(v)>=0};`,
+		`p=[],ok=function(v){return v==="system"?!!s:t.indexOf(v)>=0};`,
+		// A sandboxed frame has no cookies: reading them throws.
+		'try{p=document.cookie.split(";")}catch(x){}',
 		`for(i=0;i<p.length;i++){var e=p[i].replace(/^\\s+/,"");if(e.indexOf(n)===0){try{c=decodeURIComponent(e.slice(n.length))}catch(x){}break}}`,
 		storage,
 		`if(!ok(c))c=${json(config.default)};`,

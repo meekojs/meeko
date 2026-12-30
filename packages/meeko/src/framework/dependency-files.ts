@@ -112,7 +112,7 @@ function neighbours(program: unknown): string[] {
 }
 
 /** Whether `path` is `directory` or is inside it. */
-function within(directory: string, path: string): boolean {
+export function within(directory: string, path: string): boolean {
 	const inside = relative(directory, path)
 	return inside !== '..' && !inside.startsWith(`..${sep}`) && !isAbsolute(inside)
 }
