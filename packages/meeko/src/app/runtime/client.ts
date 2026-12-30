@@ -647,6 +647,8 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 		const init = { credentials: 'same-origin', ...(signal ? { signal } : {}) } as const
 		return options.serverData === 'static' ? (options.fetch ?? fetch)(staticPayloadUrl(url), init) : (options.fetch ?? fetch)(url.href, { ...init, headers: { accept: 'application/meeko+json' } })
 	}
+	/** Whether a deployment changed the build between this document and `next`. */
+	const fromAnotherBuild = (next: HydrationPayload): boolean => payload.build !== undefined && next.build !== undefined && next.build !== payload.build
 	const recovery = documentHtmlRecovery({
 		browser,
 		payload,
@@ -1044,6 +1046,8 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 				} else payload = readPayload(await response.text())
 				if (payload.route !== route.id) throw new Error('Meeko route data mismatch')
 				if (context.signal.aborted || disposed) return
+				// The code of this tab cannot paint it. When the document load is refused, it is tried anyway.
+				if (fromAnotherBuild(payload) && loadTargetDocument(context)) return false
 				navigationDeferred = placePayloadDeferred(payload.props, payload.deferred)
 				serverSharedState = payload.sharedState
 				serverData = payload.resources
@@ -1345,6 +1349,11 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 					return
 				}
 				if (payload.route !== route.id) return reload()
+				// Nobody asked to leave: the document loads again only when that loses nothing.
+				if (fromAnotherBuild(payload) && reloadInPlace()) {
+					streamControl?.abort()
+					return
+				}
 				deferred = placePayloadDeferred(payload.props, payload.deferred)
 				props = payload.props
 				head = payload.head
@@ -1399,6 +1408,9 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 	 */
 	const recoverMissingChunk = (error: unknown, context: RenderContext): boolean => {
 		if (context.signal.aborted || !missesChunk(error)) return false
+		return loadTargetDocument(context)
+	}
+	const loadTargetDocument = (context: RenderContext): boolean => {
 		const target = context.url.href
 		if (!claimDocumentLoad(browser, target)) return false
 		if (browser.location.href !== target) {
@@ -1422,9 +1434,9 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 	 * page, so it only loads again when that loses nothing: no leave guard is active, nothing was
 	 * typed in it and no navigation is on its way.
 	 */
-	const recoverLazyChunk = (error: unknown): boolean => {
-		if (!missesChunk(error)) return false
-		// Its other components fail for the same reason while the new document arrives.
+	const recoverLazyChunk = (error: unknown): boolean => missesChunk(error) && reloadInPlace()
+	const reloadInPlace = (): boolean => {
+		// Everything else that needs the new document waits for it.
 		if (documentRequested) return true
 		if (pending.value || pageEdits.any() || leaveGuards.blocking() || !claimDocumentLoad(browser, browser.location.href)) return false
 		documentRequested = true

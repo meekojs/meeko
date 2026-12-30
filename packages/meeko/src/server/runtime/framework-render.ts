@@ -1234,6 +1234,8 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 	const policy = options.contentSecurityPolicy
 	// A host without a build id still invalidates the browser's copies when the process restarts.
 	const buildId = options.buildId ?? `${options.clientEntry ?? ''}\u0000${crypto.randomUUID()}`
+	// Only a real build id goes to the browser: in development every restart would look like a new build.
+	const payloadBuild = options.buildId === undefined ? {} : { build: options.buildId }
 	/**
 	 * The CSP of each prerendered page, from the hashes of its index or, without them, of the part of
 	 * its HTML that Meeko writes (never of the page and its teleports).
@@ -1410,6 +1412,7 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 			store.seal()
 			const payload = serializeJson({
 				v: PAYLOAD_VERSION,
+				...payloadBuild,
 				error: true,
 				...(routeId === undefined ? {} : { route: routeId }),
 				render: 'ssr',
@@ -1759,6 +1762,7 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 				store.seal()
 				const payloadValue = {
 					v: PAYLOAD_VERSION,
+					...payloadBuild,
 					route: match.route.id,
 					render: renderMode,
 					...(options.clientShell ? { shell: true } : {}),
