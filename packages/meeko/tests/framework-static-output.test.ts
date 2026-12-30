@@ -9,6 +9,7 @@ import test from 'node:test'
 import { pathToFileURL } from 'node:url'
 
 import { buildProject } from '../src/framework/project.ts'
+import { inlineScriptHashes } from '../src/framework/script-hashes.ts'
 import { previewStatic, staticAppDiagnostics } from '../src/framework/static-adapter.ts'
 import { ROUTE_PRELOAD_SCRIPT } from '../src/server/runtime/module-preload.ts'
 import { staticAppConfig, writeStaticApp } from './helpers/static-app.ts'
@@ -212,4 +213,26 @@ test('the static adapter builds a default 404 page without app/error.meeko', { t
 	assert.match(html, /<h1[^>]*>Page not found<\/h1>/)
 	assert.match(html, /href="\/"[^>]*>Back to home<\/a>/)
 	assert.match(html, /"error":true/)
+})
+
+test('server.inlineScripts: false writes every page without inline scripts, and those of the theme and the head as files', { timeout: 180_000 }, async (context) => {
+	const root = await tempProject(context, 'static-inline-scripts')
+	const config = (server: string): string => `{ theme: true, document: { head: { script: [{ children: "window.boot = 1", defer: true }, { type: "application/ld+json", children: "{}" }] } }, server: { adapter: "static", ${server} } }`
+	await writeStaticApp(root, config('inlineScripts: false, headerFiles: ["_headers"], contentSecurityPolicy: { "script-src": ["\'self\'"] }'))
+	const { output } = await buildProject(root)
+	const pages = (await files(output)).filter((file) => file.endsWith('.html'))
+	assert.deepEqual(pages, ['404.html', 'docs/a/index.html', 'docs/b/index.html', 'index.html'])
+	for (const page of pages) {
+		const html = await readFile(join(output, page), 'utf8')
+		assert.deepEqual(inlineScriptHashes(html), { hashes: [], unhashable: [] }, page)
+		const [, theme] = /<head>.*<script src="\/(assets\/theme-\w+\.js)"><\/script>.*<\/head>/s.exec(html) ?? []
+		assert.match(await readFile(join(output, theme!), 'utf8'), /prefers-color-scheme/, page)
+		const [, boot] = /<script src="\/(assets\/inline-\w+\.js)"><\/script>/.exec(html) ?? []
+		assert.equal(await readFile(join(output, boot!), 'utf8'), 'window.boot = 1', page)
+		assert.match(html, /<script type="application\/ld\+json">\{\}<\/script>/, 'a data block stays')
+	}
+	assert.match(await readFile(join(output, '_headers'), 'utf8'), /Content-Security-Policy: script-src 'self'\n/)
+
+	await writeFile(join(root, 'app', 'pages', 'index.meeko'), '<script lang="ts">\nuseHead({ script: [{ children: "window.late = 1" }] });\n</script>\n<template><p>Inicio</p></template>\n')
+	await assert.rejects(buildProject(root), /server\.inlineScripts: false no admite JavaScript en línea.*\n- index\.html: <script>window\.late = 1$/)
 })

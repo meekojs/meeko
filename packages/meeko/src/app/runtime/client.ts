@@ -16,7 +16,7 @@ import type { Component, DomScope } from './renderer'
 import type { ErrorPageRecord, NamedLayoutRecord, NavigationContext, Navigator, RouteMatch, RouteRecord, UnmatchedNavigationContext } from './router'
 
 import { markingObserver } from '../../core/error-observer'
-import { batch, currentEffectOwner, finishWithCleanup, provide, runDry, signal, untrack } from '../../core/reactivity'
+import { batch, currentEffectOwner, finishWithCleanup, previewDry, provide, runDry, signal, untrack } from '../../core/reactivity'
 import { AUTH_STATE_KEY } from '../../shared/auth'
 import { ClientError } from '../../shared/clients'
 import { errorTitleEntry, routeHeadInput } from '../../shared/head'
@@ -1125,7 +1125,15 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 										provideBrowserWindow(browser)
 										plugins.apply()
 									}
-									return withIdRoot(options.document?.idPrefix, () => tree.component.renderWithState({}))
+									const render = () => withIdRoot(options.document?.idPrefix, () => tree.component.renderWithState({}))
+									if (!owner) return render()
+									// What the layouts that stay derive from their route follows it too, only for this pass.
+									const current = committedRoute.current()
+									return previewDry(
+										() => committedRoute.set(target),
+										() => committedRoute.set(current),
+										render,
+									)
 								}),
 							),
 						),

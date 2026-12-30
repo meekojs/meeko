@@ -242,6 +242,41 @@ const on = signal(false);
 	}
 })
 
+test('the email_off comments of Cloudflare reach the HTML, so an email it would rewrite hydrates and updates', async () => {
+	const { component, cleanup } = await load(
+		{
+			Page: `<script lang="ts">
+import { signal } from "@meekojs/meeko";
+const email = signal("hola@example.com");
+const shown = signal(true);
+</script>
+<template><section><p>Escribe a <!--email_off-->{email.value}<!--/email_off--></p><p if="shown.value"><!-- email_off --><a href="mailto:ventas@example.com">ventas@example.com</a><!-- /email_off --><!-- nota --></p><button on:click="() => { email.value = 'otra@example.com'; shown.value = !shown.value }">cambiar</button></section></template>
+`,
+		},
+		'Page',
+	)
+	const window = new Window()
+	try {
+		const rendered = component.renderWithState({})
+		assert.deepEqual(rendered.html.match(/<!--(?!m|\/m).*?-->/g), ['<!--email_off-->', '<!--/email_off-->', '<!--email_off-->', '<!--/email_off-->', '<!---->'], 'the other comments stay empty')
+		// Cloudflare replaces each email of the HTML by a link, except between the two comments.
+		const served = rendered.html.replace(/<!--email_off-->.*?<!--\/email_off-->|[\w.]+@[\w.]+/g, (match) => (match.startsWith('<!--') ? match : '<a class="__cf_email__">[email protected]</a>'))
+		const root = window.document.createElement('div')
+		root.innerHTML = served
+		const release = component.hydrate(root as unknown as Element, {}, rendered.state)
+		assert.equal(root.querySelector('p')?.textContent, 'Escribe a hola@example.com')
+		const button = root.querySelector('button')!
+		button.dispatchEvent(new window.Event('click'))
+		assert.equal(root.querySelector('p')?.textContent, 'Escribe a otra@example.com')
+		button.dispatchEvent(new window.Event('click'))
+		assert.equal(root.querySelector('a')?.textContent, 'ventas@example.com')
+		release()
+	} finally {
+		await window.happyDOM.abort()
+		await cleanup()
+	}
+})
+
 test('a region whose end the HTML lost fails hydration and names the region', async () => {
 	const { component, cleanup } = await load(
 		{
