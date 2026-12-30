@@ -1,5 +1,9 @@
 # Cambios de Meeko
 
+## Sin publicar
+
+- **Una página que espera datos lee con `inject` lo que da su layout también al navegar.** Con un `await useApi()` o `await useRpcQuery()` en la página o en uno de sus componentes, pasar a ella desde otra con el mismo layout mostraba la página de error con `Missing Meeko context: <clave>`, aunque al recargar funcionara: la carga previa de esos datos no veía los `provide` de los layouts que se conservan ([#1250](https://github.com/meekojs/meeko/issues/1250)).
+
 ## 2.17.0 — 2026-12-29
 
 - **Una pestaña abierta antes de un despliegue ya no pinta los datos de la compilación nueva con su código anterior.** El payload dice de qué compilación es; si al navegar no coincide con la del documento, el destino carga como documento. Un refresco de datos no recarga la página, para no perder lo que alguien tenga a medias. Antes el render podía fallar con `Cannot read properties of undefined` si cambiaba lo que exporta `<script server>` ([#1237](https://github.com/meekojs/meeko/issues/1237)).
