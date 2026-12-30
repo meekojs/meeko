@@ -1,5 +1,9 @@
 # Cambios de Meeko
 
+## Sin publicar
+
+- **`migrate` puede volver a la versión anterior de una aplicación.** Con `allowNewer: true` acepta las migraciones aplicadas que son posteriores a su último archivo, como las que quedan tras deshacer un despliegue. Sigue fallando si falta el archivo de una intermedia, si cambió su suma o si una pendiente es anterior a la última aplicada. Sin la opción no cambia nada ([#1257](https://github.com/meekojs/meeko/issues/1257)).
+
 ## 2.17.0 — 2026-12-29
 
 - **Una pestaña abierta antes de un despliegue ya no pinta los datos de la compilación nueva con su código anterior.** El payload dice de qué compilación es; si al navegar no coincide con la del documento, el destino carga como documento. Un refresco de datos no recarga la página, para no perder lo que alguien tenga a medias. Antes el render podía fallar con `Cannot read properties of undefined` si cambiaba lo que exporta `<script server>` ([#1237](https://github.com/meekojs/meeko/issues/1237)).
