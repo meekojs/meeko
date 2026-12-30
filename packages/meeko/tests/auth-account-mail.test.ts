@@ -400,6 +400,18 @@ test('requireVerifiedEmail: signing up answers the same, before looking for the 
 	assert.deepEqual(await accounts.register(await request(), { email: 'verified@example.com', password: 'short' }), { error: 'weak-password' })
 })
 
+test('with a shorter link, the limit of mail is over before the last link that someone else asked for expires', async () => {
+	const service = setup({ linkTtl: { passwordReset: '15m' } })
+	const { accounts, request } = service
+	await signedUp(service)
+	const email = 'ada@example.com'
+	for (let index = 0; index < 5; index++) await accounts.requestPasswordReset(await request({ address: '198.51.100.66' }), { email })
+	const context = await request()
+	await expectApiError(accounts.requestPasswordReset(context, { email }), 429, 'RATE_LIMITED')
+	assert.ok(Number(context.responseHeaders.get('retry-after')) <= 15 * 60)
+	await service.mails()
+})
+
 test('mail requests are limited by address from any client and by client, whether or not the account exists', async () => {
 	const service = setup({ mailRateLimit: { perEmail: 2, perClient: 4 } })
 	const { accounts, request, mails } = service
@@ -506,6 +518,9 @@ test('the mail options are checked when the service is built', () => {
 	for (const path of ['reset', '//evil.example/reset', '/\\evil.example', 'https://evil.example/']) assert.throws(() => createAccounts({ ...options, paths: { passwordReset: path } }), /paths\.passwordReset/)
 	assert.throws(() => createAccounts({ ...options, linkTtl: { passwordReset: '31d' } }), RangeError)
 	assert.throws(() => createAccounts({ ...options, mailRateLimit: { perEmail: 0 } }), RangeError)
+	assert.throws(() => createAccounts({ ...options, mailRateLimit: { window: '31m' } }), /mailRateLimit\.window/)
+	assert.throws(() => createAccounts({ ...options, linkTtl: { passwordReset: '15m' }, mailRateLimit: { window: '16m' } }), /mailRateLimit\.window/)
+	assert.doesNotThrow(() => createAccounts({ ...options, linkTtl: { passwordReset: '1h' }, mailRateLimit: { window: '1h' } }))
 	assert.throws(() => createAccounts({ ...options, signInOnRegister: undefined, mail: undefined, requireVerifiedEmail: true }), /requireVerifiedEmail needs mail/)
 	assert.throws(() => createAccounts({ ...options, requireVerifiedEmail: true, signInOnRegister: true } as never), /signInOnRegister/)
 })

@@ -26,6 +26,7 @@ const defaultMinLength = 12
 const defaultMaxBytes = 1024
 /** Waits before each new try of a revocation that failed, once the answer is on its way. */
 const revocationRetryMs = [0, 250, 1000]
+const defaultMailWindowMs = 30 * 60 * 1000
 const maxLinkTtlMs = 30 * 24 * 60 * 60 * 1000
 /** What each link is for, as the purpose of its token and the kind of its mail. */
 const verification = { purpose: 'email-verification', kind: 'verify-email' } as const
@@ -156,9 +157,9 @@ export interface AccountMailRateLimit {
 	 */
 	readonly perClient?: number | undefined
 	/**
-	 * Ventana: milisegundos o un texto como `"15m"`; `"30m"` por defecto. Que no pase de
-	 * `linkTtl.passwordReset`: así, quien agota el límite de otra persona le deja siempre un enlace que
-	 * todavía vale.
+	 * Ventana: milisegundos o un texto como `"15m"`; por defecto, 30 minutos o `linkTtl.passwordReset`
+	 * si es menor. No puede pasar de `linkTtl.passwordReset`: así, quien agota el límite de otra persona
+	 * le deja siempre un enlace que todavía vale.
 	 */
 	readonly window?: number | string | undefined
 }
@@ -500,13 +501,14 @@ export interface Accounts<X extends AccountExtra = AccountExtra, D = { user: str
 	 * también con una sesión abierta: quien recibe el enlace es el dueño del correo, pero pudo crear la
 	 * cuenta otra persona con ese correo y su propia contraseña, y sin pedirla el dueño se la verificaría.
 	 * Si no coincide, responde `INVALID_CREDENTIALS` y no gasta el enlace: ofrezca restablecer la
-	 * contraseña, que también verifica el correo. Los intentos los cuenta la guarda.
+	 * contraseña, que también verifica el correo. Los intentos los cuenta la guarda. Una cuenta sin
+	 * contraseña (sólo OAuth o passkeys) nunca coincide: sólo verifica su correo restableciéndola.
 	 *
 	 * Al verificar cierra las demás sesiones de la cuenta; no abre ninguna. `invalid-token` no distingue
 	 * un enlace desconocido, caducado, usado o de un correo que ya no es el de la cuenta. Llámelo sólo
 	 * desde un `POST` de la página del enlace: en un `GET`, que también piden los escáneres de correo,
 	 * responde `405`. Si falla el cierre de las sesiones, el error llega con el correo ya verificado y se
-	 * reintenta en `waitUntil`.
+	 * reintenta en `waitUntil`. Un `CONFLICT` sí gasta el enlace: ofrezca pedir otro.
 	 * @throws {ApiError} `INVALID_CREDENTIALS` (`401`), `RATE_LIMITED` (`429`), `CONFLICT` (`409`) si la cuenta cambió a la vez o `METHOD_NOT_ALLOWED` (`405`) en un `GET`, `HEAD` u `OPTIONS`.
 	 * @since 2.18.0
 	 */
@@ -643,7 +645,10 @@ function mailFlows<X extends AccountExtra, D>(options: AccountsOptions<X, D>, ma
 	}
 	const perEmail = positiveInteger(options.mailRateLimit?.perEmail ?? 5, 'mailRateLimit.perEmail')
 	const perClient = positiveInteger(options.mailRateLimit?.perClient ?? 30, 'mailRateLimit.perClient')
-	const windowMs = parseDuration(options.mailRateLimit?.window ?? '30m', 'createAccounts mailRateLimit.window')
+	// Never longer than a reset link: whoever spends the limit of someone else's address leaves them a
+	// link that works until they can ask for another.
+	const windowMs = parseDuration(options.mailRateLimit?.window ?? Math.min(defaultMailWindowMs, ttlMs[passwordReset.kind]), 'createAccounts mailRateLimit.window')
+	if (windowMs > ttlMs[passwordReset.kind]) throw new RangeError('createAccounts mailRateLimit.window cannot exceed linkTtl.passwordReset')
 
 	return {
 		tokens,
@@ -715,7 +720,7 @@ function mailFlows<X extends AccountExtra, D>(options: AccountsOptions<X, D>, ma
  * @param options Almacén, guarda, hasher y reglas.
  * @returns El servicio.
  * @throws {TypeError} Si falta el almacén, la guarda o el hasher, o, con `mail`, `tokens`, `sessions` o un `publicOrigin` válido.
- * @throws {RangeError} Si `minLength` o `maxLength` no son enteros positivos, o `minLength` supera a `maxLength`; o si un límite o una duración de los correos no es válido.
+ * @throws {RangeError} Si `minLength` o `maxLength` no son enteros positivos, o `minLength` supera a `maxLength`; o si un límite o una duración de los correos no es válido, o `mailRateLimit.window` supera a `linkTtl.passwordReset`.
  * @throws {Error} Con `production: true` y un almacén no persistente.
  * @since 2.5.0
  * @example
