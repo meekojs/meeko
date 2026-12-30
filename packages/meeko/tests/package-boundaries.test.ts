@@ -86,6 +86,7 @@ test('package.json exports exactly the public subpaths', async () => {
 		'./grammar',
 		'./test-loader',
 		'./testing',
+		'./catalog.json',
 		'./lighthouse.json',
 		'./package.json',
 	])

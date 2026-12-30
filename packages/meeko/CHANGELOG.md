@@ -2,6 +2,7 @@
 
 ## Sin publicar
 
+- **`@meekojs/meeko/catalog.json` se puede importar.** El paquete ya lo publicaba, pero sin declararlo en `exports`: una aplicación tenía que leerlo de `node_modules`, que no existe en una salida autónoma como la del adaptador `bun` ([#1059](https://github.com/meekojs/meeko/issues/1059)).
 - **`withViewTransition()` anima un cambio de la página con una View Transition,** sin necesidad de `@meekojs/ui`. El cambio se aplica siempre; va sin animar si el navegador no puede, la persona pidió menos movimiento, la pestaña está oculta o la página es demasiado grande. Con `{ types: ['sort'] }`, el CSS distingue esa transición de las demás ([#1100](https://github.com/meekojs/meeko/issues/1100)).
 - **`meeko dev` avisa cuando el navegador va a descartar una cookie `Secure`.** Al abrir la aplicación por `http` desde otro equipo, con la IP de la red local o de una VPN, iniciar sesión parecía funcionar y la página volvía a salir vacía, como si la contraseña estuviera mal. La terminal lo dice ahora una vez, con el nombre de la cookie y cómo resolverlo: `https`, `localhost` o `secure: production` en `SessionManager` ([#1255](https://github.com/meekojs/meeko/issues/1255)).
 - **La monitorización ya no recibe cada corte pasajero de un WebSocket.** Un cambio de red o un teléfono en reposo salían como un error aunque el cliente volviera a conectar. Ahora le llega uno solo cuando fallan cinco reconexiones seguidas, unos 15 segundos con los tiempos por defecto. `onError` sigue recibiendo cada fallo ([#1228](https://github.com/meekojs/meeko/issues/1228)).
