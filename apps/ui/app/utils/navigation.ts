@@ -34,6 +34,7 @@ export const navigation = [
 			{ label: 'Empty', href: '/components/empty', description: 'Lo que se ve cuando no hay nada, y qué hacer.', en: { label: 'Empty', description: 'What is shown when there is nothing, and what to do.' } },
 			{ label: 'Flag', href: '/components/flag', description: 'La bandera de un país.', en: { label: 'Flag', description: 'The flag of a country.' } },
 			{ label: 'Icon', href: '/components/icon', description: 'Un icono de cualquier colección, dibujado al compilar.', en: { label: 'Icon', description: 'An icon of any collection, drawn while building.' } },
+			{ label: 'Image', href: '/components/image', description: 'Una foto con su sitio guardado antes de llegar, y también si falla.', en: { label: 'Image', description: 'A photo whose place is there before it comes, and stays if it fails.' } },
 			{ label: 'Item', href: '/components/item', description: 'Alguien o algo en una fila, solo o en una lista que se puede ordenar.', en: { label: 'Item', description: 'Someone or something in a row, alone or in a list that can be sorted.' } },
 			{ label: 'LocaleSwitcher', href: '/components/locale-switcher', description: 'En qué idioma se ve la página.', en: { label: 'LocaleSwitcher', description: 'The language the page is in.' } },
 			{ label: 'Page', href: '/components/page', description: 'El contenido de una página: su ancho, sus márgenes y el espacio entre sus partes.', en: { label: 'Page', description: 'The content of a page: its width, its margins and the space between its parts.' } },
