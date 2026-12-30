@@ -169,7 +169,9 @@ export interface PluginApp {
 	 * `useForm` con `action`. La función se llama en cada petición, así que puede leer lo que la
 	 * pantalla muestra en ese momento; devuelve `{}` cuando no haya nada que enviar. Las cabeceras sólo
 	 * van al origen de la página y las de la llamada, como `x-meeko-csrf`, ganan. Si la función lanza,
-	 * la petición no se envía y se rechaza con ese error.
+	 * la petición no se envía y se rechaza con ese error. Las señales que lee no suscriben a quien pide:
+	 * cambiarlas no repite las consultas, sólo cambia la cabecera de las siguientes; para volver a
+	 * cargar, haz que la consulta dependa de la señal o llama a su `refresh()`.
 	 *
 	 * No alcanza a los datos de las páginas, a la sesión de `useAuth` ni a los Sockets, y en el
 	 * servidor no hace nada. El servidor debe validarlas como cualquier entrada del navegador.

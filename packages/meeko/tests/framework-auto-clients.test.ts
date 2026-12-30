@@ -14,6 +14,7 @@ import { createBrowserClientOptions } from '../src/app/runtime/browser-clients.t
 import { discoverAutoImports, discoverAutoImportsSync } from '../src/autoimports/registry.ts'
 import { applyAutoImports } from '../src/autoimports/transform.ts'
 import { generateAutoImportTypes } from '../src/autoimports/typescript.ts'
+import { createRoot, effect, signal } from '../src/core/reactivity.ts'
 import { generateServerContracts } from '../src/framework/contracts-generate.ts'
 import { defineApiRoute } from '../src/server/api/define-api-route.ts'
 import { dispatchApiRoute } from '../src/server/api/runtime.ts'
@@ -243,6 +244,29 @@ test('app.requestHeaders adds its headers to each request to the page origin, un
 		)
 		assert.equal(sent[0]!['content-type'], 'application/json', 'the headers of the call win')
 	})
+})
+
+test('a signal that an app.requestHeaders provider reads does not subscribe whoever sends the request', async () => {
+	const organization = signal('first')
+	await withPluginHeaders(
+		'client',
+		() => ({ 'x-organization': organization.value }),
+		async (sent) => {
+			const rpc = createRpcClient<Ping>(headerManifest, createBrowserClientOptions())
+			let runs = 0
+			const dispose = createRoot((release) => {
+				effect(() => {
+					runs++
+					void rpc.ping('a')
+				})
+				return release
+			})
+			organization.value = 'second'
+			await new Promise((resolve) => setTimeout(resolve, 0))
+			dispose()
+			assert.deepEqual([runs, sent.length], [1, 1])
+		},
+	)
 })
 
 test('a request whose app.requestHeaders provider fails is not sent, and a server plugin registers none', async () => {

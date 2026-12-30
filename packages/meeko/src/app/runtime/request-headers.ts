@@ -1,3 +1,5 @@
+import { untrack } from '../../core/reactivity'
+
 /** A provider of `app.requestHeaders`. */
 export type RequestHeadersProvider = () => HeadersInit
 
@@ -20,7 +22,8 @@ export function withRequestHeaders(input: RequestInfo | URL, init: RequestInit |
 	const add = (source: HeadersInit | undefined): void => {
 		for (const [name, value] of new Headers(source)) headers.set(name, value)
 	}
-	for (const provider of providers) add(provider())
+	// Untracked: a signal read here must not repeat the query or the effect that sends the request.
+	for (const provider of providers) add(untrack(provider))
 	add(init?.headers ?? (input instanceof Request ? input.headers : undefined))
 	return { ...init, headers }
 }
