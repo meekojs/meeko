@@ -27,3 +27,8 @@ test('MEEK160: html en una etiqueta nativa no avisa', () => {
 test('MEEK160: bind:html en un componente no avisa', () => {
 	assert.deepEqual(hints(`<UIProse bind:html="content" />`), [])
 })
+
+test('MEEK160: bind:html en un elemento personalizado no avisa', () => {
+	assert.deepEqual(hints(`<x-markdown bind:html="content"></x-markdown>`), [])
+	assert.deepEqual(hints(`<div is="x-markdown" bind:html="content"></div>`), [])
+})

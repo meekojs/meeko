@@ -590,6 +590,8 @@ function detach(observer: Observer): void {
 
 /** Rounds that one observer may start in an update before it is taken for a cycle. */
 const maxUpdateRounds = 1000
+/** Rounds of a whole update. It cuts a cycle that creates its observers again on every lap, so none starts many. */
+const maxTotalRounds = 100_000
 
 function flush(): void {
 	if (flushing || batchDepth > 0) return
@@ -606,9 +608,9 @@ function flush(): void {
 		for (let observer = pending.pop(); observer; observer = pending.pop()) {
 			if (observer.id <= lastId && ++rounds > maxUpdateRounds) {
 				const started = ((roundsByObserver ??= new Map()).get(observer) ?? 0) + 1
-				if (started > maxUpdateRounds) {
+				if (started > maxUpdateRounds || rounds > maxTotalRounds) {
 					pending.clear()
-					failures.push(new Error(`Reactive update cycle exceeded ${maxUpdateRounds} iterations`))
+					failures.push(new Error(`Reactive update cycle exceeded ${started > maxUpdateRounds ? maxUpdateRounds : maxTotalRounds} iterations`))
 					break
 				}
 				roundsByObserver.set(observer, started)

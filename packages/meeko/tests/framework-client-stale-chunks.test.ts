@@ -325,19 +325,46 @@ test('a page payload names the build of the server only when it has one', async 
 	assert.equal('build' in (await payloadOf(undefined)), false)
 })
 
-const refreshedDocuments: ReadonlyArray<readonly [string, boolean, ReadonlyArray<readonly [string, string]>]> = [
-	['loads the document again', false, [['reload', `${ORIGIN}/start`]]],
-	['keeps a document that was used', true, []],
-]
+test('a data refresh answered by another build applies its data and keeps the document', () => {
+	let shown: Record<string, unknown> = {}
+	const page: ClientComponent = {
+		...component('Start'),
+		hydrateScope: (_scope, props) => {
+			shown = props
+			return () => {}
+		},
+	}
+	return withStaleTab(
+		undefined,
+		async ({ documents, errors }) => {
+			await invalidateAll()
+			assert.equal(shown.price, 2)
+			assert.deepEqual(documents, [])
+			assert.deepEqual(errors, [])
+		},
+		{
+			...newerData('new'),
+			loadPage: async () => page,
+			fetch: async () => new Response(JSON.stringify({ v: 2, build: 'new', route: '/start', props: { params: {}, search: {}, price: 2 }, state: {} }), { headers: { 'content-type': 'application/meeko+json' } }),
+		},
+	)
+})
 
-for (const [name, interacted, expected] of refreshedDocuments) {
-	test(`a data refresh answered by another build ${name}`, () =>
-		withStaleTab(
-			undefined,
-			async ({ documents }) => {
-				await invalidateAll()
-				assert.deepEqual(documents, expected)
-			},
-			{ ...newerData('new'), interacted, fetch: async () => new Response(JSON.stringify({ v: 2, build: 'new', route: '/start', props: { params: {}, search: {} }, state: {} }), { headers: { 'content-type': 'application/meeko+json' } }) },
-		))
-}
+test('a tab the browser restores with Back recovers a component whose code is gone', () => {
+	const { page, open } = pageWithLazy(missingChunks[0][1])
+	return withStaleTab(
+		undefined,
+		async ({ app, browser, documents }) => {
+			await app.navigate('/next')
+			const restored = new browser.Event('pageshow')
+			Object.defineProperty(restored, 'persisted', { value: true })
+			browser.dispatchEvent(restored)
+			await open()
+			assert.deepEqual(documents, [
+				['assign', `${ORIGIN}/next`],
+				['reload', `${ORIGIN}/start`],
+			])
+		},
+		{ ...newerData('new'), html: page.renderToString({}), loadPage: async () => page },
+	)
+})
