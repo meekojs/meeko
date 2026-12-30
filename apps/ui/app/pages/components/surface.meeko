@@ -1,0 +1,150 @@
+<script lang="ts">
+	const { t } = useI18n()
+
+	const colors = [
+		{ label: t('surface.demo.pink'), value: '#f4cdd6' },
+		{ label: t('surface.demo.sand'), value: '#e9dccb' },
+		{ label: t('surface.demo.yellow'), value: '#ffc53d' },
+		{ label: t('surface.demo.green'), value: '#14806a' },
+		{ label: t('surface.demo.navy'), value: '#101b2e' },
+		{ label: t('surface.demo.purple'), value: '#2a1440' },
+	]
+
+	const color = signal('#f4cdd6')
+	const isGift = signal(true)
+</script>
+
+<template>
+	<ComponentPage
+		bind:components="['UISurface']"
+		bind:description="t('surface.description')"
+		bind:related="['/theming', '/components/card', '/components/section', '/components/page']"
+		bind:title="t('surface.title')"
+	>
+		<DocsExample
+			id="theme"
+			open
+			bind:description="t('surface.examples.theme.description')"
+			bind:title="t('surface.examples.theme.title')"
+		>
+			<div class="docs-row">
+				<UITheme border="all" />
+				<UIButton
+					each:of="colors"
+					each:as="item"
+					each:key="item.value"
+					bind:aria-pressed="color.value === item.value ? 'true' : 'false'"
+					on:click="() => (color.value = item.value)"
+				>
+					<span
+						aria-hidden="true"
+						class="docs-dot"
+						bind:style="{ backgroundColor: item.value }"
+					/>
+					{item.label}
+				</UIButton>
+			</div>
+			<UISurface
+				as="article"
+				class="product"
+				bind:color="color.value"
+			>
+				<UIPageHeader
+					bind:description="t('surface.demo.fabric')"
+					bind:headingLevel="3"
+					bind:title="t('surface.demo.scarf')"
+				>
+					<snippet name="actions">
+						<UIBadge status="success">{t('surface.demo.available')}</UIBadge>
+					</snippet>
+				</UIPageHeader>
+				<div class="docs-grid">
+					<UICard
+						border="all"
+						bind:headingLevel="4"
+						bind:title="t('surface.demo.yours')"
+					>
+						<UIInput
+							bind:description="t('surface.demo.letters')"
+							bind:label="t('surface.demo.initials')"
+						/>
+						<UICheckbox
+							type="switch"
+							model="isGift"
+							bind:label="t('surface.demo.gift')"
+						/>
+						<div class="docs-row">
+							<UIButton variant="inverted">{t('surface.demo.add')}</UIButton>
+							<UIButton>{t('surface.demo.save')}</UIButton>
+						</div>
+					</UICard>
+					<div class="product-notices">
+						<UIAlert
+							status="warning"
+							bind:title="t('surface.demo.left')"
+						>
+							{t('surface.demo.next')}
+						</UIAlert>
+						<UIAlert
+							status="danger"
+							bind:title="t('surface.demo.soldOut')"
+						/>
+					</div>
+				</div>
+			</UISurface>
+		</DocsExample>
+
+		<DocsExample
+			id="colors"
+			bind:description="t('surface.examples.colors.description')"
+			bind:title="t('surface.examples.colors.title')"
+		>
+			<div class="docs-columns">
+				<UISurface
+					each:of="colors"
+					each:as="item"
+					each:key="item.value"
+					class="tone"
+					bind:color="item.value"
+				>
+					<strong>{item.label}</strong>
+					<code>{item.value}</code>
+				</UISurface>
+			</div>
+		</DocsExample>
+
+		<UISection
+			id="whole-page"
+			bind:description="t('surface.examples.wholePage.description')"
+			bind:title="t('surface.examples.wholePage.title')"
+		/>
+
+		<UISection
+			id="charts"
+			bind:description="t('surface.examples.charts.description')"
+			bind:title="t('surface.examples.charts.title')"
+		/>
+	</ComponentPage>
+</template>
+
+<style scoped>
+	:global(.product) {
+		display: grid;
+		gap: 1.5rem;
+		border-radius: var(--radius-lg);
+		padding: 1.25rem;
+	}
+
+	:global(.tone) {
+		display: grid;
+		gap: 0.25rem;
+		border-radius: var(--radius-lg);
+		padding: 1rem;
+	}
+
+	.product-notices {
+		display: grid;
+		align-content: start;
+		gap: 0.75rem;
+	}
+</style>

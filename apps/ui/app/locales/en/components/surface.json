@@ -1,0 +1,44 @@
+{
+	"surface": {
+		"title": "Surface",
+		"description": "A part of the page with a background color of its own, which changes with the theme.",
+		"examples": {
+			"theme": {
+				"title": "With the color of what it shows",
+				"description": "Choose a color and switch the theme: the background goes from a light tone to a dark one, and the texts, the card, the fields and the alerts inside adjust by themselves so they can be read. With class you give it its space and its shape."
+			},
+			"colors": {
+				"title": "The tones of each color",
+				"description": "A single color gives both tones, the light one and the dark one. The one you give is used as it is in the theme it suits, if it is already light or dark enough."
+			},
+			"wholePage": {
+				"title": "The whole page",
+				"description": "With as=\"main\" it is the whole page, without a UIPage inside. For a part of it, use article or section if it has a title of its own."
+			},
+			"charts": {
+				"title": "A chart, better outside",
+				"description": "The colors of its series are chosen for the background of the page, and over another color they are harder to tell apart."
+			}
+		},
+		"demo": {
+			"pink": "Pink",
+			"sand": "Sand",
+			"yellow": "Yellow",
+			"green": "Green",
+			"navy": "Navy",
+			"purple": "Purple",
+			"fabric": "Organic cotton, with a hand-sewn edge.",
+			"scarf": "Polka dot scarf",
+			"available": "Available",
+			"yours": "Your scarf",
+			"letters": "Up to 12 letters.",
+			"initials": "Initials",
+			"gift": "Gift wrap",
+			"add": "Add to cart",
+			"save": "Save",
+			"left": "3 left",
+			"next": "The next batch arrives in January.",
+			"soldOut": "The large size is sold out"
+		}
+	}
+}

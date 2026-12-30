@@ -21,7 +21,7 @@
 			},
 			"selection": {
 				"title": "Elegir filas",
-				"description": "Con selectable, y las elegidas en selected. Es una tarjeta: tiene su título, sus acciones y su pie. Una fila puede no dejarse elegir, como la terminada."
+				"description": "Con selectable, y las elegidas en selected. Es una tarjeta: tiene su título, sus acciones y su pie. Una fila puede no dejarse elegir, como la terminada. Con Mayús se eligen todas desde la última que pulsaste."
 			},
 			"reorder": {
 				"title": "Ordenar las filas a mano",
