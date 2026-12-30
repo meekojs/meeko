@@ -24,6 +24,8 @@ interface GuideState {
 	everyRequest: boolean
 	redirect: boolean
 	slow: AbortSignal[]
+	/** Called when a document of the guide is requested, which waits for what it returns. */
+	document: () => Promise<void> | undefined
 }
 
 const state = (): GuideState => (globalThis as unknown as { __documentHtmlE2e: GuideState }).__documentHtmlE2e
@@ -78,7 +80,7 @@ if (guide.everyRequest) guide.version++;
 export const body = documentHtml(trustHtml("<h2 id='guide'>version " + guide.version + "</h2>"));
 </script>
 ${toggle}
-<template><section if="open.value"><article html="body"></article></section>${button}</template>
+<template><section if="open.value"><article html="body"></article></section>${button}<input id="field"></template>
 `,
 				'app/pages/signin.meeko': `<template><h1 id="signin">Sign in</h1></template>\n`,
 				'app/pages/slow.route.ts': `import { trustHtml } from "@meekojs/meeko";
@@ -145,7 +147,7 @@ test('Chrome: recuperar un documentHtml sólo inserta lo que la respuesta actual
 	const project = await createTempProject('document-html-e2e')
 	type ServerModule = typeof framework_server_tsTypes
 	type NodeModule = typeof node_tsTypes
-	;(globalThis as unknown as { __documentHtmlE2e: GuideState }).__documentHtmlE2e = { reorder: false, version: 1, everyRequest: false, redirect: false, slow: [] }
+	;(globalThis as unknown as { __documentHtmlE2e: GuideState }).__documentHtmlE2e = { reorder: false, version: 1, everyRequest: false, redirect: false, slow: [], document: () => undefined }
 	let server: Server | undefined
 	let app: Awaited<ReturnType<ServerModule['createServerApp']>> | undefined
 	let browser: Browser | undefined
@@ -162,7 +164,13 @@ test('Chrome: recuperar un documentHtml sólo inserta lo que la respuesta actual
 			assets: createNodeAssetReader({ root: join(built.output, 'client'), assets: output.manifest.assets ?? {} }),
 		})
 		const running = app
-		server = createHttpServer(toNodeListener((request) => running.fetch(request)))
+		// It answers a form with the page itself, as a proxy or a middleware may do.
+		server = createHttpServer(
+			toNodeListener(async (request: Request) => {
+				if (new URL(request.url).pathname === '/guide' && !request.headers.get('accept')?.includes('meeko')) await state().document()
+				return running.fetch(request.method === 'POST' ? new Request(request.url, { headers: { accept: 'text/html' } }) : request)
+			}),
+		)
 		await new Promise<void>((ready) => server!.listen(0, '127.0.0.1', ready))
 		const origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
 		browser = await launch()
@@ -244,6 +252,64 @@ test('Chrome: recuperar un documentHtml sólo inserta lo que la respuesta actual
 			state().redirect = false
 			await close()
 		})
+
+		await context.test('la respuesta de un formulario carga el documento sin enviarlo otra vez', async () => {
+			state().version = 1
+			const { page, close } = await openPage(browser!, `${origin}/signin`)
+			const documents: string[] = []
+			page.on('request', (request) => {
+				if (request.isNavigationRequest()) documents.push(`${request.method()} ${new URL(request.url()).pathname}`)
+			})
+			await page.evaluate(() => {
+				const form = document.body.appendChild(document.createElement('form'))
+				form.method = 'post'
+				form.action = '/guide'
+				form.submit()
+			})
+			await page.locator('#guide').waitFor()
+			await hydrated(page)
+			state().version = 2
+			await repaint(page)
+			await page.locator('#guide', { hasText: 'version 2' }).waitFor()
+			assert.deepEqual(documents, ['POST /guide', 'GET /guide'])
+			await close()
+		})
+
+		for (const [when, typesFirst] of [
+			['antes de que haga falta', true],
+			['mientras llega el documento nuevo', false],
+		] as const) {
+			await context.test(`lo que se escribe ${when} se queda, y el fallo se avisa`, async () => {
+				state().version = 1
+				const { page, errors, close } = await openPage(browser!, `${origin}/guide`)
+				const requested = Promise.withResolvers<void>()
+				const gate = Promise.withResolvers<void>()
+				state().version = 2
+				state().document = () => {
+					requested.resolve()
+					return gate.promise
+				}
+				const warned = page.waitForEvent('console', { predicate: (message) => /Document HTML could not be recovered/.test(message.text()) })
+				await page.locator('#field').focus()
+				if (typesFirst) await page.keyboard.type('hello')
+				await page.evaluate(() => {
+					const toggle = document.querySelector<HTMLElement>('#toggle')!
+					toggle.click()
+					toggle.click()
+				})
+				if (!typesFirst) {
+					await requested.promise
+					await page.keyboard.type('hello')
+				}
+				gate.resolve()
+				await warned
+				state().document = () => undefined
+				assert.equal(await sameDocument(page), true)
+				assert.equal(await page.locator('#field').inputValue(), 'hello')
+				assert.equal(errors.length, 1, errors.join('\n'))
+				await close()
+			})
+		}
 
 		await context.test('una ruta stream pinta con su primera línea y cierra la petición', async () => {
 			const { page, errors, close } = await openPage(browser!, `${origin}/slow`, 'commit')

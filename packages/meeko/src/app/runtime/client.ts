@@ -677,11 +677,11 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 	/** Whether a deployment changed the build between this document and `next`. */
 	const fromAnotherBuild = (next: HydrationPayload): boolean => payload.build !== undefined && next.build !== undefined && next.build !== payload.build
 	const recovery = documentHtmlRecovery({
-		browser,
 		payload,
 		url: serverUrl,
 		request: requestPayload,
 		report: (error) => reportNavigationError(browser, error, observeNavigationError),
+		loadAgain: (error) => replaceDocument(error),
 	})
 	const hydrateApp = (routeState: RouteState, hydrate: () => () => void) =>
 		hydrateWithStateStore(stateStore, () => {
@@ -1529,13 +1529,12 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 		return true
 	}
 	/**
-	 * The same for a component that loads inside the page (`load:lazy` and `resolveComponent`). Nobody asked to leave this
-	 * page, so it only loads again when that loses nothing: no leave guard is active, nothing was
-	 * typed in it and no navigation is on its way.
+	 * Loads the document again to repair what fails with `error` inside the page. Nobody asked to leave
+	 * it, so it only does when that loses nothing: no leave guard is active, nothing was typed in it
+	 * and no navigation is on its way. `error` is reported if the new document does not come.
 	 */
-	const recoverLazyChunk = (error: unknown): boolean => {
-		if (!missesChunk(error)) return false
-		// Its other components fail for the same reason while the new document arrives.
+	const replaceDocument = (error: unknown): boolean => {
+		// Other parts of the page fail for the same reason while the new document arrives.
 		if (documentRequested) return true
 		if (pending.value || pageEdits.any() || leaveGuards.blocking() || !claimDocumentLoad(browser, browser.location.href)) return false
 		void requestDocument(false).then(() => {
@@ -1543,6 +1542,8 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 		})
 		return true
 	}
+	/** A component that loads inside the page (`load:lazy` and `resolveComponent`) whose code is gone. */
+	const recoverLazyChunk = (error: unknown): boolean => missesChunk(error) && replaceDocument(error)
 	// A stylesheet that the server linked fails without stopping anything: the page hydrates meanwhile.
 	stylesheets.onLinkedMissing(() => (navigated || browser.location.href !== initialUrl.href || leaveGuards.blocking() ? undefined : reloadFirst()))
 	const releaseModuleRecovery = onFailedModuleLoad(recoverLazyChunk)
