@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { appendFile, mkdir, readFile, writeFile } from 'node:fs/promises'
+import { appendFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import test from 'node:test'
 
@@ -40,7 +40,8 @@ async function writeApp(root: string): Promise<void> {
 	await mkdir(join(root, 'server', 'middleware'), { recursive: true })
 	await writeFile(join(root, 'server', 'runtime.ts'), 'import { defineServerRuntime } from "@meekojs/meeko/server";\n\nexport default defineServerRuntime(() => ({ sessions: false }));\n')
 	await writeFile(join(root, 'server', 'middleware', 'log.ts'), 'import { defineServerMiddleware } from "@meekojs/meeko/server";\nimport { greeting } from "greeter";\n\nexport default defineServerMiddleware((_request, next) => (greeting ? next() : next()));\n')
-	await writeFile(join(root, 'app', 'pages', 'cached.meeko'), '<template><p>Cached</p></template>\n')
+	await writeFile(join(root, 'app', 'pages', 'cached.meeko'), '<template><p class="note">Cached</p></template>\n<style scoped>\n.note { color: teal; }\n</style>\n')
+	await rm(join(root, 'app', 'error.meeko'))
 	await writeFile(join(root, 'app', 'pages', 'cached.route.ts'), 'import { definePage } from "@meekojs/meeko/framework";\n\nexport const route = definePage({ cache: { etag: () => "v1" } });\n')
 	// The server imports it and its own import stays out of the bundle.
 	await mkdir(join(root, 'node_modules', 'greeter', 'lib'), { recursive: true })
