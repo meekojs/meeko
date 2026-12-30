@@ -3,7 +3,7 @@ import test from 'node:test'
 
 import type { EffectResult } from '../src/index.ts'
 
-import { bindingEffect, computed, createContext, createRoot, effect, inject, onCleanup, provide, runDry, signal, untrack } from '../src/core/reactivity.ts'
+import { bindingEffect, computed, createContext, createRoot, effect, flushEffects, inject, onCleanup, previewDry, provide, runDry, signal, untrack } from '../src/core/reactivity.ts'
 
 void (() => {
 	// A cleanup returned from an effect is accepted, with or without an annotation.
@@ -280,4 +280,72 @@ test('onCleanup after an await is not registered anywhere and warns in developme
 	assert.match(String(rejection), /After an await there is no active root/)
 	assert.equal(warnings.length, 1)
 	assert.deepEqual(log, [])
+})
+
+test('a write in a dry render updates the computed values at once and leaves the live effects for later, oldest first', () => {
+	const user = signal<{ name: string } | null>({ name: 'Ada' })
+	const seen: string[] = []
+	createRoot((dispose) => {
+		const name = computed(() => user.value?.name ?? 'nobody')
+		// A region that hides releases what would fail with the value that hides it.
+		effect(() => {
+			seen.push(`region ${name.value}`)
+			if (user.value) computed(() => user.value!.name)
+		})
+		runDry(() => {
+			user.value = null
+			assert.equal(name.value, 'nobody')
+			assert.deepEqual(seen, ['region Ada'])
+		})
+		flushEffects()
+		assert.deepEqual(seen, ['region Ada', 'region nobody'])
+		dispose()
+	})
+})
+
+test('after a previewed change every effect has seen the values it reads, and none runs when they end the same', () => {
+	// A linear congruential generator with a fixed seed: the same cases in every run.
+	let state = 1250
+	const random = (limit: number): number => (state = (state * 1_103_515_245 + 12_345) % 2_147_483_648) % limit
+	for (let round = 0; round < 2_000; round++) {
+		createRoot((dispose) => {
+			const route = signal(0)
+			const sources = [route, signal(random(3)), signal(random(3))]
+			const values: Array<{ readonly value: unknown }> = [...sources]
+			for (let index = 0; index < 4; index++) {
+				const [left, right, third] = [values[random(values.length)]!, values[random(values.length)]!, values[random(values.length)]!]
+				const kind = random(3)
+				// Equality hides changes, a condition changes what is read, and a tuple keeps every value.
+				values.push(computed(() => (kind === 0 ? left.value === right.value : kind === 1 ? (left.value ? right.value : third.value) : `${String(left.value)}${String(right.value)}`)))
+			}
+			const seen: unknown[] = []
+			let runs = 0
+			values.forEach((value, index) =>
+				effect(() => {
+					runs++
+					seen[index] = value.value
+				}),
+			)
+			const writes = random(4)
+			const before = runs
+			runDry(() =>
+				previewDry(
+					() => (route.value = 1 + random(2)),
+					() => (route.value = 0),
+					() => {
+						for (let index = 0; index < writes; index++) sources[1 + random(2)]!.value = random(3)
+					},
+				),
+			)
+			assert.equal(runs, before, `round ${round}: no effect runs in the dry render`)
+			flushEffects()
+			assert.deepEqual(
+				seen,
+				values.map((value) => value.value),
+				`round ${round}`,
+			)
+			if (writes === 0) assert.equal(runs, before, `round ${round}: nothing changed`)
+			dispose()
+		})
+	}
 })

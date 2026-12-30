@@ -20,6 +20,7 @@ import type { ModulePreloadLinks } from './module-preload'
 import type { PageMemoryLimits, StoredPage } from './page-memory'
 import type { RequestContext } from './request-context'
 import type { ServerFetch } from './request-context'
+import type { RouteStylesheets } from './route-stylesheets'
 
 import { ResourceScope, withResourceScope } from '../../app/composables/resources/engine'
 import { ERROR_PAGE_TITLE, PageInputError, pageSearchObject, PAYLOAD_VERSION, payloadHead, resolvePageCache, validatePageInputs } from '../../app/definitions/define-page'
@@ -61,6 +62,7 @@ import { isNavigationRequest } from './navigation-request'
 import { PageMemory, sharedPages } from './page-memory'
 import { applyResponseState, responseStateOf, sessionOf, withRequestContext } from './request-context'
 import { requestStore, withRequestStore } from './request-store'
+import { stylesheetLinks, stylesheetPreloads } from './route-stylesheets'
 import { lockSessionCookie } from './sessions'
 import { placeTeleports } from './teleports'
 import { addThemeHeaders, pinServerTheme, provideServerTheme, requestTheme } from './theme'
@@ -475,6 +477,8 @@ export interface PageHandlerOptions extends FrameworkHandlerOptions<unknown> {
 	readonly contentSecurityPolicy?: ContentSecurityPolicy
 	/** Part of the ETag of a cached page: a new deploy invalidates the browser's copies. */
 	readonly buildId?: string
+	/** What the payload says of the build, so an open tab knows whether its code is that of the server; `buildId` without it. */
+	readonly codeId?: string
 	/** A request with this cookie belongs to a session, even an expired one, and is never cached. */
 	readonly sessionCookieName?: string
 	/**
@@ -483,6 +487,8 @@ export interface PageHandlerOptions extends FrameworkHandlerOptions<unknown> {
 	 * modules, from a script after the client entry.
 	 */
 	readonly modulePreload?: (record?: RouteRecord | ErrorPageRecord) => ModulePreloadLinks
+	/** The stylesheets that a document links after its `<style>` tags, for the route or error page it shows. */
+	readonly routeStylesheets?: RouteStylesheets
 }
 
 /** A typed sidecar may narrow callback arguments after its schemas validate them. */
@@ -706,18 +712,20 @@ function documentBody(html: string, teleports: readonly TeleportEntry[], product
  *
  * The document places them last in `<head>`, after the global stylesheets: the client bundle adds
  * the components' CSS there too (Vite's `<style>` in development, the CSS of the route chunks in
- * production), so the hydrated page keeps the cascade of the first paint. In development each tag
+ * production), so the hydrated page keeps the cascade of the first paint. The links of
+ * `stylesheets` follow them, where the client would add them. In development each tag
  * also names its Vite module (`data-vite-dev-id`), and Vite's client adopts it instead of adding a
  * copy; see {@link styleModuleId}.
  */
-function documentStyleTags(styles: readonly string[], nonceAttribute: string): string {
-	return [...new Set(styles)]
+function documentStyleTags(styles: readonly string[], nonceAttribute: string, stylesheets: readonly string[] = []): string {
+	const tags = [...new Set(styles)]
 		.map((css) => {
 			const moduleId = styleModuleId(css)
 			const viteAttribute = moduleId === undefined ? '' : ` data-vite-dev-id="${escapeHtml(moduleId)}"`
 			return `<style${viteAttribute}${nonceAttribute}>${css.replace(/<\/(style)/gi, '<\\/$1')}</style>`
 		})
 		.join('')
+	return tags + stylesheetLinks(stylesheets)
 }
 
 /** The error a page answers with. A 4xx `ClientError` of a query keeps its status, as the browser does when it navigates. */
@@ -1234,8 +1242,9 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 	const policy = options.contentSecurityPolicy
 	// A host without a build id still invalidates the browser's copies when the process restarts.
 	const buildId = options.buildId ?? `${options.clientEntry ?? ''}\u0000${crypto.randomUUID()}`
-	// Only a real build id goes to the browser: in development every restart would look like a new build.
-	const payloadBuild = options.buildId === undefined ? {} : { build: options.buildId }
+	// Only an id of the build goes to the browser: in development every restart would look like a new build.
+	const payloadId = options.codeId ?? options.buildId
+	const payloadBuild = payloadId === undefined ? {} : { build: payloadId }
 	/**
 	 * The CSP of each prerendered page, from the hashes of its index or, without them, of the part of
 	 * its HTML that Meeko writes (never of the page and its teleports).
@@ -1435,7 +1444,7 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 				)
 			}
 			const host = documentParts(options.document, request, requestNonce(), options.modulePreload?.(record))
-			const styleTags = documentStyleTags(styles, host.nonceAttribute)
+			const styleTags = documentStyleTags(styles, host.nonceAttribute, options.routeStylesheets?.(record))
 			const script = options.clientEntry ? `<script type="module"${host.nonceAttribute} src="${escapeHtml(options.clientEntry)}"></script>` : ''
 			const csrfMeta = csrfMetaOf(requestContext)
 			// Titled like the error document of a matched route; hydration resolves the same title, so
@@ -1629,6 +1638,8 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 						responseState?.lock('the response of this "stream" page with earlyHead started before its loader; set cookies and headers in a middleware')
 					}
 					const host = documentParts(options.document, request, requestNonce(), options.modulePreload?.(match.route))
+					// The stylesheets of the route apply after the `<style>` tags of the render: here they only download.
+					const stylesheets = stylesheetPreloads(options.routeStylesheets?.(match.route) ?? [])
 					// `<html>` from the document configuration and the theme, which the page cannot know yet.
 					const start = headDocument(options.document, host.nonce, undefined, {}, url.pathname, theme)
 					// The entry downloads with the stylesheets; its `<script>` still runs after the payload.
@@ -1638,7 +1649,7 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 					const hostHead = splitHostTitles(host.head)
 					earlyHostTitles = hostHead.titles
 					personal = showsVisitor(true)
-					const body = earlyBody(`${start.open}${hostHead.rest}${entry}${host.routePreload}`, (reason) => deferredWork.abort(reason))
+					const body = earlyBody(`${start.open}${hostHead.rest}${stylesheets}${entry}${host.routePreload}`, (reason) => deferredWork.abort(reason))
 					const response = finish(new Response(body.body, { status: 200, headers: { 'content-type': 'text/html; charset=utf-8', ...streamHeaders } }), true, noncePolicy())
 					early = {
 						response,
@@ -1803,7 +1814,7 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 				}
 				const nonceAttribute = host.nonceAttribute
 				const documentHead = (): HeadDocument => headDocument(options.document, host.nonce, collected, routeHeadInput(head), url.pathname, theme)
-				const styleTags = documentStyleTags(styles, nonceAttribute)
+				const styleTags = documentStyleTags(styles, nonceAttribute, options.routeStylesheets?.(match.route))
 				const headRequest = request.method === 'HEAD'
 				if (streaming) {
 					const sentCookie = requestContext ? sessionOf(requestContext).cookieHeader : undefined
@@ -1990,7 +2001,7 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 					// The error page is not hydrated, so a missing target only keeps its teleport in place.
 					const placed = documentBody(errorRendered.html, teleports, true)
 					// Nor does its CSS arrive later: the document inlines it, as for a page.
-					const styleTags = documentStyleTags([...treeStyles, ...errorStyles], host.nonceAttribute)
+					const styleTags = documentStyleTags([...treeStyles, ...errorStyles], host.nonceAttribute, options.routeStylesheets?.({ file: errorFile, layouts: [] }))
 					const rest = `${styleTags}</head>${head.bodyOpen}<div id="app">${placed.app}</div>${placed.body}${host.bodyEnd}</body></html>`
 					// An early document completes its `<head>` with the error page, with status 200.
 					if (early) return early.end(`${head.fallback}${NOINDEX_META}${head.head}${earlyHostTitles}${rest}`)

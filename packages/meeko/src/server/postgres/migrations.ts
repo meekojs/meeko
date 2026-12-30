@@ -82,6 +82,16 @@ export interface MigrateOptions {
 	 * @defaultValue `"meeko_migrations"`
 	 */
 	readonly table?: string
+	/**
+	 * Acepta migraciones aplicadas con un número mayor que el del último archivo: las que dejó una
+	 * versión más nueva de la aplicación, para que la anterior arranque al volver a ella tras un
+	 * despliegue fallido. No las deshace: usa la opción si tus migraciones sólo añaden. Sigue fallando
+	 * si falta el archivo de una intermedia, si cambió su suma o si una pendiente es anterior a la
+	 * última aplicada.
+	 *
+	 * @defaultValue `false`
+	 */
+	readonly allowNewer?: boolean
 }
 
 /**
@@ -153,11 +163,15 @@ async function parseMigrations(files: MigrationFiles): Promise<Migration[]> {
 /**
  * The migrations still to apply, in order. Throws when the database does not match the files: an
  * applied migration whose file changed or no longer exists, or a pending one older than the last
- * applied (a branch that added a migration below one already deployed).
+ * applied (a branch that added a migration below one already deployed). With `allowNewer`, an applied
+ * one above the last file needs none: it belongs to a newer version of the application.
  */
-function pendingMigrations(available: readonly Migration[], applied: readonly AppliedMigration[]): Migration[] {
+function pendingMigrations(available: readonly Migration[], applied: readonly AppliedMigration[], allowNewer: boolean): Migration[] {
+	// `available` is sorted and never empty.
+	const newest = allowNewer ? available.at(-1)!.version : Infinity
 	const byVersion = new Map(available.map((migration) => [migration.version, migration]))
 	for (const record of applied) {
+		if (record.version > newest) continue
 		const migration = byVersion.get(record.version)
 		if (!migration) throw new Error(`Migration ${record.name} is applied but its file does not exist`)
 		if (migration.checksum !== record.checksum) throw new Error(`Migration ${record.name} changed after it was applied; add a new migration instead`)
@@ -191,12 +205,13 @@ async function transaction<T>(connection: SqlConnection, task: () => Promise<T>)
  * Repetirla no aplica nada.
  *
  * Cada migración aplicada se anota con la suma SHA-256 de su SQL. Una migración aplicada no se
- * cambia ni se borra: añade otra. Como va en una transacción, no puede llevar `BEGIN`, `COMMIT` ni
+ * cambia ni se borra: añade otra. Con `allowNewer` se aceptan además las que aplicó una versión más
+ * nueva de la aplicación. Como va en una transacción, no puede llevar `BEGIN`, `COMMIT` ni
  * `CREATE INDEX CONCURRENTLY`.
  *
  * @param pool De dónde sale la conexión, como un `Pool` de `pg`. Usa un rol con permiso para crear tablas.
  * @param files Las migraciones, por ruta de archivo.
- * @param options La tabla de control.
+ * @param options La tabla de control y si se admiten migraciones más nuevas que los archivos.
  * @returns Las migraciones aplicadas y las que ya lo estaban.
  * @throws {TypeError} Si no hay migraciones, un nombre no es `NNN_nombre.sql`, se repite un número o la tabla no es un identificador.
  * @throws {Error} Si una migración falla, cambió o desapareció después de aplicarse, o es anterior a la última aplicada.
@@ -226,7 +241,7 @@ export async function migrate(pool: SqlPool, files: MigrationFiles, options: Mig
 		await connection.query(`CREATE TABLE IF NOT EXISTS ${table} (version integer PRIMARY KEY, name text NOT NULL, checksum text NOT NULL, applied_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP)`)
 		const { rows } = await connection.query(`SELECT version, name, checksum FROM ${table} ORDER BY version`)
 		const records = rows.map((row): AppliedMigration => ({ version: Number(row.version), name: String(row.name), checksum: String(row.checksum) }))
-		const [next] = pendingMigrations(migrations, records)
+		const [next] = pendingMigrations(migrations, records, options.allowNewer === true)
 		if (!next) return records
 		try {
 			await connection.query(next.sql)
