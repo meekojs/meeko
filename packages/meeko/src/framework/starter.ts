@@ -1,7 +1,62 @@
 import { type PackageManager, packageManagerCommands } from '../package-managers'
+import { starterAppFiles, type StarterFeatures } from './starter-app'
+
+/** Optional packages of the starter, at the version published in npm that the project pins. */
+export const starterPackages = {
+	ui: { name: '@meekojs/ui', version: '5.6.0' },
+	i18n: { name: '@meekojs/i18n', version: '2.7.1' },
+} as const
+
+/** `meeko.config.ts`: the modules of what the project asked for. */
+function configFile({ ui, i18n }: StarterFeatures): string {
+	const modules = [ui ? starterPackages.ui.name : '', i18n ? starterPackages.i18n.name : ''].filter(Boolean)
+	const lines = [
+		// With i18n, each language sets its own.
+		...(i18n ? [] : ["\tdocument: { lang: 'en' },"]),
+		...(modules.length ? [`\tmodules: [${modules.map((name) => `'${name}'`).join(', ')}],`] : []),
+		...(ui ? ['\t// Light and dark, which UITheme changes.', '\ttheme: true,', ...(i18n ? [] : ['\t// The texts of the components: Spanish without it.', "\tui: { locale: 'en' },"])] : []),
+		...(i18n
+			? [
+					'\t// English without a prefix and Spanish under /es, from the same pages. Every text is in app/locales.',
+					'\ti18n: {',
+					"\t\tdefaultLocale: 'en',",
+					"\t\tcatalogs: { en: { common: 'app/locales/en/common.json' }, es: { common: 'app/locales/es/common.json' } },",
+					'\t},',
+				]
+			: []),
+		'\t// CSP, nosniff, Referrer-Policy and the other security headers in production.',
+		"\tserver: { adapter: 'node', secureDefaults: true },",
+	]
+	return `import { defineMeekoConfig } from '@meekojs/meeko/framework'
+
+export default defineMeekoConfig({
+${lines.join('\n')}
+})
+`
+}
+
+/** The rules of the agent guide for what the project asked for. */
+function featureRules({ ui, i18n }: StarterFeatures): string {
+	const rules = [
+		ui ? '- Build the screens with the `UI*` components of `@meekojs/ui`, which need no import. Look for one in `node_modules/@meekojs/ui/catalog.json` before you write your own.\n' : '',
+		i18n ? "- Every visible text is a message of `app/locales/`, with the same keys in every language: `t('key')` of `useI18n()`.\n" : '',
+	]
+	return rules.join('')
+}
+
+/** A test of the Spanish pages, for a project with i18n. */
+const spanishTest = `
+test('the home page is also served in Spanish', async () => {
+	await using app = await startApp()
+
+	const response = await fetch(new URL('/es', app.origin))
+
+	assert.match(await response.text(), /<html[^>]* lang="es"[^]*Tu aplicación está funcionando/)
+})
+`
 
 /** What the texts of the template depend on. */
-export interface StarterOptions {
+export interface StarterOptions extends StarterFeatures {
 	/** Name of the project, as in its `package.json`. */
 	readonly name: string
 	readonly manager: PackageManager
@@ -17,8 +72,9 @@ const delayNotes: Partial<Record<PackageManager['name'], string>> = {
  * Files of the project that `meeko init-framework` and `create-meeko` write, by path. They are text and not a
  * folder because `create-meeko` ships as one file. `package.json` and the supply-chain files are written apart.
  */
-export function starterFiles({ name, manager }: StarterOptions): Readonly<Record<string, string>> {
+export function starterFiles({ name, manager, ...features }: StarterOptions): Readonly<Record<string, string>> {
 	const { install, lockfile, run } = packageManagerCommands(manager)
+	const { i18n } = features
 	return {
 		'.env.example': `# Copy to .env (ignored by git). meeko dev, build, start, preview and check read .env;
 # a variable already set in the environment wins. Every variable Meeko reads starts with MEEKO_.
@@ -60,7 +116,7 @@ A full-stack app made with Meeko (\`@meekojs/meeko\`): \`.meeko\` components, fi
 ## Rules
 
 - \`server/\` never reaches the browser; \`shared/\` does. Secrets come from \`process.env\`, in \`server/\` only.
-- Every API route declares \`auth\` and validates its input with a schema from \`shared/schemas\`.
+${featureRules(features)}- Every API route declares \`auth\` and validates its input with a schema from \`shared/schemas\`.
 - Do not edit \`.meeko/\`: it is generated.
 
 ## Commands
@@ -95,7 +151,7 @@ app/
   error.meeko          the page for a 404 or an error
   components/          components, available everywhere without importing them
   layouts/             what surrounds a page; default.meeko is the usual one
-  pages/               one file per route: pages/about.meeko is /about
+${i18n ? '  locales/             the texts, one folder per language: English at / and Spanish at /es\n' : ''}  pages/               one file per route: pages/about.meeko is /about
   styles/main.css      global styles
 server/
   api/                 API routes: api/hello.get.ts answers GET /api/hello
@@ -116,271 +172,8 @@ The build in \`.meeko/output/node\` runs without the sources. \`.env.example\` l
 
 ${delayNotes[manager.name] ?? ''}\`.github/dependabot.yml\` groups the updates of \`@meekojs/*\`, and \`.github/workflows/supply-chain.yml\` looks for known vulnerabilities. Commit \`${lockfile}\`: the workflow needs it.
 `,
-		'app/app.meeko': `<script lang="ts">
-	// Every page starts from this head; a page replaces what it declares in its own.
-	useSeoMeta({ title: 'Meeko app', description: 'A full-stack app made with Meeko.' })
-	useHead({ link: [{ rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' }] })
-</script>
-
-<template>
-	<MeekoOutlet />
-</template>
-`,
-		'app/components/Counter.meeko': `<script lang="ts">
-	const count = signal(0)
-</script>
-
-<template>
-	<button
-		type="button"
-		on:click="() => count.value++"
-	>
-		Count: {count.value}
-	</button>
-</template>
-`,
-		'app/error.meeko': `<script lang="ts">
-	const props = defineProps<{ status: number; message: string }>()
-
-	const title = computed(() => (props.status === 404 ? 'Page not found' : 'Something went wrong'))
-
-	useHead(() => ({ title: title.value }))
-</script>
-
-<template>
-	<section>
-		<p class="status">Error {props.status}</p>
-		<h1>{title.value}</h1>
-		<p if="props.status === 404">The address may be wrong, or the page may have moved.</p>
-		<p else>Try again in a moment.</p>
-		<p><MeekoLink to="/">Back to the home page</MeekoLink></p>
-	</section>
-</template>
-
-<style scoped>
-	.status {
-		margin: 0;
-		color: var(--muted);
-	}
-</style>
-`,
-		'app/layouts/default.meeko': `<template>
-	<div class="layout">
-		<header><MeekoLink to="/">Meeko app</MeekoLink></header>
-		<main><MeekoOutlet /></main>
-	</div>
-</template>
-
-<style scoped>
-	.layout {
-		max-width: 44rem;
-		margin-inline: auto;
-		padding: 1.5rem 1.25rem 4rem;
-	}
-
-	header {
-		margin-bottom: clamp(3rem, 10vh, 6rem);
-	}
-
-	header a {
-		color: inherit;
-		font-weight: 600;
-		text-decoration: none;
-	}
-</style>
-`,
-		'app/pages/index.meeko': `<script server lang="ts">
-	// Rendered to HTML once, by the build. Without this option, the server renders it on every request.
-	export const route = definePage({ render: 'prerender' })
-</script>
-
-<script lang="ts">
-	const reply = signal('')
-	const pending = signal(false)
-
-	async function askServer() {
-		pending.value = true
-		try {
-			const response = await api.hello.get()
-			const hello = (await response.json()) as Hello
-			reply.value = \`\${hello.message} at \${new Date(hello.time).toLocaleTimeString()}\`
-		} catch {
-			reply.value = 'The server did not answer. Try again.'
-		} finally {
-			pending.value = false
-		}
-	}
-</script>
-
-<template>
-	<h1>Your app is running</h1>
-	<p class="lead">Edit <code>app/pages/index.meeko</code> and save to see the change here.</p>
-
-	<section class="example">
-		<div>
-			<h2>State in the browser</h2>
-			<p>Only the text that reads the signal changes.</p>
-			<code>app/components/Counter.meeko</code>
-		</div>
-		<Counter />
-	</section>
-
-	<section class="example">
-		<div>
-			<h2>Code on the server</h2>
-			<p>The button calls an API route. Its code never reaches the browser.</p>
-			<code>server/api/hello.get.ts</code>
-		</div>
-		<div class="action">
-			<button
-				type="button"
-				bind:disabled="pending.value"
-				on:click="askServer"
-			>
-				Ask the server
-			</button>
-			<p
-				class="reply"
-				role="status"
-			>
-				{reply.value}
-			</p>
-		</div>
-	</section>
-
-	<p class="next">
-		Next: <a href="https://meekojs.com/en/docs">read the documentation</a> or <a href="https://ui.meekojs.com/en">add ready-made components</a>.
-	</p>
-</template>
-
-<style scoped>
-	.lead {
-		margin-bottom: 3rem;
-		color: var(--muted);
-		font-size: 1.125rem;
-	}
-
-	.example {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr) 11rem;
-		align-items: start;
-		gap: 1rem 2rem;
-		border-top: 1px solid var(--line);
-		padding-block: 1.5rem;
-	}
-
-	.example p {
-		margin-block: 0.25rem 0.5rem;
-		color: var(--muted);
-	}
-
-	.action {
-		display: grid;
-	}
-
-	/* The reply has its place from the start, so nothing moves when it arrives. */
-	.example .reply {
-		min-height: 3em;
-		margin-block: 0.5rem 0;
-		font-size: 0.875rem;
-	}
-
-	.next {
-		margin: 0;
-		border-top: 1px solid var(--line);
-		padding-top: 1.5rem;
-	}
-
-	@media (max-width: 36rem) {
-		.example {
-			grid-template-columns: minmax(0, 1fr);
-		}
-	}
-</style>
-`,
-		'app/styles/main.css': `/* Global styles, loaded on every page. The styles of a component go in its own <style scoped>. */
-:root {
-	color-scheme: light dark;
-	--background: light-dark(#ffffff, #131316);
-	--text: light-dark(#1b1b1f, #ededf0);
-	--muted: light-dark(#5c5c66, #a5a5b0);
-	--line: light-dark(#e3e3e8, #2c2c33);
-	--accent: light-dark(#5b3df5, #a897ff);
-	--on-accent: light-dark(#ffffff, #131316);
-	background: var(--background);
-	color: var(--text);
-	font: 100%/1.6 system-ui, sans-serif;
-}
-
-*,
-::before,
-::after {
-	box-sizing: border-box;
-}
-
-body {
-	margin: 0;
-}
-
-h1 {
-	margin: 0 0 0.5rem;
-	font-size: clamp(2rem, 6vw, 2.75rem);
-	line-height: 1.15;
-	letter-spacing: -0.02em;
-	text-wrap: balance;
-}
-
-h2 {
-	margin: 0;
-	font-size: 1.125rem;
-}
-
-a {
-	color: var(--accent);
-	text-underline-offset: 0.2em;
-}
-
-code {
-	font-family: ui-monospace, monospace;
-	font-size: 0.875em;
-	overflow-wrap: anywhere;
-}
-
-button {
-	min-height: 2.75rem;
-	cursor: pointer;
-	border: 0;
-	border-radius: 0.5rem;
-	background: var(--accent);
-	padding: 0.5rem 1rem;
-	color: var(--on-accent);
-	font: inherit;
-	font-weight: 600;
-	font-variant-numeric: tabular-nums;
-}
-
-button:hover {
-	background: color-mix(in oklab, var(--accent), var(--text) 15%);
-}
-
-button:disabled {
-	cursor: progress;
-	opacity: 0.6;
-}
-
-:focus-visible {
-	outline: 2px solid var(--accent);
-	outline-offset: 3px;
-}
-`,
-		'meeko.config.ts': `import { defineMeekoConfig } from '@meekojs/meeko/framework'
-
-export default defineMeekoConfig({
-	document: { lang: 'en' },
-	// CSP, nosniff, Referrer-Policy and the other security headers in production.
-	server: { adapter: 'node', secureDefaults: true },
-})
-`,
+		...starterAppFiles(features),
+		'meeko.config.ts': configFile(features),
 		'public/favicon.svg': `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#5b3df5"/><path d="M8 23V10l8 8 8-8v13" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
 `,
 		'server/api/hello.get.ts': `// GET /api/hello. In the app, call it with api.hello.get().
@@ -420,7 +213,7 @@ test('GET /api/hello greets', async () => {
 	assert.equal(response.status, 200)
 	assert.equal(hello.message, 'Hello from the server')
 })
-`,
+${i18n ? spanishTest : ''}`,
 		'tsconfig.json': `{
 	"compilerOptions": {
 		"target": "ES2022",

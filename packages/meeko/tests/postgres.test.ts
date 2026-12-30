@@ -6,6 +6,7 @@ import test from 'node:test'
 
 import type { TemporarySchemaPool } from '../src/postgres-testing.ts'
 
+import { migrateAnalytics } from '../src/analytics-server.ts'
 import { temporarySchema } from '../src/postgres-testing.ts'
 import { migrate, readMigrations } from '../src/postgres.ts'
 import { tempProject } from './helpers/temp-project.ts'
@@ -24,7 +25,8 @@ function fakePool() {
 	const query = async (text: string, params?: unknown[]) => {
 		calls.push({ text, params })
 		if (!params) {
-			if (!text.startsWith('SELECT')) return (database.exec(text), { rows: [] })
+			// SQLite writes an identity column as its INTEGER PRIMARY KEY and does not parse this clause.
+			if (!text.startsWith('SELECT')) return (database.exec(text.replace('GENERATED ALWAYS AS IDENTITY ', '')), { rows: [] })
 			return { rows: database.prepare(text).all() as Record<string, unknown>[] }
 		}
 		return { rows: database.prepare(text.replaceAll(/::\w+/g, '').replaceAll(/\$(\d+)/g, '?$1')).all(...(params as never[])) as Record<string, unknown>[] }
@@ -86,6 +88,14 @@ test('allowNewer accepts applied migrations newer than the last file, and nothin
 		await assert.rejects(migrate(pool, files, { allowNewer: true }), message, name)
 	}
 	assert.deepEqual(tables(), ['invoices', 'lines', 'meeko_migrations', 'more', 'orders', 'users'])
+})
+
+test('migrateAnalytics starts on the tables that a newer version of Meeko migrated', async () => {
+	const { pool } = fakePool()
+	assert.deepEqual((await migrateAnalytics(pool)).applied, ['001_analytics'])
+	const connection = await pool.connect()
+	await connection.query("INSERT INTO meeko_analytics_migrations (version, name, checksum) VALUES (2, '002_later', 'newer')")
+	assert.deepEqual(await migrateAnalytics(pool), { applied: [], current: ['001_analytics', '002_later'] })
 })
 
 test('allowNewer still applies what is pending', async () => {
