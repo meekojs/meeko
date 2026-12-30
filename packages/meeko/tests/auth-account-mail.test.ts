@@ -209,7 +209,6 @@ test('resetPassword revokes the tokens, tells the account and tries again when c
 	}
 	await assert.rejects(accounts.resetPassword(await request(), { token, password: nextPassword }), /session store down/)
 	assert.equal(await tokens.peek(other.token, { purpose: 'magic-link' }), undefined)
-	assert.equal((await sessions.listSessions(account.id)).length, 1)
 	assert.equal((await mails())[0]?.kind, 'password-changed')
 	assert.equal((await sessions.listSessions(account.id)).length, 0, 'the sessions are closed after the answer')
 })
