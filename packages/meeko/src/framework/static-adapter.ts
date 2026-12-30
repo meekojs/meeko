@@ -23,6 +23,7 @@ import { POWERED_BY_HEADER, POWERED_BY_NAME } from '../shared/powered-by'
 import { discoverAppManifest } from './app-manifest'
 import { discoverConfiguredRouteMiddleware } from './config'
 import { contentTypes } from './content-types'
+import { inlineScriptProblems } from './external-scripts'
 import { importNodeOutput } from './prerender'
 import { declaresPageHeaders } from './routes-discovery'
 import { inlineScriptHashes, inlineStyleHashes } from './script-hashes'
@@ -233,6 +234,15 @@ async function writeNew(target: string, contents: string | Uint8Array, conflict:
 	if (existsSync(target)) throw new Error(conflict)
 	await mkdir(dirname(target), { recursive: true })
 	await writeFile(target, contents)
+}
+
+/** Fails when a page still has a script that `script-src 'self'` blocks, with `server.inlineScripts: false`. */
+async function assertNoInlineScripts(output: string): Promise<void> {
+	const problems: string[] = []
+	for (const file of await htmlFiles(output)) {
+		for (const problem of inlineScriptProblems(await readFile(file, 'utf8'))) problems.push(`${relative(output, file).replaceAll('\\', '/')}: ${problem}`)
+	}
+	if (problems.length) throw new Error(`server.inlineScripts: false no admite JavaScript en línea en las páginas; muévelo a un archivo de public/, a document.head.script o a on: del componente:\n${problems.map((problem) => `- ${problem}`).join('\n')}`)
 }
 
 /** Headers of every response: the one of `poweredBy`, the CSP with the hashes of the pages' inline scripts and styles, then `headers`. */
@@ -448,6 +458,7 @@ export async function writeStaticOutput(options: StaticOutputOptions): Promise<{
 	} finally {
 		await app.close()
 	}
+	if (options.config?.inlineScripts === false) await assertNoInlineScripts(output)
 	const headers = await staticHeaders(output, options.config, options.poweredBy)
 	for (const format of new Set(options.config?.headerFiles ?? [])) {
 		if (format === '_headers') {
