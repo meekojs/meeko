@@ -1,0 +1,238 @@
+import type { InlineConfig, Plugin } from 'vite'
+
+import { randomUUID } from 'node:crypto'
+import { existsSync } from 'node:fs'
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { basename, extname, isAbsolute, join, relative, resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
+
+import type { ResolvedThemeConfig } from '../shared/theme'
+import type { ResolvedModules } from './module-loader'
+
+import { linkComponentSpecifier } from '../autoimports/components'
+import { escapeHtml, serializeJson } from '../core/server'
+import { themeScript } from '../shared/theme'
+import { clientCssOptions } from './build-project'
+import { loadConfiguredModules } from './config'
+import { contentTypes } from './content-types'
+import { dependencyFiles } from './dependency-files'
+import { inlineModuleScript, inlineStylesheet, inlineStylesheetUrls, stylesheetReferences } from './inline-code'
+import { resolvedDocument } from './module-loader'
+import { knownPublicFiles, publicFileContents } from './module-public-files'
+import { prepareProject } from './prepare-project'
+import { globalStylesheetsModule } from './styles'
+import { hasFrameworkTsconfigs, prepareFrameworkTypeDeclarations } from './type-declarations'
+import { withModules } from './vite-config'
+
+/**
+ * Opciones de {@link buildStandalone}.
+ *
+ * @since 2.18.0
+ * @example
+ * ```ts
+ * import type { BuildStandaloneOptions } from "@meekojs/meeko/build";
+ *
+ * const options: BuildStandaloneOptions = { entry: "app/views/Panel.meeko", ui: true };
+ * ```
+ */
+export interface BuildStandaloneOptions {
+	/** El componente `.meeko`, desde `root`. */
+	readonly entry: string
+	/** Carpeta del proyecto; por defecto, la actual. */
+	readonly root?: string
+	/** Props del componente, en JSON. Se pinta con ellas al construir y se hidrata con las mismas. */
+	readonly props?: Readonly<Record<string, unknown>>
+	/**
+	 * Incluye las hojas globales, la de los módulos (como `@meekojs/ui`) y `app/styles/main.css`, y
+	 * aplica `theme` del proyecto. Sus fuentes también van dentro. Por defecto, `false`: sólo los estilos de los componentes.
+	 */
+	readonly ui?: boolean
+	/** `<title>` del documento; por defecto, el nombre del componente. `useHead` no lo cambia. */
+	readonly title?: string
+	/** Reduce el código; por defecto, `true`. */
+	readonly minify?: boolean
+}
+
+/**
+ * Resultado de {@link buildStandalone}.
+ *
+ * @since 2.18.0
+ * @example
+ * ```ts
+ * import type { StandaloneBuild } from "@meekojs/meeko/build";
+ *
+ * const size = ({ html }: StandaloneBuild): number => html.length;
+ * ```
+ */
+export interface StandaloneBuild {
+	/** El documento entero, sin `<script src>` ni `<link>` a otros archivos. */
+	readonly html: string
+}
+
+/** What `@meekojs/meeko/framework` exports that needs the server or the router of the application. */
+const unavailable: ReadonlySet<string> = new Set(['useState', 'useTheme', 'useApi', 'useRpcQuery', 'useApiMutation', 'useRpcMutation', 'useSocket', 'useRoute', 'useNavigation', 'navigate', 'useSearchParam', 'useLinkHref', 'useLayout', 'useAuth', 'invalidate'])
+
+interface ImportNode {
+	readonly type: string
+	readonly source?: { readonly value: unknown }
+	readonly specifiers?: readonly { readonly imported?: { readonly name?: string }; readonly local?: { readonly name: string } }[]
+}
+
+/** Refuses the project's modules that ask for data or navigate: there is no server and no router. */
+function withoutServer(root: string): Plugin {
+	return {
+		name: 'meeko:standalone-boundary',
+		transform: {
+			// After the plugin that compiles `.meeko` files and writes the auto-imports.
+			order: 'post',
+			handler(code, id) {
+				const file = relative(root, id.replace(/\?.*$/, '')).replaceAll('\\', '/')
+				if (!/\.(?:meeko|[cm]?[jt]s)$/.test(file) || isAbsolute(file) || /(?:^|\/)node_modules\/|^\.\.\/|^\.meeko\//.test(file)) return null
+				const refused = new Set<string>()
+				for (const node of (this.parse(code) as unknown as { readonly body: readonly ImportNode[] }).body) {
+					if (node.type !== 'ImportDeclaration') continue
+					const source = String(node.source?.value).replaceAll('\\', '/')
+					const generated = /\/\.meeko\/generated\/clients\.client(?:\.[jt]s)?$/.test(source)
+					for (const { imported, local } of node.specifiers ?? []) {
+						const name = imported?.name ?? '*'
+						// What the compiler imports for a link that the template writes.
+						if (source === linkComponentSpecifier || (name === 'useRoute' && local?.name.startsWith('__meeko'))) refused.add('<MeekoLink>')
+						else if (generated || (source === '@meekojs/meeko/framework' && unavailable.has(name))) refused.add(name)
+					}
+				}
+				if (refused.size) throw new Error(`buildStandalone: ${file} usa ${[...refused].join(', ')}, que necesita el servidor, el router o el estado de la aplicación; pasa los datos por props o por postMessage`)
+				return null
+			},
+		},
+	}
+}
+
+/** Vite leaves an import such as `/logo.png` as the address of the file of `public/`: here it is a file to inline. */
+function publicImports(root: string): Plugin {
+	return {
+		name: 'meeko:standalone-public-imports',
+		enforce: 'pre',
+		resolveId(source) {
+			const [, path, query] = /^(\/[^?]+)(\?.*)?$/.exec(source) ?? []
+			const file = path && join(root, 'public', path)
+			return file && existsSync(file) ? `${file.replaceAll('\\', '/')}${query ?? ''}` : null
+		},
+	}
+}
+
+/** The content of a file of `public/` or of a module as `data:`; `undefined` if nobody has it. */
+async function publicDataUrl(root: string, modules: ResolvedModules, path: string): Promise<string | undefined> {
+	const name = decodeURIComponent(path.slice(1))
+	const contents = modules.publicFiles.get(name)
+	const file = join(root, 'public', name)
+	if (contents === undefined && !existsSync(file)) return undefined
+	const bytes = contents === undefined ? await readFile(file) : await publicFileContents(contents)
+	return `data:${contentTypes[extname(name).toLowerCase()] ?? 'application/octet-stream'};base64,${Buffer.from(bytes).toString('base64')}`
+}
+
+interface ClientOutput {
+	readonly script: string
+	readonly css: string
+}
+
+/** The only script and the styles of a client build; anything else that it wrote or left outside is refused by its name. */
+async function singleOutput(result: unknown, entry: string, dataUrl: (path: string) => Promise<string | undefined>): Promise<ClientOutput> {
+	const { output } = (Array.isArray(result) ? result[0] : result) as { readonly output: readonly { readonly type: string; readonly fileName: string; readonly isEntry?: boolean; readonly code?: string; readonly source?: string | Uint8Array; readonly imports?: readonly string[]; readonly dynamicImports?: readonly string[]; readonly originalFileNames?: readonly string[] }[] }
+	const chunk = output.find((file) => file.type === 'chunk' && file.isEntry)!
+	const sheets = output.filter((file) => file.fileName.endsWith('.css')).map((file) => (typeof file.source === 'string' ? file.source : new TextDecoder().decode(file.source)))
+	const css = await inlineStylesheetUrls(sheets.join('\n'), dataUrl)
+	const outside = [
+		...output.filter((file) => file !== chunk && !file.fileName.endsWith('.css')).map((file) => file.originalFileNames?.[0] ?? file.fileName),
+		// A lazy module of the project is in the same chunk, which then names itself.
+		...[...(chunk.imports ?? []), ...(chunk.dynamicImports ?? [])].filter((name) => name !== chunk.fileName),
+		...stylesheetReferences(css),
+	]
+	if (outside.length) throw new Error(`buildStandalone: ${entry} necesita recursos que no caben en un único archivo HTML:\n${[...new Set(outside)].map((name) => `- ${name}`).join('\n')}`)
+	return { script: chunk.code!, css }
+}
+
+/**
+ * Construye un componente `.meeko` como un único documento HTML: lo pinta con sus props y lleva
+ * dentro los estilos, el código que lo hidrata y sus imágenes y fuentes. Sirve donde la interfaz
+ * viaja como texto, como la vista de una MCP App (`defineMcpResource`) o un `<iframe srcdoc>`.
+ *
+ * El componente no tiene servidor ni router: recibe los datos por props o, ya en el navegador, por
+ * `postMessage`. Una dirección escrita en la plantilla, como `<img src="/logo.png">`, no se toca:
+ * importa el archivo para que vaya dentro. Usa Vite: llámala al construir, no en cada petición.
+ *
+ * @param options Componente, props y estilos.
+ * @returns El documento.
+ * @throws {TypeError} Si las props no son JSON.
+ * @throws {Error} Si no existe el componente, usa algo que necesita la aplicación (`useApi`, `rpc`,
+ * `useState`, `navigate`, `<MeekoLink>`…) o importa algo que no cabe en el archivo, que el mensaje nombra.
+ * @since 2.18.0
+ * @example
+ * ```ts
+ * // scripts/build-views.ts
+ * import { writeFile } from "node:fs/promises";
+ * import { buildStandalone } from "@meekojs/meeko/build";
+ *
+ * const { html } = await buildStandalone({ entry: "app/views/Panel.meeko", props: { demo: true }, ui: true });
+ * await writeFile("server/views/panel.html", html);
+ * ```
+ */
+export async function buildStandalone(options: BuildStandaloneOptions): Promise<StandaloneBuild> {
+	const root = resolve(options.root ?? '.')
+	const file = resolve(root, options.entry)
+	if (!file.endsWith('.meeko') || !existsSync(file)) throw new Error(`buildStandalone: no existe el componente ${options.entry}`)
+	const props = serializeJson(options.props ?? {})
+	const { config, modules } = await loadConfiguredModules(root)
+	const document = resolvedDocument(config, modules)
+	await prepareProject(root)
+	// As `buildProject`: Vite fails on the references of a tsconfig.json whose files nothing has written.
+	if (!(await hasFrameworkTsconfigs(root))) await prepareFrameworkTypeDeclarations(root)
+	// Under .meeko, so that the packages of the project resolve from it.
+	const work = join(root, '.meeko', 'build', `standalone-${randomUUID()}`)
+	await mkdir(work, { recursive: true })
+	try {
+		const component = JSON.stringify(file.replaceAll('\\', '/'))
+		await writeFile(join(work, 'server.js'), `import { renderWithState } from ${component};\nexport const render = (props) => renderWithState(props);\n`, 'utf8')
+		await writeFile(join(work, 'client.js'), `${options.ui ? `import ${JSON.stringify(globalStylesheetsModule)};\n` : ''}import { hydrate } from ${component};\nconst { props, state } = JSON.parse(document.getElementById("meeko-payload").textContent);\nhydrate(document.getElementById("app"), props, state);\n`, 'utf8')
+		const vite = await import('vite')
+		const { meeko } = await import('../vite')
+		const build = (base: InlineConfig): ReturnType<typeof vite.build> => vite.build(withModules(modules, { root, configFile: false, logLevel: 'warn', ...base }, 'build'))
+		const client = await singleOutput(
+			await build({
+				css: clientCssOptions(),
+				plugins: [publicImports(root), meeko(), withoutServer(root), knownPublicFiles(modules)],
+				build: {
+					write: false,
+					copyPublicDir: false,
+					modulePreload: false,
+					cssCodeSplit: false,
+					minify: options.minify !== false,
+					assetsInlineLimit: () => true,
+					rollupOptions: { input: join(work, 'client.js'), output: { codeSplitting: false } },
+				},
+			}),
+			options.entry,
+			(path) => publicDataUrl(root, modules, path),
+		)
+		await build({
+			plugins: [publicImports(root), meeko(), dependencyFiles(root)],
+			ssr: { external: ['@meekojs/meeko'] },
+			build: { ssr: join(work, 'server.js'), outDir: join(work, 'out'), copyPublicDir: false, assetsInlineLimit: () => true, rollupOptions: { output: { entryFileNames: 'index.mjs' } } },
+		})
+		const { render } = (await import(pathToFileURL(join(work, 'out', 'index.mjs')).href)) as { render(props: unknown): { readonly html: string; readonly state: unknown } }
+		const { html, state } = render(JSON.parse(props))
+		const theme = options.ui ? (document?.theme as ResolvedThemeConfig | undefined) : undefined
+		return {
+			html: [
+				`<!doctype html><html${document?.lang ? ` lang="${escapeHtml(document.lang)}"` : ''}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">`,
+				`<title>${escapeHtml(options.title ?? basename(file, '.meeko'))}</title>`,
+				theme ? `<script>${themeScript(theme)}</script>` : '',
+				client.css ? `<style>${inlineStylesheet(client.css)}</style>` : '',
+				`</head><body><div id="app">${html}</div>`,
+				`<script id="meeko-payload" type="application/json">{"props":${props},"state":${serializeJson(state)}}</script>`,
+				`<script type="module">${inlineModuleScript(client.script)}</script></body></html>`,
+			].join(''),
+		}
+	} finally {
+		await rm(work, { recursive: true, force: true })
+	}
+}
