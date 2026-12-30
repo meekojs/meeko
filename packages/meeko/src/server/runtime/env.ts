@@ -76,6 +76,18 @@ export function meekoEnv(env: unknown, name: MeekoEnvName): string | undefined {
 
 const durationUnits: Readonly<Record<string, number>> = { ms: 1, s: 1000, m: 60_000, h: 3_600_000, d: 86_400_000 }
 
+/** Normalizes a configured public origin to `scheme://host[:port]`. */
+export function publicOriginOf(value: string): string {
+	let url: URL
+	try {
+		url = new URL(value)
+	} catch {
+		throw new TypeError(`Invalid publicOrigin: ${value}`)
+	}
+	if (url.protocol !== 'http:' && url.protocol !== 'https:') throw new TypeError('publicOrigin must use HTTP or HTTPS')
+	return url.origin
+}
+
 /**
  * Milliseconds of a duration such as `"500ms"`, `"30s"`, `"5m"`, `"12h"` or `"7d"`, or of a
  * positive integer of milliseconds.
