@@ -215,6 +215,60 @@ const consent = signal<boolean | undefined>(undefined);
 	}
 })
 
+test('bind:indeterminate sets the property of a checkbox, again after the browser clears it, with no attribute', async () => {
+	const selection = `<script lang="ts">
+import { signal } from "@meekojs/meeko";
+const picked = signal(1);
+const every = signal(false);
+</script>
+<template><div><input class="all" type="checkbox" model="every" bind:indeterminate="picked.value === 1" /><p if="picked.value > 1"><input class="late" type="checkbox" bind:indeterminate="picked.value === 2" /></p><button type="button" class="add" on:click="() => picked.value++">add</button></div></template>`
+	const { component, cleanup } = await load({ Selection: selection }, 'Selection')
+	const window = new Window()
+	try {
+		const rendered = component.renderWithState({})
+		assert.doesNotMatch(rendered.html, /indeterminate/)
+		const root = window.document.createElement('main')
+		root.innerHTML = rendered.html
+		const release = component.hydrate(root as unknown as Element, {}, rendered.state)
+		const box = (name: string): HTMLInputElement => root.querySelector(`input.${name}`) as unknown as HTMLInputElement
+		const add = (): void => (root.querySelector('button.add') as unknown as HTMLButtonElement).click()
+		assert.equal(box('all').indeterminate, true)
+		// A press, as the browser does it: it checks the box and clears `indeterminate`, then fires `change`.
+		box('all').checked = true
+		box('all').indeterminate = false
+		fire(window, box('all') as unknown as Element, 'change')
+		assert.equal(box('all').indeterminate, true, 'the value did not change')
+		add()
+		assert.equal(box('all').indeterminate, false)
+		assert.equal(box('late').indeterminate, true, 'a checkbox that the browser mounts')
+		add()
+		assert.equal(box('late').indeterminate, false)
+		release()
+	} finally {
+		await window.happyDOM.abort()
+		await cleanup()
+	}
+})
+
+test('meeko check types bind:indeterminate as a boolean', async () => {
+	const box = (value: string): string => `<script lang="ts">
+import { signal } from "@meekojs/meeko";
+const some = signal(true);
+</script>
+<template><input type="checkbox" bind:indeterminate="${value}" /></template>`
+	const { root, cleanup } = await typeProject({ 'Right.meeko': box('some.value'), 'Wrong.meeko': box('some') })
+	try {
+		const check = async (name: string) => checkSource(await readFile(join(root, name), 'utf8'), join(root, name))
+		assert.deepEqual(await check('Right.meeko'), [])
+		assert.ok(
+			(await check('Wrong.meeko')).some((item) => item.code === 'TS2322'),
+			'a signal without .value is not a boolean',
+		)
+	} finally {
+		await cleanup()
+	}
+})
+
 test("a control edited before hydration keeps the user's value", async () => {
 	const { component, cleanup } = await load({ Controls: controls }, 'Controls')
 	const window = new Window()

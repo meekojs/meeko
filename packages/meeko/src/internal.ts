@@ -9,7 +9,7 @@ export { attributeValue, escapeHtml, rawHtml, renderAttribute, serializeJson, te
 export { checkTrustedHtml, checkTrustedSrcdoc } from './shared/trusted-html'
 export type { TrustedHtmlCheck, UntrustedHtmlMessage, UntrustedSrcdocMessage } from './shared/trusted-html'
 export { describeHydrationError, reportHydrationError } from './app/runtime/hydration-errors'
-export { bindAttribute, bindComponent, bindDynamic, bindElementRef, bindElementTag, bindElementText, bindEvent, bindFor, bindHtml, bindIf, bindModel, bindSnippet, bindSpread, bindText, bindTextContent, componentProps, indexKey, keyToken, releaseAll, renderComponent, renderFor, renderIf, renderSnippet, withStateSnapshot } from './app/runtime/renderer'
+export { bindAttribute, bindComponent, bindDynamic, bindElementRef, bindElementTag, bindElementText, bindEvent, bindFor, bindHtml, bindIf, bindIndeterminate, bindModel, bindSnippet, bindSpread, bindText, bindTextContent, componentProps, indexKey, keyToken, releaseAll, renderComponent, renderFor, renderIf, renderSnippet, withStateSnapshot } from './app/runtime/renderer'
 export type { ComponentModule, ComponentRelease, DomScope, DynamicElement } from './app/runtime/renderer'
 export { withComponentProps } from './app/runtime/resolved-component'
 export { loadComponentModule } from './app/runtime/document-load'

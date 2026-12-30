@@ -1229,6 +1229,26 @@ export function bindAttribute(scope: DomScope, id: number, name: string, read: (
 	}, source)
 }
 
+/**
+ * Conecta `bind:indeterminate` de una casilla. La propiedad no tiene atributo, así que el SSR no la
+ * escribe, y el navegador la quita al pulsar: se vuelve a escribir tras cada `change`, aunque el
+ * valor no cambie.
+ */
+export function bindIndeterminate(scope: DomScope, id: number, read: () => boolean | null | undefined, location: string, source?: EffectSource): () => void {
+	const target = findMarked(scope, id) as HTMLInputElement
+	const write = (): void => {
+		target.indeterminate = Boolean(read())
+	}
+	const stop = bindingEffect(write, source)
+	const report = componentErrorReporter()
+	const listener = (): void => observeCallback(write, report)
+	target.addEventListener('change', listener)
+	return () => {
+		stop()
+		target.removeEventListener('change', listener)
+	}
+}
+
 /** A `textarea` or single `select` whose value the user has not changed yet. */
 function pristineValueControl(target: Element): boolean {
 	if (target.localName === 'textarea') {

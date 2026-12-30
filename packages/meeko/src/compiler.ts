@@ -104,6 +104,8 @@ interface AttributeBinding {
 	 * each one at its own offset (SSR) or also rewrites list locals (hydration).
 	 */
 	build?: (map: (expression: string, offset: number) => string) => string
+	/** `indeterminate` of a checkbox: a DOM property with no attribute, which only the browser writes. */
+	property?: true
 }
 
 interface ConditionBinding {
@@ -1463,6 +1465,10 @@ function renderNodeContent(node: TemplateNode, bindings: TemplateBindings, conte
 			validateExpression(attr.value, context.source, context.filename, offset)
 			const id = mark()
 			excluded.add(name)
+			if (name === 'indeterminate' && htmlTag && tag === 'input' && node.attrs!.some((other) => other.name === 'type' && other.value.toLowerCase() === 'checkbox')) {
+				bindings.attributes.push({ id, name, expression: attr.value, offset, property: true })
+				continue
+			}
 			const fixed = joined.get(name)
 			if (fixed !== undefined) {
 				// The static class or style and this directive write one attribute, in SSR as in the browser.
@@ -2969,12 +2975,12 @@ function hydrationBody(bindings: TemplateBindings, context: TemplateContext, hot
 		const source = hot ? `, { file: ${quote(context.filename)}, line: ${point.line}, column: ${point.column}, expression: ${quote(expression)}, kind: "text" }` : ''
 		statements.push(`__meeko_cleanups.push(__meeko.bindHtml(__scope, ${id}, () => ${arrowExpression(expression, offset)}, ${quote(location)}${source}));`)
 	}
-	for (const { id, name, expression, offset, build } of bindings.attributes) {
+	for (const { id, name, expression, offset, build, property } of bindings.attributes) {
 		const point = locate(context.source, offset)
 		const location = `${basename(context.filename)}:${point.line}:${point.column} (attribute ${name})`
 		const source = hot ? `, { file: ${quote(context.filename)}, line: ${point.line}, column: ${point.column}, expression: ${quote(expression)}, kind: "attribute" }` : ''
 		const value = build ? `(${build((part, partOffset) => mappedExpression(part, partOffset))})` : arrowExpression(expression, offset)
-		statements.push(`__meeko_cleanups.push(__meeko.bindAttribute(__scope, ${id}, ${quote(name)}, () => ${value}, ${quote(location)}${source}));`)
+		statements.push(`__meeko_cleanups.push(__meeko.${property ? `bindIndeterminate(__scope, ${id}` : `bindAttribute(__scope, ${id}, ${quote(name)}`}, () => ${value}, ${quote(location)}${source}));`)
 	}
 	for (const spread of bindings.spreads) {
 		const point = locate(context.source, spread.offset)
