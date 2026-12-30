@@ -14,7 +14,7 @@ import { scanInterpolations } from '../compiler/parser/interpolation'
 import { parseSfc } from '../compiler/parser/sfc'
 import { decodeTemplateExpression, parseTemplate } from '../compiler/parser/template'
 import { isComponentName, isLeaves } from '../compiler/transforms/dynamic-tag'
-import { checkDependency, dependencyScanName, inNodeModules, isExcluded, knownDependency, nestedDependency, packageImport, resolveWithoutOptimizer, runtimeImporter } from './dependency-bundle'
+import { checkDependency, dependencyScanName, inNodeModules, knownDependency, nestedDependency, optimizable, packageImport, resolveWithoutOptimizer, runtimeImport } from './dependency-bundle'
 
 /**
  * The attributes without `:` whose value is an expression, on any tag: `is` belongs to `<component>`
@@ -100,8 +100,7 @@ export interface DependencyScanOptions {
  * A dependency that a package nests in another version than the application is optimized too, under a
  * name of its own.
  *
- * Vite runs the same plugins when it bundles the dependencies; there this one only gives every
- * package the runtime of the application.
+ * Vite runs the same plugins when it bundles the dependencies; there this one does nothing.
  */
 export function dependencyScanPlugin({ root, registry, sourceRoots, environment, virtualModules }: DependencyScanOptions): Rolldown.Plugin {
 	const generated = virtualModules.map((id) => id.replace(/[^\w:-]/g, String.raw`\$&`)).join('|')
@@ -128,19 +127,18 @@ export function dependencyScanPlugin({ root, registry, sourceRoots, environment,
 		resolveId: {
 			// Those modules, any package and any alias.
 			filter: { id: [crawled, packageImport, /^[#~]/] },
-			async handler(id, importer, { kind }) {
+			async handler(id, importer) {
 				const client = environment()
-				if (!importer || !client) return undefined
-				if (!scanning) {
-					const runtime = runtimeImporter(client, id)
-					return runtime ? this.resolve(id, runtime, { kind, skipSelf: true }).catch(() => null) : undefined
-				}
+				if (!scanning || !importer || !client) return undefined
 				const generatedOrComponent = crawled.test(id)
 				// Vite serves what a package or an installed layer imports as it is. The optimizer knows each
 				// dependency by its name alone: the application would get the version that the package nests.
 				if (!generatedOrComponent && inNodeModules.test(importer)) {
+					if (runtimeImport.test(id)) return { id, external: true }
 					if (packageImport.test(id)) packageImports.set(`${dirname(importer)}\0${id}`, { id, importer })
-					return { id, external: true }
+					// Those files import packages too, which may nest others.
+					const file = (await resolveWithoutOptimizer(client, id, importer).catch(() => null))?.id
+					return file !== undefined && optimizable.test(file) ? file : { id, external: true }
 				}
 				// An alias that the scope of the importer does not have is an error (MEEK108, MEEK118).
 				const file = (await resolveWithoutOptimizer(client, id, importer).catch(() => null))?.id
@@ -159,9 +157,8 @@ export function dependencyScanPlugin({ root, registry, sourceRoots, environment,
 			for (const { id, importer } of packageImports.values()) {
 				const applicationFile = applicationFiles.get(id) ?? knownDependency(client, id)?.src
 				const nested = applicationFile && (await nestedDependency(client, id, importer, applicationFile))
-				if (!nested || nested.name === undefined || isExcluded(client, nested.name)) continue
 				// Vite's scan adds to the optimizer what it resolves.
-				if ((await checkDependency(client, nested.name, nested.file)).bundles) await this.resolve(nested.name, importer)
+				if (nested) await this.resolve(nested, importer)
 			}
 		},
 		load: {
