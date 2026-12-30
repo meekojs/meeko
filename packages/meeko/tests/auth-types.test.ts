@@ -302,3 +302,45 @@ test('the error without a MeekoUser declaration asks to declare it', { timeout: 
 	assert.notEqual(result.status, 0)
 	assert.match(result.output, /declare MeekoUser in server\/types\/user\.d\.ts before returning 'name'/)
 })
+
+/** A `SqlSessionStore` counts attempts for `LoginGuard` when the type of its driver says it can. */
+const sqlCounter = `import { SessionManager, SqlSessionStore } from "@meekojs/meeko/server";
+import type { SessionStore, SqlDrivers, SqlSessionDriver } from "@meekojs/meeko/server";
+import { LoginGuard } from "@meekojs/meeko/auth";
+import type { LoginGuardCounter } from "@meekojs/meeko/auth";
+
+declare const driver: SqlSessionDriver;
+declare const counting: SqlSessionDriver & Required<Pick<SqlSessionDriver, "rateLimit">>;
+declare const uncounting: Omit<SqlSessionDriver, "rateLimit">;
+declare const sql: SqlDrivers;
+
+export const guard = new LoginGuard({ counter: new SqlSessionStore(counting) });
+export const builtIn = new LoginGuard({ counter: new SqlSessionStore(sql.sessions) });
+export const literal = new LoginGuard({
+  counter: new SqlSessionStore({ ...uncounting, rateLimit: async (_key, windowMs, now) => ({ count: 1, windowEndsAt: now + windowMs }) }),
+});
+// @ts-expect-error this driver may not count
+export const optional = new LoginGuard({ counter: new SqlSessionStore(driver) });
+// @ts-expect-error and this one cannot
+export const without: LoginGuardCounter = new SqlSessionStore(uncounting);
+
+// SqlSessionStore<Data> keeps working: as a type, with its argument, extended and as a SessionStore.
+interface Data { user: string }
+export const typed: SqlSessionStore<Data> = new SqlSessionStore<Data>(driver);
+export const narrowed: SqlSessionStore<Data> = new SqlSessionStore(counting);
+export const stores: SessionStore<Data>[] = [typed, narrowed, new SqlSessionStore(uncounting), new SqlSessionStore(counting)];
+export const sessions = new SessionManager<Data>({ store: new SqlSessionStore(counting) });
+class AppStore extends SqlSessionStore<Data> {}
+export const extended: SessionStore<Data> = new AppStore(driver);
+void typed.rateLimit?.("key", 1000);
+`
+
+for (const [name, compiler] of [
+	['TypeScript 7', tsc],
+	['TypeScript 6, the editor', tsc6],
+] as const) {
+	test(`${name}: a SqlSessionStore is a LoginGuardCounter only when its driver has rateLimit`, { timeout: 300_000 }, async () => {
+		const result = await check({ 'app.ts': sqlCounter }, compiler)
+		assert.equal(result.status, 0, result.output)
+	})
+}
