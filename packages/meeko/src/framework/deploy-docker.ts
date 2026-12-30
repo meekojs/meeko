@@ -2,11 +2,22 @@ import { existsSync } from 'node:fs'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 
-import { parsePackageManager } from '../package-managers'
-import { checkoutAction, setupNodeAction, setupPnpmAction } from '../supply-chain'
+import { packageManagerCommands, type PackageManagerName, parsePackageManager } from '../package-managers'
+import { checkoutAction, setupBunAction, setupNodeAction, setupPnpmAction } from '../supply-chain'
 
 /** Package managers whose lockfile the generated Dockerfile and workflow know how to install. */
-type DockerPackageManager = 'npm' | 'pnpm'
+type DockerPackageManager = Exclude<PackageManagerName, 'yarn'>
+
+/** Lockfiles that show each manager, in the order that decides when a project has several. */
+const dockerLockfiles: readonly (readonly [DockerPackageManager, string])[] = [
+	['pnpm', 'pnpm-lock.yaml'],
+	['npm', 'package-lock.json'],
+	['bun', 'bun.lock'],
+	['bun', 'bun.lockb'],
+]
+
+/** Version of Bun of the image and the CI when `package.json` does not declare one: the one Meeko is built with. */
+export const dockerBunVersion = '1.5.0'
 
 /** Path of the liveness endpoint the generated `HEALTHCHECK` asks. */
 export const dockerHealthPath = '/healthz'
@@ -16,6 +27,12 @@ const dockerPort = 3000
 
 /** Build argument and variable that carry the commit the image was built from. Not a secret. */
 const commitVariable = 'COMMIT_SHA'
+
+/** Options of {@link writeDockerDeployment}. */
+export interface DockerDeploymentOptions {
+	/** `server.adapter` of the project: with `'bun'` the image runs `.meeko/output/bun` on Bun; otherwise Node serves it. */
+	readonly adapter?: string | undefined
+}
 
 /** Result of {@link writeDockerDeployment}: what it wrote and what it left alone. */
 export interface DockerDeploymentResult {
@@ -29,7 +46,14 @@ export interface DockerDeploymentResult {
 
 interface ProjectFacts {
 	readonly manager: DockerPackageManager
-	readonly hasLockfile: boolean
+	/** Whether the image and the CI install exactly what the lockfile says. */
+	readonly frozen: boolean
+	readonly lockfile: string
+	/** The Bun that `package.json` declares, or {@link dockerBunVersion}. */
+	readonly bunVersion: string
+	readonly declaredBunVersion: boolean
+	/** Whether the image runs the output of the Bun adapter. */
+	readonly bunServer: boolean
 	readonly scripts: ReadonlySet<string>
 	/** Files next to package.json that the dependency install reads. */
 	readonly installFiles: readonly string[]
@@ -44,7 +68,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 /** Reads package.json and the files that decide how the image installs dependencies. */
-async function readProjectFacts(root: string, warnings: string[]): Promise<ProjectFacts> {
+async function readProjectFacts(root: string, options: DockerDeploymentOptions, warnings: string[]): Promise<ProjectFacts> {
 	let manifest: unknown
 	try {
 		manifest = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'))
@@ -59,18 +83,37 @@ async function readProjectFacts(root: string, warnings: string[]): Promise<Proje
 	}
 	const scripts = new Set(isRecord(manifest.scripts) ? Object.keys(manifest.scripts) : [])
 	const has = (file: string): boolean => existsSync(join(root, file))
-	for (const lockfile of ['yarn.lock', 'bun.lock', 'bun.lockb']) {
-		if (has(lockfile)) throw new Error(`El generador de Docker sólo conoce npm y pnpm, y el proyecto tiene ${lockfile}`)
+	const declared = parsePackageManager(manifest.packageManager)
+	const known = declared && declared.name !== 'yarn' ? declared.name : undefined
+	const locked = dockerLockfiles.filter(([, file]) => has(file))
+	const own = locked.find(([name]) => name === known)
+	const manager: DockerPackageManager = own?.[0] ?? locked[0]?.[0] ?? known ?? 'npm'
+	if (has('yarn.lock') && manager !== 'bun') throw new Error('El generador de Docker sólo conoce npm, pnpm y Bun, y el proyecto tiene yarn.lock')
+	const found = locked.find(([name]) => name === manager)?.[1]
+	const lockfile = found ?? packageManagerCommands({ name: manager }).lockfile
+	// Bun is always frozen: a new project has no bun.lock until its first install, and the image must use it.
+	const frozen = found !== undefined || manager === 'bun'
+	if (!found) {
+		warnings.push(manager === 'bun' ? `todavía no existe ${lockfile}: ejecuta bun install y súbelo antes de construir la imagen, que instala exactamente lo que dice` : `No existe ${lockfile}: el Dockerfile instala sin congelar versiones; ejecuta ${manager} install, súbelo y cambia el comando por su forma con lockfile`)
 	}
-	const manager: DockerPackageManager = has('pnpm-lock.yaml') || (!has('package-lock.json') && typeof manifest.packageManager === 'string' && manifest.packageManager.startsWith('pnpm@')) ? 'pnpm' : 'npm'
-	const lockfile = manager === 'pnpm' ? 'pnpm-lock.yaml' : 'package-lock.json'
-	const hasLockfile = has(lockfile)
-	if (!hasLockfile) warnings.push(`No existe ${lockfile}: el Dockerfile instala sin congelar versiones; ejecuta ${manager} install, súbelo y cambia el comando por su forma con lockfile`)
 	if (manager === 'pnpm' && typeof manifest.packageManager !== 'string') warnings.push('package.json no tiene packageManager: corepack no sabrá qué versión de pnpm usar; añádelo (pnpm@x.y.z)')
-	const declared = parsePackageManager(manifest.packageManager)?.name
-	if (declared === 'yarn' || declared === 'bun') warnings.push(`el proyecto usa ${declared}, que el generador de Docker no conoce: la imagen y el CI instalan con npm`)
-	const installFiles = ['package.json', ...(hasLockfile ? [lockfile] : []), ...['pnpm-workspace.yaml', '.npmrc'].filter(has)]
-	return { manager, hasLockfile, scripts, installFiles, migrations: has('migrations'), runtime: has('server/runtime.ts') }
+	if (declared?.name === 'yarn') warnings.push(`el proyecto usa yarn, que el generador de Docker no conoce: la imagen y el CI instalan con ${manager}`)
+	else if (declared && declared.name !== manager) warnings.push(`package.json declara ${declared.name}, pero por su lockfile la imagen y el CI instalan con ${manager}`)
+	const declaredBunVersion = declared?.name === 'bun' && declared.version !== undefined
+	const configFiles = { npm: ['pnpm-workspace.yaml', '.npmrc'], pnpm: ['pnpm-workspace.yaml', '.npmrc'], bun: ['bunfig.toml', '.npmrc'] }[manager]
+	const installFiles = ['package.json', ...(frozen ? [lockfile] : []), ...configFiles.filter(has)]
+	return {
+		manager,
+		frozen,
+		lockfile,
+		bunVersion: (declaredBunVersion && declared.version) || dockerBunVersion,
+		declaredBunVersion,
+		bunServer: options.adapter === 'bun',
+		scripts,
+		installFiles,
+		migrations: has('migrations'),
+		runtime: has('server/runtime.ts'),
+	}
 }
 
 /** Comments a block out, keeping its indentation. */
@@ -81,16 +124,31 @@ function commentOut(block: string): string {
 		.join('\n')
 }
 
-/** Dockerfile of the project: dependencies, build, and a slim runtime with only what `meeko start` reads. */
+/** What each manager needs to install inside the image. */
+const imageInstall: Readonly<Record<DockerPackageManager, { readonly production: string; readonly cache: string; readonly flags: string; readonly base: string; readonly install: string }>> = {
+	npm: { production: ' --omit=dev', cache: '--mount=type=cache,target=/root/.npm ', flags: '', base: '', install: '' },
+	pnpm: {
+		production: ' --prod',
+		cache: '--mount=type=cache,id=pnpm-store,target=/pnpm/store ',
+		flags: ' --store-dir /pnpm/store',
+		base: '# The version of pnpm is the packageManager of package.json.\nENV PNPM_HOME=/pnpm\nENV PATH=$PNPM_HOME:$PATH\nENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0\nRUN corepack enable\n',
+		install: '',
+	},
+	// Bun only installs here; meeko build runs on Node, so the stages copy its binary into the Node image.
+	bun: { production: ' --production', cache: '--mount=type=cache,target=/root/.bun/install/cache ', flags: '', base: '', install: 'COPY --from=bun /usr/local/bin/bun /usr/local/bin/bun\n' },
+}
+
+/** Dockerfile of the project: dependencies, build, and a slim runtime with only what the server reads. */
 function dockerfile(facts: ProjectFacts): string {
-	const pnpm = facts.manager === 'pnpm'
-	const install = pnpm ? (facts.hasLockfile ? 'pnpm install --frozen-lockfile' : 'pnpm install') : facts.hasLockfile ? 'npm ci' : 'npm install'
-	const production = `${install}${pnpm ? ' --prod' : ' --omit=dev'}`
-	const cacheMount = pnpm ? '--mount=type=cache,id=pnpm-store,target=/pnpm/store ' : '--mount=type=cache,target=/root/.npm '
-	const setup = pnpm ? '# The version of pnpm is the packageManager of package.json.\nENV PNPM_HOME=/pnpm\nENV PATH=$PNPM_HOME:$PATH\nENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0\nRUN corepack enable\n' : ''
-	const storeDir = pnpm ? ' --store-dir /pnpm/store' : ''
-	const copyInstallFiles = `COPY ${facts.installFiles.join(' ')} ./`
+	const commands = packageManagerCommands({ name: facts.manager })
+	const tool = imageInstall[facts.manager]
+	const install = facts.frozen ? commands.frozenInstall : commands.install
+	const copyInstallFiles = `${tool.install}COPY ${facts.installFiles.join(' ')} ./`
 	const migrations = facts.migrations ? 'COPY --from=build /app/migrations ./migrations' : '# Copy here what the app reads while it runs and the build output does not have (migrations, templates, data):\n# COPY --from=build /app/migrations ./migrations'
+	const bunImage = facts.manager === 'bun' || facts.bunServer
+	const target = facts.bunServer ? { name: 'Bun', entry: '.meeko/output/bun/index.js' } : { name: 'Node', entry: '.meeko/output/node/index.mjs' }
+	const binary = facts.bunServer ? 'bun' : 'node'
+	const start = facts.bunServer ? `["bun", "${target.entry}"]` : '["node_modules/.bin/meeko", "start", "."]'
 	return `# syntax=docker/dockerfile:1.7
 #
 # Production image written by \`meeko init --deploy docker\`. Build it from the root of the project:
@@ -102,31 +160,31 @@ function dockerfile(facts: ProjectFacts): string {
 # (DATABASE_URL, MEEKO_PUBLIC_ORIGIN, MEEKO_REDIS_URL...) comes in when the container runs.
 
 ARG NODE_IMAGE=node:24-bookworm-slim
-
+${bunImage ? `ARG BUN_IMAGE=oven/bun:${facts.bunVersion}-slim\n` : ''}
 # ---------------------------------------------------------------------------------------------------
-FROM \${NODE_IMAGE} AS base
+${bunImage ? 'FROM ${BUN_IMAGE} AS bun\n' : ''}FROM \${NODE_IMAGE} AS base
 WORKDIR /app
-${setup}
+${tool.base}
 # ---------------------------------------------------------------------------------------------------
 # Every dependency, to build.
 FROM base AS deps
 ${copyInstallFiles}
-RUN ${cacheMount}${install}${storeDir}
+RUN ${tool.cache}${install}${tool.flags}
 
-# Only the production ones, to run: meeko start imports @meekojs/meeko and what the app leaves external.
+# Only the production ones, to run: the server imports @meekojs/meeko and what the app leaves external.
 FROM base AS production-deps
 ${copyInstallFiles}
-RUN ${cacheMount}${production}${storeDir}
+RUN ${tool.cache}${install}${tool.production}${tool.flags}
 
 # ---------------------------------------------------------------------------------------------------
-# meeko build checks the project and writes the output for Node in .meeko/output/node.
+# meeko build checks the project and writes the output for ${target.name} in ${dirname(target.entry)}.
 FROM deps AS build
 COPY . .
-RUN node_modules/.bin/meeko build . && test -f .meeko/output/node/index.mjs
+RUN node_modules/.bin/meeko build . && test -f ${target.entry}
 
 # ---------------------------------------------------------------------------------------------------
-FROM base AS runtime
-ARG ${commitVariable}=unknown
+FROM ${facts.bunServer ? 'bun' : 'base'} AS runtime
+${facts.bunServer ? 'WORKDIR /app\n' : ''}ARG ${commitVariable}=unknown
 ENV NODE_ENV=production \\
 	MEEKO_HOST=0.0.0.0 \\
 	MEEKO_PORT=${dockerPort} \\
@@ -137,14 +195,14 @@ COPY --from=production-deps /app/node_modules ./node_modules
 COPY --from=build /app/package.json ./package.json
 COPY --from=build /app/.meeko/output ./.meeko/output
 ${migrations}
-USER node
+USER ${binary}
 EXPOSE ${dockerPort}
 # ${dockerHealthPath} (server/middleware/00-healthz.ts) answers 200 while the process serves. It asks 127.0.0.1 and not
-# localhost, which can resolve to ::1 while the server listens on IPv4. Node itself asks: nothing else to install.
+# localhost, which can resolve to ::1 while the server listens on IPv4. ${target.name} itself asks: nothing else to install.
 HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=3 \\
-	CMD ["node", "-e", "fetch('http://127.0.0.1:' + (process.env.MEEKO_PORT || ${dockerPort}) + '${dockerHealthPath}').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
-# Exec form: Node is PID 1, gets the SIGTERM of Docker and closes the open connections before it exits.
-CMD ["node_modules/.bin/meeko", "start", "."]
+	CMD ["${binary}", "-e", "fetch('http://127.0.0.1:' + (process.env.MEEKO_PORT || ${dockerPort}) + '${dockerHealthPath}').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+# Exec form: ${target.name} is PID 1, gets the SIGTERM of Docker and closes the open connections before it exits.
+CMD ${start}
 `
 }
 
@@ -180,8 +238,15 @@ export default defineServerMiddleware((request, next) => {
 
 /** CI workflow: the project's own scripts (only those that exist), then the image tagged with the commit. */
 function workflow(facts: ProjectFacts): string {
-	const pnpm = facts.manager === 'pnpm'
-	const run = (script: string): string => (pnpm ? `pnpm run ${script}` : `npm run ${script}`)
+	const { run, exec, frozenInstall, install } = packageManagerCommands({ name: facts.manager })
+	const setup = {
+		npm: '',
+		pnpm: `      - uses: ${setupPnpmAction}\n`,
+		// Without a version in package.json, setup-bun would take the latest one.
+		bun: `      - uses: ${setupBunAction}\n${facts.declaredBunVersion ? '' : `        with:\n          bun-version: ${facts.bunVersion}\n`}`,
+	}[facts.manager]
+	// setup-node has no cache for Bun, and caches the others only with their lockfile.
+	const cache = facts.frozen && facts.manager !== 'bun' ? `          cache: ${facts.manager}\n` : ''
 	const steps = [
 		['Check types and components', 'check'],
 		['Lint', 'lint'],
@@ -191,7 +256,7 @@ function workflow(facts: ProjectFacts): string {
 		.map(([name, script]) => `      - name: ${name}\n        run: ${run(script!)}\n`)
 		.join('')
 		// Static and offline: it fails the job on a high or medium finding.
-		.concat(`      - name: Review the security of the project\n        run: ${pnpm ? 'pnpm exec' : 'npx'} meeko doctor --security\n`)
+		.concat(`      - name: Review the security of the project\n        run: ${exec('meeko doctor --security')}\n`)
 	const smoke = `      # Starts the image and waits until its HEALTHCHECK says it is healthy. If the app needs variables to
       # start (DATABASE_URL, MEEKO_REDIS_URL...), pass them here with \`--env\` from the secrets of the repository.
       - name: Check that it starts
@@ -237,11 +302,11 @@ jobs:
       - uses: ${checkoutAction}
         with:
           persist-credentials: false
-${pnpm ? `      - uses: ${setupPnpmAction}\n` : ''}      - uses: ${setupNodeAction}
+${setup}      - uses: ${setupNodeAction}
         with:
           node-version: '24'
-${facts.hasLockfile ? `          cache: ${facts.manager}\n` : ''}      - name: Install dependencies
-        run: ${facts.hasLockfile ? (pnpm ? 'pnpm install --frozen-lockfile' : 'npm ci') : `${facts.manager} install`}
+${cache}      - name: Install dependencies
+        run: ${facts.frozen ? frozenInstall : install}
 ${steps}
   image:
     name: Image
@@ -281,10 +346,10 @@ ${smokeStep}      - name: Publish to GHCR
  * workflow and the health middleware. A file that already exists is reported and left untouched, so
  * it works for a new project and for one that has been running for a while.
  */
-export async function writeDockerDeployment(directory: string): Promise<DockerDeploymentResult> {
+export async function writeDockerDeployment(directory: string, options: DockerDeploymentOptions = {}): Promise<DockerDeploymentResult> {
 	const root = resolve(directory)
 	const warnings: string[] = []
-	const facts = await readProjectFacts(root, warnings)
+	const facts = await readProjectFacts(root, options, warnings)
 	const files: Readonly<Record<string, string>> = {
 		Dockerfile: dockerfile(facts),
 		'.dockerignore': dockerignore,

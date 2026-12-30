@@ -33,6 +33,8 @@ const routes: AppManifest['routes'] = [
 	{ id: '/plain', file: '/app/pages/plain.meeko', layouts },
 	{ id: '/early', file: '/app/pages/index.meeko', layouts, sidecar: '/early.route.ts', render: 'stream' },
 	{ id: '/broken', file: '/app/pages/index.meeko', layouts: ['/broken.meeko'] },
+	{ id: '/client', file: '/app/pages/index.meeko', layouts, sidecar: '/client.route.ts', render: 'client' },
+	{ id: '/bare', file: '/app/pages/plain.meeko', layouts: [] },
 ]
 const client = clientAssets(viteManifest, entryKey, documentModules(routes, errorPage), importedStyles)
 
@@ -46,30 +48,36 @@ const modules: Record<string, unknown> = {
 	'/app/pages/plain.meeko': page('plain'),
 	'/app/error.meeko': page('error'),
 	'/early.route.ts': { route: { render: 'stream', earlyHead: true, load: fail('broken loader') } },
+	'/client.route.ts': { route: { render: 'client' } },
 	'/broken.meeko': { renderWithState: fail('broken layout') },
 }
 
 const stylesheetsOf = (html: string): string[] => [...html.matchAll(/<link rel="stylesheet" href="([^"]+)">/g)].map((match) => match[1]!)
 
-test('clientAssets lists the stylesheets that each module imports, those of its imports first, without the ones of the entry', () => {
+test('clientAssets lists the stylesheets of each module, those of its imports first, without the ones of the entry, and which ones a script imports', () => {
 	assert.deepEqual(client.css, ['/assets/main-1.css'])
-	const { files, modules: graph } = client.stylesheets!
+	const { files, modules: graph, imported } = client.stylesheets!
 	const urls = Object.fromEntries(Object.entries(graph).map(([module, indices]) => [module, indices.map((index) => files[index])]))
 	assert.deepEqual(urls, {
 		'/app/app.meeko': ['/assets/app-1.css'],
 		'/app/error.meeko': ['/assets/error-1.css'],
-		'/app/pages/index.meeko': ['/assets/chart-1.css', '/assets/index-1.css'],
+		'/app/pages/index.meeko': ['/assets/button-1.css', '/assets/chart-1.css', '/assets/index-1.css'],
+		'/app/pages/plain.meeko': ['/assets/button-1.css'],
 	})
+	assert.deepEqual(imported.map((index) => files[index]).sort(), ['/assets/app-1.css', '/assets/chart-1.css', '/assets/error-1.css', '/assets/index-1.css'])
+	assert.equal(clientAssets(viteManifest, entryKey, documentModules(routes, errorPage)).stylesheets, undefined, 'no script imports a sheet')
 })
 
-for (const { document, path, status, stylesheets } of [
-	{ document: 'a page', path: '/', status: 200, stylesheets: ['app', 'chart', 'index'] },
-	{ document: 'a page whose script imports none', path: '/plain', status: 200, stylesheets: ['app'] },
-	{ document: 'a URL without a route', path: '/nowhere', status: 404, stylesheets: ['app', 'error'] },
+for (const { document, path, status, stylesheets, preloads = [] } of [
+	{ document: 'a page', path: '/', status: 200, stylesheets: ['button', 'chart', 'index', 'app'] },
+	{ document: 'a page whose layout imports the only one', path: '/plain', status: 200, stylesheets: ['button', 'app'] },
+	{ document: 'a client page, whose layouts hydrate first', path: '/client', status: 200, stylesheets: ['app', 'button', 'chart', 'index'] },
+	{ document: 'a page without an imported one', path: '/bare', status: 200, stylesheets: [] },
+	{ document: 'a URL without a route', path: '/nowhere', status: 404, stylesheets: ['error', 'app'] },
 	{ document: 'an error page without its layouts', path: '/broken', status: 500, stylesheets: ['error'] },
-	{ document: 'an error page that completes an early document', path: '/early', status: 200, stylesheets: ['app', 'chart', 'index', 'error'] },
+	{ document: 'an error page that completes an early document', path: '/early', status: 200, stylesheets: ['error', 'app'], preloads: ['button', 'chart', 'index', 'app'] },
 ]) {
-	test(`the document of ${document} links its stylesheets once, between the global one and the <style> tags`, async () => {
+	test(`the document of ${document} links its stylesheets once, after its <style> tags and in the order in which the client loads them`, async () => {
 		const server = await createServerApp({
 			manifest: { version: 1, routes, errorPage, server: { api: [], rpc: [], socket: [] }, routeMiddleware: [], serverMiddleware: [], client },
 			production: true,
@@ -81,8 +89,14 @@ for (const { document, path, status, stylesheets } of [
 			const html = await response.text()
 			assert.equal(response.status, status, html)
 			assert.deepEqual(stylesheetsOf(html), ['/assets/main-1.css', ...stylesheets.map((name) => `/assets/${name}-1.css`)])
-			assert.ok(html.lastIndexOf('<link rel="stylesheet"') < html.indexOf('<style'), html)
-			assert.ok(html.indexOf('<style') < html.indexOf('</head>'), html)
+			const head = html.slice(0, html.indexOf('</head>'))
+			assert.deepEqual(
+				[...head.matchAll(/<link rel="preload" as="style" href="([^"]+)">/g)].map((match) => match[1]),
+				preloads.map((name) => `/assets/${name}-1.css`),
+				'the early start downloads those of the route, which its render links',
+			)
+			if (stylesheets.length) assert.ok(head.lastIndexOf('</style>') < head.indexOf('<link rel="stylesheet"', head.indexOf('main-1.css')), html)
+			assert.equal(stylesheetsOf(html).length, stylesheetsOf(head).length, html)
 		} finally {
 			await server.close()
 		}
