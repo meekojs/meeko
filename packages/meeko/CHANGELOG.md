@@ -1,5 +1,9 @@
 # Cambios de Meeko
 
+## Sin publicar
+
+- **Un plugin añade cabeceras a las peticiones de los clientes generados con `app.requestHeaders(() => ({ … }))`,** por ejemplo para decir qué organización muestra la pantalla. La función se llama en cada petición de `api.*`, `rpc.*`, sus composables y el envío de `useForm`, sólo al origen de la página; si lanza, la petición no se envía ([#1094](https://github.com/meekojs/meeko/issues/1094)).
+
 ## 2.17.0 — 2026-12-29
 
 - **Una pestaña abierta antes de un despliegue ya no pinta los datos de la compilación nueva con su código anterior.** El payload dice de qué compilación es; si al navegar no coincide con la del documento, el destino carga como documento. Un refresco de datos no recarga la página, para no perder lo que alguien tenga a medias. Antes el render podía fallar con `Cannot read properties of undefined` si cambiaba lo que exporta `<script server>` ([#1237](https://github.com/meekojs/meeko/issues/1237)).
