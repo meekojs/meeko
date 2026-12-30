@@ -41,14 +41,16 @@ export function moduleFiles(table: ClientAssets['modulePreload'], modules: reado
 export interface ModulePreloadLinks {
 	readonly entry: readonly string[]
 	readonly route: readonly string[]
+	/** `false` announces `route` with links in the same place instead of a script. */
+	readonly inlineScripts?: boolean
 }
 
 /**
  * The `modulepreload` links of a document: those of the entry and, for a route or the error page,
  * the static imports of its hydration modules from {@link ClientAssets.modulePreload}, without
- * repeating any. Computed once per record.
+ * repeating any. Computed once per record. `inlineScripts` is that of the manifest.
  */
-export function createModulePreload(client: ClientAssets): (record?: RouteRecord | ErrorPageRecord) => ModulePreloadLinks {
+export function createModulePreload(client: ClientAssets, inlineScripts = true): (record?: RouteRecord | ErrorPageRecord) => ModulePreloadLinks {
 	const graph = client.modulePreload
 	const entryOnly: ModulePreloadLinks = { entry: client.preload, route: [] }
 	if (!graph) return () => entryOnly
@@ -58,7 +60,7 @@ export function createModulePreload(client: ClientAssets): (record?: RouteRecord
 		if (!record) return entryOnly
 		let links = cache.get(record)
 		if (!links) {
-			links = { entry: client.preload, route: moduleFiles(graph, hydrationModules(record), entry) }
+			links = { entry: client.preload, route: moduleFiles(graph, hydrationModules(record), entry), ...(inlineScripts ? {} : { inlineScripts }) }
 			cache.set(record, links)
 		}
 		return links
@@ -84,10 +86,12 @@ const preloadAttributes = new WeakMap<readonly string[], string>()
  * client entry; empty without URLs. The parser does not run an inline classic script while a
  * stylesheet of the document is still loading, so the requests start once the CSS has arrived,
  * whatever priorities the server honours, and still before the deferred entry runs and imports the
- * page. If the CSP blocks it, the entry finds the same modules as it imports them.
+ * page. If the CSP blocks it, the entry finds the same modules as it imports them. Without
+ * `inlineScripts`, plain links take its place, which the browser may request before the CSS arrives.
  */
-export function routePreloadScript(urls: readonly string[], nonceAttribute: string): string {
+export function routePreloadScript(urls: readonly string[], nonceAttribute: string, inlineScripts = true): string {
 	if (!urls.length) return ''
+	if (!inlineScripts) return urls.map((href) => `<link rel="modulepreload" fetchpriority="low"${nonceAttribute} href="${escapeHtml(href)}">`).join('')
 	let attribute = preloadAttributes.get(urls)
 	if (attribute === undefined) {
 		attribute = escapeHtml(serializeJson(urls))

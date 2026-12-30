@@ -1,10 +1,12 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { basename, dirname, join, resolve } from 'node:path'
 
+import type { StarterFeatures } from './starter-app'
+
 import { scaffoldDestinationEntries } from '../init'
 import { defaultPackageManager, type PackageManager, packageManagerField, projectPackageManager } from '../package-managers'
 import { writeSupplyChainFiles } from '../supply-chain'
-import { starterFiles } from './starter'
+import { starterFiles, starterPackages } from './starter'
 
 /**
  * The `imports` of the starter's package.json: Node resolves `#shared/`, `#server/` and `#app/`
@@ -21,7 +23,7 @@ function record(value: unknown): value is Record<string, unknown> {
 }
 
 /** Options of {@link initFrameworkProject}. */
-export interface InitFrameworkOptions {
+export interface InitFrameworkOptions extends StarterFeatures {
 	/**
 	 * Version of `@meekojs/meeko` that the project pins. By default, the one of this package; `create-meeko`,
 	 * which bundles this module, passes its own (both are released together).
@@ -72,6 +74,7 @@ export async function initFrameworkProject(directory: string, options: InitFrame
 			throw new Error(`El destino ya define el script ${command}: ${target}`)
 		}
 	const projectName = typeof existing.name === 'string' ? existing.name : name
+	const extras = [options.ui ? starterPackages.ui : undefined, options.i18n ? starterPackages.i18n : undefined].filter((extra) => extra !== undefined)
 	const manifest = {
 		...existing,
 		name: projectName,
@@ -82,7 +85,7 @@ export async function initFrameworkProject(directory: string, options: InitFrame
 		// An entry of the existing package.json wins: the aliases of Meeko then yield to it.
 		imports: { ...subpathImports, ...(record(existing.imports) ? existing.imports : {}) },
 		scripts: { ...scripts, ...optionalScripts, ...oldScripts },
-		dependencies: { ...(existing.dependencies as Record<string, unknown> | undefined), '@meekojs/meeko': version },
+		dependencies: { ...(existing.dependencies as Record<string, unknown> | undefined), '@meekojs/meeko': version, ...Object.fromEntries(extras.map((extra) => [extra.name, extra.version])) },
 		devDependencies: {
 			...(existing.devDependencies as Record<string, unknown> | undefined),
 			'@types/node': '^24.0.0',
@@ -91,12 +94,12 @@ export async function initFrameworkProject(directory: string, options: InitFrame
 		},
 	}
 	await mkdir(target, { recursive: true })
-	for (const [filename, content] of Object.entries(starterFiles({ name: projectName, manager }))) {
+	for (const [filename, content] of Object.entries(starterFiles({ name: projectName, manager, ui: options.ui, i18n: options.i18n }))) {
 		const output = join(target, filename)
 		await mkdir(dirname(output), { recursive: true })
 		await writeFile(output, content, { encoding: 'utf8', flag: 'wx' })
 	}
-	await writeSupplyChainFiles(target, version, entries, manager, { securityReview: true })
+	await writeSupplyChainFiles(target, version, entries, manager, { securityReview: true, pinned: extras.map((extra) => `${extra.name}@${extra.version}`) })
 	await writeFile(join(target, 'package.json'), JSON.stringify(manifest, null, 2) + '\n', {
 		encoding: 'utf8',
 		flag: entries.includes('package.json') ? 'w' : 'wx',
