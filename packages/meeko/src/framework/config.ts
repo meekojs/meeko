@@ -469,9 +469,10 @@ function validateIdleTimeout(adapter: string, timeout: unknown, file: string): v
 /** Checks the options of `server: { adapter: "static" }`. */
 function validateStaticServer(server: Record<string, unknown>, file: string): void {
 	if (server.publicCache !== undefined) throw new TypeError(`${file}: server.publicCache necesita un adaptador con servidor; el adaptador static no escribe cabeceras de caché por archivo (configúralas en el hosting)`)
-	onlyFields(server, ['adapter', 'contentSecurityPolicy', 'headers', 'headerFiles'], `${file}: server (static)`)
+	onlyFields(server, ['adapter', 'contentSecurityPolicy', 'headers', 'headerFiles', 'inlineScripts'], `${file}: server (static)`)
 	validatePolicy(server, file)
 	validateServerHeaders(server, file, false)
+	if (server.inlineScripts !== undefined && typeof server.inlineScripts !== 'boolean') throw new TypeError(`${file}: server.inlineScripts debe ser un booleano`)
 	const files = server.headerFiles
 	if (files !== undefined && (!Array.isArray(files) || files.some((entry) => entry !== '_headers' && entry !== 'nginx'))) {
 		throw new TypeError(`${file}: server.headerFiles debe ser un array con "_headers" y "nginx"`)

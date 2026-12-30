@@ -338,7 +338,7 @@ function documentParts(options: DocumentOptions | undefined, request: Request, n
 	const markup = (value: DocumentMarkup | undefined): string => (typeof value === 'function' ? value({ request, nonce }) : (value ?? ''))
 	const nonceAttribute = nonce ? ` nonce="${escapeHtml(nonce)}"` : ''
 	const links = (preload?.entry ?? []).map((href) => `<link rel="modulepreload"${nonceAttribute} href="${escapeHtml(href)}">`).join('')
-	return { head: markup(options?.head) + stylesheetLinks(stylesheets) + links, bodyEnd: markup(options?.bodyEnd), nonce, nonceAttribute, routePreload: routePreloadScript(preload?.route ?? [], nonceAttribute) }
+	return { head: markup(options?.head) + stylesheetLinks(stylesheets) + links, bodyEnd: markup(options?.bodyEnd), nonce, nonceAttribute, routePreload: routePreloadScript(preload?.route ?? [], nonceAttribute, preload?.inlineScripts) }
 }
 
 /**

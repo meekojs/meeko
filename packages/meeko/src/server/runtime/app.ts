@@ -198,6 +198,12 @@ export interface AppManifest {
 	 * @since 2.18.0
 	 */
 	readonly codeId?: string | undefined
+	/**
+	 * `server.inlineScripts` del adaptador `static`, fijado en el build: con `false`, las páginas no
+	 * llevan ningún script en línea. Sin este campo, sí.
+	 * @since 2.18.0
+	 */
+	readonly inlineScripts?: boolean | undefined
 }
 
 /**
@@ -779,7 +785,7 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 			serverFetch: createLocalServerFetch({ manifest: manifest.server, sessions, load, onError: reportError, publicRateLimit: runtime.publicRateLimit }),
 			onError: reportError,
 			clientEntry: manifest.client.entry,
-			modulePreload: createModulePreload(manifest.client),
+			modulePreload: createModulePreload(manifest.client, manifest.inlineScripts !== false),
 			routeStylesheets: createRouteStylesheets(manifest.client),
 			document,
 			// A `<MeekoTeleport>` without its target fails the render in development.

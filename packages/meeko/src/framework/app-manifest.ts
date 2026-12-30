@@ -43,6 +43,8 @@ export interface BuildAppData {
 	readonly buildId?: string
 	/** Id of the code of the build (see `codeIdentifier`), which the payloads carry. Missing in a build before 2.18. */
 	readonly codeId?: string
+	/** The document whose scripts are files (see `externalizeDocumentScripts`), only with `server.inlineScripts: false`. */
+	readonly scriptless?: { readonly document?: DocumentConfig | undefined }
 }
 
 /** Converts an absolute source file into the project-relative key used by bundles. */
@@ -294,7 +296,7 @@ export async function serverAppSource(projectRoot: string, build: BuildAppData |
 	const client: ClientAssets = build?.client ?? { entry: `/${frameworkClientEntry}`, css: [], preload: [] }
 	const discovered = await discoverAppManifest(projectRoot, client, build?.assets)
 	const { modules, runtime } = discovered
-	const manifest: AppManifest = { ...discovered.manifest, ...(build?.buildId ? { buildId: build.buildId } : {}), ...(build?.codeId ? { codeId: build.codeId } : {}) }
+	const manifest: AppManifest = { ...discovered.manifest, ...(build?.buildId ? { buildId: build.buildId } : {}), ...(build?.codeId ? { codeId: build.codeId } : {}), ...(build?.scriptless ? { ...build.scriptless, inlineScripts: false } : {}) }
 	const entries = modules.map((key) => `  ${JSON.stringify(key)}: () => import(${JSON.stringify(key)})`).join(',\n')
 	const root = resolve(projectRoot)
 	const plugins = pluginRegistrations(

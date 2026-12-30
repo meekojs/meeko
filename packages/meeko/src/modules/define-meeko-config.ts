@@ -296,6 +296,15 @@ export type MeekoServerConfig =
 			 * @since 1.3.0
 			 */
 			readonly headerFiles?: readonly StaticHeaderFile[]
+			/**
+			 * `false` escribe las páginas sin ningún script en línea, para un sitio con `script-src
+			 * 'self'` y sin hashes, como una extensión de Chrome (Manifest V3): el de `theme` y los de
+			 * `document.head.script` van como archivos en `/assets/`, y la precarga de módulos, como
+			 * `<link>`. El build falla si queda otro, como uno de `useHead`, o un atributo `on*`. No
+			 * afecta a `meeko dev`. Por defecto, `true`.
+			 * @since 2.18.0
+			 */
+			readonly inlineScripts?: boolean
 	  }
 
 /**

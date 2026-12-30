@@ -23,11 +23,12 @@ import { codeIdentifier, pendingCodeId } from './code-id'
 import { configuredListen, discoverConfiguredRoutes, loadConfiguredModules, resolveConfigSources } from './config'
 import { configuredContentSecurityPolicy, configuredSite, warnBlockedResources } from './csp-build-warnings'
 import { dependencyFiles } from './dependency-files'
+import { externalizeDocumentScripts } from './external-scripts'
 import { resolvedDocument, resolveSiteOrigin } from './module-loader'
 import { knownPublicFiles, writeModulePublicFiles } from './module-public-files'
 import { prepareProject } from './prepare-project'
 import { prerenderForBuild } from './prerender'
-import { staticClientEntrySource } from './project-templates'
+import { scriptlessClientEntrySource, staticClientEntrySource } from './project-templates'
 import { publicCacheControl } from './public-cache'
 import { discoverErrorPage } from './routes-discovery'
 import { assertNoLegacySessionFile } from './runtime-migration'
@@ -193,9 +194,10 @@ export async function buildProject(projectRoot: string, options: BuildProjectOpt
 	// On a static host navigation reads each page's payload file instead of negotiating Accept. That
 	// entry has its own file: the shared one in .meeko/generated stays the server-negotiating entry.
 	const clientEntry = adapter === 'static' ? staticClientEntry : frameworkClientEntry
+	const scriptless = adapter === 'static' && config.server?.adapter === 'static' && config.server.inlineScripts === false ? externalizeDocumentScripts(resolvedDocument(config, modules)) : undefined
 	if (adapter === 'static') {
 		await mkdir(resolve(root, dirname(staticClientEntry)), { recursive: true })
-		await writeFile(resolve(root, staticClientEntry), staticClientEntrySource, 'utf8')
+		await writeFile(resolve(root, staticClientEntry), scriptless ? scriptlessClientEntrySource(scriptless.document) : staticClientEntrySource, 'utf8')
 	}
 	await modules.callHook('routes:resolved', { routes: await discoverConfiguredRoutes(root) })
 	const vite = await import('vite')
@@ -225,6 +227,10 @@ export async function buildProject(projectRoot: string, options: BuildProjectOpt
 	const clientDirectory = resolve(root, clientOutput)
 	// Module public files join the client build before its asset manifest is computed.
 	await writeModulePublicFiles(clientDirectory, modules)
+	for (const [file, code] of scriptless?.files ?? []) {
+		await mkdir(dirname(join(clientDirectory, file)), { recursive: true })
+		await writeFile(join(clientDirectory, file), code, 'utf8')
+	}
 	const sitemapUrl = siteFiles.sitemap && origin ? new URL('/sitemap.xml', origin).href : undefined
 	if (siteFiles.sitemap && existsSync(join(clientDirectory, 'sitemap.xml'))) {
 		throw new Error('El archivo público sitemap.xml (de public/ o de un módulo) choca con el que genera la opción sitemap de meeko.config.ts; quita uno de los dos')
@@ -256,6 +262,7 @@ export async function buildProject(projectRoot: string, options: BuildProjectOpt
 			node: { host: listen.host ?? '127.0.0.1', port: listen.port ?? 4173, workers: configuredWorkers(config) ?? 1, ...configuredShutdownTimeout(config), ...configuredIdleTimeout(config) },
 			buildId,
 			codeId,
+			...(scriptless ? { scriptless: { ...(scriptless.document ? { document: scriptless.document } : {}) } } : {}),
 		}
 		await mkdir(resolve(root, '.meeko/build'), { recursive: true })
 		await writeFile(resolve(root, buildDataFile), JSON.stringify(data, null, 2) + '\n', 'utf8')

@@ -50,7 +50,7 @@ const urlAttributes = new Set(['href', 'src', 'action', 'formaction', 'xlink:hre
  * Whether a `<script type>` runs (or, like an import map, is checked by `script-src`); a data
  * block such as `application/json` or `application/ld+json` is not.
  */
-function governedByScriptSrc(type: string | undefined): boolean {
+export function governedByScriptSrc(type: string | undefined): boolean {
 	if (type === undefined) return true
 	const value = type.trim().toLowerCase()
 	if (value === '' || scriptBlockTypes.has(value)) return true
