@@ -10,6 +10,7 @@ import type { ClientComponent, ClientRoute } from '../src/app/runtime/client.ts'
 import type * as client_tsTypes from '../src/app/runtime/client.ts'
 import type { RouteRecord } from '../src/app/runtime/router.ts'
 import type * as suspense_tsTypes from '../src/app/runtime/suspense.ts'
+import type { ContextKey } from '../src/core/reactivity.ts'
 import type * as framework_render_tsTypes from '../src/server/runtime/framework-render.ts'
 
 import { createRouteManifest } from '../src/app/runtime/router.ts'
@@ -39,7 +40,7 @@ interface DataServer {
 	csrf: string | undefined
 }
 
-const globals = globalThis as unknown as { meekoData?: DataServer; meekoDataFetch?: typeof fetch; meekoCsrf?: () => string | undefined }
+const globals = globalThis as unknown as { meekoData?: DataServer; meekoDataFetch?: typeof fetch; meekoCsrf?: () => string | undefined; meekoContextKeys?: { name: ContextKey<unknown> }; meekoContextTrace?: string[] }
 
 /** Answers the endpoints of the test application and records every request. */
 function installDataServer(): DataServer {
@@ -145,7 +146,43 @@ const me = await useRpcQuery("auth.me");
 </script>
 <template><p class="me">{me.data.value.name}</p></template>`
 
+/** The contexts of the layouts below, in a module of their own as a project writes them. */
+const contextModule = (runtime: string): string => `import { createContext, inject, provide } from ${runtime};
+const { name, team } = (globalThis.meekoContextKeys ??= { name: createContext("name"), team: createContext("team") });
+export const provideName = (value) => provide(name, value);
+export const useName = () => inject(name);
+export const provideTeam = (value) => provide(team, value);
+export const useTeam = () => inject(team);
+export const trace = globalThis.meekoContextTrace ??= [];
+`
+
+const outletLayout = (setup: string): string => `<script lang="ts">
+import type { Component } from "@meekojs/meeko";
+import { provideName, provideTeam } from "./context.ts";
+const props = defineProps<{ outlet: Component<Record<string, unknown>> }>();
+${setup}
+</script>
+<template><section><component is="props.outlet"></component></section></template>`
+
+/** A page that reads what its layouts provide next to the data it awaits. */
+const contextPage = (read: string, q = 'a'): string => `<script lang="ts">
+import { effect, onCleanup } from "@meekojs/meeko";
+import { trace, useName, useTeam } from "./context.ts";
+import { useApi } from "./data.ts";
+const context = ${read};
+trace.push(context);
+onCleanup(() => { trace.push("cleanup") });
+effect(() => { trace.push("effect") });
+const notes = await useApi("/api/notes", { query: { q: "${q}" } });
+</script>
+<template><p class="context">{context}:{notes.data.value.join(",")}</p></template>`
+
 const pages: Record<string, string> = {
+	'outer.meeko': outletLayout('provideName("Ana");'),
+	'team.meeko': outletLayout('provideTeam("Core");'),
+	'renamed.meeko': outletLayout('provideName("Eva");'),
+	'member.meeko': contextPage('useName() + "/" + useTeam()'),
+	'named.meeko': contextPage('useName()', 'n'),
 	'notes.meeko': notesPage,
 	'composed.meeko': composedPage,
 	'me.meeko': mePage,
@@ -166,6 +203,7 @@ async function loadPages(): Promise<{ modules: Record<string, ClientComponent>; 
 	const directory = await mkdtemp(resolve('.meeko', 'resources-test-'))
 	const runtime = (path: string): string => JSON.stringify(pathToFileURL(resolve(path)).href)
 	await writeFile(join(directory, 'data.ts'), dataModule(runtime('src/framework.ts')))
+	await writeFile(join(directory, 'context.ts'), contextModule(runtime('src/index.ts')))
 	const modules: Record<string, ClientComponent> = {}
 	for (const [file, source] of Object.entries(pages)) {
 		const code = compile(source, join(directory, file))
@@ -198,6 +236,11 @@ const routes: readonly RouteRecord[] = createRouteManifest([
 	{ id: '/limited-cached', file: 'optional-limited.meeko', layouts: [], sidecar: 'cached.route.ts' },
 	{ id: '/mutation', file: 'mutation.meeko', layouts: [] },
 	{ id: '/me', file: 'me.meeko', layouts: [] },
+	{ id: '/team', file: 'home.meeko', layouts: ['outer.meeko', 'team.meeko'], error: 'error.meeko' },
+	{ id: '/team/member', file: 'member.meeko', layouts: ['outer.meeko', 'team.meeko'], error: 'error.meeko' },
+	{ id: '/team/name', file: 'named.meeko', layouts: ['outer.meeko', 'team.meeko'], sidecar: 'client.route.ts', render: 'client', error: 'error.meeko' },
+	{ id: '/renamed', file: 'named.meeko', layouts: ['outer.meeko', 'renamed.meeko'], error: 'error.meeko' },
+	{ id: '/renamed/team', file: 'member.meeko', layouts: ['outer.meeko', 'renamed.meeko'], sidecar: 'client.route.ts', render: 'client', error: 'error.meeko' },
 ])
 
 const sidecars: Record<string, ClientRoute> = {
@@ -442,6 +485,79 @@ test('navigation to an SSR route reuses the data of the server payload', async (
 		await flush()
 		assert.deepEqual(data.calls.splice(0), ['GET /api/notes?q=a', 'POST /_meeko/rpc/users.get {"id":7}', 'GET /api/notes?q=later'])
 		app.dispose()
+		browser.happyDOM.abort()
+	} finally {
+		await cleanup()
+	}
+})
+
+test('a page that awaits data reads on navigation the contexts of the layouts that stay, and none of those that leave', async () => {
+	installDataServer()
+	const { modules, cleanup } = await loadPages()
+	try {
+		const { app, browser, root } = await boot(modules, 'https://example.test/team')
+		assert.equal(await app.navigate('/team/member'), true)
+		assert.equal(text(root, '.context'), 'Ana/Core:a1,a2')
+		assert.equal(await app.navigate('/renamed'), true)
+		assert.equal(text(root, '.context'), 'Eva:n1,n2', 'the nearest layout wins, though only the outer one stayed')
+		assert.equal(await app.navigate('/team'), true)
+		assert.equal(await app.navigate('/renamed/team'), true)
+		assert.equal(text(root, '.error'), '500:Internal Server Error', 'the layout that left provides nothing')
+		app.dispose()
+		browser.happyDOM.abort()
+	} finally {
+		await cleanup()
+	}
+})
+
+test('a kept layout provides its value over the one a plugin gives with the same key', async () => {
+	installDataServer()
+	const { modules, cleanup } = await loadPages()
+	try {
+		const { definePlugin } = await import('../src/app/definitions/define-plugin.ts')
+		const plugin = definePlugin((app) => app.provide(globals.meekoContextKeys!.name, 'Plugin'))
+		const { app, browser } = await boot(modules, 'https://example.test/team', true, [{ plugin }])
+		globals.meekoContextTrace!.length = 0
+		assert.equal(await app.navigate('/team/member'), true)
+		assert.deepEqual(
+			[...new Set(globals.meekoContextTrace)].filter((entry) => entry.includes('/')),
+			['Ana/Core'],
+			'every render of the page, also the one that loads its data, reads the same value',
+		)
+		app.dispose()
+		browser.happyDOM.abort()
+	} finally {
+		await cleanup()
+	}
+})
+
+test('a cancelled navigation leaves nothing of its data pass in the kept layout, and the next one requests its data again', async () => {
+	const data = installDataServer()
+	const trace = (globals.meekoContextTrace ??= [])
+	const { modules, cleanup } = await loadPages()
+	try {
+		const { app, browser, root } = await boot(modules, 'https://example.test/team')
+		trace.length = 0
+		let open = (): void => {}
+		data.gate = new Promise((resolve) => (open = resolve))
+		const cancelled = app.navigate('/team/name')
+		await flush()
+		assert.deepEqual(data.calls.splice(0), ['GET /api/notes?q=n'])
+		assert.equal(await app.navigate('/team', { replace: true }), true)
+		data.gate = undefined
+		open()
+		assert.equal(await cancelled, false)
+		await flush()
+		assert.deepEqual(trace.splice(0), ['Ana', 'cleanup'], 'the pass released what it created and ran no effect')
+		assert.ok(root.querySelector('.home'))
+
+		assert.equal(await app.navigate('/team/name'), true)
+		assert.equal(text(root, '.context'), 'Ana:n1,n2')
+		assert.equal(await app.navigate('/team'), true)
+		assert.equal(await app.navigate('/team/name'), true)
+		assert.deepEqual(data.calls.splice(0), ['GET /api/notes?q=n', 'GET /api/notes?q=n'], 'each navigation loads its data, not what the application cached')
+		app.dispose()
+		assert.equal(trace.filter((entry) => entry === 'Ana').length, trace.filter((entry) => entry === 'cleanup').length)
 		browser.happyDOM.abort()
 	} finally {
 		await cleanup()

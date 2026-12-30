@@ -20,6 +20,7 @@ import type { ModulePreloadLinks } from './module-preload'
 import type { PageMemoryLimits, StoredPage } from './page-memory'
 import type { RequestContext } from './request-context'
 import type { ServerFetch } from './request-context'
+import type { RouteStylesheets } from './route-stylesheets'
 
 import { ResourceScope, withResourceScope } from '../../app/composables/resources/engine'
 import { ERROR_PAGE_TITLE, PageInputError, pageSearchObject, PAYLOAD_VERSION, payloadHead, resolvePageCache, validatePageInputs } from '../../app/definitions/define-page'
@@ -61,6 +62,7 @@ import { isNavigationRequest } from './navigation-request'
 import { PageMemory, sharedPages } from './page-memory'
 import { applyResponseState, responseStateOf, sessionOf, withRequestContext } from './request-context'
 import { requestStore, withRequestStore } from './request-store'
+import { stylesheetLinks } from './route-stylesheets'
 import { lockSessionCookie } from './sessions'
 import { placeTeleports } from './teleports'
 import { addThemeHeaders, pinServerTheme, provideServerTheme, requestTheme } from './theme'
@@ -326,16 +328,17 @@ export interface DocumentOptions {
 
 /**
  * The host's markup of one document, with the nonce of its response (none in a document read by
- * hashes). `head` ends with the entry's `modulepreload` links (with `'strict-dynamic'` only a nonce
+ * hashes). `head` carries the stylesheets of the route after the global ones, so the `<style>` of
+ * the components, which the document writes later, win over both. It ends with the entry's `modulepreload` links (with `'strict-dynamic'` only a nonce
  * lets them load). `routePreload` is the script that announces the modules of the route, which goes
  * right after the client entry, inside what the hashes cover: its requests start once the
  * stylesheets have arrived, so they never take bandwidth from the first paint.
  */
-function documentParts(options: DocumentOptions | undefined, request: Request, nonce: string | undefined, preload?: ModulePreloadLinks): { head: string; bodyEnd: string; nonce: string | undefined; nonceAttribute: string; routePreload: string } {
+function documentParts(options: DocumentOptions | undefined, request: Request, nonce: string | undefined, preload?: ModulePreloadLinks, stylesheets: readonly string[] = []): { head: string; bodyEnd: string; nonce: string | undefined; nonceAttribute: string; routePreload: string } {
 	const markup = (value: DocumentMarkup | undefined): string => (typeof value === 'function' ? value({ request, nonce }) : (value ?? ''))
 	const nonceAttribute = nonce ? ` nonce="${escapeHtml(nonce)}"` : ''
 	const links = (preload?.entry ?? []).map((href) => `<link rel="modulepreload"${nonceAttribute} href="${escapeHtml(href)}">`).join('')
-	return { head: markup(options?.head) + links, bodyEnd: markup(options?.bodyEnd), nonce, nonceAttribute, routePreload: routePreloadScript(preload?.route ?? [], nonceAttribute) }
+	return { head: markup(options?.head) + stylesheetLinks(stylesheets) + links, bodyEnd: markup(options?.bodyEnd), nonce, nonceAttribute, routePreload: routePreloadScript(preload?.route ?? [], nonceAttribute) }
 }
 
 /**
@@ -483,6 +486,8 @@ export interface PageHandlerOptions extends FrameworkHandlerOptions<unknown> {
 	 * modules, from a script after the client entry.
 	 */
 	readonly modulePreload?: (record?: RouteRecord | ErrorPageRecord) => ModulePreloadLinks
+	/** The stylesheets that the scripts of the route or the error page of a document import. */
+	readonly routeStylesheets?: RouteStylesheets
 }
 
 /** A typed sidecar may narrow callback arguments after its schemas validate them. */
@@ -1340,6 +1345,10 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 		let early: EarlyDocument | undefined
 		/** The `<!doctype html><html …><head><meta charset>` that the early start sent. */
 		let earlyOpen = ''
+		/** The stylesheets of the route that the early start already links. */
+		let earlyStylesheets: readonly string[] = []
+		/** The links of `stylesheets` that an error page adds to the head of an early document. */
+		const lateStylesheets = (stylesheets: readonly string[]): string => stylesheetLinks(stylesheets.filter((href) => !earlyStylesheets.includes(href)))
 		/** The `<title>` tags of the host's head, which the early start held back. */
 		let earlyHostTitles = ''
 		let nonce: { readonly value: string | undefined } | undefined
@@ -1434,7 +1443,8 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 					}),
 				)
 			}
-			const host = documentParts(options.document, request, requestNonce(), options.modulePreload?.(record))
+			const stylesheets = options.routeStylesheets?.(record) ?? []
+			const host = documentParts(options.document, request, requestNonce(), options.modulePreload?.(record), stylesheets)
 			const styleTags = documentStyleTags(styles, host.nonceAttribute)
 			const script = options.clientEntry ? `<script type="module"${host.nonceAttribute} src="${escapeHtml(options.clientEntry)}"></script>` : ''
 			const csrfMeta = csrfMetaOf(requestContext)
@@ -1445,7 +1455,7 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 			const rest = `${styleTags}</head>${head.bodyOpen}<div id="app">${placed.app}</div>${placed.body}<script id="meeko-payload" type="application/json">${payload}</script>${script}${host.routePreload}${host.bodyEnd}</body></html>`
 			// The start of an early document already carries `<html>` and the host's head: the error page
 			// completes it, with status 200.
-			if (early) return early.end(`${head.fallback}${NOINDEX_META}${csrfMeta}${head.head}${earlyHostTitles}${rest}`)
+			if (early) return early.end(`${head.fallback}${NOINDEX_META}${csrfMeta}${head.head}${earlyHostTitles}${lateStylesheets(stylesheets)}${rest}`)
 			const document = `${head.prefix}${csrfMeta}${head.head}${host.head}${rest}`
 			return finish(
 				new Response(headRequest ? null : document, {
@@ -1628,7 +1638,8 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 						await sessionOf(requestContext).verify()
 						responseState?.lock('the response of this "stream" page with earlyHead started before its loader; set cookies and headers in a middleware')
 					}
-					const host = documentParts(options.document, request, requestNonce(), options.modulePreload?.(match.route))
+					earlyStylesheets = options.routeStylesheets?.(match.route) ?? []
+					const host = documentParts(options.document, request, requestNonce(), options.modulePreload?.(match.route), earlyStylesheets)
 					// `<html>` from the document configuration and the theme, which the page cannot know yet.
 					const start = headDocument(options.document, host.nonce, undefined, {}, url.pathname, theme)
 					// The entry downloads with the stylesheets; its `<script>` still runs after the payload.
@@ -1794,7 +1805,7 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 				}
 				// A cacheable document is the same for every visitor and every revalidation, so it carries no
 				// nonce: Meeko's CSP allows its inline scripts and styles by their hashes.
-				const host = documentParts(options.document, request, caching ? undefined : requestNonce(), options.modulePreload?.(match.route))
+				const host = documentParts(options.document, request, caching ? undefined : requestNonce(), options.modulePreload?.(match.route), options.routeStylesheets?.(match.route))
 				const documentPolicy = async (html: string): Promise<string | undefined> => {
 					// Without Meeko's CSP, the page's frame-ancestors alone needs no nonce nor hash.
 					if (!caching || !policy) return noncePolicy()
@@ -1985,7 +1996,8 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 						options.document?.config,
 					)
 					// Not hydrated: only the entry's imports, as in every document, and no route preload script.
-					const host = documentParts(options.document, request, requestNonce(), options.modulePreload?.())
+					const stylesheets = options.routeStylesheets?.({ file: errorFile, layouts: [] }) ?? []
+					const host = documentParts(options.document, request, requestNonce(), options.modulePreload?.(), stylesheets)
 					const head = headDocument(options.document, host.nonce, collected, {}, undefined, theme, errorTitleEntry(ERROR_PAGE_TITLE, 0))
 					// The error page is not hydrated, so a missing target only keeps its teleport in place.
 					const placed = documentBody(errorRendered.html, teleports, true)
@@ -1993,7 +2005,7 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 					const styleTags = documentStyleTags([...treeStyles, ...errorStyles], host.nonceAttribute)
 					const rest = `${styleTags}</head>${head.bodyOpen}<div id="app">${placed.app}</div>${placed.body}${host.bodyEnd}</body></html>`
 					// An early document completes its `<head>` with the error page, with status 200.
-					if (early) return early.end(`${head.fallback}${NOINDEX_META}${head.head}${earlyHostTitles}${rest}`)
+					if (early) return early.end(`${head.fallback}${NOINDEX_META}${head.head}${earlyHostTitles}${lateStylesheets(stylesheets)}${rest}`)
 					const document = `${head.prefix}${head.head}${host.head}${rest}`
 					return finish(
 						new Response(request.method === 'HEAD' ? null : document, {

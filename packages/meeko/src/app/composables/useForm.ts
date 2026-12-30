@@ -187,9 +187,21 @@ export interface Form<Values, Result> {
 	 */
 	readonly reset: { (values?: Partial<Values>): void; (event: Event): void }
 	/**
+	 * Vuelve a la referencia de `dirty`: `initial`, o lo último que dejaron `load` o `commit`. Es el
+	 * «Deshacer» de un formulario de edición, donde `reset` desharía también lo ya guardado. Como
+	 * `reset`, borra los errores, `touched` y el estado del último envío, y sirve como handler de
+	 * `reset` en un `<form>` nativo.
+	 *
+	 * @example
+	 * ```html
+	 * <button type="button" bind:disabled="!form.dirty.value" on:click="form.revert">Deshacer</button>
+	 * ```
+	 */
+	readonly revert: (event?: Event) => void
+	/**
 	 * Carga valores en los campos (por ejemplo, un registro para editar). Las claves omitidas
-	 * conservan su valor actual. Los valores cargados son la nueva referencia de `dirty`, pero
-	 * `reset()` siempre vuelve al `initial` declarado. Limpia errores y estado del último envío.
+	 * conservan su valor actual. Los valores cargados son la nueva referencia de `dirty`, a la que
+	 * vuelve `revert`, pero `reset()` siempre vuelve al `initial` declarado. Limpia errores y estado del último envío.
 	 */
 	readonly load: (values: Partial<Values>) => void
 	/**
@@ -1318,15 +1330,18 @@ export function useForm(declared: object): Form<Record<string, unknown>, unknown
 		return outcome.ok ? outcome.result : undefined
 	}
 
-	const reset = (next?: Partial<Record<string, unknown>> | Event): void => {
-		let overrides: Partial<Record<string, unknown>> | undefined = next as Partial<Record<string, unknown>> | undefined
+	/** The values of the argument of `reset` or `revert`, unless it is the event of a handler, which they cancel. */
+	const overridesOf = (next: unknown): Partial<Record<string, unknown>> | undefined => {
 		if (next && typeof next === 'object' && 'preventDefault' in next && typeof next.preventDefault === 'function') {
 			next.preventDefault()
-			overrides = undefined
+			return undefined
 		}
+		return next as Partial<Record<string, unknown>> | undefined
+	}
+
+	/** Puts `restored` in the fields as their new reference, without messages, `touched` or the last submission. */
+	const restore = (restored: Record<string, unknown>): void => {
 		epoch++
-		const restored = copyValues(origin)
-		if (overrides) for (const key of keys) if (Object.hasOwn(overrides, key)) restored[key] = copyValue(overrides[key])
 		serverPaths.clear()
 		changed.clear()
 		blurred.clear()
@@ -1340,14 +1355,27 @@ export function useForm(declared: object): Form<Record<string, unknown>, unknown
 			error.value = null
 			failure.value = null
 			submitted.value = false
-			baseline.value = restored
+			// The reference keeps its own copy: an edit of a value in place never reaches it.
+			baseline.value = copyValues(restored)
 			for (const key of keys) fields[key]!.value = restored[key]
-			// A row of a field array that has no `key` is a new row after a reset.
+			// A row of a field array that has no `key` is a new row after a reset or a revert.
 			for (const hook of arrayHooks) {
 				hook.renew()
 				hook.rebase()
 			}
 		})
+	}
+
+	const reset = (next?: Partial<Record<string, unknown>> | Event): void => {
+		const overrides = overridesOf(next)
+		const restored = copyValues(origin)
+		if (overrides) for (const key of keys) if (Object.hasOwn(overrides, key)) restored[key] = copyValue(overrides[key])
+		restore(restored)
+	}
+
+	const revert = (event?: Event): void => {
+		overridesOf(event)
+		restore(copyValues(untrack(() => baseline.value)))
 	}
 
 	const load = (next: Partial<Record<string, unknown>>): void => {
@@ -1994,7 +2022,7 @@ export function useForm(declared: object): Form<Record<string, unknown>, unknown
 	// A native submission needs the route, the verb and multipart (the server reads it on any `form` route).
 	const attrs = Object.freeze({ ...(options.action === undefined ? {} : { method: 'post' as const, action: options.action, enctype: 'multipart/form-data' as const }), ...(schema ? { novalidate: true as const } : {}) })
 	const formAttrs = computed(() => attrs)
-	const form = { fields, errors, error, failure, pending, submitted, dirty, touched, submitCount, validating, submitting, submit, validate, setErrors, reset, load, trySubmit, commit, field, csrfToken: native.csrfToken, formAttrs } as unknown as Form<Record<string, unknown>, unknown>
+	const form = { fields, errors, error, failure, pending, submitted, dirty, touched, submitCount, validating, submitting, submit, validate, setErrors, reset, revert, load, trySubmit, commit, field, csrfToken: native.csrfToken, formAttrs } as unknown as Form<Record<string, unknown>, unknown>
 	if (flash) {
 		// The native submission was validated by the server, as one with JavaScript is by the browser.
 		submitCount.value = 1

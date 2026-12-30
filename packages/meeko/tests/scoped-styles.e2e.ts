@@ -227,6 +227,9 @@ test('meeko build and start paint scoped styles the same before and after hydrat
 		await stopChild(server?.child)
 	})
 	await writeProject(root)
+	// A page whose script imports a sheet with the specificity of its <style>: the <style> wins if it comes later.
+	await writeFile(join(root, 'app', 'styles', 'theme.css'), '.themed { background-color: rgb(0, 0, 128); color: rgb(1, 1, 1); }\n')
+	await writeFile(join(root, 'app', 'pages', 'themed.meeko'), '<script lang="ts">\nimport "@/styles/theme.css";\n</script>\n<template><section class="themed">Themed</section></template>\n<style>.themed { color: rgb(255, 255, 255); }</style>\n')
 	const port = await freePort()
 	const env = environment(port, await freePort())
 	const build = spawn(process.execPath, [join(repositoryRoot, 'dist', 'cli.js'), 'build', root], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
@@ -263,4 +266,28 @@ test('meeko build and start paint scoped styles the same before and after hydrat
 		first.sheets.join('\n'),
 	)
 	assert.deepEqual(hydrated.sheets.slice(0, first.sheets.length), first.sheets, 'the client only appends stylesheets')
+	// The sheet that a script imports paints the page before any JavaScript, and hydrating does not load it again.
+	const themed = await browser.newPage()
+	const requested: string[] = []
+	themed.on('request', (request) => requested.push(new URL(request.url()).pathname))
+	const colors = (): Promise<{ background: string; color: string; links: string[] }> =>
+		themed.evaluate(() => {
+			const { backgroundColor: background, color } = getComputedStyle(document.querySelector('.themed')!)
+			return { background, color, links: [...document.querySelectorAll('link[rel=stylesheet]')].map((link) => new URL((link as HTMLLinkElement).href).pathname) }
+		})
+	await themed.route('**/*.js', (route) => route.abort())
+	await themed.goto(`http://127.0.0.1:${port}/themed`)
+	const painted = await colors()
+	assert.equal(painted.background, 'rgb(0, 0, 128)')
+	assert.equal(painted.color, 'rgb(255, 255, 255)')
+	await themed.unroute('**/*.js')
+	requested.length = 0
+	await themed.goto(`http://127.0.0.1:${port}/themed`, { waitUntil: 'networkidle' })
+	await themed.waitForFunction(() => performance.getEntriesByName('meeko-hydration').length > 0)
+	const hydratedTheme = await colors()
+	assert.deepEqual({ background: hydratedTheme.background, color: hydratedTheme.color }, { background: painted.background, color: painted.color })
+	assert.deepEqual(hydratedTheme.links.slice(0, painted.links.length), painted.links)
+	const sheets = requested.filter((path) => path.endsWith('.css'))
+	assert.equal(new Set(sheets).size, sheets.length, sheets.join('\n'))
+	assert.equal(new Set(hydratedTheme.links).size, hydratedTheme.links.length, hydratedTheme.links.join('\n'))
 })
