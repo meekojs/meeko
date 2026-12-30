@@ -113,16 +113,35 @@ test('the link uses publicOrigin whatever Host arrives, and goes to the stored a
 	assert.doesNotMatch(JSON.stringify(message), /evil/)
 })
 
-test('a new link stops the previous one, and a link expires', async () => {
+test('asking for another reset leaves the links already sent valid until they expire or one is used', async () => {
 	const service = setup()
 	const { accounts, clock, request } = service
 	await signedUp(service)
+	const page = await request({ method: 'GET' })
+	const expired = await resetToken(service)
+	clock.now += 30 * 60 * 1000 + 1
+	assert.deepEqual(await accounts.resetPassword(await request(), { token: expired, password: nextPassword }), { error: 'invalid-token' })
 	const first = await resetToken(service)
 	const second = await resetToken(service)
-	assert.equal(await accounts.peekPasswordReset(await request({ method: 'GET' }), first), undefined)
-	assert.ok(await accounts.peekPasswordReset(await request({ method: 'GET' }), second))
-	clock.now += 30 * 60 * 1000 + 1
-	assert.deepEqual(await accounts.resetPassword(await request(), { token: second, password: nextPassword }), { error: 'invalid-token' })
+	assert.ok(await accounts.peekPasswordReset(page, second))
+	assert.ok('account' in (await accounts.resetPassword(await request(), { token: first, password: nextPassword })))
+	assert.equal(await accounts.peekPasswordReset(page, second), undefined)
+})
+
+test('nobody can keep the owner of an address from resetting its password by asking for mail in their name', async () => {
+	const service = setup()
+	const { accounts, request, mails } = service
+	await signedUp(service)
+	const attacker = () => request({ address: '198.51.100.66' })
+	const email = 'ada@example.com'
+	for (let index = 0; index < 4; index++) assert.deepEqual(await accounts.register(await attacker(), { email, password: goodPassword }), { error: 'email-taken' })
+	await expectApiError(accounts.register(await attacker(), { email, password: goodPassword }), 429, 'RATE_LIMITED')
+	// The sign-ups spent only their own count.
+	const token = await resetToken(service)
+	for (let index = 0; index < 4; index++) await accounts.requestPasswordReset(await attacker(), { email })
+	await expectApiError(accounts.requestPasswordReset(await attacker(), { email }), 429, 'RATE_LIMITED')
+	await mails()
+	assert.ok('account' in (await accounts.resetPassword(await request(), { token, password: nextPassword })), 'the link of the owner still works')
 })
 
 test('a GET never spends a link: peek leaves it valid and hides its address, and the redemptions refuse it', async () => {
@@ -136,7 +155,7 @@ test('a GET never spends a link: peek leaves it valid and hides its address, and
 	assert.equal(page.responseHeaders.get('cache-control'), 'no-store')
 	for (const method of ['GET', 'HEAD']) {
 		await expectApiError(accounts.resetPassword(await request({ method }), { token, password: nextPassword }), 405, 'METHOD_NOT_ALLOWED')
-		await expectApiError(accounts.verifyEmail(await request({ method }), { token: tokenOf(verification) }), 405, 'METHOD_NOT_ALLOWED')
+		await expectApiError(accounts.verifyEmail(await request({ method }), { token: tokenOf(verification), password: goodPassword }), 405, 'METHOD_NOT_ALLOWED')
 	}
 	assert.ok('account' in (await accounts.resetPassword(await request(), { token, password: nextPassword })))
 })
@@ -177,18 +196,22 @@ test('resetPassword in a browser with a session of the account closes that one t
 	assert.equal((await sessions.listSessions(account.id)).length, 0)
 })
 
-test('resetPassword still revokes the tokens and tells the account when closing the sessions fails', async () => {
+test('resetPassword revokes the tokens, tells the account and tries again when closing the sessions fails', async () => {
 	const service = setup()
 	const { accounts, sessions, tokens, request, mails } = service
 	const { account } = await signedUp(service)
 	const other = await tokens.issue({ purpose: 'magic-link', subject: account.id })
 	const token = await resetToken(service)
+	const revoke = sessions.revokeSubject.bind(sessions)
 	sessions.revokeSubject = async () => {
+		sessions.revokeSubject = revoke
 		throw new Error('session store down')
 	}
 	await assert.rejects(accounts.resetPassword(await request(), { token, password: nextPassword }), /session store down/)
 	assert.equal(await tokens.peek(other.token, { purpose: 'magic-link' }), undefined)
+	assert.equal((await sessions.listSessions(account.id)).length, 1)
 	assert.equal((await mails())[0]?.kind, 'password-changed')
+	assert.equal((await sessions.listSessions(account.id)).length, 0, 'the sessions are closed after the answer')
 })
 
 test('of two simultaneous resets with the same link, one wins', async () => {
@@ -224,7 +247,7 @@ for (const { name, change } of [
 		const token = await resetToken(service)
 		await change(service, account.id)
 		assert.deepEqual(await accounts.resetPassword(await request(), { token, password: nextPassword }), { error: 'invalid-token' })
-		assert.deepEqual(await accounts.verifyEmail(await request(), { token: tokenOf(verification) }), { error: 'invalid-token' })
+		assert.deepEqual(await accounts.verifyEmail(await request(), { token: tokenOf(verification), password: goodPassword }), { error: 'invalid-token' })
 	})
 }
 
@@ -235,8 +258,8 @@ test('a link of one flow does not work in the other, and nothing is hashed witho
 	const hashed = passwords.calls.hash
 	for (const token of [tokenOf(verification), 'A'.repeat(43), '', 7 as unknown as string]) assert.deepEqual(await accounts.resetPassword(await request(), { token, password: nextPassword }), { error: 'invalid-token' })
 	assert.equal(passwords.calls.hash, hashed)
-	assert.deepEqual(await accounts.verifyEmail(await request(), { token: await resetToken(service) }), { error: 'invalid-token' })
-	assert.ok('account' in (await accounts.verifyEmail(await request(), { token: tokenOf(verification) })), 'and it was not spent')
+	assert.deepEqual(await accounts.verifyEmail(await request(), { token: await resetToken(service), password: goodPassword }), { error: 'invalid-token' })
+	assert.ok('account' in (await accounts.verifyEmail(await request(), { token: tokenOf(verification), password: goodPassword })), 'and it was not spent')
 })
 
 test('the address is verified with the link of the sign-up or with one that the session asks for', async () => {
@@ -248,31 +271,104 @@ test('the address is verified with the link of the sign-up or with one that the 
 	await expectApiError(accounts.requestEmailVerification(await request()), 401, 'UNAUTHENTICATED')
 	assert.deepEqual(await accounts.requestEmailVerification(await request({ cookie })), { requested: true })
 	const token = tokenOf((await mails())[0])
-	assert.deepEqual(await accounts.verifyEmail(await request(), { token: tokenOf(verification) }), { error: 'invalid-token' }, 'the new link stops the first one')
-	const context = await request()
-	assert.ok('account' in (await accounts.verifyEmail(context, { token })))
-	assert.equal(context.session.current, undefined, 'it does not sign in')
+	assert.deepEqual(await accounts.verifyEmail(await request(), { token: tokenOf(verification), password: goodPassword }), { error: 'invalid-token' }, 'the new link stops the first one')
+	const context = await request({ cookie })
+	assert.ok('account' in (await accounts.verifyEmail(context, { token, password: goodPassword })))
 	assert.ok((await store.findById(account.id))?.emailVerifiedAt)
-	assert.deepEqual(await accounts.requestEmailVerification(await request({ cookie })), { error: 'already-verified' })
+	assert.deepEqual(await accounts.requestEmailVerification(context), { error: 'already-verified' })
 	assert.deepEqual(await mails(), [])
 })
 
-test('requireVerifiedEmail refuses to sign in until the address is verified, and only who knows the password learns it', async () => {
+test('requireVerifiedEmail: signing up and then signing in does not tell whether the address was free', async () => {
+	const { accounts, store, passwords, request, mails } = setupVerified()
+	await store.create({ email: 'taken@example.com', passwordHash: `v2:${goodPassword}`, emailVerifiedAt: 1 })
+	const outcomes: unknown[] = []
+	for (const email of ['taken@example.com', 'free@example.com']) {
+		const context = await request()
+		const signUp = await accounts.register(context, { email, password: nextPassword })
+		await mails()
+		passwords.calls.verify.length = 0
+		const signIn = await expectApiError(accounts.login(context, { email, password: nextPassword }), 401, 'INVALID_CREDENTIALS')
+		outcomes.push({ signUp, message: signIn.message, verifications: passwords.calls.verify.length, mails: (await mails()).length, session: context.session.current })
+	}
+	assert.deepEqual(outcomes[0], outcomes[1])
+	assert.deepEqual(outcomes[0], { signUp: { pending: true }, message: 'INVALID_CREDENTIALS', verifications: 1, mails: 0, session: undefined })
+})
+
+test('requireVerifiedEmail: signing up again sends another link, and verifying opens the account', async () => {
 	const { accounts, request, mails } = setupVerified()
 	const input = { email: 'ada@example.com', password: goodPassword }
-	const signUp = await request()
-	assert.deepEqual(await accounts.register(signUp, input), { pending: true })
-	assert.equal(signUp.session.current, undefined)
-	await mails()
-	await expectApiError(accounts.login(await request(), { ...input, password: 'wrong password 123' }), 401, 'INVALID_CREDENTIALS')
-	assert.deepEqual(await mails(), [])
-	const context = await request()
-	await expectApiError(accounts.login(context, input), 403, 'EMAIL_NOT_VERIFIED')
-	assert.equal(context.session.current, undefined)
+	await accounts.register(await request(), input)
+	const [first] = await mails()
+	assert.deepEqual(await accounts.register(await request(), input), { pending: true })
 	const [again] = await mails()
-	assert.equal(again?.kind, 'verify-email', 'the sign-in sends another link')
-	assert.ok('account' in (await accounts.verifyEmail(await request(), { token: tokenOf(again) })))
+	assert.equal(again?.kind, 'verify-email')
+	assert.deepEqual(await accounts.verifyEmail(await request(), { token: tokenOf(first), password: goodPassword }), { error: 'invalid-token' })
+	assert.ok('account' in (await accounts.verifyEmail(await request(), { token: tokenOf(again), password: goodPassword })))
 	assert.ok('account' in (await accounts.login(await request(), input)))
+})
+
+test('whoever signed up first with the address of another person does not get an account verified by them', async () => {
+	const service = setupVerified()
+	const { accounts, store, request, mails } = service
+	const email = 'ada@example.com'
+	const attacker = { email, password: 'password of the attacker' }
+	await accounts.register(await request({ address: '198.51.100.66' }), attacker)
+	await mails()
+	// The owner signs up later and opens the link that they asked for, with the password they chose.
+	await accounts.register(await request(), { email, password: goodPassword })
+	const token = tokenOf((await mails())[0])
+	await expectApiError(accounts.verifyEmail(await request(), { token, password: goodPassword }), 401, 'INVALID_CREDENTIALS')
+	assert.equal((await store.findByEmail(email))?.emailVerifiedAt, null)
+	await expectApiError(accounts.login(await request({ address: '198.51.100.66' }), attacker), 401, 'INVALID_CREDENTIALS')
+	// Resetting it is the way in, and it leaves the attacker out.
+	assert.ok('account' in (await accounts.resetPassword(await request(), { token: await resetToken(service), password: nextPassword })))
+	await expectApiError(accounts.login(await request({ address: '198.51.100.67' }), attacker), 401, 'INVALID_CREDENTIALS')
+	assert.ok('account' in (await accounts.login(await request(), { email, password: nextPassword })))
+})
+
+test('verifyEmail asks for the password also with a session, limits the attempts and does not spend the link on a wrong one', async () => {
+	const service = setup()
+	const { accounts, store, passwords, request } = service
+	const { account, cookie, verification } = await signedUp(service)
+	const token = tokenOf(verification)
+	for (const password of ['wrong password 123', undefined as unknown as string, 'x'.repeat(5000)]) await expectApiError(accounts.verifyEmail(await request({ cookie }), { token, password }), 401, 'INVALID_CREDENTIALS')
+	await expectApiError(accounts.verifyEmail(await request({ cookie }), { token, password: goodPassword }), 429, 'RATE_LIMITED')
+	assert.equal((await store.findById(account.id))?.emailVerifiedAt, null)
+	passwords.calls.verify.length = 0
+	assert.deepEqual(await accounts.verifyEmail(await request(), { token: 'A'.repeat(43), password: goodPassword }), { error: 'invalid-token' })
+	assert.equal(passwords.calls.verify.length, 0, 'nothing is checked without a valid link')
+	assert.ok('account' in (await accounts.verifyEmail(await request({ address: '192.0.2.1' }), { token, password: goodPassword })))
+})
+
+for (const { name, own } of [
+	{ name: 'the other sessions, and keeps the one of the request', own: true },
+	{ name: 'every session when the request has none', own: false },
+]) {
+	test(`verifyEmail closes ${name}`, async () => {
+		const service = setup()
+		const { accounts, sessions, request } = service
+		const { account, cookie, verification } = await signedUp(service)
+		await accounts.login(await request(), { email: 'ada@example.com', password: goodPassword })
+		const context = await request(own ? { cookie } : {})
+		assert.ok('account' in (await accounts.verifyEmail(context, { token: tokenOf(verification), password: goodPassword })))
+		assert.equal((await sessions.listSessions(account.id)).length, own ? 1 : 0)
+		assert.equal(context.session.current?.subject, own ? account.id : undefined)
+	})
+}
+
+test('verifyEmail does not verify an account whose password changes while it is checked', async () => {
+	const service = setup()
+	const { accounts, store, passwords, request } = service
+	const { account, verification } = await signedUp(service)
+	const verify = passwords.verify
+	passwords.verify = async (password, hash) => {
+		const valid = await verify(password, hash)
+		await store.update(account.id, { passwordHash: 'v2:another long password' })
+		return valid
+	}
+	await expectApiError(accounts.verifyEmail(await request(), { token: tokenOf(verification), password: goodPassword }), 409, 'CONFLICT')
+	assert.equal((await store.findById(account.id))?.emailVerifiedAt, null)
 })
 
 test('requireVerifiedEmail: a reset proves the address, so it also opens the account', async () => {
@@ -309,13 +405,9 @@ test('mail requests are limited by address from any client and by client, whethe
 	const service = setup({ mailRateLimit: { perEmail: 2, perClient: 4 } })
 	const { accounts, request, mails } = service
 	await signedUp(service)
-	// The sign-up was the first request of its address; nobody@ starts from zero.
-	for (const { email, allowed } of [
-		{ email: 'ada@example.com', allowed: 1 },
-		{ email: 'nobody@example.com', allowed: 2 },
-	]) {
+	for (const email of ['ada@example.com', 'nobody@example.com']) {
 		const from = (client: number) => request({ address: `198.51.100.${email.length + client * 50}` })
-		for (let client = 0; client < allowed; client++) assert.deepEqual(await accounts.requestPasswordReset(await from(client), { email: email.toUpperCase() }), { requested: true })
+		for (let client = 0; client < 2; client++) assert.deepEqual(await accounts.requestPasswordReset(await from(client), { email: email.toUpperCase() }), { requested: true })
 		const context = await from(3)
 		await expectApiError(accounts.requestPasswordReset(context, { email }), 429, 'RATE_LIMITED')
 		assert.ok(Number(context.responseHeaders.get('retry-after')) > 0)
@@ -325,15 +417,6 @@ test('mail requests are limited by address from any client and by client, whethe
 	await expectApiError(flood(4), 429, 'RATE_LIMITED')
 	await expectApiError(accounts.register(await request({ address: '192.0.2.99' }), { email: 'new@example.com', password: goodPassword }), 429, 'RATE_LIMITED')
 	await mails()
-})
-
-test('signing in without a verified address does not send more links than the limit', async () => {
-	const { accounts, request, mails } = setupVerified({ mailRateLimit: { perEmail: 2 } })
-	const input = { email: 'ada@example.com', password: goodPassword }
-	await accounts.register(await request(), input)
-	assert.equal((await mails()).length, 1)
-	for (let attempt = 0; attempt < 3; attempt++) await expectApiError(accounts.login(await request(), input), 403, 'EMAIL_NOT_VERIFIED')
-	assert.equal((await mails()).length, 1)
 })
 
 test('changePassword tells the account by mail', async () => {
@@ -387,24 +470,33 @@ test('the texts follow the language of the request', async () => {
 	}
 })
 
-test('a failure of the provider reaches the background work without the address or the token', async () => {
+test('a failure of the provider says its kind and code, and nothing that the provider wrote', async () => {
 	let url = ''
-	const { accounts, store, request, work } = setup({
-		mail: async (message) => {
-			url = message.url ?? url
-			throw Object.assign(new Error(`550 rejected ${message.to}: ${message.text}`), { request: message })
-		},
-	})
-	await store.create({ email: 'ada@example.com', passwordHash: `v2:${goodPassword}` })
-	assert.deepEqual(await accounts.requestPasswordReset(await request(), { email: 'ada@example.com' }), { requested: true })
-	const [result] = await Promise.allSettled(work)
-	assert.ok(result?.status === 'rejected')
-	const error = result.reason as Error
-	assert.match(error.message, /password-reset.*550 rejected/)
-	const written = JSON.stringify(error, Object.getOwnPropertyNames(error))
-	assert.ok(!written.includes(new URL(url).searchParams.get('token')!))
-	assert.ok(!written.includes('ada@example.com'))
-	assert.equal(error.cause, undefined)
+	const encodings = (text: string) => [text, encodeURIComponent(text), Buffer.from(text).toString('base64'), Buffer.from(text).toString('hex')]
+	for (const { code, shown } of [
+		{ code: 'ECONNREFUSED', shown: / \(ECONNREFUSED\)$/ },
+		{ code: 550, shown: / \(550\)$/ },
+		{ code: 'the token', shown: /RangeError$/ },
+	]) {
+		const { accounts, store, request, work } = setup({
+			mail: async (message) => {
+				url = message.url!
+				const token = new URL(url).searchParams.get('token')!
+				const written = [token, message.to].flatMap(encodings).join(' ')
+				throw Object.assign(new RangeError(`rejected ${written}`), { request: message, code: code === 'the token' ? token : code })
+			},
+		})
+		await store.create({ email: 'ada@example.com', passwordHash: `v2:${goodPassword}` })
+		assert.deepEqual(await accounts.requestPasswordReset(await request(), { email: 'ada@example.com' }), { requested: true })
+		const [result] = await Promise.allSettled(work)
+		assert.ok(result?.status === 'rejected')
+		const error = result.reason as Error
+		assert.match(error.message, /"password-reset".*RangeError/)
+		assert.match(error.message, shown)
+		const written = JSON.stringify(error, Object.getOwnPropertyNames(error))
+		for (const secret of [new URL(url).searchParams.get('token')!, 'ada@example.com'].flatMap(encodings)) assert.ok(!written.includes(secret))
+		assert.equal(error.cause, undefined)
+	}
 })
 
 test('the mail options are checked when the service is built', () => {

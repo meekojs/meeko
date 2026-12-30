@@ -9,8 +9,9 @@ import { publicAccount } from './account-store'
 
 const minuteMs = 60 * 1000
 const hourMs = 60 * minuteMs
-/** The longest a failure of the mail provider may be once its secrets are removed. */
-const maxFailureLength = 500
+/** An error name or code too short and too plain to hold a token or an address, encoded or not. */
+const errorNamePattern = /^[A-Za-z]{1,32}$/
+const errorCodePattern = /^[A-Z][A-Z_]{0,31}$/
 // Control characters, line separators included: a subject is one header line.
 const controlCharacters = /[\p{Cc}\u2028\u2029]+/gu
 
@@ -222,7 +223,7 @@ const defaultTexts: Readonly<Record<'es' | 'en', Readonly<Record<AccountMailKind
 	es: {
 		'verify-email': ({ appName, email, url, duration }) => ({
 			subject: `Verifica tu correo en ${appName}`,
-			text: `Confirma que ${email} es tu correo para usarlo en ${appName}:\n\n${url}\n\nEl enlace vale una sola vez y caduca en ${duration}.\n\nSi no creaste esta cuenta, no abras el enlace e ignora este correo.`,
+			text: `Confirma que ${email} es tu correo para usarlo en ${appName}:\n\n${url}\n\nEl enlace vale una sola vez y caduca en ${duration}. Te pediremos la contraseña de la cuenta: si no la conoces, restablécela.\n\nSi no creaste esta cuenta, ignora este correo.`,
 		}),
 		'password-reset': ({ appName, email, url, duration }) => ({
 			subject: `Restablece tu contraseña de ${appName}`,
@@ -240,7 +241,7 @@ const defaultTexts: Readonly<Record<'es' | 'en', Readonly<Record<AccountMailKind
 	en: {
 		'verify-email': ({ appName, email, url, duration }) => ({
 			subject: `Verify your email for ${appName}`,
-			text: `Confirm that ${email} is your address to use it in ${appName}:\n\n${url}\n\nThe link works once and expires in ${duration}.\n\nIf you did not create this account, do not open the link and ignore this email.`,
+			text: `Confirm that ${email} is your address to use it in ${appName}:\n\n${url}\n\nThe link works once and expires in ${duration}. We will ask for the password of the account: if you do not know it, reset it.\n\nIf you did not create this account, ignore this email.`,
 		}),
 		'password-reset': ({ appName, email, url, duration }) => ({
 			subject: `Reset your ${appName} password`,
@@ -275,14 +276,24 @@ function linkPage(path: unknown, origin: string, label: string): string {
 	return url.href
 }
 
+/** The code that a mail client puts in its error, such as `ECONNREFUSED` or `550`, when it is one. */
+function failureCode(error: object): string | undefined {
+	const { code, status } = error as { readonly code?: unknown; readonly status?: unknown }
+	for (const value of [code, status]) {
+		if (typeof value === 'number' && Number.isInteger(value) && value >= 100 && value <= 99_999) return String(value)
+		if (typeof value === 'string' && errorCodePattern.test(value)) return value
+	}
+	return undefined
+}
+
 /**
- * What went wrong, without the address, the token or the original error: mail clients hang the whole
- * request from their errors, and a logger would write the link with it.
+ * What went wrong, with nothing that the provider wrote: its message may hold the address or the link
+ * in any encoding, and mail clients hang the whole request from their errors.
  */
-function mailFailure(error: unknown, kind: AccountMailKind, secrets: readonly string[]): Error {
-	const reason = error instanceof Error ? `${error.name}: ${error.message}` : typeof error
-	const clean = secrets.reduce((text, secret) => text.replaceAll(secret, '[hidden]'), reason)
-	return new Error(`Account mail "${kind}" failed: ${clean.slice(0, maxFailureLength)}`)
+function mailFailure(error: unknown, kind: AccountMailKind): Error {
+	const name = error instanceof Error && errorNamePattern.test(error.name) ? error.name : 'Error'
+	const code = error instanceof Error ? failureCode(error) : undefined
+	return new Error(`Account mail "${kind}" failed: ${name}${code === undefined ? '' : ` (${code})`}`)
 }
 
 /**
@@ -317,7 +328,7 @@ export function createAccountMailer<X extends AccountExtra>(options: AccountMail
 				...(locale === undefined ? {} : { locale }),
 			})
 		} catch (error) {
-			throw mailFailure(error, kind, link ? [link.token, account.email] : [account.email])
+			throw mailFailure(error, kind)
 		}
 	}
 

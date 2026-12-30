@@ -9,7 +9,7 @@ import type { Schema } from '../shared/schema'
 import type { AccountLinkPaths, AccountMailMessage, AccountMailTemplates } from './account-mail'
 import type { AccountExtra, AccountRecord, AccountStore, PublicAccount } from './account-store'
 import type { LoginAttemptContext, LoginGuard, LoginGuardCounter } from './login-guard'
-import type { OneTimeTokens } from './one-time-tokens'
+import type { OneTimeTokenGrant, OneTimeTokens } from './one-time-tokens'
 
 import { ApiError } from '../server/errors'
 import { addressBucket, parseDuration } from '../server/runtime/env'
@@ -24,10 +24,13 @@ const maxEmailLength = 254
 const emailPattern = /^[^\s@]+@[^\s@]+$/u
 const defaultMinLength = 12
 const defaultMaxBytes = 1024
+/** Waits before each new try of a revocation that failed, once the answer is on its way. */
+const revocationRetryMs = [0, 250, 1000]
 const maxLinkTtlMs = 30 * 24 * 60 * 60 * 1000
 /** What each link is for, as the purpose of its token and the kind of its mail. */
 const verification = { purpose: 'email-verification', kind: 'verify-email' } as const
 const passwordReset = { purpose: 'password-reset', kind: 'password-reset' } as const
+type Link = typeof verification | typeof passwordReset
 /** Methods that a mail scanner, a prefetch or another site can cause without the person. */
 const safeMethods: ReadonlySet<string> = new Set(['GET', 'HEAD', 'OPTIONS'])
 
@@ -130,9 +133,10 @@ export interface PasswordPolicy {
 }
 
 /**
- * Cuántos correos puede pedir una persona en {@link createAccounts}: cuentan juntos el alta, la
- * verificación y el restablecimiento. Por encima, la respuesta es `429 RATE_LIMITED`, exista o no la
- * cuenta.
+ * Cuántos correos puede pedir una persona en {@link createAccounts}. Cada correo tiene dos cuentas
+ * separadas, una para la verificación (con el alta) y otra para el restablecimiento: así, quien
+ * registra una y otra vez el correo de otra persona no le impide restablecer su contraseña. Por
+ * encima, la respuesta es `429 RATE_LIMITED`, exista o no la cuenta.
  *
  * @since 2.18.0
  * @example
@@ -143,11 +147,19 @@ export interface PasswordPolicy {
  * ```
  */
 export interface AccountMailRateLimit {
-	/** Peticiones por correo en cada ventana, desde cualquier IP; 5 por defecto. */
+	/** Peticiones por correo y tipo de envío en cada ventana, desde cualquier IP; 5 por defecto. */
 	readonly perEmail?: number | undefined
-	/** Peticiones por cliente (su IP, o su red /64 en IPv6) en cada ventana; 30 por defecto. */
+	/**
+	 * Peticiones por cliente (su IP, o su red /64 en IPv6) en cada ventana, de cualquier tipo; 30 por
+	 * defecto. Detrás de un proxy sin `MEEKO_TRUST_PROXY`, la IP de todos es la del proxy: comparten este
+	 * límite y, al agotarlo, nadie puede pedir correos. Lo mismo pasa si no se conoce la IP.
+	 */
 	readonly perClient?: number | undefined
-	/** Ventana: milisegundos o un texto como `"15m"`; `"1h"` por defecto. */
+	/**
+	 * Ventana: milisegundos o un texto como `"15m"`; `"30m"` por defecto. Que no pase de
+	 * `linkTtl.passwordReset`: así, quien agota el límite de otra persona le deja siempre un enlace que
+	 * todavía vale.
+	 */
 	readonly window?: number | string | undefined
 }
 
@@ -224,8 +236,9 @@ export interface AccountsOptions<X extends AccountExtra = AccountExtra, D = { us
 	/**
 	 * Envía un correo de cuenta con el proveedor de la aplicación. Activa la verificación del correo, el
 	 * restablecimiento de la contraseña y el aviso de que cambió, y exige `tokens`, `sessions` y
-	 * `publicOrigin`. Se llama en `waitUntil`, después de responder: si rechaza, el error llega a
-	 * `onError` sin el correo ni el token. No escriba el mensaje en ningún registro.
+	 * `publicOrigin`. Se llama en `waitUntil`, después de responder: si rechaza, a `onError`
+	 * sólo llegan el tipo de correo, el nombre del error y su `code` o `status`, porque su mensaje puede
+	 * llevar el enlace. No escriba el mensaje en ningún registro.
 	 *
 	 * @since 2.18.0
 	 */
@@ -370,6 +383,25 @@ export interface AccountPasswordChange {
 }
 
 /**
+ * Los datos de {@link Accounts.verifyEmail}.
+ *
+ * @since 2.18.0
+ * @example
+ * ```ts
+ * import type { AccountEmailVerification } from "@meekojs/meeko/auth";
+ *
+ * declare const token: string; // el de `?token=` de la página del enlace
+ * const input: AccountEmailVerification = { token, password: "correct horse battery staple" };
+ * ```
+ */
+export interface AccountEmailVerification {
+	/** El token del enlace. */
+	readonly token: string
+	/** La contraseña de la cuenta, también si hay una sesión abierta. */
+	readonly password: string
+}
+
+/**
  * Los datos de {@link Accounts.resetPassword}.
  *
  * @since 2.18.0
@@ -436,9 +468,10 @@ export interface Accounts<X extends AccountExtra = AccountExtra, D = { user: str
 	 * para la cuenta. Una cuenta que no existe, desactivada o sin contraseña responde igual que una
 	 * contraseña incorrecta, tras comparar con un hash ficticio. Si la contraseña cambia o la cuenta
 	 * se desactiva mientras se comprueba, la sesión recién abierta se cierra y responde `401`.
-	 * Con `requireVerifiedEmail`, unas credenciales correctas de una cuenta sin verificar no abren
-	 * sesión: envía otro enlace, dentro de `mailRateLimit`, y responde `EMAIL_NOT_VERIFIED`.
-	 * @throws {ApiError} `INVALID_CREDENTIALS` (`401`), `RATE_LIMITED` (`429`, con `Retry-After`) o `EMAIL_NOT_VERIFIED` (`403`).
+	 * Con `requireVerifiedEmail`, una cuenta sin verificar también responde como una contraseña
+	 * incorrecta: decir que falta verificarla delataría, tras registrar un correo, si estaba libre. Para
+	 * recibir otro enlace se repite el alta.
+	 * @throws {ApiError} `INVALID_CREDENTIALS` (`401`) o `RATE_LIMITED` (`429`, con `Retry-After`).
 	 */
 	login(context: AccountsContext<D>, input: AccountCredentials): Promise<{ readonly account: PublicAccount<X> }>
 	/**
@@ -463,18 +496,29 @@ export interface Accounts<X extends AccountExtra = AccountExtra, D = { user: str
 	 */
 	requestEmailVerification(context: AccountsMailContext<D>): Promise<{ readonly requested: true } | { readonly error: 'already-verified' }>
 	/**
-	 * Canjea el enlace de verificación y marca el correo como verificado. No hace falta sesión, y no abre
-	 * ninguna. `invalid-token` no distingue un enlace desconocido, caducado, usado o de un correo que ya
-	 * no es el de la cuenta. Llámelo sólo desde un `POST` de la página del enlace: en un `GET`, que
-	 * también piden los escáneres de correo, responde `405` y no gasta el token.
-	 * @throws {ApiError} `METHOD_NOT_ALLOWED` (`405`) en un `GET`, `HEAD` u `OPTIONS`.
+	 * Canjea el enlace de verificación y marca el correo como verificado. Pide la contraseña de la cuenta,
+	 * también con una sesión abierta: quien recibe el enlace es el dueño del correo, pero pudo crear la
+	 * cuenta otra persona con ese correo y su propia contraseña, y sin pedirla el dueño se la verificaría.
+	 * Si no coincide, responde `INVALID_CREDENTIALS` y no gasta el enlace: ofrezca restablecer la
+	 * contraseña, que también verifica el correo. Los intentos los cuenta la guarda.
+	 *
+	 * Al verificar cierra las demás sesiones de la cuenta; no abre ninguna. `invalid-token` no distingue
+	 * un enlace desconocido, caducado, usado o de un correo que ya no es el de la cuenta. Llámelo sólo
+	 * desde un `POST` de la página del enlace: en un `GET`, que también piden los escáneres de correo,
+	 * responde `405`. Si falla el cierre de las sesiones, el error llega con el correo ya verificado y se
+	 * reintenta en `waitUntil`.
+	 * @throws {ApiError} `INVALID_CREDENTIALS` (`401`), `RATE_LIMITED` (`429`), `CONFLICT` (`409`) si la cuenta cambió a la vez o `METHOD_NOT_ALLOWED` (`405`) en un `GET`, `HEAD` u `OPTIONS`.
 	 * @since 2.18.0
 	 */
-	verifyEmail(context: AccountsMailContext<D>, input: { readonly token: string }): Promise<{ readonly account: PublicAccount<X> } | { readonly error: 'invalid-token' }>
+	verifyEmail(context: AccountsMailContext<D>, input: AccountEmailVerification): Promise<{ readonly account: PublicAccount<X> } | { readonly error: 'invalid-token' }>
 	/**
-	 * Envía el enlace para restablecer la contraseña si hay una cuenta activa con ese correo; los
-	 * anteriores dejan de valer. Responde lo mismo, y sin esperar a buscarla, exista o no: no diga
-	 * «ese correo no existe». Una cuenta sin contraseña también lo recibe, y podrá ponerse una.
+	 * Envía el enlace para restablecer la contraseña si hay una cuenta activa con ese correo. Responde
+	 * lo mismo, y sin esperar a buscarla, exista o no: no diga «ese correo no existe». Una cuenta sin
+	 * contraseña también lo recibe, y podrá ponerse una.
+	 *
+	 * Los enlaces anteriores siguen valiendo hasta que caducan (30 minutos) o se usa uno, que revoca los
+	 * demás. La incidencia #624 pedía revocarlos aquí, pero cualquiera puede pedir enlaces con el correo
+	 * de otra persona: dejaría sin valor el que ella acaba de recibir. Todos llegan al mismo buzón.
 	 * @throws {ApiError} `RATE_LIMITED` (`429`, con `Retry-After`) o `METHOD_NOT_ALLOWED` (`405`) en un `GET`.
 	 * @since 2.18.0
 	 */
@@ -490,7 +534,8 @@ export interface Accounts<X extends AccountExtra = AccountExtra, D = { user: str
 	 * Canjea el enlace y guarda la contraseña nueva. Después revoca los demás tokens de la cuenta y
 	 * cierra todas sus sesiones, y avisa por correo. No abre sesión ni toca el segundo factor. El correo
 	 * queda verificado, porque el enlace llegó a él. Una contraseña que no cumple las reglas no gasta el
-	 * enlace. Si falla una revocación, el error llega con la contraseña nueva ya guardada.
+	 * enlace. Si falla una revocación, el error llega con la contraseña nueva ya guardada y se
+	 * reintenta en `waitUntil`; si tampoco puede, llega a `onError`.
 	 * @throws {ApiError} `METHOD_NOT_ALLOWED` (`405`) en un `GET`, `HEAD` u `OPTIONS`.
 	 * @since 2.18.0
 	 */
@@ -527,6 +572,31 @@ export interface VerifiedAccounts<X extends AccountExtra = AccountExtra, D = { u
 /** Waits for everything, also after a failure, and then rejects with the first one. */
 async function allDone(work: readonly unknown[]): Promise<void> {
 	for (const result of await Promise.allSettled(work)) if (result.status === 'rejected') throw result.reason
+}
+
+/**
+ * Waits for a revocation. One that fails still rejects, and `again` is tried after the answer: an
+ * account must not keep the ways in that its owner has just closed.
+ */
+async function revokeOrRetry(revocation: Promise<unknown>, again: () => Promise<unknown>, run: (work: () => Promise<void>) => void): Promise<void> {
+	try {
+		await revocation
+	} catch (error) {
+		run(async () => {
+			let failure: unknown
+			for (const delay of revocationRetryMs) {
+				if (delay > 0) await new Promise((resolve) => setTimeout(resolve, delay))
+				try {
+					await again()
+					return
+				} catch (caught) {
+					failure = caught
+				}
+			}
+			throw failure
+		})
+		throw error
+	}
 }
 
 function byteLength(text: string): number {
@@ -573,9 +643,7 @@ function mailFlows<X extends AccountExtra, D>(options: AccountsOptions<X, D>, ma
 	}
 	const perEmail = positiveInteger(options.mailRateLimit?.perEmail ?? 5, 'mailRateLimit.perEmail')
 	const perClient = positiveInteger(options.mailRateLimit?.perClient ?? 30, 'mailRateLimit.perClient')
-	const windowMs = parseDuration(options.mailRateLimit?.window ?? '1h', 'createAccounts mailRateLimit.window')
-
-	const countEmail = async (email: string) => sessions.rateLimit(await rateLimitKey('auth:mail:email', email), windowMs)
+	const windowMs = parseDuration(options.mailRateLimit?.window ?? '30m', 'createAccounts mailRateLimit.window')
 
 	return {
 		tokens,
@@ -594,14 +662,17 @@ function mailFlows<X extends AccountExtra, D>(options: AccountsOptions<X, D>, ma
 			return (work) => platform.waitUntil(new Promise<void>((resolve) => setTimeout(resolve, 0)).then(() => work(locale)))
 		},
 
-		/** Counts a request of mail, by client and then by email, whether or not the account exists. */
-		async throttle(context: LoginAttemptContext, email: string): Promise<void> {
+		/**
+		 * Counts a request of mail, by client and then by email and link, whether or not the account
+		 * exists. Each link has its own count: signing up with an address must not stop its resets.
+		 */
+		async throttle(context: LoginAttemptContext, link: Link, email: string): Promise<void> {
 			const client = context.clientAddress ? `ip:${addressBucket(context.clientAddress)}` : 'unknown'
 			// The client first: one over its limit does not spend the requests of someone else's address.
 			let hit = await sessions.rateLimit(await rateLimitKey('auth:mail:client', client), windowMs)
 			let limited = hit.count > perClient
 			if (!limited) {
-				hit = await countEmail(email)
+				hit = await sessions.rateLimit(await rateLimitKey(`auth:mail:${link.kind}`, email), windowMs)
 				limited = hit.count > perEmail
 			}
 			if (!limited) return
@@ -610,21 +681,19 @@ function mailFlows<X extends AccountExtra, D>(options: AccountsOptions<X, D>, ma
 			throw new ApiError('RATE_LIMITED', 429, { message: 'Too many account mails requested', details: { retryAfter } })
 		},
 
-		/** Whether one more message may go to this address, for a mail that nobody asked for directly. */
-		mayWrite: async (email: string): Promise<boolean> => (await countEmail(email)).count <= perEmail,
-
-		/** Sends a link, and the previous ones with the same purpose stop working. */
-		async sendLink(link: typeof verification | typeof passwordReset, account: AccountRecord<X>, locale: string | undefined): Promise<void> {
-			await tokens.revokeSubject(account.id, link.purpose)
+		/** Sends a link. */
+		async sendLink(link: Link, account: AccountRecord<X>, locale: string | undefined): Promise<void> {
+			// A reset link leaves the previous ones alone: anyone can ask for one, and would cancel the one
+			// that the owner has just received. They expire soon, and using one revokes the rest.
+			if (link === verification) await tokens.revokeSubject(account.id, link.purpose)
 			// The address goes with the token: a link sent to an address that is no longer the one of the
 			// account proves nothing about the new one.
 			const issued = await tokens.issue({ purpose: link.purpose, subject: account.id, data: { email: account.email }, ttlMs: ttlMs[link.kind] })
 			await mailer.sendLink(link.kind, account, { ...issued, ttlMs: ttlMs[link.kind] }, locale)
 		},
 
-		/** Spends a token and returns its account, if it is active and still has the address of the link. */
-		async redeem(link: typeof verification | typeof passwordReset, token: string): Promise<AccountRecord<X> | undefined> {
-			const grant = await tokens.consume(token, { purpose: link.purpose })
+		/** The account of a token, if it is active and still has the address of the link. */
+		async accountOf(grant: OneTimeTokenGrant | undefined): Promise<AccountRecord<X> | undefined> {
 			const account = grant && (await store.findById(grant.subject))
 			return account && account.disabledAt === null && account.email === grant.data?.email ? account : undefined
 		},
@@ -763,6 +832,15 @@ export function createAccounts<X extends AccountExtra = AccountExtra, D = { user
 		return visible
 	}
 
+	/** Checks the current password of an account, throttled like a login on counters of its own. */
+	async function provePassword(context: AccountsContext<D>, account: AccountRecord<X>, password: unknown): Promise<void> {
+		await passwordGuard.attempt(context, account.id, async () => {
+			const hash = account.passwordHash ?? (await dummyHash())
+			const valid = fits(password) && (await passwords.verify(password, hash))
+			return valid && account.passwordHash !== null ? true : undefined
+		})
+	}
+
 	/** The session of the request with its user, or the error that says why there is none. */
 	function currentSubject(context: AccountsContext<D>): string {
 		const current = context.session.current
@@ -788,7 +866,7 @@ export function createAccounts<X extends AccountExtra = AccountExtra, D = { user
 			extra = checked.value
 		}
 		if (!(await acceptable(input.password))) return { error: 'weak-password' }
-		await flows?.throttle(context, email)
+		await flows?.throttle(context, verification, email)
 		// Hash before looking at the email: a taken email costs the same as a new one.
 		return { email, passwordHash: await passwords.hash(input.password), extra }
 	}
@@ -824,7 +902,6 @@ export function createAccounts<X extends AccountExtra = AccountExtra, D = { user
 
 		async login(context, input) {
 			const password = input?.password
-			const run = requireVerified ? mailing().background(context) : undefined
 			const account = await guard.attempt(context, input?.email, async (email) => {
 				const found = await store.findByEmail(email)
 				// An absent, disabled or passwordless account is compared with the stand-in hash, so the
@@ -833,16 +910,10 @@ export function createAccounts<X extends AccountExtra = AccountExtra, D = { user
 				const hash = stored ?? (await dummyHash())
 				// Beyond the cap nothing is hashed (the guard still pads the failure to its minimum time).
 				const valid = fits(password) && (await passwords.verify(password, hash))
-				return valid && found && stored !== null ? found : undefined
+				// An unverified one answers like them too: saying so would tell, after signing up with an
+				// address, whether it was free.
+				return valid && found && stored !== null && (!requireVerified || found.emailVerifiedAt !== null) ? found : undefined
 			})
-			// Only who knows the password learns that the address is not verified, and gets another link:
-			// without a session there is no other way to ask for it.
-			if (requireVerified && account.emailVerifiedAt === null) {
-				run?.(async (locale) => {
-					if (await mailing().mayWrite(account.email)) await mailing().sendLink(verification, account, locale)
-				})
-				throw new ApiError('EMAIL_NOT_VERIFIED', 403)
-			}
 			let verified = account.passwordHash
 			// Best effort: an outdated hash that cannot be replaced now will be on the next login.
 			try {
@@ -884,16 +955,10 @@ export function createAccounts<X extends AccountExtra = AccountExtra, D = { user
 			const account = await store.findById(id)
 			// A session of a deleted or disabled account is not an account that can change anything.
 			if (!account || account.disabledAt !== null) throw new ApiError('UNAUTHENTICATED', 401)
-			const current = input?.current
 			// A length the policy refuses says nothing about the current password: checked first, it
 			// does not spend an attempt of the guard.
 			if (!allowedLength(input?.next)) return { error: 'weak-password' }
-			// The current password is throttled like a login, on counters of its own.
-			await passwordGuard.attempt(context, account.id, async () => {
-				const hash = account.passwordHash ?? (await dummyHash())
-				const valid = fits(current) && (await passwords.verify(current, hash))
-				return valid && account.passwordHash !== null ? true : undefined
-			})
+			await provePassword(context, account, input?.current)
 			if (!(await acceptable(input.next))) return { error: 'weak-password' }
 			const passwordHash = await passwords.hash(input.next)
 			const updated = await store.update(account.id, { passwordHash }, { expectedUpdatedAt: account.updatedAt })
@@ -912,18 +977,28 @@ export function createAccounts<X extends AccountExtra = AccountExtra, D = { user
 			const account = await store.findById(currentSubject(context))
 			if (!account || account.disabledAt !== null) throw new ApiError('UNAUTHENTICATED', 401)
 			if (account.emailVerifiedAt !== null) return { error: 'already-verified' }
-			await throttle(context, account.email)
+			await throttle(context, verification, account.email)
 			run((locale) => sendLink(verification, account, locale))
 			return { requested: true }
 		},
 
 		async verifyEmail(context, input) {
-			const { redeem } = mailing()
+			const { accountOf, background, sessions, tokens } = mailing()
 			assertMutation(context)
-			const account = await redeem(verification, input?.token)
+			const run = background(context)
+			const check = { purpose: verification.purpose }
+			const account = await accountOf(await tokens.peek(input?.token, check))
 			if (!account) return { error: 'invalid-token' }
-			const updated = account.emailVerifiedAt === null ? await store.update(account.id, { emailVerifiedAt: Date.now() }) : account
-			return updated ? { account: publicAccount(updated) } : { error: 'invalid-token' }
+			// The link proves who owns the address; the password, who created the account. Someone else may
+			// have signed up with this address first, and its owner must not verify that password.
+			await provePassword(context, account, input.password)
+			if (!(await tokens.consume(input.token, check))) return { error: 'invalid-token' }
+			// Only while it is the account that was checked, with the same password.
+			const updated = await store.update(account.id, { emailVerifiedAt: account.emailVerifiedAt ?? Date.now() }, { expectedUpdatedAt: account.updatedAt })
+			if (!updated) throw new ApiError('CONFLICT', 409)
+			const closeAll = () => sessions.revokeSubject(account.id)
+			await revokeOrRetry(context.session.current?.subject === account.id ? context.session.revokeOthers() : closeAll(), closeAll, run)
+			return { account: publicAccount(updated) }
 		},
 
 		async requestPasswordReset(context, input) {
@@ -932,7 +1007,7 @@ export function createAccounts<X extends AccountExtra = AccountExtra, D = { user
 			const run = background(context)
 			const email = normalizedEmail(input?.email)
 			if (email === undefined) return { error: 'invalid-email' }
-			await throttle(context, email)
+			await throttle(context, passwordReset, email)
 			run(async (locale) => {
 				const account = await store.findByEmail(email)
 				if (account && account.disabledAt === null) await sendLink(passwordReset, account, locale)
@@ -949,17 +1024,18 @@ export function createAccounts<X extends AccountExtra = AccountExtra, D = { user
 		},
 
 		async resetPassword(context, input) {
-			const { background, mailer, redeem, sessions, tokens } = mailing()
+			const { accountOf, background, mailer, sessions, tokens } = mailing()
 			assertMutation(context)
 			const run = background(context)
 			if (!allowedLength(input?.password)) return { error: 'weak-password' }
 			// Without a valid link, nothing is hashed or looked up in a breach service.
-			if (!(await tokens.peek(input.token, { purpose: passwordReset.purpose }))) return { error: 'invalid-token' }
+			const check = { purpose: passwordReset.purpose }
+			if (!(await tokens.peek(input.token, check))) return { error: 'invalid-token' }
 			if (!(await acceptable(input.password))) return { error: 'weak-password' }
 			// Hash before spending the link: a failure here leaves it valid.
 			const passwordHash = await passwords.hash(input.password)
 			// Of two simultaneous requests with the same link, only one gets the account.
-			const account = await redeem(passwordReset, input.token)
+			const account = await accountOf(await tokens.consume(input.token, check))
 			if (!account) return { error: 'invalid-token' }
 			// The link reached the address, so it is verified too.
 			const updated = await store.update(account.id, { passwordHash, emailVerifiedAt: account.emailVerifiedAt ?? Date.now() })
@@ -967,7 +1043,9 @@ export function createAccounts<X extends AccountExtra = AccountExtra, D = { user
 			run((locale) => mailer.sendNotice('password-changed', updated, locale))
 			// Every way in with the old password is closed. A session of the account in this browser goes
 			// through its handle, which clears the cookie and lets this request finish.
-			await allDone([context.session.current?.subject === account.id ? context.session.revokeAll() : sessions.revokeSubject(account.id), tokens.revokeSubject(account.id)])
+			const closeAll = () => sessions.revokeSubject(account.id)
+			const revokeTokens = () => tokens.revokeSubject(account.id)
+			await allDone([revokeOrRetry(context.session.current?.subject === account.id ? context.session.revokeAll() : closeAll(), closeAll, run), revokeOrRetry(revokeTokens(), revokeTokens, run)])
 			return { account: publicAccount(updated) }
 		},
 	}
