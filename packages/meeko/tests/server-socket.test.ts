@@ -196,6 +196,7 @@ test('the Socket handshake turns auth refusals into a 4401/4403 close and keeps 
 	assert.deepEqual(await upgrade('private', 'https://evil.test', cookie), { action: 'reject', status: 403 })
 	assert.deepEqual(await upgrade('missing'), { action: 'reject', status: 404 })
 	assert.deepEqual(await upgrade('bad.name'), { action: 'reject', status: 400 })
+	assert.deepEqual(await upgrade('private?room=%00', undefined, cookie), { action: 'reject', status: 400 })
 	assert.equal((await upgrade('private', undefined, cookie)).action, 'upgrade')
 	assert.equal(observed.length, 4)
 	// The reason is fixed text: no session id or user data.

@@ -25,7 +25,7 @@ import { mergeDocumentConfigs, normalizeDocumentConfig } from '../../shared/head
 import { CLIENT_ERRORS_PATH, isAccessRefusal, MONITORING_META_NAME, VITALS_META_NAME } from '../../shared/monitoring'
 import { POWERED_BY_HEADER, POWERED_BY_NAME } from '../../shared/powered-by'
 import { errorResponse } from '../contract-runtime'
-import { normalizeServerError, observeServerError, reportServerError } from '../errors'
+import { ApiError, normalizeServerError, observeServerError, reportServerError } from '../errors'
 import { consumeFormFlash, formFlashPlugin, readFormFlash } from '../forms/index'
 import { resolveMcpOAuth } from '../mcp/oauth-server'
 import { composeServerMiddleware } from '../middleware/index'
@@ -36,7 +36,7 @@ import { createClientErrorsEndpoint, isClientErrorsEndpoint } from './client-err
 import { ResponseState } from './cookies'
 import { contentSecurityPolicy, JSON_CONTENT_SECURITY_POLICY } from './csp'
 import { createContextDispatcher, createLocalServerFetch, loadSocketChannels } from './discovery'
-import { copySocketAddress, isClusterWorker, requestPathname, requestTargetUrl, setRequestEnvironment, trustProxyOf, warnOnce } from './env'
+import { copySocketAddress, hasNullByte, isClusterWorker, requestPathname, requestTargetUrl, setRequestEnvironment, trustProxyOf, warnOnce } from './env'
 import { createPageHandler } from './framework-render'
 import { createModulePreload } from './module-preload'
 import { errorReporterFromEnv } from './monitoring'
@@ -89,15 +89,18 @@ export interface ClientAssets {
 		readonly modules: Readonly<Record<string, readonly number[]>>
 	}
 	/**
-	 * Hojas que importa el `<script>` de esos módulos o el de los componentes que usan, con el mismo
-	 * formato que {@link ClientAssets.modulePreload} y sin las de {@link ClientAssets.css}. El
-	 * documento de cada ruta enlaza las suyas en `<head>`, antes de los `<style>` de los componentes.
+	 * Hojas de esos módulos y de los componentes que usan, con el mismo formato que
+	 * {@link ClientAssets.modulePreload} y sin las de {@link ClientAssets.css}. `imported` son los
+	 * índices de las que tienen CSS importado por un `<script>`; las demás sólo repiten los `<style>`
+	 * que el documento ya lleva. Si una ruta usa alguna de `imported`, su documento enlaza todas las
+	 * suyas al final de `<head>`, tras los `<style>` y en el orden en que las carga el cliente.
 	 * `meeko build` lo escribe; sin él, llegan con el JavaScript de la ruta.
 	 * @since 2.18.0
 	 */
 	readonly stylesheets?: {
 		readonly files: readonly string[]
 		readonly modules: Readonly<Record<string, readonly number[]>>
+		readonly imported: readonly number[]
 	}
 }
 
@@ -922,6 +925,8 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 				// A static file says nothing about the framework, so it does not pay for the header.
 				let poweredBy = manifest.poweredBy === true
 				return run(platform, async () => {
+					// Before anything of the application reads the URL. Not reported: any visitor can send it.
+					if (hasNullByte(request.url)) return errorResponse(new ApiError('INVALID_URL', 400), crypto.randomUUID())
 					// clientAddress(request) in server middleware applies this platform's MEEKO_TRUST_PROXY.
 					const normalized = setRequestEnvironment(withPublicOrigin(request), platform.env)
 					if (options.assets) {
