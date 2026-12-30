@@ -370,6 +370,17 @@ function formOption(expression: ts.Expression | undefined): { readonly files: bo
 	return { files: files?.kind === ts.SyntaxKind.TrueKeyword }
 }
 
+/**
+ * The type of an operation of the contract, written out. TypeScript resolves the arguments of
+ * `ApiOperation<…>` as soon as it sees the reference, so one call to `api` resolved the schemas of every
+ * route; it resolves the members of an object type only when something reads them.
+ */
+function operationType(members: Readonly<Record<string, string>>): string {
+	return `{ ${Object.entries(members)
+		.map(([name, type]) => `readonly ${name}: ${type}`)
+		.join('; ')} }`
+}
+
 function shapeFor(endpoint: ApiEndpoint | RpcEndpoint, checker: ts.TypeChecker, program: ts.Program, root: string, options: ts.CompilerOptions, outputDir: string, read: ReadSource, composed: Map<string, string>, layerRoots: readonly string[] = []): { type: string; contentType?: 'response'; form?: FormActionShape; input?: false } {
 	const file = program.getSourceFile(endpoint.file)
 	if (!file) throw new Error(`No se encuentra el handler: ${endpoint.file}`)
@@ -378,7 +389,7 @@ function shapeFor(endpoint: ApiEndpoint | RpcEndpoint, checker: ts.TypeChecker, 
 	const kind: Kind = endpoint.kind
 	if (endpoint.kind === 'api' && isMcpServer(file)) {
 		if (endpoint.method !== 'POST' || endpoint.pathname.includes('[')) throw new Error(`${file.fileName}: defineMcpServer va en un handler POST sin parámetros, como server/api/mcp.post.ts`)
-		return { type: 'import("@meekojs/meeko/framework").ApiOperation<undefined, undefined, undefined, Response>', contentType: 'response' }
+		return { type: operationType({ params: 'undefined', query: 'undefined', body: 'undefined', output: 'Response' }), contentType: 'response' }
 	}
 	const contract = definition(file, kind)
 	const scope: SchemaScope = {
@@ -400,7 +411,7 @@ function shapeFor(endpoint: ApiEndpoint | RpcEndpoint, checker: ts.TypeChecker, 
 		// A procedure without input is called without one; without output it answers `null`.
 		const input = schema('input')
 		const output = schema('output')
-		return { type: `import("@meekojs/meeko/framework").RpcOperation<${input ? `__Input<${input}>` : 'undefined'}, ${output ? `__Output<${output}>` : 'null'}>`, ...(input ? {} : { input: false as const }) }
+		return { type: operationType({ input: input ? `__Input<${input}>` : 'undefined', output: output ? `__Output<${output}>` : 'null' }), ...(input ? {} : { input: false as const }) }
 	}
 	const params = schema('params')
 	if (params && !endpoint.pathname.includes('[')) throw new Error(`${file.fileName}: una ruta de API estática no puede declarar params`)
@@ -423,7 +434,7 @@ function shapeFor(endpoint: ApiEndpoint | RpcEndpoint, checker: ts.TypeChecker, 
 	// A `<form>` only sends GET or POST and GET has no body, so only POST routes are form actions.
 	const form = endpoint.kind === 'api' && endpoint.method === 'POST' ? formOption(objectProperty(contract, 'form')) : undefined
 	return {
-		type: `import("@meekojs/meeko/framework").ApiOperation<${params ? `__Input<${params}>` : 'undefined'}, ${query ? `__Input<${query}>` : 'undefined'}, ${bodyType}, ${output}>`,
+		type: operationType({ params: params ? `__Input<${params}>` : 'undefined', query: query ? `__Input<${query}>` : 'undefined', body: bodyType, output }),
 		...(responseType ? { contentType: 'response' as const } : {}),
 		...(form ? { form: { body: bodyType, result: output, files: form.files } } : {}),
 	}

@@ -53,6 +53,39 @@ function semanticDiagnostics(project: MeekoProject, component: VirtualComponent)
 	}
 }
 
+/** Lo que TypeScript no declara: comprobar sólo unos nodos de un archivo, como hace su servidor con la parte visible. */
+type PartialCheck = (file: ts.SourceFile, token: undefined, nodes: readonly ts.Node[]) => unknown
+
+/**
+ * Comprueba un componente sentencia a sentencia y cede el turno entre ellas. TypeScript guarda lo que
+ * resuelve, así que pedir después sus diagnósticos, que es una sola llamada, tarda muy poco.
+ */
+async function checkInTurns(project: MeekoProject, component: VirtualComponent, turn: Turn): Promise<void> {
+	for (const { virtualFilename } of [...(component.server ? [component.server] : []), component]) {
+		let file: ts.SourceFile | undefined
+		let check: PartialCheck | undefined
+		const attempt = (work: () => void): void => {
+			try {
+				work()
+			} catch {
+				// The call for all the diagnostics decides what to do with a failure of TypeScript.
+				file = undefined
+			}
+		}
+		attempt(() => {
+			const program = project.service.getProgram()
+			file = program?.getSourceFile(virtualFilename)
+			check = program?.getSemanticDiagnostics as PartialCheck | undefined
+		})
+		await turn()
+		for (const statement of file?.statements ?? []) {
+			attempt(() => check?.(file!, undefined, [statement]))
+			if (!file) break
+			await turn()
+		}
+	}
+}
+
 /** Primera línea del script; ubica errores que no pertenecen a una posición concreta. */
 function scriptStart(source: string, filename: string): number {
 	try {
@@ -311,6 +344,10 @@ function configDiagnostic(message: string, locate: (filename: string) => Located
 export async function componentDiagnostics(project: MeekoProject, document: TextDocument, filename: string, locate: (filename: string) => LocatedDocument | undefined, reportConfig?: ConfigDiagnosticsReporter, turn?: Turn): Promise<Diagnostic[]> {
 	await project.ready()
 	await turn?.()
+	if (turn) {
+		const opened = project.component(filename)
+		if (opened?.source === document.getText()) await checkInTurns(project, opened, turn)
+	}
 	const source = document.getText()
 	const component = project.component(filename)
 	const current = component && component.source === source ? component : undefined
@@ -319,6 +356,7 @@ export async function componentDiagnostics(project: MeekoProject, document: Text
 	const blockDiagnostics = current ? serverBlockDiagnostics(project, current, document) : []
 	await turn?.()
 	if (current) blockDiagnostics.push(...deprecatedDiagnostics(project, current, document))
+	await turn?.()
 	let found: CompileDiagnostic[]
 	try {
 		const memoryDeclarations = project.memoryDeclarations()
