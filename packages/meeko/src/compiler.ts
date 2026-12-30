@@ -593,6 +593,7 @@ interface LinkParts {
 	to: LinkPart
 	params?: LinkPart
 	search?: LinkPart
+	hash?: LinkPart
 	match?: LinkPart
 	resolve?: LinkPart
 	hreflang?: LinkPart
@@ -610,7 +611,7 @@ function linkElement(node: TemplateNode, context: TemplateContext): { node: Temp
 	const rest: NonNullable<TemplateNode['attrs']> = []
 	for (const attribute of node.attrs ?? []) {
 		const rawName = /^[^\s=]+/.exec(context.source.slice(attribute.start, attribute.end))?.[0] ?? attribute.name
-		const key = rawName === 'to' || rawName === 'bind:to' ? 'to' : rawName === 'bind:params' ? 'params' : rawName === 'bind:search' ? 'search' : rawName === 'match' || rawName === 'bind:match' ? 'match' : rawName === 'bind:resolve' ? 'resolve' : undefined
+		const key = rawName === 'to' || rawName === 'bind:to' ? 'to' : rawName === 'bind:params' ? 'params' : rawName === 'bind:search' ? 'search' : rawName === 'hash' || rawName === 'bind:hash' ? 'hash' : rawName === 'match' || rawName === 'bind:match' ? 'match' : rawName === 'bind:resolve' ? 'resolve' : undefined
 		if (rawName === 'href' || rawName === 'bind:href') {
 			throw compileError(context.source, context.filename, 'MEEK105', '<MeekoLink> construye su href: indica la ruta con to="/users/[id]" y sus parámetros con bind:params', attribute.start)
 		}
@@ -654,6 +655,14 @@ function linkElement(node: TemplateNode, context: TemplateContext): { node: Temp
 			if (valueStart === undefined || !attribute.value) throw compileError(context.source, context.filename, 'MEEK105', 'to de <MeekoLink> necesita la ruta, como to="/users/[id]"', attribute.start)
 			const quoted = /["']/.test(context.source[valueStart - 1] ?? '')
 			parts.to = { expression: quote(attribute.value), offset: quoted ? valueStart - 1 : valueStart, literal: attribute.value }
+			continue
+		}
+		if (rawName === 'hash') {
+			// `hash="billing"`: the fragment as a string literal, mapped with its quotes as a static prop.
+			const valueStart = attributeValueStart(context.source, attribute)
+			if (valueStart === undefined || !attribute.value) throw compileError(context.source, context.filename, 'MEEK105', 'hash de <MeekoLink> necesita el fragmento, como hash="billing"', attribute.start)
+			const quoted = /["']/.test(context.source[valueStart - 1] ?? '')
+			parts.hash = { expression: quote(attribute.value), offset: quoted ? valueStart - 1 : valueStart, literal: attribute.value }
 			continue
 		}
 		if (rawName === 'match') {
@@ -1511,7 +1520,7 @@ function renderNodeContent(node: TemplateNode, bindings: TemplateBindings, conte
 	if (link) {
 		// `href` from the typed `href()`, each part mapped to its attribute; `aria-current` on the committed route.
 		const target = (map: (expression: string, offset: number) => string): string => {
-			const options = (['params', 'search'] as const).flatMap((key) => (link[key] ? [`${key}: ${map(link[key].expression, link[key].offset)}`] : []))
+			const options = (['params', 'search', 'hash'] as const).flatMap((key) => (link[key] ? [`${key}: ${map(link[key].expression, link[key].offset)}`] : []))
 			// Always an options object: a dynamic route without bind:params then reports the missing `params`.
 			// The call maps to `to`, where TypeScript reports what the call itself lacks.
 			return markSource(`__meeko_href(${map(link.to.expression, link.to.offset)}, { ${options.join(', ')} })`, link.to.offset, link.to.expression.length)
@@ -1519,7 +1528,7 @@ function renderNodeContent(node: TemplateNode, bindings: TemplateBindings, conte
 		// A static route without params is its own href: a plain attribute, with no binding. The type
 		// check still calls href(), so an unknown route is an error there.
 		// Encoded per segment as href() does, so `/categorías` is `/categor%C3%ADas`, like the route's path.
-		const fixed = !context.narrow && link.to.literal !== undefined && !link.to.literal.includes('[') && !link.params && !link.search ? staticRouteHref(link.to.literal) : undefined
+		const fixed = !context.narrow && link.to.literal !== undefined && !link.to.literal.includes('[') && !link.params && !link.search && !link.hash ? staticRouteHref(link.to.literal) : undefined
 		// Since 1.8 the href goes through the application's link resolvers (`app.resolveLink`), with the
 		// link's `to`, its hreflang (written, bound or a key of the spread) and `bind:resolve`. The type
 		// check only needs `bind:resolve`: `to` and `hreflang` are checked where they already are.
@@ -3380,7 +3389,7 @@ export function compile(source: string, filename = 'anonymous.meeko', options: C
 				// `undefined`, not `never`: a forwarder's `bind:params` is an explicit `undefined`, which
 				// exactOptionalPropertyTypes rejects in `params?: never`, and a static route still takes no params.
 				'  : keyof __MeekoLinkParams<K> extends never ? { params?: undefined } : { params: __MeekoLinkParams<K> })',
-				'  & { search?: Readonly<Record<string, string | number | boolean | null | undefined>> | undefined };',
+				'  & { search?: Readonly<Record<string, string | number | boolean | null | undefined>> | undefined; hash?: string | undefined };',
 				'const __meeko_href = __meeko_href_overloads as <K extends __MeekoRouteId>(id: K, options: __MeekoLinkOptions<K>) => string;',
 			].join('\n'),
 		)

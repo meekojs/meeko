@@ -305,6 +305,7 @@ export function href(
 	options: {
 		params?: Readonly<Record<string, string>>
 		search?: Readonly<Record<string, string | number | boolean | null | undefined>>
+		hash?: string | undefined
 	} = {},
 ): string {
 	if (!routes.some((route) => route.id === id)) throw new Error(`Unknown route: ${id}`)
@@ -326,7 +327,8 @@ export function href(
 	for (const key of Object.keys(params)) if (!used.has(key)) throw new Error(`Unknown route parameter: ${key}`)
 	const url = new URL(path.length ? `/${path.join('/')}` : '/', 'http://meeko.local')
 	for (const [key, value] of Object.entries(options.search ?? {})) if (value !== null && value !== undefined) url.searchParams.set(key, String(value))
-	return url.pathname + url.search
+	const fragment = options.hash?.replace(/^#/, '')
+	return url.pathname + url.search + (fragment ? `#${fragment}` : '')
 }
 
 /**

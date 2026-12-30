@@ -316,6 +316,8 @@ type HrefOptions<K extends string> = (keyof GeneratedRoutes extends never
 			}) & {
 	/** Query string; omite `null` y `undefined`. */
 	search?: Readonly<Record<string, string | number | boolean | null | undefined>>
+	/** Fragmento de la URL, sin `#` (`"bio"` da `#bio`); va al final, después de la query. */
+	hash?: string
 }
 type HrefArguments<K extends string> = K extends keyof GeneratedRoutes ? (keyof RouteParams<K> extends never ? [options?: HrefOptions<K>] : [options: HrefOptions<K>]) : [options?: HrefOptions<K>]
 
@@ -399,6 +401,13 @@ export interface MeekoLinkProps<K extends RouteId = RouteId> extends Omit<Elemen
 	 * Query string, con `bind:search="{ tab: 'perfil' }"`. Omite `null` y `undefined`.
 	 */
 	readonly search?: Readonly<Record<string, string | number | boolean | null | undefined>>
+	/**
+	 * Fragmento de la URL, sin `#`: `hash="billing"` o `bind:hash` llevan a `#billing`, después de la
+	 * query. La navegación en el cliente se desplaza hasta el elemento con ese `id`.
+	 *
+	 * @since 2.18.0
+	 */
+	readonly hash?: string
 	/**
 	 * Cuándo el enlace está activo. `"exact"` (por defecto): sólo en su ruta, con
 	 * `aria-current="page"`. `"prefix"`: también en las rutas por debajo, por segmentos completos

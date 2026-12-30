@@ -17,7 +17,7 @@
 	/** Props de `<MeekoLink>` como componente: las de la etiqueta y los atributos de su `<a>`, salvo `href`. */
 	type Props = LinkTarget & Omit<ElementAttributes<'a'>, 'href'>
 
-	const { to, params, search, match, resolve, ...rest } = defineProps<Props>()
+	const { to, params, search, hash, match, resolve, ...rest } = defineProps<Props>()
 
 	const emit = defineEmits<{ click: [event: MouseEvent] }>()
 
@@ -28,6 +28,7 @@
 		bind:to="to"
 		bind:params="params"
 		bind:search="search"
+		bind:hash="hash"
 		bind:match="match ?? 'exact'"
 		bind:resolve="resolve"
 		bind="rest"
