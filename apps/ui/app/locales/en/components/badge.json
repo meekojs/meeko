@@ -40,6 +40,14 @@
 			},
 			"overlays": {
 				"title": "In a menu, a popover, a modal and a drawer"
+			},
+			"filled": {
+				"title": "Filled with its color",
+				"description": "With variant=\"inverted\" and status, for a figure that has to be seen from afar. The text says the same as the color."
+			},
+			"end": {
+				"title": "At the end of a button",
+				"description": "With end, it is as far from the edge as the text is from the other one."
 			}
 		},
 		"demo": {
@@ -101,7 +109,11 @@
 			"invoice": "Invoice",
 			"received": "Received",
 			"pending": "Pending",
-			"archived": "Archived"
+			"archived": "Archived",
+			"threeOverdue": "3 overdue",
+			"twoDue": "2 due today",
+			"twelvePaid": "12 paid",
+			"oneNew": "1 new"
 		}
 	}
 }

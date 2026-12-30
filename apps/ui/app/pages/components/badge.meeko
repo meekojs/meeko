@@ -194,6 +194,61 @@
 		</DocsExample>
 
 		<DocsExample
+			id="filled"
+			bind:description="t('badge.examples.filled.description')"
+			bind:title="t('badge.examples.filled.title')"
+		>
+			<div class="docs-row">
+				<UIBadge
+					status="danger"
+					variant="inverted"
+				>
+					{t('badge.demo.threeOverdue')}
+				</UIBadge>
+				<UIBadge
+					status="warning"
+					variant="inverted"
+				>
+					{t('badge.demo.twoDue')}
+				</UIBadge>
+				<UIBadge
+					status="success"
+					variant="inverted"
+				>
+					{t('badge.demo.twelvePaid')}
+				</UIBadge>
+				<UIBadge
+					status="info"
+					variant="inverted"
+				>
+					{t('badge.demo.oneNew')}
+				</UIBadge>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="end"
+			bind:description="t('badge.examples.end.description')"
+			bind:title="t('badge.examples.end.title')"
+		>
+			<div class="docs-row">
+				<UIButton>
+					{t('badge.demo.filters')}
+					<UIBadge
+						end
+						variant="inverted"
+					>
+						2
+					</UIBadge>
+				</UIButton>
+				<UIButton>
+					{t('badge.demo.comments')}
+					<UIBadge end>12</UIBadge>
+				</UIButton>
+			</div>
+		</DocsExample>
+
+		<DocsExample
 			id="other-controls"
 			bind:description="t('badge.examples.otherControls.description')"
 			bind:title="t('badge.examples.otherControls.title')"

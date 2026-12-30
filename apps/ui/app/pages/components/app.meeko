@@ -61,6 +61,17 @@
 			</div>
 		</DocsExample>
 
+		<UISection
+			id="toast-place"
+			bind:description="t('app.examples.toastPlace.description')"
+			bind:title="t('app.examples.toastPlace.title')"
+		>
+			<DocsCode
+				label="app/app.meeko"
+				bind:code="code.toastPlace"
+			/>
+		</UISection>
+
 		<DocsExample
 			id="questions"
 			bind:description="t('app.examples.questions.description')"
