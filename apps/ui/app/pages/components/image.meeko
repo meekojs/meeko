@@ -1,0 +1,239 @@
+<script lang="ts">
+	import { type UIVariant } from '@meekojs/ui/runtime'
+
+	const { localePath, t } = useI18n()
+
+	const PHOTO = '/products/mesa-detalle.svg'
+
+	const BROKEN = 'data:image/png,'
+
+	const ratios = ['4 / 3', '1 / 1', '16 / 9']
+
+	const fits = ['cover', 'contain'] as const
+
+	const thumbnails = [
+		{ name: t('image.demo.chair'), src: '/products/silla.svg' },
+		{ name: t('image.demo.table'), src: '/products/mesa.svg' },
+		{ name: t('image.demo.shelf'), src: '/products/estanteria.svg' },
+		{ name: t('image.demo.repair') },
+	]
+
+	const changing = signal(BROKEN)
+
+	const surfaces: { title: string; variant: UIVariant }[] = [
+		{ title: t('image.demo.inCard'), variant: 'default' },
+		{ title: t('image.demo.pageColor'), variant: 'page' },
+		{ title: t('image.demo.transparent'), variant: 'ghost' },
+		{ title: t('image.demo.inverted'), variant: 'inverted' },
+	]
+</script>
+
+<template>
+	<ComponentPage
+		bind:components="['UIImage']"
+		bind:description="t('image.description')"
+		bind:related="['/components/avatar', '/components/flag', '/components/item', '/components/skeleton']"
+		bind:title="t('image.title')"
+	>
+		<DocsExample
+			id="ratio"
+			open
+			bind:description="t('image.examples.ratio.description')"
+			bind:title="t('image.examples.ratio.title')"
+		>
+			<div class="docs-columns photos">
+				<div
+					each:of="ratios"
+					each:as="ratio"
+					each:key="ratio"
+				>
+					<UIImage
+						bind:alt="t('image.demo.detail')"
+						bind:ratio="ratio"
+						bind:src="PHOTO"
+					/>
+					<p class="docs-note">{ratio}</p>
+				</div>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="fit"
+			bind:description="t('image.examples.fit.description')"
+			bind:title="t('image.examples.fit.title')"
+		>
+			<div class="docs-columns photos">
+				<div
+					each:of="fits"
+					each:as="fit"
+					each:key="fit"
+				>
+					<UIImage
+						ratio="1 / 1"
+						bind:alt="t('image.demo.detail')"
+						bind:fit="fit"
+						bind:src="PHOTO"
+					/>
+					<p class="docs-note">{fit}</p>
+				</div>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="size"
+			bind:description="t('image.examples.size.description')"
+			bind:title="t('image.examples.size.title')"
+		>
+			<UIImage
+				height="150"
+				width="200"
+				bind:alt="t('image.demo.detail')"
+				bind:src="PHOTO"
+			/>
+		</DocsExample>
+
+		<DocsExample
+			id="missing"
+			bind:description="t('image.examples.missing.description')"
+			bind:title="t('image.examples.missing.title')"
+		>
+			<div class="docs-columns photos">
+				<UIImage
+					alt=""
+					ratio="4 / 3"
+				/>
+				<UIImage
+					ratio="4 / 3"
+					src="data:image/png,"
+					bind:alt="t('image.demo.broken')"
+				/>
+				<UIImage
+					ratio="4 / 3"
+					bind:alt="t('image.demo.detail')"
+					bind:src="changing.value"
+				/>
+			</div>
+			<div class="docs-row">
+				<UIButton on:click="() => (changing.value = changing.value === BROKEN ? PHOTO : BROKEN)">{t('image.demo.changePhoto')}</UIButton>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="fallback"
+			bind:description="t('image.examples.fallback.description')"
+			bind:title="t('image.examples.fallback.title')"
+		>
+			<div class="docs-columns photos">
+				<UIImage
+					alt=""
+					ratio="4 / 3"
+				>
+					<snippet name="fallback">
+						<UIIcon name="lucide:armchair" />
+						<span>{t('image.demo.noPhoto')}</span>
+					</snippet>
+				</UIImage>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="thumbnails"
+			bind:description="t('image.examples.thumbnails.description')"
+			bind:title="t('image.examples.thumbnails.title')"
+		>
+			<div class="docs-row">
+				<UIImage
+					each:of="thumbnails"
+					each:as="thumbnail"
+					each:key="thumbnail.name"
+					height="64"
+					ratio="1 / 1"
+					width="64"
+					bind:alt="thumbnail.name"
+					bind:src="thumbnail.src"
+				/>
+			</div>
+			<UIItemList
+				class="docs-form"
+				rowKey="name"
+				bind:label="t('image.demo.products')"
+				bind:rows="thumbnails"
+			>
+				<snippet
+					name="row"
+					params="product"
+				>
+					<UIItem bind:title="product.name">
+						<snippet name="media">
+							<UIImage
+								alt=""
+								ratio="1 / 1"
+								bind:src="product.src"
+							/>
+						</snippet>
+					</UIItem>
+				</snippet>
+			</UIItemList>
+		</DocsExample>
+
+		<DocsExample
+			id="eager"
+			bind:description="t('image.examples.eager.description')"
+			bind:title="t('image.examples.eager.title')"
+		>
+			<UIImage
+				fetchpriority="high"
+				loading="eager"
+				ratio="16 / 9"
+				bind:alt="t('image.demo.cover')"
+				bind:src="PHOTO"
+			/>
+		</DocsExample>
+
+		<UISection
+			id="other-pieces"
+			bind:description="t('image.examples.otherPieces.description')"
+			bind:title="t('image.examples.otherPieces.title')"
+		>
+			<div class="docs-row">
+				<UIButton bind:href="localePath('/components/avatar')">Avatar</UIButton>
+				<UIButton bind:href="localePath('/components/flag')">Flag</UIButton>
+			</div>
+		</UISection>
+
+		<DocsExample
+			id="surfaces"
+			bind:title="t('image.examples.surfaces.title')"
+		>
+			<div class="docs-columns">
+				<UICard
+					each:of="surfaces"
+					each:as="surface"
+					each:key="surface.variant"
+					border="all"
+					bind:headingLevel="3"
+					bind:title="surface.title"
+					bind:variant="surface.variant"
+				>
+					<UIImage
+						ratio="4 / 3"
+						bind:alt="t('image.demo.detail')"
+						bind:src="PHOTO"
+					/>
+					<UIImage
+						alt=""
+						ratio="4 / 3"
+					/>
+				</UICard>
+			</div>
+		</DocsExample>
+	</ComponentPage>
+</template>
+
+<style scoped>
+	.photos {
+		--docs-column: 12rem;
+
+		align-items: start;
+	}
+</style>

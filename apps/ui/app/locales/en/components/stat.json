@@ -30,6 +30,10 @@
 			"surfaces": {
 				"title": "On each background",
 				"description": "It is a UICard, with the same variants."
+			},
+			"status": {
+				"title": "With its status",
+				"description": "With status, the figure takes its color when it says how something is by itself. Say it in description too: a color is not heard."
 			}
 		},
 		"demo": {
@@ -60,7 +64,11 @@
 			"inverted": "Inverted",
 			"sevenDays": "7 days",
 			"thirtyDays": "30 days",
-			"vsPrevious": "compared with the previous {period} days"
+			"vsPrevious": "compared with the previous {period} days",
+			"debt": "Overdue receivables",
+			"overdueSince": "overdue for 12 days",
+			"messagesSent": "Messages sent",
+			"nearLimit": "close to the limit of 1,000"
 		}
 	}
 }

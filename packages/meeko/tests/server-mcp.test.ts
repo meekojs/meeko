@@ -1,14 +1,10 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import type { AuthorizeResult, McpOAuthOptions, McpServerOptions, Schema, StoredApiKeySubject } from '../src/framework-server.ts'
+import type { McpOAuthOptions, McpServerOptions, Schema, StoredApiKeySubject } from '../src/framework-server.ts'
 
-import { ApiError, apiKeyAuth, createApiKey, createRequestContext, defineMcpServer, defineMcpTool, dispatchApiRoute, generateOpenApi, mcpOAuth, MemoryApiKeyStore, MemorySessionStore, SessionManager } from '../src/framework-server.ts'
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- JSON read by path in the assertions
-type Json = Record<string, any>
-const version = '2026-07-28'
-const sessions = new SessionManager({ store: new MemorySessionStore(), secure: false })
+import { ApiError, apiKeyAuth, createApiKey, defineMcpServer, defineMcpTool, generateOpenApi, mcpOAuth, MemoryApiKeyStore } from '../src/framework-server.ts'
+import { call, type Json, post, version } from './helpers/mcp-client.ts'
 
 const amount: Schema<{ amount: number }> = {
 	'~standard': { version: 1, validate: (value) => (typeof (value as Json).amount === 'number' ? { value: value as { amount: number } } : { issues: [{ message: 'Escribe un número', path: ['amount'] }] }) },
@@ -33,27 +29,6 @@ const tools = {
 }
 
 const open: McpServerOptions = { name: 'shop', version: '1.0.0', instructions: 'Use ping first', authorize: () => true, toJsonSchema, tools }
-
-interface Sent {
-	readonly status: number
-	readonly headers: Headers
-	readonly body: Json | undefined
-	readonly errors: unknown[]
-}
-
-async function post<A extends AuthorizeResult>(options: McpServerOptions<unknown, A>, body: unknown, headers: Record<string, string> = {}): Promise<Sent> {
-	const request = new Request('http://localhost/api/mcp', { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', ...headers }, body: typeof body === 'string' ? body : JSON.stringify(body) })
-	const errors: unknown[] = []
-	const response = await dispatchApiRoute(defineMcpServer(options), createRequestContext(request, {}, await sessions.load(request)), sessions, {}, (error) => void errors.push(error))
-	const text = await response.text()
-	return { status: response.status, headers: response.headers, body: text ? (JSON.parse(text) as Json) : undefined, errors }
-}
-
-/** A well-formed 2026-07-28 request, with its mirrored headers. */
-function call<A extends AuthorizeResult>(options: McpServerOptions<unknown, A>, method: string, params: Json = {}, headers: Record<string, string> = {}): Promise<Sent> {
-	const meta = { 'io.modelcontextprotocol/protocolVersion': version, 'io.modelcontextprotocol/clientCapabilities': {} }
-	return post(options, { jsonrpc: '2.0', id: 1, method, params: { ...params, _meta: meta } }, { 'mcp-protocol-version': version, 'mcp-method': method, ...(typeof params.name === 'string' ? { 'mcp-name': params.name } : {}), ...headers })
-}
 
 test('defineMcpServer describes itself and its tools', async () => {
 	const discovered = await call(open, 'server/discover')

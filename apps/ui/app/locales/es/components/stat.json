@@ -30,6 +30,10 @@
 			"surfaces": {
 				"title": "En cada fondo",
 				"description": "Es una UICard, con sus mismas variantes."
+			},
+			"status": {
+				"title": "Con su estado",
+				"description": "Con status, la cifra lleva su color cuando ella sola dice cómo está algo. Dilo también en description: un color no se oye."
 			}
 		},
 		"demo": {
@@ -60,7 +64,11 @@
 			"inverted": "Invertida",
 			"sevenDays": "7 días",
 			"thirtyDays": "30 días",
-			"vsPrevious": "frente a los {period} días anteriores"
+			"vsPrevious": "frente a los {period} días anteriores",
+			"debt": "Por cobrar vencido",
+			"overdueSince": "vencido desde hace 12 días",
+			"messagesSent": "Mensajes enviados",
+			"nearLimit": "cerca del límite de 1000"
 		}
 	}
 }

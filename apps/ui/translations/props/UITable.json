@@ -74,5 +74,9 @@
 	"rows": {
 		"es": "De qué es cada fila.",
 		"en": "What each row is of."
+	},
+	"snippet:headerEnd": {
+		"es": "Sobre `rowEnd`, cuando lo que tiene necesita un nombre: un interruptor, un precio. Sin él, solo un lector de pantalla recibe uno.",
+		"en": "Over `rowEnd`, when what it has needs a name: a switch, a price. Without it, only a screen reader gets one."
 	}
 }

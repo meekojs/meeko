@@ -50,6 +50,14 @@
 			"overlays": {
 				"title": "Dentro de una tarjeta, un modal y un panel lateral",
 				"description": "Sin borde y transparente, queda alineada con lo que tiene alrededor."
+			},
+			"headerEnd": {
+				"title": "Con título sobre las acciones",
+				"description": "Con el snippet headerEnd, para un interruptor o un precio, que no se entienden sin él."
+			},
+			"columnWidth": {
+				"title": "Una columna más estrecha en el teléfono",
+				"description": "width admite un ancho para el teléfono, narrow, y otro desde 48rem, wide."
 			}
 		},
 		"demo": {
@@ -120,7 +128,14 @@
 			"catalogImport": "Importación de catálogos de proveedores",
 			"part": "Parte",
 			"note": "Nota",
-			"reportUrl": "https://example.com/informes/2026/12/importacion-de-catalogos-de-proveedores-completa"
+			"reportUrl": "https://example.com/informes/2026/12/importacion-de-catalogos-de-proveedores-completa",
+			"dish": "Plato",
+			"soup": "Sopa de maní",
+			"pasta": "Pasta con pesto",
+			"flan": "Flan de la casa",
+			"menuOfTheDay": "Menú del día",
+			"available": "Disponible",
+			"availableName": "{name}, disponible"
 		}
 	}
 }

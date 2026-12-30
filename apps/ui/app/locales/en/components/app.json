@@ -30,6 +30,10 @@
 			"fromAPage": {
 				"title": "From a page",
 				"description": "Nothing in the template. Without UIApp, the console says so as soon as one of them is used."
+			},
+			"toastPlace": {
+				"title": "Where the toasts show",
+				"description": "Without toasts they show at the bottom right. Put them in a corner or in the middle, at the top or at the bottom, and somewhere else on a phone."
 			}
 		},
 		"demo": {

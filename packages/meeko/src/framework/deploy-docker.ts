@@ -99,6 +99,8 @@ async function readProjectFacts(root: string, options: DockerDeploymentOptions, 
 	if (manager === 'pnpm' && typeof manifest.packageManager !== 'string') warnings.push('package.json no tiene packageManager: corepack no sabrá qué versión de pnpm usar; añádelo (pnpm@x.y.z)')
 	if (declared?.name === 'yarn') warnings.push(`el proyecto usa yarn, que el generador de Docker no conoce: la imagen y el CI instalan con ${manager}`)
 	else if (declared && declared.name !== manager) warnings.push(`package.json declara ${declared.name}, pero por su lockfile la imagen y el CI instalan con ${manager}`)
+	const { adapter } = options
+	if (adapter !== undefined && adapter !== 'node' && adapter !== 'bun') warnings.push(`el proyecto usa el adaptador ${adapter}, y la imagen sólo sirve las salidas de node y bun: el build de la imagen fallará`)
 	const declaredBunVersion = declared?.name === 'bun' && declared.version !== undefined
 	const configFiles = { npm: ['pnpm-workspace.yaml', '.npmrc'], pnpm: ['pnpm-workspace.yaml', '.npmrc'], bun: ['bunfig.toml', '.npmrc'] }[manager]
 	const installFiles = ['package.json', ...(frozen ? [lockfile] : []), ...configFiles.filter(has)]
