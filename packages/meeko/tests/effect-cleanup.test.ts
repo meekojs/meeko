@@ -303,6 +303,35 @@ test('a write in a dry render updates the computed values at once and leaves the
 	})
 })
 
+test('a previewed change that is undone gives back the object of a computed, and its effects do not run again', () => {
+	createRoot((dispose) => {
+		const route = signal('/list/1')
+		const filter = computed(() => ({ id: route.value }))
+		const panel = computed(() => ({ filter: filter.value }))
+		const seen: unknown[] = []
+		effect(() => void seen.push(panel.value))
+		const before = panel.value
+		const created: Array<{ readonly value: unknown }> = []
+		runDry(() =>
+			previewDry(
+				() => (route.value = '/people/1'),
+				() => (route.value = '/list/1'),
+				() => {
+					assert.deepEqual(panel.value, { filter: { id: '/people/1' } })
+					created.push(computed(() => ({ path: route.value })))
+				},
+			),
+		)
+		flushEffects()
+		assert.equal(panel.value, before)
+		assert.deepEqual(seen, [before])
+		assert.deepEqual(created[0]!.value, { path: '/list/1' }, 'one created in the preview follows what was undone')
+		route.value = '/list/2'
+		assert.deepEqual(seen[1], { filter: { id: '/list/2' } })
+		dispose()
+	})
+})
+
 test('after a previewed change every effect has seen the values it reads, and none runs when they end the same', () => {
 	// A linear congruential generator with a fixed seed: the same cases in every run.
 	let state = 1250
@@ -314,9 +343,9 @@ test('after a previewed change every effect has seen the values it reads, and no
 			const values: Array<{ readonly value: unknown }> = [...sources]
 			for (let index = 0; index < 4; index++) {
 				const [left, right, third] = [values[random(values.length)]!, values[random(values.length)]!, values[random(values.length)]!]
-				const kind = random(3)
-				// Equality hides changes, a condition changes what is read, and a tuple keeps every value.
-				values.push(computed(() => (kind === 0 ? left.value === right.value : kind === 1 ? (left.value ? right.value : third.value) : `${String(left.value)}${String(right.value)}`)))
+				const kind = random(4)
+				// Equality hides changes, a condition changes what is read, and a text or an object, new in every run, keeps every value.
+				values.push(computed(() => (kind === 3 ? { left: left.value, right: right.value } : kind === 0 ? left.value === right.value : kind === 1 ? (left.value ? right.value : third.value) : `${String(left.value)}${String(right.value)}`)))
 			}
 			const seen: unknown[] = []
 			let runs = 0
@@ -339,9 +368,8 @@ test('after a previewed change every effect has seen the values it reads, and no
 			)
 			assert.equal(runs, before, `round ${round}: no effect runs in the dry render`)
 			flushEffects()
-			assert.deepEqual(
-				seen,
-				values.map((value) => value.value),
+			assert.ok(
+				values.every((value, index) => Object.is(seen[index], value.value)),
 				`round ${round}`,
 			)
 			if (writes === 0) assert.equal(runs, before, `round ${round}: nothing changed`)

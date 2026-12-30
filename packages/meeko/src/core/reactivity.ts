@@ -204,13 +204,38 @@ function readSignal(this: SignalObject): unknown {
 	return state.value
 }
 
-/** The value that each signal written during a `previewDry` had before it. */
-let overwritten: Map<SignalState, unknown> | undefined
+/** A `previewDry` in progress. */
+interface Preview {
+	/** The value that each signal written during it had before it. */
+	readonly seen: Map<SignalState, unknown>
+	/** The observers that were already waiting to run when it started. */
+	readonly waiting: ReadonlySet<Observer>
+	/** The observers created during it have this id or a later one. */
+	readonly firstId: number
+}
+
+let preview: Preview | undefined
+
+/** Whether something `observer` read in its last run no longer has the value it had before the preview. */
+function readsPreviewed({ seen }: Preview, { dependency, dependencies }: Observer): boolean {
+	const differs = (state: SignalState): boolean => seen.has(state) && !Object.is(seen.get(state), state.value)
+	return (dependency !== undefined && differs(dependency)) || dependencies?.some(differs) === true
+}
+
+/**
+ * The value of a `computed` that has just run during a preview. If all it read is as before the preview,
+ * so is its value: a new object with the same content would wake its readers for nothing. One created
+ * during the preview, or that was already out of date, has no such value.
+ */
+function previewedValue(current: Preview, observer: Observer, state: SignalState, next: unknown): unknown {
+	if (observer.id >= current.firstId || current.waiting.has(observer) || readsPreviewed(current, observer)) return next
+	return current.seen.has(state) ? current.seen.get(state) : state.value
+}
 
 /** Sets the value of a signal without its write interception; false if it was the same. */
 function commitSignal(state: SignalState, next: unknown): boolean {
 	if (Object.is(state.value, next)) return false
-	if (overwritten && !overwritten.has(state)) overwritten.set(state, state.value)
+	if (preview && !preview.seen.has(state)) preview.seen.set(state, state.value)
 	state.value = next
 	return true
 }
@@ -686,7 +711,7 @@ export function interceptedSignal<T>(initial: T, write: (next: T) => void): { re
 	interceptedWrites.set(state, write as (next: never) => void)
 	const refresh = (): void => {
 		// Its readers run again though the value is the same: no value equals this one.
-		overwritten?.set(state, overwritten)
+		preview?.seen.set(state, preview)
 		notify(state)
 	}
 	const commit = (next: T): void => {
@@ -805,9 +830,9 @@ export function flushEffects(): void {
  */
 export function previewDry<T>(change: () => void, undo: () => void, work: () => T): T {
 	const waiting = new Set(pending.heap.filter((observer) => observer.queued))
-	const previous = overwritten
-	const seen = (overwritten = new Map<SignalState, unknown>())
-	const differs = (state: SignalState): boolean => seen.has(state) && !Object.is(seen.get(state), state.value)
+	const previous = preview
+	const current: Preview = { seen: new Map(), waiting, firstId: nextObserverId }
+	preview = current
 	return finishWithCleanup(
 		() => {
 			change()
@@ -815,12 +840,8 @@ export function previewDry<T>(change: () => void, undo: () => void, work: () => 
 		},
 		() => {
 			undo()
-			overwritten = previous
-			for (const observer of [...pending.heap]) {
-				if (observer.derived || waiting.has(observer)) continue
-				const { dependency, dependencies } = observer
-				if (!(dependency && differs(dependency)) && !dependencies?.some(differs)) pending.delete(observer)
-			}
+			preview = previous
+			for (const observer of [...pending.heap]) if (!observer.derived && !waiting.has(observer) && !readsPreviewed(current, observer)) pending.delete(observer)
 		},
 	)
 }
@@ -1111,7 +1132,8 @@ export function computed<T>(fn: () => T): ReadonlySignal<T> {
 /** Keeps `state` equal to what `read` returns. Without side effects, it also works in a dry render. */
 function derive(state: SignalState, read: () => unknown): void {
 	const update = (): void => {
-		if (commitSignal(state, read())) notify(state)
+		const next = read()
+		if (commitSignal(state, preview ? previewedValue(preview, activeObserver!, state, next) : next)) notify(state)
 	}
 	observe(update, undefined, nextObserverId++, false, true)
 }
