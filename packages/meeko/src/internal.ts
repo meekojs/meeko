@@ -31,7 +31,7 @@ export { createRefs, elementListRef, elementRef, refTarget } from './app/runtime
 export type { ElementListRef, ElementOf, ElementRef, ElementRefOf, ElementRefs, EventOf, UnexposedRef, UnexposedRefMessage } from './app/runtime/element-refs'
 export { continueInBrowser } from './app/runtime/continuation'
 export type { BrowserContinuation } from './app/runtime/continuation'
-export { awaitData } from './app/runtime/suspense'
+export { awaitAllData, awaitData } from './app/runtime/suspense'
 export type { AwaitedDataCheck, AwaitedDataMessage } from './app/runtime/suspense'
 export { checkSignalState, checkStateFactory } from './app/runtime/state-check'
 export { constantBinding } from './app/runtime/constant-binding'

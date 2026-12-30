@@ -98,6 +98,24 @@ const later = useApi("/api/notes", { query: { q: "later" } });
 /** The same page, reading through composables of the project instead of `useApi` and `useRpcQuery`. */
 const composedPage = notesPage.replace('import { useApi, useRpcQuery }', 'import { useNotes, useUser }').replace('await useApi("/api/notes", { query: { q } })', 'await useNotes(q)').replace('await useRpcQuery("users.get", { id: 7 })', 'await useUser(7)').replace('useApi("/api/notes", { query: { q: "later" } })', 'useNotes("later")')
 
+/** Reads that do not depend on each other, requested together. */
+const groupedPage = (second: string): string => `<script lang="ts">
+import { useNotes, useApi, useRpcQuery } from "./data.ts";
+const [notes, others, user] = await Promise.all([
+  useApi("/api/notes", { query: { q: "a" } }),
+  useNotes("${second}"),
+  useRpcQuery("users.get", { id: 7 }),
+]);
+</script>
+<template><p class="grouped">{notes.data.value.join(",")}/{others.data.value.join(",")}/{user.data.value.name}</p></template>`
+
+/** A chain longer than the bound of passes that load nothing new. */
+const longPage = `<script lang="ts">
+import { useNotes } from "./data.ts";
+${Array.from({ length: 12 }, (_, index) => `const notes${index} = await useNotes("${index}-");`).join('\n')}
+</script>
+<template><p class="long">{notes0.data.value[0]}:{notes11.data.value[0]}</p></template>`
+
 const brokenPage = `<script lang="ts">
 import { useApi } from "./data.ts";
 const notes = await useApi("/api/notes", { query: { q: "boom" } });
@@ -253,6 +271,9 @@ const pages: Record<string, string> = {
 	'named.meeko': contextPage('useName()', 'n'),
 	'notes.meeko': notesPage,
 	'composed.meeko': composedPage,
+	'grouped.meeko': groupedPage('b'),
+	'grouped-broken.meeko': groupedPage('boom'),
+	'long.meeko': longPage,
 	'me.meeko': mePage,
 	'broken.meeko': brokenPage,
 	'private.meeko': optionalPage('private'),
@@ -293,6 +314,9 @@ const routes: readonly RouteRecord[] = createRouteManifest([
 	{ id: '/', file: 'home.meeko', layouts: [] },
 	{ id: '/notes', file: 'notes.meeko', layouts: [], error: 'error.meeko' },
 	{ id: '/composed', file: 'composed.meeko', layouts: [], error: 'error.meeko' },
+	{ id: '/grouped', file: 'grouped.meeko', layouts: [], error: 'error.meeko' },
+	{ id: '/grouped-broken', file: 'grouped-broken.meeko', layouts: [], error: 'error.meeko' },
+	{ id: '/long', file: 'long.meeko', layouts: [], error: 'error.meeko' },
 	{ id: '/broken', file: 'broken.meeko', layouts: [], error: 'error.meeko' },
 	{ id: '/stream', file: 'notes.meeko', layouts: [], sidecar: 'stream.route.ts', render: 'stream' },
 	{ id: '/spa', file: 'notes.meeko', layouts: [], sidecar: 'client.route.ts', render: 'client', error: 'error.meeko' },
@@ -822,6 +846,53 @@ test('hydration fails clearly when the payload lacks awaited data', async () => 
 	}
 })
 
+test('await Promise.all requests its reads at the same time, in SSR and in a navigation, and hydration requests none', async () => {
+	const data = installDataServer()
+	const { modules, cleanup } = await loadPages()
+	const calls = ['GET /api/notes?q=a', 'GET /api/notes?q=b', 'POST /_meeko/rpc/users.get {"id":7}']
+	/** What was requested before anything answered. */
+	const together = async (load: () => Promise<unknown>): Promise<unknown> => {
+		data.calls.length = 0
+		let open = (): void => {}
+		data.gate = new Promise((resolve) => (open = resolve))
+		const loading = load()
+		await flush()
+		const requested = [...data.calls]
+		data.gate = undefined
+		open()
+		const result = await loading
+		assert.deepEqual([requested, data.calls], [calls, calls])
+		return result
+	}
+	try {
+		const { app, browser, root, html } = (await together(() => boot(modules, 'https://example.test/grouped', false))) as Awaited<ReturnType<typeof boot>>
+		assert.match(html, /<p class="grouped"[^>]*>a1,a2\/b1,b2\/User 7<\/p>/)
+		assert.equal(await app.navigate('/me'), true)
+		assert.equal(await together(() => app.navigate('/grouped')), true)
+		assert.equal(text(root, '.grouped'), 'a1,a2/b1,b2/User 7')
+		assert.equal(await app.navigate('/grouped-broken'), true)
+		assert.equal(text(root, '.error'), '500:Internal Server Error', 'one that fails fails the page, as a single await does')
+		app.dispose()
+		browser.happyDOM.abort()
+	} finally {
+		await cleanup()
+	}
+})
+
+test('a script may await more reads one after another than the passes that load nothing new', async () => {
+	const data = installDataServer()
+	const { modules, cleanup } = await loadPages()
+	try {
+		const { app, browser, html } = await boot(modules, 'https://example.test/long')
+		assert.match(html, /<p class="long"[^>]*>0-1:11-1<\/p>/)
+		assert.equal(data.calls.length, 12)
+		app.dispose()
+		browser.happyDOM.abort()
+	} finally {
+		await cleanup()
+	}
+})
+
 test('renderWithSuspense stops after a bounded number of passes', async () => {
 	const { renderWithSuspense, suspend } = await runtime()
 	let passes = 0
@@ -888,6 +959,9 @@ export const useLatest = async (): Promise<string[]> => [];
 		{ name: 'AwaitedMutation', source: `${head}const add = await useRpcMutation("notes.add");\n</script><template><p>{String(add)}</p></template>`, codes: ['MEEK055'], at: 'await useRpcMutation' },
 		{ name: 'Composed', source: `${head}const notes = await useNotes("a");\nconst size: number = notes.data.value.length;\nconst user = await useUser(1);\nconst name: string = user.data.value.name;\nconst { data } = await useNotes("b");\nconst lazy: string[] | null = useNotes("c").data.value;\n</script><template><p>{size}{name}{data.value.length}{String(lazy)}</p></template>`, codes: [] as string[] },
 		{ name: 'ComposedOptional', source: `${head}const notes = await useMaybeNotes("a");\nconst size: number = notes.data.value.length;\n</script><template><p>{size}</p></template>`, codes: ['TS18047'], at: 'notes.data.value.length' },
+		{ name: 'Grouped', source: `${head}const [notes, user, maybe] = await Promise.all([useApi("/api/notes", { query: { q } }), useUser(1), useMaybeNotes("a")]);\nconst size: number = notes.data.value.length;\nconst name: string = user.data.value.name;\nconst first: string | undefined = maybe.data.value?.[0];\n</script><template><p>{size}{name}{first}</p></template>`, codes: [] as string[] },
+		{ name: 'GroupedAfterBrowserAwait', source: `${head}const field = await useElementRef("field");\nconst [notes, user] = await Promise.all([useNotes(field.id), useUser(1)]);\nconst size: number = notes.data.value.length + user.data.value.name.length;\n</script><template><p ref:field>x</p></template>`, codes: [] as string[] },
+		{ name: 'GroupedPromise', source: `${head}const [notes, latest] = await Promise.all([useNotes("a"), useLatest()]);\n</script><template><p>{notes.data.value.length}{String(latest)}</p></template>`, codes: ['MEEK055'], at: 'useLatest()' },
 		{ name: 'ComposedPromise', source: `${head}const latest = await useLatest();\n</script><template><p>{String(latest)}</p></template>`, codes: ['MEEK055'], at: 'useLatest()' },
 		{ name: 'ComposedMutation', source: `${head}const add = await useAdd();\n</script><template><p>{String(add)}</p></template>`, codes: ['MEEK055'], at: 'useAdd()' },
 		{ name: 'ComposedAfterBrowserAwait', source: `${head}const field = await useElementRef("field");\nconst notes = await useNotes(field.id);\nconst size: number = notes.data.value.length;\nconst latest = await useLatest();\n</script><template><p ref:field>x</p></template>`, codes: ['MEEK055'], at: 'useLatest()' },

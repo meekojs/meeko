@@ -2445,6 +2445,11 @@ function compileScript(section: SfcSection, source: string, filename: string, ho
 		list.push(change)
 		editsFor.set(statement, list)
 	}
+	const replaceCallee = (call: ts.CallExpression, text: string, depth: number): void => {
+		const callee = call.expression
+		edit(call, { kind: 'remove', start: callee.getStart(file), end: callee.getEnd() })
+		edit(call, { kind: 'insert', at: callee.getStart(file), text, depth, closing: false })
+	}
 	// MEEK136, in `meeko check` only: the initial value of what travels with the SSR state, wrapped where it is written.
 	if (narrow) {
 		for (const state of transferredStates(file)) {
@@ -2466,9 +2471,7 @@ function compileScript(section: SfcSection, source: string, filename: string, ho
 		}
 		usedRefs.add(call.name)
 		const depth = nodeDepth(call.call, statementOf(call.call)) * 2 + 1
-		const callee = call.call.expression
-		edit(call.call, { kind: 'remove', start: callee.getStart(file), end: callee.getEnd() })
-		edit(call.call, { kind: 'insert', at: callee.getStart(file), text: `__meeko.${ref.list ? 'elementListRef' : 'elementRef'}<__MeekoRefs[${quote(call.name)}]>`, depth, closing: false })
+		replaceCallee(call.call, `__meeko.${ref.list ? 'elementListRef' : 'elementRef'}<__MeekoRefs[${quote(call.name)}]>`, depth)
 		edit(call.call, { kind: 'insert', at: call.nameNode.getEnd(), text: `, __meeko_refs, ${ref.id}`, depth, closing: true })
 	}
 	for (const site of composables.awaits.values()) {
@@ -2478,13 +2481,19 @@ function compileScript(section: SfcSection, source: string, filename: string, ho
 		if (index < split) {
 			// The synchronous setup reads loaded data at once, or suspends the render.
 			edit(site.node, { kind: 'remove', start: site.node.getStart(file), end: operand.getStart(file) })
-			edit(site.node, { kind: 'insert', at: operand.getStart(file), text: '__meeko.awaitData(', depth, closing: false })
-			edit(site.node, { kind: 'insert', at: operand.getEnd(), text: ')', depth, closing: true })
+			if (site.group) replaceCallee(site.call, '__meeko.awaitAllData', depth)
+			else {
+				edit(site.node, { kind: 'insert', at: operand.getStart(file), text: '__meeko.awaitData(', depth, closing: false })
+				edit(site.node, { kind: 'insert', at: operand.getEnd(), text: ')', depth, closing: true })
+			}
 		} else {
 			// The browser continuation leaves the component root while it waits and resumes it after.
 			edit(site.node, { kind: 'insert', at: site.node.getStart(file), text: '__meeko_ctx.resume(', depth, closing: false })
-			edit(site.node, { kind: 'insert', at: operand.getStart(file), text: site.own ? '__meeko_ctx.waitData(' : '__meeko_ctx.wait(', depth: depth + 1, closing: false })
-			edit(site.node, { kind: 'insert', at: operand.getEnd(), text: ')', depth: depth + 1, closing: true })
+			if (site.group) replaceCallee(site.call, '__meeko_ctx.waitAll', depth + 1)
+			else {
+				edit(site.node, { kind: 'insert', at: operand.getStart(file), text: site.own ? '__meeko_ctx.waitData(' : '__meeko_ctx.wait(', depth: depth + 1, closing: false })
+				edit(site.node, { kind: 'insert', at: operand.getEnd(), text: ')', depth: depth + 1, closing: true })
+			}
 			edit(site.node, { kind: 'insert', at: site.node.getEnd(), text: ')', depth, closing: true })
 		}
 	}

@@ -54,11 +54,37 @@ export type AwaitedDataCheck<T> = [T] extends [DataResource<unknown>] ? unknown 
 export function awaitData<T>(value: T & AwaitedDataCheck<T>): Awaited<T> {
 	const read = (value as Partial<SyncAwaitable<Awaited<T>>> | null | undefined)?.[awaitSync]
 	if (typeof read !== 'function') throw new TypeError('A top-level await in a .meeko script needs useApi, useRpcQuery or a composable that returns their resource, not a promise')
-	return read.call(value as SyncAwaitable<Awaited<T>>)
+	const data = read.call(value as SyncAwaitable<Awaited<T>>)
+	if (collector) collector.loaded++
+	return data
+}
+
+/**
+ * The compiled form of a top-level `await Promise.all([useApi(...), useRpcQuery(...)])` in the
+ * synchronous part of a setup: the requests of the whole group start in the same pass, which then
+ * suspends once for all of them.
+ */
+export function awaitAllData<T extends readonly unknown[]>(values: readonly [...{ [K in keyof T]: T[K] & AwaitedDataCheck<T[K]> }]): { -readonly [K in keyof T]: Awaited<T[K]> } {
+	let waiting: Suspension | undefined
+	const loaded = values.map((value: unknown) => {
+		try {
+			return awaitData(value as DataResource<unknown>)
+		} catch (error) {
+			if (!(error instanceof Suspension)) throw error
+			waiting ??= error
+			return undefined
+		}
+	})
+	if (waiting) throw waiting
+	return loaded as { -readonly [K in keyof T]: Awaited<T[K]> }
 }
 
 interface PassCollector {
 	readonly promises: Set<PromiseLike<unknown>>
+	/** What the pass waits for, without the values of its input. */
+	readonly labels: Set<string>
+	/** Data awaits that found their data: a pass that finds more than the ones before it advances. */
+	loaded: number
 }
 
 let collector: PassCollector | undefined
@@ -76,6 +102,7 @@ export function canSuspend(): boolean {
 export function suspend(promise: PromiseLike<unknown>, label: string): never {
 	if (!collector) suspendLate(label)
 	collector.promises.add(promise)
+	collector.labels.add(label)
 	throw new Suspension(promise, label)
 }
 
@@ -220,11 +247,13 @@ export function mayAwaitData(module: unknown, seen: Set<unknown> = new Set()): b
 	return children.some((child) => mayAwaitData(child, seen))
 }
 
-/** Default bound of `renderWithSuspense`. */
+/** Default bound of the passes of `renderWithSuspense` that load nothing new. */
 export const maxSuspensePasses = 10
+/** Bound of all of them, also when each one advances, as in a tree that never ends. */
+const maxTotalPasses = 100
 
 export interface SuspenseRenderOptions {
-	/** Most passes before failing; each pass waits for the requests the previous one started. */
+	/** Most passes in a row that find no more data than the previous ones before failing: an input that changes in every pass never finishes. */
 	readonly maxPasses?: number
 	/** Stops waiting between passes. */
 	readonly signal?: AbortSignal
@@ -237,8 +266,11 @@ export interface SuspenseRenderOptions {
  */
 export async function renderWithSuspense<T>(render: (pass: number) => T, options: SuspenseRenderOptions = {}): Promise<T> {
 	const maxPasses = options.maxPasses ?? maxSuspensePasses
+	/** The most data awaits that a pass found loaded, and the passes since then. */
+	let loaded = 0
+	let stalled = 0
 	for (let pass = 1; ; pass++) {
-		const current: PassCollector = { promises: new Set() }
+		const current: PassCollector = { promises: new Set(), labels: new Set(), loaded: 0 }
 		const previous = collector
 		collector = current
 		let result: T | undefined
@@ -255,8 +287,11 @@ export async function renderWithSuspense<T>(render: (pass: number) => T, options
 			if (!(error instanceof Suspension)) throw error
 		}
 		if (current.promises.size === 0) return result as T
-		if (pass >= maxPasses) {
-			throw new Error(`Meeko render still suspended after ${pass} passes; a data await keeps requesting new data`)
+		stalled = current.loaded > loaded ? 0 : stalled + 1
+		loaded = Math.max(loaded, current.loaded)
+		if (stalled >= maxPasses || pass >= maxTotalPasses) {
+			const reason = stalled >= maxPasses ? 'A data await whose input changes in every pass, such as one with Date.now(), never finishes' : 'Data awaits that depend on each other load one after another: request together the ones that do not, with await Promise.all([...])'
+			throw new Error(`Meeko render still suspended after ${pass} passes, waiting for ${[...current.labels].join(', ')}. ${reason}`)
 		}
 		// A rejection is read again by the next pass, which throws it from the awaiting component.
 		await Promise.allSettled([...current.promises])
