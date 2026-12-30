@@ -46,7 +46,7 @@ const page = (script: string, template = '<p>Page</p>', server = ''): string => 
  * Runs `meeko dev` without Vite's cache on an application with an installed copy of Meeko: a linked
  * one is served as source, without the optimizer.
  */
-async function startInstalledApp(context: { after(fn: () => Promise<void>): void }, files: Readonly<Record<string, string>>): Promise<{ root: string; origin: string; logs: () => string }> {
+async function startInstalledApp(context: { after(fn: () => Promise<void>): void }, files: Readonly<Record<string, string | Uint8Array>>): Promise<{ root: string; origin: string; logs: () => string }> {
 	let child: ChildProcess | undefined
 	const root = await tempProject(context, 'dependency-scan', () => stopChild(child))
 	await writeFrameworkApp(root)
@@ -82,6 +82,13 @@ const load = async (origin: string, path: string): Promise<string> => {
 function optimizedUrl(code: string, name: string): string {
 	const url = new RegExp(String.raw`"(/[^"]*/deps/${name}\.js\?v=[^"]+)"`).exec(code)?.[1]
 	assert.ok(url, `${name} is not an optimized import of: ${code}`)
+	return url
+}
+
+/** The URL with which the module at `path` imports a file of the package `name`, optimized or not. */
+async function importedUrl(origin: string, path: string, name: string): Promise<string> {
+	const url = new RegExp(String.raw`"(/[^"]*(?:deps|node_modules)/[^"]*${name}[^"]*\.js[^"]*)"`).exec(await load(origin, path))?.[1]
+	assert.ok(url, `${path} imports ${name}`)
 	return url
 }
 
@@ -136,6 +143,9 @@ const packageWith = (name: string, index: string, files: Readonly<Record<string,
 	...Object.fromEntries(Object.entries({ 'index.js': index, ...files }).map(([file, content]) => [`node_modules/${name}/${file}`, content])),
 })
 
+/** Files that the package `owner` brings in its own `node_modules`. */
+const nestedIn = (owner: string, files: Readonly<Record<string, string>>): Record<string, string> => Object.fromEntries(Object.entries(files).map(([file, content]) => [`node_modules/${owner}/${file}`, content]))
+
 test('a package that Vite cannot bundle leaves the rest of the application working', { timeout: 90_000 }, async (context) => {
 	const broken = {
 		'native-addon': packageWith('native-addon', 'import { createRequire } from "node:module";\nimport addon from "./addon.node";\nexport const value = addon ?? createRequire;\n', { 'addon.node': '\u007fELF\u0000\u0001 not JavaScript' }),
@@ -154,6 +164,13 @@ test('a package that Vite cannot bundle leaves the rest of the application worki
 		...assets,
 		'app/pages/assets.meeko': page('onMounted(async () => void (await import("with-assets")));'),
 		...Object.assign({}, ...Object.values(broken)),
+		// The scan reads what a component of a package imports, where the same errors must not stop it.
+		...packageWith('kit', '', { 'Card.meeko': page([...Object.keys(broken), 'broken-commonjs', 'latin1-package', 'not-installed'].map((name, index) => `import { value as value${index} } from "${name}";\nvoid value${index};`).join('\n')), 'package.json': JSON.stringify({ name: 'kit', version: '1.0.0', type: 'module', exports: { './*': './*' } }) }),
+		...packageWith('broken-commonjs', 'exports.value = require("node:fs") || require("./absent") || require("not-installed");\n', { 'package.json': JSON.stringify({ name: 'broken-commonjs', version: '1.0.0', main: './index.js' }) }),
+		// Not UTF-8, which Rolldown refuses to read by itself.
+		...packageWith('latin1-package', ''),
+		'node_modules/latin1-package/index.js': Buffer.from('/* España */\nexport const value = 1;\n', 'latin1'),
+		'app/pages/kit.meeko': page('onMounted(async () => void (await import("kit/Card.meeko")));'),
 		...Object.fromEntries(Object.keys(broken).map((name) => [`app/pages/${name}.meeko`, page(`onMounted(async () => void (await import("${name}")));`)])),
 	})
 	await optimizerReady(origin)
@@ -169,7 +186,6 @@ test('a package that Vite cannot bundle leaves the rest of the application worki
 })
 
 test('the application gets its own version of a package that a component of node_modules nests', { timeout: 90_000 }, async (context) => {
-	const nestedIn = (owner: string, files: Readonly<Record<string, string>>): Record<string, string> => Object.fromEntries(Object.entries(files).map(([file, content]) => [`node_modules/${owner}/${file}`, content]))
 	const component = (name: string, template = ''): string => page(`import { version } from "${name}";`, `${template}<p>{version}</p>`)
 	const { root, origin, logs } = await startInstalledApp(context, {
 		'meeko.config.ts': 'import { defineMeekoConfig } from "@meekojs/meeko/framework";\n\nexport default defineMeekoConfig({ extends: ["./node_modules/layer"] });\n',
@@ -188,12 +204,110 @@ test('the application gets its own version of a package that a component of node
 	await optimizerReady(origin)
 	assert.deepEqual(
 		Object.entries(await optimizedDependencies(root)).map(([name, { src }]) => [name, src]),
-		[['shared-dependency', '../../shared-dependency/index.js']],
+		[
+			['node_modules/kit/node_modules/shared-dependency/index.js > shared-dependency', '../../kit/node_modules/shared-dependency/index.js'],
+			['shared-dependency', '../../shared-dependency/index.js'],
+		],
 		logs(),
 	)
 	for (const file of ['pages/layer', 'components/LayerCard']) {
 		assert.match(await load(origin, `/node_modules/layer/app/${file}.meeko?import`), /"\/node_modules\/layer\/node_modules\/layer-dependency\/index\.js/)
 	}
+})
+
+test('a component of node_modules gets the version of a dependency that its package nests', { timeout: 90_000 }, async (context) => {
+	const commonjs = (name: string, version: string): Record<string, string> => packageWith(name, `exports.version = "${version}";\n`, { 'package.json': JSON.stringify({ name, version: '1.0.0', main: './index.js' }) })
+	const names = ['esm-dependency', 'cjs-dependency', 'same-dependency', 'deduped-dependency', 'late-dependency', 'broken-dependency', 'runtime-package']
+	const use = (name: string): string => `import * as value from "${name}";\nconst label = String(value);`
+	const { root, origin, logs } = await startInstalledApp(context, {
+		'meeko.config.ts': 'import { defineMeekoConfig } from "@meekojs/meeko/framework";\n\nexport default defineMeekoConfig({ modules: ["./modules/dedupe"] });\n',
+		'modules/dedupe.ts': `import { defineMeekoModule } from "@meekojs/meeko/framework";
+
+export default defineMeekoModule({
+	meta: { name: "dedupe" },
+	setup: (_options, meeko) => meeko.addVitePlugin({ name: "dedupe", config: () => ({ resolve: { dedupe: ["deduped-dependency"] } }) }),
+});
+`,
+		...packageWith('esm-dependency', 'export const version = "application";\n'),
+		...commonjs('cjs-dependency', 'application'),
+		...packageWith('same-dependency', 'export const version = "application";\n'),
+		...packageWith('deduped-dependency', 'export const version = "application";\n'),
+		...packageWith('late-dependency', 'export const version = "application";\n'),
+		...packageWith('broken-dependency', 'export const version = "application";\n'),
+		...runtimePackage('runtime-package'),
+		...packageWith('kit', '', {
+			...Object.fromEntries(names.map((name) => [`${name}.meeko`, page(use(name), '<p>{label}</p>')])),
+			'package.json': JSON.stringify({ name: 'kit', version: '1.0.0', type: 'module', exports: { './*': './*' } }),
+		}),
+		...nestedIn('kit', {
+			...packageWith('esm-dependency', 'export const version = "kit";\n'),
+			...commonjs('cjs-dependency', 'kit'),
+			...packageWith('deduped-dependency', 'export const version = "kit";\n'),
+			...packageWith('late-dependency', 'export const version = "kit";\n'),
+			...packageWith('broken-dependency', 'export const version = (;\n'),
+			...runtimePackage('runtime-package'),
+		}),
+		...Object.fromEntries(names.map((name) => [`app/pages/${name}.meeko`, page(use(name), '<p>{label}</p>')])),
+		// The application imports the component later, as with Vite's cache.
+		...Object.fromEntries(names.filter((name) => name !== 'late-dependency').map((name) => [`app/pages/kit-${name}.meeko`, page(`import * as Card from "kit/${name}.meeko";`, '<Card />')])),
+	})
+	const framework = await optimizerReady(origin)
+	const scanned = Object.values(await optimizedDependencies(root)).map(({ src }) => src)
+	const nested = (name: string): string => `../../kit/node_modules/${name}/index.js`
+	assert.deepEqual(scanned.filter((src) => src.includes('/kit/')).toSorted(), ['cjs-dependency', 'esm-dependency', 'runtime-package'].map(nested), logs())
+	const fromApplication = (name: string): Promise<string> => importedUrl(origin, `/app/pages/${name}.meeko?import`, name)
+	const fromKit = (name: string): Promise<string> => importedUrl(origin, `/node_modules/kit/${name}.meeko?import`, name)
+	// Every package shares the runtime of the application.
+	const runtimeUser = await load(origin, await fromKit('runtime-package'))
+	assert.deepEqual(chunkVersions(runtimeUser), chunkVersions(framework))
+	assert.equal(await importedUrl(origin, '/node_modules/kit/esm-dependency.meeko?import', '@meekojs_meeko_internal'), await importedUrl(origin, '/app/pages/esm-dependency.meeko?import', '@meekojs_meeko_internal'))
+	for (const name of ['esm-dependency', 'cjs-dependency']) {
+		assert.match(await load(origin, await fromApplication(name)), /version = "application"/, name)
+		const url = await fromKit(name)
+		assert.match(url, /\/deps\//, `${name} is optimized, as CommonJS needs`)
+		assert.match(await load(origin, url), /version = "kit"/, name)
+	}
+	for (const name of ['same-dependency', 'deduped-dependency']) assert.equal(await fromKit(name), await fromApplication(name), `a single copy of ${name}`)
+	// Those that cannot have their own without breaking the page or loading it again.
+	for (const name of ['broken-dependency', 'late-dependency']) assert.equal(await fromKit(name), await fromApplication(name), `${name} is that of the application`)
+	assert.match(logs(), /"node_modules\/kit\/node_modules\/broken-dependency\/index\.js"/, 'the terminal names the package that Vite cannot bundle')
+	assert.equal(await optimizerReady(origin), framework, 'no visit optimizes again')
+})
+
+test('a version that another package nests does not optimize again on the first visit', { timeout: 90_000 }, async (context) => {
+	const kit = packageWith('kit', '', { 'Chain.meeko': page('import { useLibrary } from "library";\nuseLibrary();'), 'package.json': JSON.stringify({ name: 'kit', version: '1.0.0', type: 'module', exports: { './*': './*' } }) })
+	const { origin, logs } = await startInstalledApp(context, {
+		...runtimePackage('runtime-package'),
+		...kit,
+		// The application does not import this one, which Vite serves file by file.
+		...packageWith('library', 'export { useLibrary } from "./use.js";\n', { 'use.js': 'import { useLate } from "runtime-package";\nexport const useLibrary = () => useLate();\n' }),
+		...nestedIn('library', runtimePackage('runtime-package')),
+		'app/pages/own.meeko': page('import { useLate } from "runtime-package";\nuseLate();'),
+		'app/pages/chain.meeko': page('import * as Chain from "kit/Chain.meeko";', '<Chain />'),
+	})
+	const framework = await optimizerReady(origin)
+	const library = await importedUrl(origin, '/node_modules/kit/Chain.meeko?import', 'library')
+	const nested = await importedUrl(origin, await importedUrl(origin, library, 'use'), 'runtime-package')
+	assert.notEqual(nested, await importedUrl(origin, '/app/pages/own.meeko?import', 'runtime-package'), 'the version that the library nests')
+	assert.deepEqual(chunkVersions(await load(origin, nested)), chunkVersions(framework), logs())
+	assert.equal(await optimizerReady(origin), framework, 'the visit optimizes nothing again')
+})
+
+test('a package that nests another version of Meeko keeps what it had', { timeout: 90_000 }, async (context) => {
+	const newer = packageWith('@meekojs/meeko', 'export const future = "newer runtime";\n')
+	const { origin, logs } = await startInstalledApp(context, {
+		...packageWith('newer-package', 'export { future as version } from "@meekojs/meeko";\n'),
+		...nestedIn('newer-package', newer),
+		...packageWith('shared-dependency', 'export const version = "application";\n'),
+		...packageWith('kit', '', { 'Card.meeko': page('import { version } from "shared-dependency";', '<p>{version}</p>'), 'package.json': JSON.stringify({ name: 'kit', version: '1.0.0', type: 'module', exports: { './*': './*' } }) }),
+		...nestedIn('kit', { ...newer, ...packageWith('shared-dependency', 'export { future as version } from "@meekojs/meeko";\n') }),
+		'app/pages/newer.meeko': page('import { version } from "newer-package";\nimport { version as shared } from "shared-dependency";', '<p>{version}{shared}</p>'),
+		'app/pages/card.meeko': page('import * as Card from "kit/Card.meeko";', '<Card />'),
+	})
+	await optimizerReady(origin)
+	assert.match(await load(origin, optimizedUrl(await load(origin, '/app/pages/newer.meeko?import'), 'newer-package')), /newer runtime/, logs())
+	// Its own version would bring a second runtime to a page that works without it.
+	assert.match(await load(origin, await importedUrl(origin, '/node_modules/kit/Card.meeko?import', 'shared-dependency')), /version = "application"/, logs())
 })
 
 test('the imports of a component include every name that its template reads', async () => {

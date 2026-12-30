@@ -23,7 +23,7 @@ import { resolveProjectAliases, resolveProjectAliasesSync } from './framework/al
 import { clientMiddlewareSource, clientPluginsSource, clientRoutesSource, clientSidecarsSource, frameworkClientEntry, portableErrorPage, readBuildAppData, serverAppSource } from './framework/app-manifest'
 import { generateAppTypeForFile, generateAppTypes } from './framework/check-app'
 import { componentDirectories, discoverConfiguredRoutes, loadConfiguredModules, loadMeekoConfig, resolveConfigSources } from './framework/config'
-import { unoptimizedDependency } from './framework/dependency-bundle'
+import { dependencyUrl } from './framework/dependency-bundle'
 import { dependencyScanPlugin } from './framework/dependency-scan'
 import { type ChangeEmitter, completeSaveEvents, devScanIgnored, invalidateDevModules, isComponentSource, isDevWatchIgnored, isDiscoverySource, isModuleScript, meekoOptimizeInclude } from './framework/dev-watch'
 import { editorBridgeDirectory } from './framework/editor-bridge'
@@ -331,7 +331,7 @@ export function meeko(options: { /** @internal La CLI ya generó las declaracion
 			if (!importer) return null
 			const aliased = await resolveAlias(this, id, importer, Boolean(options?.ssr || ssrBuild), options)
 			if (aliased || !scansApp || this.environment.name !== 'client' || this.environment.mode !== 'dev') return aliased
-			return unoptimizedDependency(this.environment, id, importer, options)
+			return dependencyUrl(this.environment, id, importer, options)
 		},
 		async load(id, options) {
 			const page = routeBlockFile(id)

@@ -1,6 +1,7 @@
 import type { DevEnvironment, Rolldown } from 'vite'
 
 import { readFile } from 'node:fs/promises'
+import { dirname } from 'node:path'
 import { transformWithOxc } from 'vite'
 
 import type { AutoImport } from '../autoimports/registry'
@@ -13,7 +14,7 @@ import { scanInterpolations } from '../compiler/parser/interpolation'
 import { parseSfc } from '../compiler/parser/sfc'
 import { decodeTemplateExpression, parseTemplate } from '../compiler/parser/template'
 import { isComponentName, isLeaves } from '../compiler/transforms/dynamic-tag'
-import { checkDependency, dependencyScanName, inNodeModules, packageImport, resolveWithoutOptimizer } from './dependency-bundle'
+import { checkDependency, dependencyScanName, inNodeModules, knownDependency, nestedDependency, optimizable, packageImport, resolveWithoutOptimizer, runtimeImport } from './dependency-bundle'
 
 /**
  * The attributes without `:` whose value is an expression, on any tag: `is` belongs to `<component>`
@@ -96,6 +97,9 @@ export interface DependencyScanOptions {
  * package that Vite cannot bundle, the whole optimization: they are left out, and only the page that
  * needs them fails, with its own error, when it loads.
  *
+ * A dependency that a package nests in another version than the application is optimized too, under a
+ * name of its own.
+ *
  * Vite runs the same plugins when it bundles the dependencies; there this one does nothing.
  */
 export function dependencyScanPlugin({ root, registry, sourceRoots, environment, virtualModules }: DependencyScanOptions): Rolldown.Plugin {
@@ -103,6 +107,10 @@ export function dependencyScanPlugin({ root, registry, sourceRoots, environment,
 	const routeBlock = String.raw`\.meeko\?meeko-route&lang\.ts$`
 	const crawled = new RegExp(String.raw`^\0?(?:${generated})$|\.meeko$|${routeBlock}`)
 	let scanning = false
+	/** What the optimizer takes for the application: the file of each import. */
+	const applicationFiles = new Map<string, string>()
+	/** What the packages import, with one importer of each folder. */
+	const packageImports = new Map<string, { readonly id: string; readonly importer: string }>()
 	const withAutoImports = async (source: string, id: string): Promise<string> => {
 		if (id.endsWith('.meeko')) return componentImports(source, id, await registry())
 		const scope = /\.route\.[cm]?ts$|\?meeko-route/.test(id) ? 'client' : undefined
@@ -113,6 +121,8 @@ export function dependencyScanPlugin({ root, registry, sourceRoots, environment,
 		buildStart({ input }) {
 			// The scan has a list of entry files; the optimizer, a name for each dependency.
 			scanning = Array.isArray(input)
+			applicationFiles.clear()
+			packageImports.clear()
 		},
 		resolveId: {
 			// Those modules, any package and any alias.
@@ -123,18 +133,40 @@ export function dependencyScanPlugin({ root, registry, sourceRoots, environment,
 				const generatedOrComponent = crawled.test(id)
 				// Vite serves what a package or an installed layer imports as it is. The optimizer knows each
 				// dependency by its name alone: the application would get the version that the package nests.
-				if (!generatedOrComponent && inNodeModules.test(importer)) return { id, external: true }
+				if (!generatedOrComponent && inNodeModules.test(importer)) {
+					if (runtimeImport.test(id)) return { id, external: true }
+					if (packageImport.test(id)) packageImports.set(`${dirname(importer)}\0${id}`, { id, importer })
+					// Those files import packages too, which may nest others.
+					const file = (await resolveWithoutOptimizer(client, id, importer).catch(() => null))?.id
+					return file !== undefined && optimizable.test(file) ? file : { id, external: true }
+				}
 				// An alias that the scope of the importer does not have is an error (MEEK108, MEEK118).
 				const file = (await resolveWithoutOptimizer(client, id, importer).catch(() => null))?.id
 				if (file === undefined) return { id, external: true }
 				if (generatedOrComponent) return file
-				return !packageImport.test(id) || (await checkDependency(client, id, file)).bundles ? undefined : { id, external: true }
+				if (!packageImport.test(id)) return undefined
+				if (!(await checkDependency(client, id, file)).bundles) return { id, external: true }
+				applicationFiles.set(id, file)
+				return undefined
 			},
 		},
+		async buildEnd(error) {
+			const client = environment()
+			if (!scanning || error || !client) return
+			// Now it is known which of them the application imports too.
+			for (const { id, importer } of packageImports.values()) {
+				const applicationFile = applicationFiles.get(id) ?? knownDependency(client, id)?.src
+				const nested = applicationFile && (await nestedDependency(client, id, importer, applicationFile))
+				// Vite's scan adds to the optimizer what it resolves.
+				if (nested) await this.resolve(nested, importer)
+			}
+		},
 		load: {
-			filter: { id: crawled },
+			filter: { id: [crawled, optimizable] },
 			async handler(id) {
 				if (!scanning) return undefined
+				// Rolldown stops the whole scan at a file that is not UTF-8.
+				if (optimizable.test(id)) return { code: await readFile(id, 'utf8').catch(() => ''), moduleType: 'js' }
 				if (id.endsWith('.meeko')) return { code: await readFile(id, 'utf8'), moduleType: 'ts' }
 				const loaded = await environment()?.pluginContainer.load(id)
 				const code = typeof loaded === 'string' ? loaded : loaded?.code

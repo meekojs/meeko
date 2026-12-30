@@ -1,9 +1,11 @@
 import type { DevEnvironment, Rolldown } from 'vite'
 
+import { realpathSync } from 'node:fs'
 import { createRequire } from 'node:module'
+import { isAbsolute, relative } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { stripVTControlCharacters } from 'node:util'
-import { createIdResolver } from 'vite'
+import { createIdResolver, normalizePath } from 'vite'
 
 /** The Rolldown plugin of `dependencyScanPlugin`, which Vite runs in every build of the optimizer. */
 export const dependencyScanName = 'meeko:dependency-scan'
@@ -13,13 +15,19 @@ interface DependencyBundle {
 	readonly bundles: boolean
 	/** The first error; absent when only a build that reads `.js` as JSX works, which Vite decides by itself. */
 	readonly reason?: string
+	/** Every file of the bundle. */
+	readonly files?: readonly string[]
 }
 
 /** An import of a package, which may also be an alias. */
 export const packageImport = /^[\w@][^:]/
 /** A module of a package, the only thing that the optimizer takes by itself. */
-const optimizable = /[\\/]node_modules[\\/].*\.[cm]?[jt]s$/
+export const optimizable = /[\\/]node_modules[\\/].*\.[cm]?[jt]s$/
 export const inNodeModules = /[\\/]node_modules[\\/]/
+/** An import of the runtime, of which a page can only have one copy: that of the application. */
+export const runtimeImport = /^@meekojs\/meeko(?:\/|$)/
+/** The folder of a copy of the runtime, from the path of one of its files. */
+const runtimeCopy = /^.*\/node_modules\/@meekojs\/meeko(?=\/)/
 /**
  * What the optimizer leaves out of the bundle: the `externalTypes` and `KNOWN_ASSET_TYPES` of Vite,
  * which it does not export, and URLs. It reads any other file as JavaScript, such as a `.glsl`.
@@ -67,7 +75,7 @@ function dependencyBundler(environment: DevEnvironment): (file: string) => Promi
 		},
 		load: { filter: { id: /^\0meeko:empty$/ }, handler: () => 'module.exports = {}' },
 	}
-	const bundle = async (build: typeof Rolldown.rolldown, input: string, moduleTypes: Rolldown.InputOptions['moduleTypes']): Promise<unknown> => {
+	const bundle = async (build: typeof Rolldown.rolldown, input: string, moduleTypes: Rolldown.InputOptions['moduleTypes']): Promise<{ readonly files: readonly string[] } | { readonly error: unknown }> => {
 		const plugins = ([rolldownOptions.plugins] as unknown[]).flat(Infinity) as Rolldown.RolldownPluginOption[]
 		try {
 			const bundled = await build({
@@ -82,21 +90,21 @@ function dependencyBundler(environment: DevEnvironment): (file: string) => Promi
 			})
 			try {
 				await bundled.generate({ format: 'esm' })
+				return { files: await bundled.watchFiles }
 			} finally {
 				await bundled.close()
 			}
-			return undefined
 		} catch (error) {
-			return error
+			return { error }
 		}
 	}
 	return async (file) => {
 		const build = await rolldown
 		// Without Rolldown there is nothing to check with: Vite decides, as it does for a package that bundles.
 		if (!build) return { bundles: true }
-		const error = await bundle(build, file, {})
-		if (error === undefined) return { bundles: true }
-		return (await bundle(build, file, { '.js': 'jsx' })) === undefined ? { bundles: false } : { bundles: false, reason: firstError(error) }
+		const result = await bundle(build, file, {})
+		if ('files' in result) return { bundles: true, files: result.files }
+		return 'files' in (await bundle(build, file, { '.js': 'jsx' })) ? { bundles: false } : { bundles: false, reason: firstError(result.error) }
 	}
 }
 
@@ -107,45 +115,93 @@ interface CheckedDependencies {
 
 const checkedDependencies = new WeakMap<DevEnvironment, CheckedDependencies>()
 
+/** Bundles the dependency `name` once, and says in the terminal what `problem` finds in the result. */
+function bundleOnce(environment: DevEnvironment, name: string, file: string, problem: (found: DependencyBundle) => string | undefined): Promise<DependencyBundle> {
+	let checked = checkedDependencies.get(environment)
+	if (!checked) checkedDependencies.set(environment, (checked = { bundle: dependencyBundler(environment), results: new Map() }))
+	let result = checked.results.get(name)
+	if (!result) {
+		result = checked.bundle(file).then((found) => {
+			const message = problem(found)
+			if (message !== undefined) environment.config.logger.warn(`[meeko] ${message}`)
+			return found
+		})
+		checked.results.set(name, result)
+	}
+	return result
+}
+
 /**
  * Whether the optimizer can take the package that `id` names, whose module is `file`. It bundles every
  * package together: one that it cannot bundle leaves the application without any of them, the runtime
  * included. The first time that one cannot, the terminal says it.
  */
 export function checkDependency(environment: DevEnvironment, id: string, file: string): Promise<DependencyBundle> {
-	const { optimizeDeps, logger } = environment.config
 	// Vite takes what the project includes without asking, and leaves the rest out by itself.
-	if (!optimizable.test(file) || optimizeDeps.include?.includes(id) || isExcluded(environment, id)) return Promise.resolve({ bundles: true })
-	let checked = checkedDependencies.get(environment)
-	if (!checked) checkedDependencies.set(environment, (checked = { bundle: dependencyBundler(environment), results: new Map() }))
-	let result = checked.results.get(id)
-	if (!result) {
-		result = checked.bundle(file).then((found) => {
-			if (found.reason !== undefined) {
-				logger.warn(`[meeko] Vite no puede empaquetar "${id}" para el navegador y se sirve sin optimizar: si falla, sólo falla la página que lo importa. Añádelo a optimizeDeps.exclude si funciona así, o impórtalo sólo en el servidor. ${found.reason}`)
-			}
-			return found
-		})
-		checked.results.set(id, result)
+	if (!optimizable.test(file) || environment.config.optimizeDeps.include?.includes(id) || isExcluded(environment, id)) return Promise.resolve({ bundles: true })
+	return bundleOnce(environment, id, file, ({ reason }) => (reason === undefined ? undefined : `Vite no puede empaquetar "${id}" para el navegador y se sirve sin optimizar: si falla, sólo falla la página que lo importa. Añádelo a optimizeDeps.exclude si funciona así, o impórtalo sólo en el servidor. ${reason}`))
+}
+
+/** What the optimizer has under the name of an import: the dependency of the application. */
+export const knownDependency = ({ depsOptimizer }: DevEnvironment, id: string) => depsOptimizer?.metadata.optimized[id] ?? depsOptimizer?.metadata.discovered[id]
+
+/** The files of the nested dependencies by their name in the optimizer, for its scan. */
+const nestedFiles = new WeakMap<DevEnvironment, Map<string, string>>()
+
+/**
+ * The name with which to optimize the version of `id` that the package of `importer` nests. The
+ * optimizer knows each dependency by its name alone, and would serve to both `applicationFile`, that
+ * of the application. `undefined` leaves it so: there is no other version, or it cannot be bundled,
+ * or it brings a second copy of the runtime to pages that work without it.
+ */
+export async function nestedDependency(environment: DevEnvironment, id: string, importer: string, applicationFile: string): Promise<string | undefined> {
+	if (runtimeImport.test(id) || isExcluded(environment, id)) return undefined
+	const file = (await resolveWithoutOptimizer(environment, id, importer).catch(() => null))?.id
+	if (file === undefined || file === applicationFile || !isAbsolute(file) || !optimizable.test(file)) return undefined
+	// Vite gives the real path of each file, except with this option.
+	if (environment.config.resolve.preserveSymlinks && realpathSync(file) === realpathSync(applicationFile)) return undefined
+	const path = normalizePath(relative(environment.config.root, file))
+	const runtime = runtimeCopy.exec(knownDependency(environment, '@meekojs/meeko')?.src ?? '')?.[0]
+	const problem = ({ bundles, reason = '', files = [] }: DependencyBundle): string | undefined => {
+		if (!bundles) return `Vite no puede empaquetar "${path}" para el navegador: el paquete que lo trae recibe la versión de "${id}" de la aplicación. ${reason}`.trimEnd()
+		const copies = files.flatMap((bundled) => runtimeCopy.exec(normalizePath(bundled))?.[0] ?? [])
+		return copies.some((copy) => copy !== runtime) ? `"${path}" usa otra copia de @meekojs/meeko: el paquete que lo trae recibe la versión de "${id}" de la aplicación.` : undefined
 	}
-	return result
+	// Vite reads as a package a name that starts with a letter and has no `:` after it.
+	const name = `${path.replaceAll('../', '_/').replace(':', '_')} > ${id}`
+	if (problem(await bundleOnce(environment, name, file, problem)) !== undefined) return undefined
+	let files = nestedFiles.get(environment)
+	if (!files) nestedFiles.set(environment, (files = new Map()))
+	files.set(name, file)
+	return name
 }
 
 /**
- * The URL of a package that the optimizer cannot bundle, for the module that imports it: it is served
- * file by file, as those of `optimizeDeps.exclude`. `undefined` leaves the import to Vite. It also
- * covers what the scan does not see: a start with Vite's cache and an import added later. `options`
- * are those of the `resolveId` hook that asks.
+ * The URL of a package that Vite would not serve well by itself, for the module that imports it:
+ *
+ * - One that the optimizer cannot bundle is served file by file, as those of `optimizeDeps.exclude`.
+ *   It also covers what the scan does not see: a start with Vite's cache and an import added later.
+ * - The version that a package nests, if the scan found it. One found later stays as that of the
+ *   application: optimizing it then would reload the page.
+ *
+ * `undefined` leaves the import to Vite. `options` are those of the `resolveId` hook that asks.
  */
-export async function unoptimizedDependency(environment: DevEnvironment, id: string, importer: string, options: object | undefined): Promise<string | undefined> {
+export async function dependencyUrl(environment: DevEnvironment, id: string, importer: string, options: object | undefined): Promise<string | undefined> {
 	// The scan resolves with the same hook, and waiting for it here would never end.
-	if ((options as { readonly scan?: boolean } | undefined)?.scan) return undefined
+	if ((options as { readonly scan?: boolean } | undefined)?.scan) return nestedFiles.get(environment)?.get(id)
 	const optimizer = environment.depsOptimizer
-	// Vite never optimizes what a package imports by itself.
-	if (!optimizer || !packageImport.test(id) || inNodeModules.test(importer) || isExcluded(environment, id)) return undefined
+	if (!optimizer || !packageImport.test(id) || isExcluded(environment, id)) return undefined
 	await optimizer.scanProcessing
-	const { optimized, discovered, browserHash } = optimizer.metadata
-	if (optimized[id] || discovered[id]) return undefined
+	const { depInfoList, browserHash } = optimizer.metadata
+	if (inNodeModules.test(importer)) {
+		// Vite never optimizes by itself what a package imports.
+		const nested = depInfoList.filter((dependency) => dependency.id.endsWith(` > ${id}`))
+		if (!nested.length) return undefined
+		const file = (await resolveWithoutOptimizer(environment, id, importer).catch(() => null))?.id
+		const own = nested.find(({ src }) => src === file)
+		return own && optimizer.getOptimizedDepId(own)
+	}
+	if (knownDependency(environment, id)) return undefined
 	const file = (await resolveWithoutOptimizer(environment, id, importer))?.id
 	if (file === undefined || (await checkDependency(environment, id, file)).reason === undefined) return undefined
 	return `${file}?v=${browserHash}`
