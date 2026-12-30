@@ -2,6 +2,7 @@
 
 ## Sin publicar
 
+- **`meeko check` y `meeko build` dan sus tipos a un `.meeko` que se importa desde `tests/`.** Con una app de prueba en `tests/fixture/`, `import { hydrate } from './Counter.meeko'` daba `TS2307`, porque sólo los tenían los componentes de la aplicación. Si declaraste `declare module '*.meeko'` para evitarlo, ya puedes quitarlo ([#1041](https://github.com/meekojs/meeko/issues/1041)).
 - **El `<title>` de un `<svg>` admite expresiones con `<` y componentes.** Se leía como el de HTML, que sólo tiene texto, y `<title>{total < 2 ? 'uno' : 'varios'}</title>` o `<title><Label /></title>` daban `MEEK001` ([#1109](https://github.com/meekojs/meeko/issues/1109)).
 - **Lo que va detrás de un `<svg>` o un `<math>` ya no acaba dentro de él.** Con un componente o una etiqueta autocerrada en `<foreignObject>`, `<desc>`, `<mi>` o `<annotation-xml encoding="text/html">`, como `<foreignObject><Dot /></foreignObject>`, el resto de la plantilla se pintaba dentro de ese elemento, sin ningún aviso, o no compilaba con `MEEK008` ([#1108](https://github.com/meekojs/meeko/issues/1108)).
 - **Un nombre reexportado desde una carpeta de autoimport conserva sus tipos.** Con `export { Prisma } from '../../prisma/generated/client'` en `server/utils/`, `Prisma.UserWhereInput` daba `TS2503` sin un import escrito, y una clase o un `enum` reexportados así daban `TS2749` al usarlos como tipo. Ahora valen como valor, tipo y espacio de nombres, en `meeko check` y en el editor ([#1175](https://github.com/meekojs/meeko/issues/1175)).
