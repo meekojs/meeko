@@ -39,7 +39,7 @@ const defaultCompilerOptions = {
 	target: 'ES2022',
 	module: 'ESNext',
 	moduleResolution: 'Bundler',
-	lib: ['ES2022', 'DOM'],
+	lib: ['ES2024', 'DOM'],
 	strict: true,
 	noEmit: true,
 	allowArbitraryExtensions: true,

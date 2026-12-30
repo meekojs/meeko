@@ -69,6 +69,10 @@ test('framework project check generates scoped TS projects and reports server ty
 			].join('\n'),
 		)
 		await checkFrameworkProject(root)
+		// Las APIs de ES2024 (`Map.groupBy`, `Object.groupBy`) compilan con la biblioteca por defecto.
+		await writeFile(join(root, 'server', 'grouping.ts'), 'export const groups = Map.groupBy([1, 2, 3], (n) => n % 2)\nexport const record = Object.groupBy([1, 2, 3], (n) => String(n % 2))\n')
+		await checkFrameworkProject(root)
+		await rm(join(root, 'server', 'grouping.ts'))
 		const shell = (props: string) => `<script lang="ts">const props = defineProps<${props}>();</script><template><p>Shell</p></template>`
 		for (const unsafe of ['never', 'any', 'unknown']) {
 			await writeFile(join(root, 'app', 'pages', 'index.meeko'), shell(unsafe))
