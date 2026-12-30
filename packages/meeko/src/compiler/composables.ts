@@ -43,6 +43,8 @@ export interface AwaitSite {
 	readonly browser: boolean
 	/** A composable of the project, whose result must be a data resource. */
 	readonly own: boolean
+	/** `await Promise.all([...])` of data composables, which load at the same time. */
+	readonly group: boolean
 }
 
 export interface ScriptComposables {
@@ -72,7 +74,25 @@ function calleeName(call: ts.CallExpression): string | undefined {
 	return ts.isIdentifier(call.expression) ? call.expression.text : undefined
 }
 
-const allowedAwaits = `${[...browserAwaits, ...dataAwaits].join(', ')} o un composable propio (use…) que devuelva el recurso de useApi o useRpcQuery`
+const allowedAwaits = `${[...browserAwaits, ...dataAwaits].join(', ')} o un composable propio (use…) que devuelva el recurso de useApi o useRpcQuery, y sobre Promise.all([...]) de los que cargan datos`
+
+/** Whether `call` is `Promise.all([...])`, whose elements are checked by `checkGroup`. */
+function isGroup(call: ts.CallExpression): boolean {
+	const callee = call.expression
+	return ts.isPropertyAccessExpression(callee) && ts.isIdentifier(callee.expression) && callee.expression.text === 'Promise' && callee.name.text === 'all'
+}
+
+/** Only data composables load together: an element, a socket or any other promise has nothing to do with the render. */
+function checkGroup(call: ts.CallExpression): void {
+	const list = call.arguments[0]
+	const elements = list && ts.isArrayLiteralExpression(list) && call.arguments.length === 1 && !call.typeArguments ? list.elements : undefined
+	const wrong = elements?.length ? elements.find((element) => !ts.isCallExpression(element) || !loadsData(calleeName(element))) : call
+	if (wrong) throw new ComposableError('MEEK055', 'await Promise.all([...]) sólo admite en el nivel superior una lista de llamadas a useApi, useRpcQuery o un composable propio (use…) que devuelva su recurso; espera lo demás por separado', wrong)
+}
+
+function loadsData(name: string | undefined): boolean {
+	return name !== undefined && !mutationComposables.has(name) && (dataAwaits.has(name) || isOwnComposable(name))
+}
 
 /**
  * Checks the composable rules of a script: the top-level-only composables, the top-level
@@ -89,12 +109,14 @@ export function analyzeComposables(file: ts.SourceFile): ScriptComposables {
 		const parent = node.parent
 		const whole = (ts.isVariableDeclaration(parent) && parent.initializer === node && ts.isVariableStatement(statement)) || (ts.isExpressionStatement(parent) && parent === statement)
 		const call = ts.isCallExpression(node.expression) ? node.expression : undefined
-		const name = call ? calleeName(call) : undefined
+		const group = call !== undefined && isGroup(call)
+		const name = group ? 'Promise.all' : call ? calleeName(call) : undefined
 		if (name && mutationComposables.has(name)) {
 			throw new ComposableError('MEEK055', `${name} no se puede esperar con await; llámalo sin await y espera su mutate(input) en un handler`, node)
 		}
+		if (group) checkGroup(call)
 		const own = name !== undefined && isOwnComposable(name)
-		if (!call || !name || (!browserAwaits.has(name) && !dataAwaits.has(name) && !own)) {
+		if (!call || !name || (!group && !browserAwaits.has(name) && !dataAwaits.has(name) && !own)) {
 			throw new ComposableError('MEEK055', `El await de nivel superior sólo se admite sobre ${allowedAwaits}; mueve el resto del trabajo asíncrono a una función o a onMounted`, node)
 		}
 		if (!whole) {
@@ -102,7 +124,7 @@ export function analyzeComposables(file: ts.SourceFile): ScriptComposables {
 		}
 		if (awaits.has(statement)) throw new ComposableError('MEEK055', 'Usa un solo await de nivel superior por sentencia', node)
 		const browser = browserAwaits.has(name)
-		awaits.set(statement, { statement, node, call, name, browser, own })
+		awaits.set(statement, { statement, node, call, name, browser, own, group })
 		const index = statementIndex.get(statement)!
 		if (browser && (split === undefined || index < split)) split = index
 	}

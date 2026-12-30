@@ -902,7 +902,7 @@ export function createResource<T>(source: ResourceSource, options: DataResourceO
 			if (!entry && readsCache && cache?.has(key)) return loaded(cache.get(key))
 			if (scope.mode === 'collect') {
 				const fetchInput = input
-				suspend(entry?.status === 'pending' ? entry.promise : scope.load(key, (signal) => request(fetchInput, signal)), describe)
+				suspend(entry?.status === 'pending' ? entry.promise : scope.load(key, (signal) => request(fetchInput, signal)), source.label)
 			}
 			// A region that appears after the page, such as an if: that an onMounted shows, loads it then.
 			if (canSuspendLate()) suspendLate(describe)

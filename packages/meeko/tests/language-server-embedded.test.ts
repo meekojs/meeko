@@ -139,7 +139,7 @@ const classes = computed(() => ["chip", open.value ? "chip--wide" : ""].join(" "
 .badge--info { color: navy; }
 .chip--wide { width: 100%; }
 .stale { color: green; }
-:global(.external) { margin: 0; }
+:global(.external) { margin: 0; &.external--open { margin: 1px; } }
 .broken { color: ; }
 </style>
 `)

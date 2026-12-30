@@ -226,3 +226,14 @@ test('keepPrevious: the data stays during the debounce wait, or empties at once 
 	assert.deepEqual(strict.data.value, { hits: ['{"q":"b","strict":true}'] })
 	dispose()
 })
+
+test('an awaited input that changes in every pass fails naming its resource, without the values of its input', async () => {
+	const useRpcQuery = createUseRpcQuery(manifest, { baseUrl: 'https://example.test', fetch: (async () => Response.json({ hits: [] })) as unknown as typeof fetch }) as unknown as Search
+	const scope = new ResourceScope('collect')
+	let passes = 0
+	await assert.rejects(
+		renderWithSuspense(() => withResourceScope(scope, () => createRoot(() => collectMounted(null, () => awaitData(useRpcQuery('search', { q: `secret ${passes++}` })))))),
+		(error: Error) => /still suspended after 10 passes, waiting for useRpcQuery\("search"\)\. A data await whose input changes/.test(error.message) && !error.message.includes('secret'),
+	)
+	assert.equal(passes, 10)
+})

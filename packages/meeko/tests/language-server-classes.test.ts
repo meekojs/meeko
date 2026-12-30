@@ -40,16 +40,19 @@ describe('CSS classes in the language server', () => {
 			'@layer components { @media (min-width: 40rem) { .md\\:flex, .w-1\\/2 { display: flex; } } }',
 			'.card {\n  padding: 1rem;\n  &.is-open { color: red; }\n  .card-title & { margin: 0; }\n}',
 			':is(.a, .b):not(.c) {}',
-			':global(.external) { margin: 0; }',
+			':global(.external) { margin: 0; &.wide { margin: 1px; } .own { margin: 2px; } }',
 			'@utility content-auto { content-visibility: auto; }',
 			'@utility tab-* { tab-size: --value(integer); }',
 		].join('\n')
 		const rules = cssClassRules(css)!
 		assert.deepEqual(
 			rules.map((rule) => rule.name),
-			['md:flex', 'w-1/2', 'card', 'is-open', 'card-title', 'a', 'b', 'c', 'external', 'content-auto'],
+			['md:flex', 'w-1/2', 'card', 'is-open', 'card-title', 'a', 'b', 'c', 'external', 'wide', 'own', 'content-auto'],
 		)
-		assert.equal(rules.find((rule) => rule.name === 'external')!.global, true)
+		assert.deepEqual(
+			rules.filter((rule) => rule.global).map((rule) => rule.name),
+			['external', 'wide'],
+		)
 		const escaped = rules.find((rule) => rule.name === 'md:flex')!
 		assert.equal(css.slice(escaped.start, escaped.end), '.md\\:flex')
 		assert.deepEqual(escaped.context, ['@layer components', '@media (min-width: 40rem)'])

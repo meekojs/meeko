@@ -9,10 +9,12 @@ import { promisify } from 'node:util'
 import type { RequestContext, Schema, ServerManifest } from '../src/framework-server.ts'
 import type { ApiOperation, ClientError, ClientOptions, PublicApiEndpoint } from '../src/shared/clients.ts'
 
+import { definePlugin, runPlugins } from '../src/app/definitions/define-plugin.ts'
 import { createBrowserClientOptions } from '../src/app/runtime/browser-clients.ts'
 import { discoverAutoImports, discoverAutoImportsSync } from '../src/autoimports/registry.ts'
 import { applyAutoImports } from '../src/autoimports/transform.ts'
 import { generateAutoImportTypes } from '../src/autoimports/typescript.ts'
+import { createRoot, effect, signal } from '../src/core/reactivity.ts'
 import { generateServerContracts } from '../src/framework/contracts-generate.ts'
 import { defineApiRoute } from '../src/server/api/define-api-route.ts'
 import { dispatchApiRoute } from '../src/server/api/runtime.ts'
@@ -192,6 +194,93 @@ test('browser automatic clients use the current CSRF meta token for authenticate
 		globalThis.fetch = previousFetch
 		await window.happyDOM.close()
 	}
+})
+
+/** Runs `inTab` as the code of a page of `https://meeko.test/` whose plugins ran, with the requests its clients send. */
+async function withPluginHeaders(side: 'client' | 'server', provider: () => HeadersInit, inTab: (sent: Array<Record<string, string>>) => Promise<void>): Promise<void> {
+	const previousDocument = globalThis.document
+	const previousFetch = globalThis.fetch
+	const browser = new Window({ url: 'https://meeko.test/app/' })
+	globalThis.document = browser.document as unknown as Document
+	const sent: Array<Record<string, string>> = []
+	globalThis.fetch = async (_input, init) => {
+		sent.push(Object.fromEntries(new Headers(init?.headers)))
+		return Response.json('ok')
+	}
+	try {
+		const route = {} as Parameters<typeof runPlugins>[1]['route']
+		await runPlugins([{ plugin: definePlugin((app) => app.requestHeaders(provider)) }], { side, route })
+		await inTab(sent)
+	} finally {
+		// The next application of the tab starts without the headers of this one.
+		await runPlugins([], { side: 'client', route: {} as Parameters<typeof runPlugins>[1]['route'] })
+		globalThis.document = previousDocument
+		globalThis.fetch = previousFetch
+		await browser.happyDOM.close()
+	}
+}
+
+const headerManifest = { rpc: [{ id: 'ping', pathname: '/_meeko/rpc/ping' }], api: [{ clientKey: 'items', pathname: '/api/items', method: 'GET' }] } as const
+type Ping = { ping: { input: string; output: string } }
+type Items = { items: { get: ApiOperation<undefined, undefined, undefined, string> } }
+
+test('app.requestHeaders adds its headers to each request to the page origin, under those of the call', async () => {
+	let organization: string | undefined = 'first'
+	const provider = () => (organization ? { 'x-organization': organization, 'content-type': 'text/plain' } : new Headers())
+	await withPluginHeaders('client', provider, async (sent) => {
+		const rpc = createRpcClient<Ping>(headerManifest, createBrowserClientOptions())
+		const api = createApiClient<Items>(headerManifest, createBrowserClientOptions())
+		await rpc.ping('a')
+		organization = 'second'
+		await api.items.get()
+		organization = undefined
+		await api.items.get()
+		organization = 'third'
+		await createApiClient<Items>(headerManifest, { ...createBrowserClientOptions(), baseUrl: 'https://other.test' }).items.get()
+		await createApiClient<Items>(headerManifest, { ...createBrowserClientOptions(), baseUrl: 'https://meeko.test' }).items.get()
+		assert.deepEqual(
+			sent.map((headers) => headers['x-organization']),
+			['first', 'second', undefined, undefined, 'third'],
+		)
+		assert.equal(sent[0]!['content-type'], 'application/json', 'the headers of the call win')
+	})
+})
+
+test('a signal that an app.requestHeaders provider reads does not subscribe whoever sends the request', async () => {
+	const organization = signal('first')
+	await withPluginHeaders(
+		'client',
+		() => ({ 'x-organization': organization.value }),
+		async (sent) => {
+			const rpc = createRpcClient<Ping>(headerManifest, createBrowserClientOptions())
+			let runs = 0
+			const dispose = createRoot((release) => {
+				effect(() => {
+					runs++
+					void rpc.ping('a')
+				})
+				return release
+			})
+			organization.value = 'second'
+			await new Promise((resolve) => setTimeout(resolve, 0))
+			dispose()
+			assert.deepEqual([runs, sent.length], [1, 1])
+		},
+	)
+})
+
+test('a request whose app.requestHeaders provider fails is not sent, and a server plugin registers none', async () => {
+	const failing = () => {
+		throw new Error('no organization')
+	}
+	await withPluginHeaders('client', failing, async (sent) => {
+		await assert.rejects(createRpcClient<Ping>(headerManifest, createBrowserClientOptions()).ping('a'), /no organization/)
+		assert.deepEqual(sent, [])
+	})
+	await withPluginHeaders('server', failing, async (sent) => {
+		await createRpcClient<Ping>(headerManifest, createBrowserClientOptions()).ping('a')
+		assert.equal(sent.length, 1)
+	})
 })
 
 test('a stale API response cannot restore a CSRF token after logout', async () => {

@@ -24,10 +24,11 @@ import { useElementRefDocs, useElementRefEditorDeclaration, useElementRefUnexpos
 import { autoImportsByName, discoverAutoImportsSync } from '../autoimports/registry'
 import { applyAutoImports, autoImportedValues } from '../autoimports/transform'
 import { awaitForReferences, shadowedBuiltinTags } from '../compiler'
-import { aliasCandidates, aliasTsconfigPaths } from '../compiler/aliases'
+import { aliasTsconfigPaths } from '../compiler/aliases'
 import { modelMemberTypes, modelTagTypes } from '../compiler/codegen/channels'
 import { defaultLiteralType } from '../compiler/codegen/props'
 import { pageRouteId, serverScriptTypes } from '../compiler/codegen/server-script'
+import { componentImportFile } from '../compiler/component-import'
 import { freeIdentifiers } from '../compiler/composables'
 import { GenericError, parseGeneric, sectionAttribute } from '../compiler/generic'
 import { scanInterpolations } from '../compiler/parser/interpolation'
@@ -1313,12 +1314,11 @@ export function componentFiles(script: ts.SourceFile, filename: string, registry
 		const specifier = statement.moduleSpecifier.text
 		const clause = statement.importClause
 		const names = [clause?.name?.text, clause?.namedBindings && ts.isNamespaceImport(clause.namedBindings) ? clause.namedBindings.name.text : undefined]
-		// A component imported through a path alias (`@/components/Card.meeko`): the first file that exists.
-		const aliased = !specifier.startsWith('.') && specifier.endsWith('.meeko') ? aliasCandidates(resolveProjectAliasesSync(projectRoot(filename)).aliases, specifier)?.find((candidate) => existsSync(candidate)) : undefined
+		const relativePath = specifier.startsWith('.')
+		const file = specifier.endsWith('.meeko') ? componentImportFile(specifier, filename, relativePath ? undefined : resolveProjectAliasesSync(projectRoot(filename)).aliases) : undefined
 		for (const name of names) {
 			if (!name) continue
-			if (specifier.startsWith('.') && specifier.endsWith('.meeko')) files.set(name, resolve(dirname(filename), specifier))
-			else if (aliased) files.set(name, aliased)
+			if (file) files.set(name, file)
 			else files.delete(name)
 		}
 	}

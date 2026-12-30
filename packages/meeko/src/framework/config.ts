@@ -262,6 +262,7 @@ export async function loadMeekoConfig(projectRoot: string): Promise<MeekoConfig>
 		if (server.workers !== undefined) validateServerWorkers(server.adapter as string, server.workers, file)
 		if (server.shutdownTimeout !== undefined) validateShutdownTimeout(server.adapter as string, server.shutdownTimeout, file)
 		if (server.idleTimeout !== undefined) validateIdleTimeout(server.adapter as string, server.idleTimeout, file)
+		if (server.maxRequestBodySize !== undefined) validateMaxRequestBodySize(server.adapter as string, server.maxRequestBodySize, file)
 		if (server.secureDefaults !== undefined) {
 			if (server.adapter === 'static') throw new TypeError(`${file}: server.secureDefaults sólo se aplica a los adaptadores con servidor; el adaptador static escribe las cabeceras de server.contentSecurityPolicy y server.headers`)
 			if (typeof server.secureDefaults !== 'boolean') throw new TypeError(`${file}: server.secureDefaults debe ser un booleano`)
@@ -466,6 +467,12 @@ function validateIdleTimeout(adapter: string, timeout: unknown, file: string): v
 	if (!Number.isSafeInteger(timeout) || (timeout as number) < 0 || (timeout as number) > 255) throw new TypeError(`${file}: server.idleTimeout debe ser un entero de segundos entre 0 y 255`)
 }
 
+/** Checks `server.maxRequestBodySize`: a whole number of bytes, and only with the bun adapter. */
+function validateMaxRequestBodySize(adapter: string, bytes: unknown, file: string): void {
+	if (adapter !== 'bun') throw new TypeError(`${file}: server.maxRequestBodySize sólo se aplica al adaptador bun; node y deno no limitan el cuerpo`)
+	if (!Number.isSafeInteger(bytes) || (bytes as number) < 1) throw new TypeError(`${file}: server.maxRequestBodySize debe ser un entero positivo de bytes`)
+}
+
 /** Checks the options of `server: { adapter: "static" }`. */
 function validateStaticServer(server: Record<string, unknown>, file: string): void {
 	if (server.publicCache !== undefined) throw new TypeError(`${file}: server.publicCache necesita un adaptador con servidor; el adaptador static no escribe cabeceras de caché por archivo (configúralas en el hosting)`)
@@ -592,6 +599,15 @@ function staticConfigObject(file: string): ts.ObjectLiteralExpression | undefine
 	const expression = exported?.expression
 	const config = expression && ts.isCallExpression(expression) ? expression.arguments[0] : expression
 	return config && ts.isObjectLiteralExpression(config) ? config : undefined
+}
+
+/** `server.adapter` of the configuration, read without running it: `undefined` when it is not a literal string. */
+export function readServerAdapter(projectRoot: string): string | undefined {
+	const file = configFileOf(resolve(projectRoot))
+	const config = file ? staticConfigObject(file) : undefined
+	const server = config && property(config, 'server')
+	const adapter = server && ts.isObjectLiteralExpression(server) ? property(server, 'adapter') : undefined
+	return adapter && ts.isStringLiteralLike(adapter) ? adapter.text : undefined
 }
 
 /** The value of the property `name` of an object literal, when it is a plain assignment. */

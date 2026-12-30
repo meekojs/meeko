@@ -1,0 +1,63 @@
+const en = {
+	appName: 'Meeko app',
+	appDescription: 'A full-stack app made with Meeko.',
+	language: 'Language',
+	runningTitle: 'Your app is running',
+	editPage: 'Edit app/pages/index.meeko and save to see the change here.',
+	stateTitle: 'State in the browser',
+	stateText: 'Only the text that reads the signal changes.',
+	count: 'Count: {count}',
+	serverTitle: 'Code on the server',
+	serverText: 'The button calls an API route. Its code never reaches the browser.',
+	ask: 'Ask the server',
+	repliedAt: 'The server answered at {time}',
+	noReply: 'The server did not answer. Try again.',
+	next: 'Next:',
+	readDocs: 'read the documentation',
+	or: 'or',
+	addComponents: 'add ready-made components',
+	seeComponents: 'see every component',
+	docsUrl: 'https://meekojs.com/en/docs',
+	uiUrl: 'https://ui.meekojs.com/en',
+	errorStatus: 'Error {status}',
+	notFound: 'Page not found',
+	wentWrong: 'Something went wrong',
+	notFoundHelp: 'The address may be wrong, or the page may have moved.',
+	retryHelp: 'Try again in a moment.',
+	home: 'Back to the home page',
+}
+
+/** The key of a visible text of the starter. */
+export type StarterMessage = keyof typeof en
+
+const es: Record<StarterMessage, string> = {
+	appName: 'App Meeko',
+	appDescription: 'Una aplicación full-stack hecha con Meeko.',
+	language: 'Idioma',
+	runningTitle: 'Tu aplicación está funcionando',
+	editPage: 'Edita app/pages/index.meeko y guarda para ver aquí el cambio.',
+	stateTitle: 'Estado en el navegador',
+	stateText: 'Sólo cambia el texto que lee la señal.',
+	count: 'Cuenta: {count}',
+	serverTitle: 'Código en el servidor',
+	serverText: 'El botón llama a una ruta de la API. Su código nunca llega al navegador.',
+	ask: 'Preguntar al servidor',
+	repliedAt: 'El servidor respondió a las {time}',
+	noReply: 'El servidor no respondió. Inténtalo de nuevo.',
+	next: 'Sigue:',
+	readDocs: 'lee la documentación',
+	or: 'o',
+	addComponents: 'añade componentes ya hechos',
+	seeComponents: 'mira todos los componentes',
+	docsUrl: 'https://meekojs.com/docs',
+	uiUrl: 'https://ui.meekojs.com',
+	errorStatus: 'Error {status}',
+	notFound: 'Página no encontrada',
+	wentWrong: 'Algo ha fallado',
+	notFoundHelp: 'Puede que la dirección esté mal o que la página se haya movido.',
+	retryHelp: 'Inténtalo de nuevo en un momento.',
+	home: 'Volver a la portada',
+}
+
+/** The texts of the starter by language: the catalogs of i18n, and in English what the files say without it. */
+export const starterMessages = { en, es }

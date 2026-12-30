@@ -397,7 +397,8 @@ if (problem !== undefined) {
 				// Only the deployment files, on an application that already exists.
 				const root = input ?? '.'
 				await assertDirectory(root)
-				process.stdout.write(formatDockerDeployment(await writeDockerDeployment(root)))
+				const { readServerAdapter } = await import('./framework/config')
+				process.stdout.write(formatDockerDeployment(await writeDockerDeployment(root, { adapter: readServerAdapter(root) })))
 			} else {
 				if (!input) throw new Error('Falta el directorio de destino')
 				const launched = launchingPackageManager()

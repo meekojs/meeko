@@ -211,6 +211,17 @@ test('composable rules: MEEK054 to MEEK058', () => {
 	assertCompileError(partialOwn, 'MEEK055', partialOwn.indexOf('await'))
 	const awaitMethod = script(`const value = await store.useNotes();`)
 	assertCompileError(awaitMethod, 'MEEK055', awaitMethod.indexOf('await'))
+	for (const [wrong, at] of [
+		['[useApi("/api/x"), fetch("/x")]', 'fetch'],
+		['[useApi("/api/x"), useElementRef("field")]', 'useElementRef'],
+		['[useApi("/api/x"), useRpcMutation("notes.save")]', 'useRpcMutation'],
+		['[...reads]', '...reads'],
+		['reads', 'Promise'],
+		['[]', 'Promise'],
+	] as const) {
+		const group = script(`const values = await Promise.all(${wrong});`)
+		assertCompileError(group, 'MEEK055', group.indexOf(at))
+	}
 	const dynamic = script(`const name = "field";\nconst value = useElementRef(name);`)
 	assertCompileError(dynamic, 'MEEK056', dynamic.lastIndexOf('name)'))
 	const unknown = script(`const value = useElementRef("missing");`)

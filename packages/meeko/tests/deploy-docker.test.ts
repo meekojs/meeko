@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import test, { type TestContext } from 'node:test'
 
-import { writeDockerDeployment } from '../dist/framework/deploy-docker.js'
+import { dockerBunVersion, writeDockerDeployment } from '../dist/framework/deploy-docker.js'
 import { initFrameworkProject } from '../dist/framework/init.js'
 
 const cli = resolve('dist/cli.js')
@@ -42,13 +42,13 @@ test('init-framework --deploy docker creates the project with its production ima
 })
 
 test('a new project checks that its image starts, and warns when the image installs with another manager', async (t) => {
-	const root = await mkdtemp(join(tmpdir(), 'meeko-docker-bun-'))
+	const root = await mkdtemp(join(tmpdir(), 'meeko-docker-yarn-'))
 	t.after(() => rm(root, { recursive: true, force: true }))
 	const target = join(root, 'app')
-	await initFrameworkProject(target, { packageManager: { name: 'bun', version: '1.5.0' } })
+	await initFrameworkProject(target, { packageManager: { name: 'yarn', version: '4.19.0' } })
 	const { warnings } = await writeDockerDeployment(target)
 	assert.ok(
-		warnings.some((warning) => /usa bun.*instalan con npm/.test(warning)),
+		warnings.some((warning) => /usa yarn.*instalan con npm/.test(warning)),
 		warnings.join('\n'),
 	)
 	assert.match(await readFile(join(target, '.github/workflows/ci.yml'), 'utf8'), /^ {6}- name: Check that it starts$/m)
@@ -80,6 +80,43 @@ test('the workflow runs only the scripts the project has, with pinned actions an
 	}
 })
 
+test('a Bun project installs in the image and in CI exactly what bun.lock says, with its own Bun', async (t) => {
+	const cases = [
+		{ name: 'declared version and no lockfile yet', files: { 'package.json': manifest({ packageManager: 'bun@1.6.2' }), 'bunfig.toml': '' }, version: '1.6.2', setup: /setup-bun@[0-9a-f]{40} # [^\n]+\n {6}- uses: actions\/setup-node/, warnings: [/todavía no existe bun\.lock/], copied: 'package.json bun.lock bunfig.toml' },
+		{ name: 'lockfile and no packageManager', files: { 'package.json': manifest(), 'bun.lock': '' }, version: '1.5.0', setup: /bun-version: 1\.5\.0\n/, warnings: [], copied: 'package.json bun.lock' },
+		{ name: 'bun.lockb next to an old package-lock.json', files: { 'package.json': manifest({ packageManager: 'bun@1.5.0' }), 'bun.lockb': '', 'package-lock.json': '{}' }, version: '1.5.0', setup: /setup-bun/, warnings: [], copied: 'package.json bun.lockb' },
+	]
+	for (const { name, files, version, setup, warnings, copied } of cases) {
+		const root = await project(t, { ...files, 'server/runtime.ts': '' })
+		const result = await writeDockerDeployment(root)
+		const dockerfile = await readFile(join(root, 'Dockerfile'), 'utf8')
+		assert.equal(result.warnings.length, warnings.length, `${name}: ${result.warnings.join('\n')}`)
+		for (const [index, pattern] of warnings.entries()) assert.match(result.warnings[index]!, pattern, name)
+		assert.ok(dockerfile.includes(`\nARG BUN_IMAGE=oven/bun:${version}-slim\n`), name)
+		assert.equal(dockerfile.split(`COPY --from=bun /usr/local/bin/bun /usr/local/bin/bun\nCOPY ${copied} ./\n`).length, 3, `${name}: both installs`)
+		assert.match(dockerfile, /bun install --frozen-lockfile\n/, name)
+		assert.match(dockerfile, /bun install --frozen-lockfile --production\n/, name)
+		assert.match(dockerfile, /^CMD \["node_modules\/\.bin\/meeko", "start", "\."\]$/m, name)
+		const workflow = await readFile(join(root, '.github/workflows/ci.yml'), 'utf8')
+		for (const pattern of [setup, /run: bun install --frozen-lockfile\n/, /run: bunx meeko doctor --security\n/]) assert.match(workflow, pattern, name)
+		assert.doesNotMatch(workflow, /cache:|npm/, name)
+	}
+})
+
+test('with the Bun adapter the image runs the Bun output on Bun', async (t) => {
+	const root = await project(t, { 'package.json': manifest(), 'package-lock.json': '{}', 'meeko.config.ts': "export default defineMeekoConfig({ server: { adapter: 'bun' } })\n" })
+	const result = spawnSync(process.execPath, [cli, 'init', '--deploy', 'docker'], { cwd: root, encoding: 'utf8' })
+	assert.equal(result.status, 0, result.stderr)
+	const dockerfile = await readFile(join(root, 'Dockerfile'), 'utf8')
+	for (const pattern of [/^RUN .*npm ci$/m, /meeko build \. && test -f \.meeko\/output\/bun\/index\.js$/m, /^FROM bun AS runtime\nWORKDIR \/app$/m, /^USER bun$/m, /CMD \["bun", "-e", .*\/healthz/, /^CMD \["bun", "\.meeko\/output\/bun\/index\.js"\]$/m]) assert.match(dockerfile, pattern)
+	assert.doesNotMatch(dockerfile, /USER node/)
+})
+
+test('the Bun of a project that declares none is the one Meeko is built with', async () => {
+	const { packageManager } = JSON.parse(await readFile(resolve('../../package.json'), 'utf8')) as { packageManager: string }
+	assert.equal(packageManager, `bun@${dockerBunVersion}`)
+})
+
 test('the production image copies the migrations folder when the project has one', async (t) => {
 	const root = await project(t, { 'package.json': manifest(), 'migrations/001.sql': 'select 1' })
 	await writeDockerDeployment(root)
@@ -90,7 +127,7 @@ test('the deployment is refused for projects it cannot serve', async (t) => {
 	const cases = [
 		{ name: 'no package.json', files: {}, message: /No hay package\.json/ },
 		{ name: 'meeko only in devDependencies', files: { 'package.json': JSON.stringify({ devDependencies: { '@meekojs/meeko': '2.0.0' } }) }, message: /debe estar en dependencies/ },
-		{ name: 'yarn', files: { 'package.json': manifest(), 'yarn.lock': '' }, message: /sólo conoce npm y pnpm/ },
+		{ name: 'yarn', files: { 'package.json': manifest(), 'yarn.lock': '' }, message: /sólo conoce npm, pnpm y Bun/ },
 	]
 	for (const { name, files, message } of cases) await assert.rejects(writeDockerDeployment(await project(t, files)), message, name)
 	const unknown = spawnSync(process.execPath, [cli, 'init', '--deploy', 'kube'], { encoding: 'utf8' })

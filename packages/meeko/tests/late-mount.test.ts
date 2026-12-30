@@ -209,6 +209,60 @@ test('a component that an if: shows later waits for its awaited data in an empty
 	}
 })
 
+test('new props mount again a component that awaits data, and development says it once; without await it stays mounted', async () => {
+	installDataServer()
+	const list = (request: string): string => notes.replace('await useApi("/api/notes", { query: { q: props.q } })', request).replace('<span', '<input class="field"><span').replace('notes.data.value.join(",")', '(notes.data.value ?? []).join(",")')
+	const parent = `<script lang="ts">
+import { signal } from "@meekojs/meeko";
+import * as Awaited from "./Awaited.meeko";
+import * as Plain from "./Plain.meeko";
+const props = defineProps<{ log: string[]; plainLog: string[] }>();
+const show = signal(false);
+const q = signal("a");
+</script>
+<template><div if="show.value"><p class="awaited"><Awaited bind:q="q.value" bind:log="props.log" /></p><p class="plain"><Plain bind:q="q.value" bind:log="props.plainLog" /></p></div><button class="show" on:click="() => show.value = true">s</button><button class="next" on:click="() => q.value += '-'">n</button></template>`
+	const request = 'useApi("/api/notes", () => ({ query: { q: props.q } }))'
+	const { modules, cleanup } = await load({ Awaited: list(`await ${request}`), Plain: list(request), Parent: parent })
+	const window = new HappyWindow()
+	const warned: string[] = []
+	const original = console.warn
+	const mode = process.env.NODE_ENV
+	console.warn = (message: string) => void warned.push(message)
+	try {
+		const props = { log: [] as string[], plainLog: [] as string[] }
+		const root = window.document.createElement('main')
+		root.innerHTML = modules['Parent']!.renderToString(props)
+		const release = modules['Parent']!.hydrate(root as unknown as Element, props)
+		click(root as unknown as Root, '.show')
+		await flush()
+		const fields = (): unknown[] => ['.awaited .field', '.plain .field'].map((selector) => root.querySelector(selector))
+		const [awaited, plain] = fields()
+		assert.deepEqual(warned, [], 'the first mount says nothing')
+		for (const [text, environment, warnings] of [
+			['a-1,a-2', 'production', 0],
+			['a--1,a--2', 'development', 1],
+			['a---1,a---2', 'development', 1],
+		] as const) {
+			process.env.NODE_ENV = environment
+			click(root as unknown as Root, '.next')
+			await flush()
+			assert.deepEqual([root.querySelector('.awaited')?.textContent, root.querySelector('.plain')?.textContent], [text, text])
+			assert.equal(warned.length, warnings, environment)
+		}
+		assert.notEqual(fields()[0], awaited)
+		assert.equal(fields()[1], plain)
+		assert.deepEqual([props.log, props.plainLog], [['mounted:a', 'mounted:a-', 'mounted:a--', 'mounted:a---'], ['mounted:a']])
+		assert.match(warned[0]!, /^\[meeko\] Parent\.meeko:\d+:\d+.*: new props \(q\) mounted this component again because its script awaits data\./)
+		release()
+	} finally {
+		console.warn = original
+		if (mode === undefined) delete process.env.NODE_ENV
+		else process.env.NODE_ENV = mode
+		window.happyDOM.abort()
+		await cleanup()
+	}
+})
+
 test('a new each: row with an awaited component mounts once its data loads', async () => {
 	const data = installDataServer()
 	const { modules, cleanup } = await load({ Notes: notes, Host: host })
