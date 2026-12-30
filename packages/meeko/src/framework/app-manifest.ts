@@ -28,10 +28,12 @@ export interface NodeServerData {
 	readonly port: number
 	/** `server.workers`, also of the Bun and Deno outputs; `MEEKO_WORKERS` overrides it when the output starts. */
 	readonly workers: number | 'auto'
-	/** `server.shutdownTimeout` of the Node and Bun outputs, in milliseconds; `MEEKO_SHUTDOWN_TIMEOUT` overrides it. Missing in a build before 2.9. */
+	/** `server.shutdownTimeout` of the Node, Bun and Deno outputs, in milliseconds; `MEEKO_SHUTDOWN_TIMEOUT` overrides it. Missing in a build before 2.9. */
 	readonly shutdownTimeout?: number
 	/** `server.idleTimeout` of the Bun output, in seconds. Missing in a build before 2.14. */
 	readonly idleTimeout?: number
+	/** `server.maxRequestBodySize` of the Bun output, in bytes; `MEEKO_MAX_REQUEST_BODY_SIZE` overrides it. Missing in a build before 2.18. */
+	readonly maxRequestBodySize?: number
 }
 
 /** Values only known after the client build; baked into the server bundle. */
@@ -39,8 +41,12 @@ export interface BuildAppData {
 	readonly client: ClientAssets
 	readonly assets: AssetManifest
 	readonly node: NodeServerData
-	/** Id of the build, from its code (see `buildIdentifier`); part of the ETag of cached pages. Missing in a build before 1.7. */
+	/** Unique per `meeko build`; part of the ETag of cached pages. Missing in a build before 1.7. */
 	readonly buildId?: string
+	/** Id of the code of the build (see `codeIdentifier`), which the payloads carry. Missing in a build before 2.18. */
+	readonly codeId?: string
+	/** The document whose scripts are files (see `externalizeDocumentScripts`), only with `server.inlineScripts: false`. */
+	readonly scriptless?: { readonly document?: DocumentConfig | undefined }
 }
 
 /** Converts an absolute source file into the project-relative key used by bundles. */
@@ -292,7 +298,7 @@ export async function serverAppSource(projectRoot: string, build: BuildAppData |
 	const client: ClientAssets = build?.client ?? { entry: `/${frameworkClientEntry}`, css: [], preload: [] }
 	const discovered = await discoverAppManifest(projectRoot, client, build?.assets)
 	const { modules, runtime } = discovered
-	const manifest: AppManifest = build?.buildId ? { ...discovered.manifest, buildId: build.buildId } : discovered.manifest
+	const manifest: AppManifest = { ...discovered.manifest, ...(build?.buildId ? { buildId: build.buildId } : {}), ...(build?.codeId ? { codeId: build.codeId } : {}), ...(build?.scriptless ? { ...build.scriptless, inlineScripts: false } : {}) }
 	const entries = modules.map((key) => `  ${JSON.stringify(key)}: () => import(${JSON.stringify(key)})`).join(',\n')
 	const root = resolve(projectRoot)
 	const plugins = pluginRegistrations(

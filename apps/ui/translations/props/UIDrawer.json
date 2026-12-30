@@ -42,5 +42,9 @@
 	"submitLabel": {
 		"es": "Lo que dice su botón de enviar: con `form`, el diálogo lleva las acciones del formulario.",
 		"en": "What its button to send says: with `form`, the dialog has the actions of the form."
+	},
+	"closable": {
+		"es": "Con `false`, solo lo cierran sus propios botones: para una pregunta que hay que responder, como si salió el papel de la impresora. Tiene que tener uno.",
+		"en": "With `false`, only its own buttons close it: for a question that has to be answered, such as whether the paper came out of the printer. It has to have one."
 	}
 }

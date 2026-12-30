@@ -50,6 +50,14 @@
 			"overlays": {
 				"title": "Inside a card, a modal and a drawer",
 				"description": "Without border and transparent, it stays aligned with what is around it."
+			},
+			"headerEnd": {
+				"title": "With a title over the actions",
+				"description": "With the headerEnd snippet, for a switch or a price, which are not understood without it."
+			},
+			"columnWidth": {
+				"title": "A narrower column on a phone",
+				"description": "width takes one width for a phone, narrow, and another from 48rem on, wide."
 			}
 		},
 		"demo": {
@@ -120,7 +128,14 @@
 			"catalogImport": "Import of supplier catalogs",
 			"part": "Part",
 			"note": "Note",
-			"reportUrl": "https://example.com/reports/2026/12/full-import-of-the-supplier-catalogs"
+			"reportUrl": "https://example.com/reports/2026/12/full-import-of-the-supplier-catalogs",
+			"dish": "Dish",
+			"soup": "Peanut soup",
+			"pasta": "Pesto pasta",
+			"flan": "Homemade flan",
+			"menuOfTheDay": "Menu of the day",
+			"available": "Available",
+			"availableName": "{name}, available"
 		}
 	}
 }

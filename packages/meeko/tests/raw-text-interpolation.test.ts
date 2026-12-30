@@ -108,6 +108,8 @@ test('textarea and title hold their text without hydration markers, which they w
 	// Without {…} nothing changes, and <title> of SVG is markup with its markers.
 	assert.equal(await render(component('<textarea>a &amp; b</textarea><title>Meeko</title>'), {}), '<textarea>a &amp; b</textarea><title>Meeko</title>')
 	assert.equal(await render(component('<svg><title>{props.v}</title></svg>'), { v: 'x' }), '<svg><title><!--mt0-->x<!--/m--></title></svg>')
+	// Inside <foreignObject> or after </svg>, <title> is the one of HTML again.
+	assert.equal(await render(component('<svg><title><b>a</b></title><desc>d</desc><foreignObject><title><b></title></foreignObject></svg><title><b></title>'), {}), '<svg><title><b>a</b></title><desc>d</desc><foreignObject><title>&lt;b&gt;</title></foreignObject></svg><title>&lt;b&gt;</title>')
 })
 
 const textElements = `<script lang="ts">

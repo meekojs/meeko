@@ -1,0 +1,59 @@
+{
+	"image": {
+		"title": "Image",
+		"description": "Una foto con su sitio guardado antes de llegar, y también si falla.",
+		"examples": {
+			"ratio": {
+				"title": "Proporción",
+				"description": "Con ratio, toma esa forma antes de que llegue la foto y la recorta para llenarla: nada salta al cargar."
+			},
+			"fit": {
+				"title": "Recortada o entera",
+				"description": "cover, el normal, llena su sitio y recorta lo que sobra. contain la enseña entera."
+			},
+			"size": {
+				"title": "Con sus medidas",
+				"description": "Sin ratio, width y height en píxeles guardan su sitio. Nunca se ve más ancha que width."
+			},
+			"missing": {
+				"title": "Si no hay o falla",
+				"description": "El sitio se queda, con un icono. Si no se pudo cargar, se lee también su alt. Si la dirección cambia, se vuelve a intentar."
+			},
+			"fallback": {
+				"title": "Tu propio relleno",
+				"description": "El snippet fallback sale en lugar del icono."
+			},
+			"thumbnails": {
+				"title": "Miniaturas",
+				"description": "En pequeño solo cabe el icono. Con alt=\"\" cuando el texto de al lado ya la nombra."
+			},
+			"eager": {
+				"title": "La que se ve al abrir",
+				"description": "La foto carga en diferido. A la que se ve al abrir la página, como una portada, ponle loading=\"eager\", y fetchpriority=\"high\" solo a la más importante."
+			},
+			"otherPieces": {
+				"title": "Para una persona o un país",
+				"description": "Para la foto de alguien usa UIAvatar, que enseña sus iniciales si falta. Para una bandera, UIFlag."
+			},
+			"surfaces": {
+				"title": "Sobre cada superficie"
+			}
+		},
+		"demo": {
+			"detail": "Detalle de una mesa de madera",
+			"broken": "Foto de la mesa",
+			"changePhoto": "Cambiar la foto",
+			"noPhoto": "Sin foto",
+			"chair": "Silla de roble",
+			"table": "Mesa de comedor",
+			"shelf": "Estantería",
+			"repair": "Arreglo a domicilio",
+			"products": "Productos",
+			"cover": "Portada: detalle de una mesa de madera",
+			"inCard": "En una tarjeta",
+			"pageColor": "Del color de la página",
+			"transparent": "Transparente",
+			"inverted": "Invertida"
+		}
+	}
+}

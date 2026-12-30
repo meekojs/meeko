@@ -22,6 +22,11 @@ export interface AutoImport {
 	/** A value export that also names a type: a class, an enum or a value merged with a type. */
 	alsoType?: boolean
 	/**
+	 * A value of an export list (`export { Prisma } from './client'`), which does not say whether the
+	 * name is also a type or a namespace: its declaration is in another file.
+	 */
+	mayBeType?: boolean
+	/**
 	 * A type of an autoimported component (`AppCardProps`, `AppCardSnippets`…): `imported` is its
 	 * generic name in the component's module (`ComponentProps`…). Also the props type of a built-in
 	 * tag (`MeekoLinkProps`), from `@meekojs/meeko/framework`. It yields to any other autoimport with
@@ -153,7 +158,7 @@ function builtins(root: string): AutoImport[] {
 		...['Form', 'FormField', 'FormSubmission', 'FieldArray', 'FieldRow'].map((name): AutoImport => ({ name, imported: name, file: '@meekojs/meeko/framework', specifier: '@meekojs/meeko/framework', scope: 'app', typeOnly: true, component: false, browserCode: true })),
 		{ name: 'ResolvedComponent', imported: 'ResolvedComponent', file: '@meekojs/meeko', specifier: '@meekojs/meeko', scope: 'app', typeOnly: true, component: false, browserCode: true },
 		// The definitions of server/ (contract discovery reads the call by name, not by its import).
-		...['defineApiRoute', 'defineRpc', 'defineServerMiddleware', 'defineSocketChannel', 'defineServerRuntime', 'defineMcpServer', 'defineMcpTool', 'defineTask', 'defineOutboundRedirect'].map((name): AutoImport => ({ name, imported: name, file: '@meekojs/meeko/server', specifier: '@meekojs/meeko/server', scope: 'server', typeOnly: false, component: false })),
+		...['defineApiRoute', 'defineRpc', 'defineServerMiddleware', 'defineSocketChannel', 'defineServerRuntime', 'defineMcpServer', 'defineMcpTool', 'defineMcpResource', 'defineMcpPrompt', 'defineTask', 'defineOutboundRedirect'].map((name): AutoImport => ({ name, imported: name, file: '@meekojs/meeko/server', specifier: '@meekojs/meeko/server', scope: 'server', typeOnly: false, component: false })),
 		// Since 1.7, for `<script server>` (also inside the route options), `*.route.ts` sidecars and server/.
 		{ name: 'defer', imported: 'defer', file: '@meekojs/meeko/framework', specifier: '@meekojs/meeko/framework', scope: 'server', typeOnly: false, component: false },
 		// Since 1.15, the user of the request in <script server>, server route middleware and server/.
@@ -195,7 +200,7 @@ function builtins(root: string): AutoImport[] {
  * the generated clients; the definitions of `server/` added in 2.0, from `@meekojs/meeko/server`, and
  * the others, from `@meekojs/meeko/framework`.
  */
-const yieldingBuiltins: ReadonlySet<string> = new Set(['useRoute', 'useForm', 'useField', 'useFieldArray', 'useStorage', 'useApiMutation', 'useHead', 'useSeoMeta', 'useTheme', 'useId', 'createId', 'useLayout', 'defineGroup', 'defineServerRouteMiddleware', 'createRoot', 'writableComputed', 'useNavigation', 'useLinkHref', 'navigate', 'useSearchParam', 'useLeaveGuard', 'useBoundary', 'defer', 'ClientError', 'isClientError', 'invalidate', 'withId', 'defineInvalidation', 'useAuth', 'useRelativeTime', 'getAuth', 'requireUser', 'hasPermission', 'requirePermission', 'defineAccess', 'Form', 'FormField', 'FormSubmission', 'FieldArray', 'FieldRow', 'defineMcpServer', 'defineMcpTool', 'defineTask', 'defineOutboundRedirect', ...coreTypes, ...frameworkTypes])
+const yieldingBuiltins: ReadonlySet<string> = new Set(['useRoute', 'useForm', 'useField', 'useFieldArray', 'useStorage', 'useApiMutation', 'useHead', 'useSeoMeta', 'useTheme', 'useId', 'createId', 'useLayout', 'defineGroup', 'defineServerRouteMiddleware', 'createRoot', 'writableComputed', 'useNavigation', 'useLinkHref', 'navigate', 'useSearchParam', 'useLeaveGuard', 'useBoundary', 'defer', 'ClientError', 'isClientError', 'invalidate', 'withId', 'defineInvalidation', 'useAuth', 'useRelativeTime', 'getAuth', 'requireUser', 'hasPermission', 'requirePermission', 'defineAccess', 'Form', 'FormField', 'FormSubmission', 'FieldArray', 'FieldRow', 'defineMcpServer', 'defineMcpTool', 'defineMcpResource', 'defineMcpPrompt', 'defineTask', 'defineOutboundRedirect', ...coreTypes, ...frameworkTypes])
 
 /** `api`, `rpc`, `socket`… of `.meeko/generated/clients.client.ts` or `clients.server.ts`. */
 export function isGeneratedClient(file: string): boolean {
@@ -342,7 +347,7 @@ function addFileImports(result: AutoImport[], root: string, directory: string, f
 				if (element.name.text === 'default') continue
 				const typeOnly = statement.isTypeOnly || element.isTypeOnly
 				const valueType = !typeOnly && !statement.moduleSpecifier && localValueTypes.has(element.propertyName?.text ?? element.name.text)
-				addAutoImport(result, { name: element.name.text, imported: element.name.text, file, scope, typeOnly, component: false, ...(valueType ? { alsoType: true } : {}) })
+				addAutoImport(result, { name: element.name.text, imported: element.name.text, file, scope, typeOnly, component: false, ...(valueType ? { alsoType: true } : typeOnly ? {} : { mayBeType: true }) })
 			}
 		}
 	}

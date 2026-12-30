@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { access, mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises'
-import { join, resolve } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import test from 'node:test'
 
 import { checkFrameworkProject } from '../src/framework/check-project'
@@ -44,6 +44,39 @@ test('framework project check type-checks tests/ only when the app has that fold
 		await writeFile(join(root, 'tsconfig.json'), '{ "files": [], "references": [] }\n')
 		await checkFrameworkProject(root)
 		await assert.rejects(access(projectFile), { code: 'ENOENT' })
+	} finally {
+		await rm(root, { recursive: true, force: true })
+	}
+})
+
+test('a .meeko that a file of tests/ imports has its types, also in an app with its own package.json', async () => {
+	const parent = resolve('.meeko')
+	await mkdir(parent, { recursive: true })
+	const root = await mkdtemp(join(parent, 'check-tests-components-'))
+	const write = async (path: string, source: string): Promise<void> => {
+		await mkdir(dirname(join(root, path)), { recursive: true })
+		await writeFile(join(root, path), source)
+	}
+	const mounted = (initial: string): string => `import { hydrate } from './Counter.meeko'\nhydrate(document.body, { initial: ${initial} })\n`
+	try {
+		await write('package.json', '{"private":true,"type":"module"}\n')
+		await mkdir(join(root, 'node_modules', '@meekojs'), { recursive: true })
+		await symlink(resolve('.'), join(root, 'node_modules', '@meekojs', 'meeko'), 'junction')
+		await write('app/pages/index.meeko', '<template><p>Home</p></template>\n')
+		await write('tests/standalone/package.json', '{"private":true,"type":"module"}\n')
+		for (const folder of ['tests/fixture', 'tests/standalone']) {
+			await write(`${folder}/Label.meeko`, '<script lang="ts">\nconst props = defineProps<{ text: string }>()\n</script>\n<template><b>{props.text}</b></template>\n')
+			await write(`${folder}/Counter.meeko`, '<script lang="ts">\nimport * as Label from \'./Label.meeko\'\nconst props = defineProps<{ initial: number }>()\n</script>\n<template><Label bind:text="String(props.initial)" /></template>\n')
+			await write(`${folder}/main.ts`, mounted('2'))
+		}
+		// Nothing imports it: a fixture that does not compile on purpose is left alone.
+		await write('tests/fixture/Broken.meeko', '<template><p></template>\n')
+
+		assert.deepEqual(await checkFrameworkProject(root), [])
+		await assert.rejects(access(join(root, 'tests', 'standalone', '.meeko')), { code: 'ENOENT' })
+
+		await write('tests/fixture/main.ts', mounted("'two'"))
+		await assert.rejects(checkFrameworkProject(root), /tests\/fixture\/main\.ts.*TS2322/)
 	} finally {
 		await rm(root, { recursive: true, force: true })
 	}

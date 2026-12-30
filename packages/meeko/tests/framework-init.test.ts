@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { cp, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import test from 'node:test'
+import test, { type TestContext } from 'node:test'
 
 import { compile } from '../dist/compiler.js'
 import { initFrameworkProject } from '../dist/framework/init.js'
+import { starterPackages } from '../dist/framework/starter.js'
 import { nodeCommand } from './helpers/node-command.ts'
 import { linkRepositoryPackages, tempProject } from './helpers/temp-project.ts'
 
@@ -52,10 +53,16 @@ test('framework starter creates routable SSR/client sources and refuses overwrit
 	}
 })
 
-test('a new project checks, builds, starts in production without configuration and passes its own test', { timeout: 240_000 }, async (context) => {
+/** Creates a project, checks it, builds it and runs its own test; returns the prerendered home page. */
+async function runNewProject(context: TestContext, features: { ui?: boolean; i18n?: boolean }): Promise<{ target: string; home: string }> {
 	const target = await tempProject(context, 'framework-init-run')
-	await initFrameworkProject(target)
+	await initFrameworkProject(target, features)
 	await linkRepositoryPackages(target)
+	// The optional packages are installed for the webs of this repository, not at its root. Copied, as an
+	// install leaves them: on Windows the repository may be on another drive, with no relative path to it.
+	for (const name of [...(features.ui ? ['ui', 'icon'] : []), ...(features.i18n ? ['i18n'] : [])]) {
+		await cp(await realpath(resolve('../../apps/meeko/node_modules/@meekojs', name)), join(target, 'node_modules/@meekojs', name), { recursive: true })
+	}
 	const run = (args: readonly string[]) => {
 		// Inside this suite's runner NODE_TEST_CONTEXT would make the child a worker of ours, and a real store would hide a start without one.
 		const { NODE_TEST_CONTEXT: _context, MEEKO_REDIS_URL: _redis, ...env } = process.env
@@ -71,11 +78,37 @@ test('a new project checks, builds, starts in production without configuration a
 	assert.equal(build.status, 0, `${build.stdout}${build.stderr}`)
 	assert.doesNotMatch(build.stderr, /MEEKO_REDIS_URL/)
 	assert.equal(tests.status, 0, `${tests.stdout}${tests.stderr}`)
-	const home = await readFile(join(target, '.meeko/output/node/prerender/index.html'), 'utf8')
+	return { target, home: await readFile(join(target, '.meeko/output/node/prerender/index.html'), 'utf8') }
+}
+
+test('a new project checks, builds, starts in production without configuration and passes its own test', { timeout: 240_000 }, async (context) => {
+	const { home } = await runNewProject(context, {})
+
 	assert.match(home, /<html lang="en"/)
 	assert.match(home, /<title>[^<]+<\/title>/)
 	assert.match(home, /<meta name="description" content="[^"]+"/)
 	assert.match(home, /<link rel="icon"[^>]+href="\/favicon\.svg"/)
+})
+
+for (const features of [{ ui: true }, { i18n: true }, { ui: true, i18n: true }] as const) {
+	const names = Object.keys(features).join(' and ')
+	test(`a new project with ${names} checks, builds and passes its own test`, { timeout: 240_000 }, async (context) => {
+		const { target, home } = await runNewProject(context, features)
+
+		assert.match(home, /<html lang="en"[^]*Your app is running/)
+		if ('i18n' in features) assert.match(await readFile(join(target, '.meeko/output/node/prerender/es/index.html'), 'utf8'), /<html lang="es"[^]*Tu aplicación está funcionando/)
+		if ('ui' in features) assert.match(home, /class="ui-card/)
+	})
+}
+
+test('the optional packages of the starter are versions that the webs of Meeko accept', async () => {
+	const { workspaces } = JSON.parse(await readFile(resolve('../../package.json'), 'utf8')) as { workspaces: { catalog: Record<string, string> } }
+	for (const { name, version } of Object.values(starterPackages)) {
+		const [, major, minor] = /^\^(\d+)\.(\d+)\./.exec(workspaces.catalog[name]!)!
+		const [ownMajor, ownMinor] = version.split('.')
+		assert.equal(ownMajor, major, name)
+		assert.ok(Number(ownMinor) >= Number(minor), `${name}@${version} is older than ${workspaces.catalog[name]}`)
+	}
 })
 
 test('a package.json from npm init gets the test script of the template, and any other test script stays', async (context) => {

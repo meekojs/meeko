@@ -49,6 +49,8 @@ const serverHints: Readonly<Record<string, string>> = {
 	defineTask: 'en las tareas de server/tasks',
 	defineMcpServer: 'en un handler POST de server/api',
 	defineMcpTool: 'en server/, junto a defineMcpServer',
+	defineMcpResource: 'en server/, junto a defineMcpServer',
+	defineMcpPrompt: 'en server/, junto a defineMcpServer',
 	ApiError: 'en server/, en <script server> o en un loader; en el navegador, los errores de API llegan como ClientError',
 }
 

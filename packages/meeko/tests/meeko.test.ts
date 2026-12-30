@@ -562,6 +562,15 @@ test('los estilos con ámbito admiten :global(...) sin limitar el selector inter
 		['.a, :global(.b) { color: red; }', `.a[${scope}], .b { color: red; }`],
 		['@media (min-width: 1px) { :global(body) .card { color: red; } }', `@media (min-width: 1px) { body .card[${scope}] { color: red; } }`],
 		['@keyframes spin { from { opacity: 0; } }', '@keyframes spin { from { opacity: 0; } }'],
+		// `&` is the parent selector: global when the parent styles a global element.
+		[':global(.icon) { &[data-own] { color: red; } }', '.icon { &[data-own] { color: red; } }'],
+		['.card :global(.icon) { &:hover::before { color: red; } }', `.card[${scope}] .icon { &:hover::before { color: red; } }`],
+		[':global(.icon) { .dark & { color: red; } }', '.icon { .dark & { color: red; } }'],
+		[':global(.icon) { @media print { &.a { & + & { color: red; } } } }', '.icon { @media print { &.a { & + & { color: red; } } } }'],
+		[':global(.icon), .card { &:hover { color: red; } }', `.icon, .card[${scope}] { &:hover { color: red; } }`],
+		[':global(.theme) { & .card { &:hover { color: red; } } }', `.theme { & .card[${scope}] { &:hover[${scope}] { color: red; } } }`],
+		[':global(.theme) .card { &:hover { color: red; } }', `.theme .card[${scope}] { &:hover[${scope}] { color: red; } }`],
+		[':global(.icon) { .label:not(&) { color: red; } }', `.icon { .label:not(&)[${scope}] { color: red; } }`],
 	]
 	for (const [input, expected] of cases) assert.equal(styled(input), expected, input)
 })
@@ -586,6 +595,35 @@ test('los estilos con ámbito rechazan :global sin selector o en posiciones ambi
 				assert.equal(error.diagnostic.location.offset, source.indexOf(':global'), rules)
 				return true
 			},
+		)
+	}
+})
+
+test('un <style> sin scoped desenvuelve :global(...)', () => {
+	const styled = (rules: string) => compile(`<template><p>x</p></template><style>${rules}</style>`, 'Global.meeko')
+	const cases: Array<[string, string]> = [
+		[':global(.b) { color: red; }', '.b { color: red; }'],
+		['.a > :global( .b .c ):hover, :GLOBAL(p) { color: red; }', '.a > .b .c:hover, p { color: red; }'],
+		['.a { & :global(.b) { color: red; } }', '.a { & .b { color: red; } }'],
+		['/* :global(.b) */ .a { color: red; }', '/* :global(.b) */ .a { color: red; }'],
+		['.a { color: red; ', '.a { color: red; '],
+	]
+	for (const [input, expected] of cases) {
+		const { css, warnings } = styled(input)
+		assert.equal(css, expected, input)
+		assert.equal(warnings, undefined, input)
+	}
+})
+
+test('un <style> sin scoped conserva y avisa de un :global que no se puede desenvolver', () => {
+	for (const rules of [':global .b {}', ':global(.b, .c) {}', '.a:not(:global(.b)) {}', '.a {} :global(.b) { color: red;']) {
+		const source = `<template><p>x</p></template>\r\n<style>\r\n.ok {}\r\n${rules}\r\n</style>`
+		const { css, warnings } = compile(source, 'Global.meeko')
+		assert.ok(css.includes(rules), rules)
+		assert.deepEqual(
+			warnings?.map(({ code, severity, location }) => [code, severity, location.line, location.offset]),
+			[['MEEK019', 'warning', 4, source.indexOf(':global')]],
+			rules,
 		)
 	}
 })

@@ -5,6 +5,7 @@ import test from 'node:test'
 
 import { checkFrameworkProject } from '../src/framework/check-project'
 import { buildProject, startProject } from '../src/framework/project'
+import { linkRepositoryPackages, tempProject } from './helpers/temp-project.ts'
 
 test('framework project check generates scoped TS projects and reports server type errors', async () => {
 	const parent = resolve('.meeko')
@@ -520,4 +521,28 @@ test('framework project check runs the TypeScript projects together and reports 
 	} finally {
 		await rm(root, { recursive: true, force: true })
 	}
+})
+
+test('a component that does not compile does not hide the errors of the other files', async (t) => {
+	const root = await tempProject(t, 'check-every-error')
+	await linkRepositoryPackages(root)
+	const files: Readonly<Record<string, string>> = {
+		'package.json': '{"private":true,"type":"module"}\n',
+		'app/components/First.meeko': '<template><p :x="1">a</p></template>\n',
+		'app/components/Second.meeko': '<template><p :y="1">b</p></template>\n',
+		'app/components/Typed.meeko': '<script lang="ts">\nconst total: number = "three";\n</script>\n<template><p>{total}</p></template>\n',
+		'app/pages/index.meeko': '<script lang="ts">\nimport First from "../components/First.meeko";\n</script>\n<template><First /><Typed /></template>\n',
+		'app/utils/wrong.ts': 'import First from "../components/First.meeko";\nexport const first = First;\nexport const wrong: number = "one";\n',
+	}
+	for (const [name, content] of Object.entries(files)) {
+		await mkdir(join(root, name, '..'), { recursive: true })
+		await writeFile(join(root, name), content)
+	}
+	const report = await checkFrameworkProject(root).then(
+		() => '',
+		(error: unknown) => String(error),
+	)
+	for (const expected of [/First\.meeko:1:\d+ MEEK012/, /Second\.meeko:1:\d+ MEEK012/, /Typed\.meeko.*TS2322/, /app[\\/]utils[\\/]wrong\.ts.*TS2322/, /se comprobarán al corregirlos/]) assert.match(report, expected)
+	assert.doesNotMatch(report, /TS2307/, 'a component that does not compile is not a missing module')
+	for (const once of [/First\.meeko:1:\d+ MEEK012/g, /app[\\/]utils[\\/]wrong\.ts.*TS2322/g]) assert.equal(report.match(once)!.length, 1, `once: ${once.source}`)
 })

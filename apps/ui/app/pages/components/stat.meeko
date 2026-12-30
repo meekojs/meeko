@@ -209,6 +209,28 @@
 		</DocsExample>
 
 		<DocsExample
+			id="status"
+			bind:description="t('stat.examples.status.description')"
+			bind:title="t('stat.examples.status.title')"
+		>
+			<div class="docs-columns">
+				<UIStat
+					status="danger"
+					bind:description="t('stat.demo.overdueSince')"
+					bind:format="bolivianos"
+					bind:label="t('stat.demo.debt')"
+					bind:value="4200"
+				/>
+				<UIStat
+					status="warning"
+					bind:description="t('stat.demo.nearLimit')"
+					bind:label="t('stat.demo.messagesSent')"
+					bind:value="960"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
 			id="links"
 			bind:description="t('stat.examples.links.description')"
 			bind:title="t('stat.examples.links.title')"

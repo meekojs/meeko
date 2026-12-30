@@ -30,6 +30,10 @@
 			"fromAPage": {
 				"title": "Desde una página",
 				"description": "Sin nada en la plantilla. Si falta UIApp, la consola lo dice en cuanto se usa uno de ellos."
+			},
+			"toastPlace": {
+				"title": "Dónde salen los avisos",
+				"description": "Sin toasts salen abajo a la derecha. Puedes ponerlos en una esquina o en el centro, arriba o abajo, y en otro sitio en el teléfono."
 			}
 		},
 		"demo": {

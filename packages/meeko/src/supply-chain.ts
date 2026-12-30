@@ -6,7 +6,7 @@ import { type PackageManager, packageManagerCommands, packageManagerField } from
 /** Pinned like the workflows of this repository: the commit is what runs, the comment is for people. */
 export const checkoutAction = 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1'
 export const setupNodeAction = 'actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0'
-const setupBunAction = 'oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0'
+export const setupBunAction = 'oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0'
 export const setupPnpmAction = 'pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1'
 
 /** Minutes a version must have been published before pnpm or Bun installs it (3 days): compromised releases are usually pulled within hours or a few days. */
@@ -23,16 +23,17 @@ const pnpmMajorVersion = 12
  * to 11.14 can wait but not exempt the pinned Meeko, so a project created within 3 days of a release would not
  * install; Yarn waits a day on its own since 4.12.
  */
-function releaseDelayFile(manager: PackageManager, meekoVersion: string): Record<string, string> {
+function releaseDelayFile(manager: PackageManager, meekoVersion: string, pinned: readonly string[]): Record<string, string> {
 	const reason = `# Supply-chain protection. A version installs only once it has been published for this long (3 days):
 # compromised releases are usually withdrawn sooner. If no version of a range is that old, the install fails.
 `
-	const pinned = `@meekojs/meeko@${meekoVersion}`
+	const exempt = [`@meekojs/meeko@${meekoVersion}`, ...pinned]
+	const exemptNote = pinned.length ? '# The versions of Meeko the project was created with install at once.' : '# The version of Meeko the project was created with installs at once.'
 	switch (manager.name) {
 		case 'pnpm':
-			return { 'pnpm-workspace.yaml': `${reason}# In minutes: https://pnpm.io/supply-chain-security\nminimumReleaseAge: ${minimumReleaseAgeMinutes}\n# The version of Meeko the project was created with installs at once.\nminimumReleaseAgeExclude:\n  - '${pinned}'\n` }
+			return { 'pnpm-workspace.yaml': `${reason}# In minutes: https://pnpm.io/supply-chain-security\nminimumReleaseAge: ${minimumReleaseAgeMinutes}\n${exemptNote}\nminimumReleaseAgeExclude:\n${exempt.map((spec) => `  - '${spec}'\n`).join('')}` }
 		case 'bun':
-			return { 'bunfig.toml': `[install]\n${reason}# In seconds: https://bun.com/docs/pm/cli/install#minimum-release-age\nminimumReleaseAge = ${minimumReleaseAgeMinutes * 60}\n# The version of Meeko the project was created with installs at once.\nminimumReleaseAgeExcludes = ["${pinned}"]\n` }
+			return { 'bunfig.toml': `[install]\n${reason}# In seconds: https://bun.com/docs/pm/cli/install#minimum-release-age\nminimumReleaseAge = ${minimumReleaseAgeMinutes * 60}\n${exemptNote}\nminimumReleaseAgeExcludes = [${exempt.map((spec) => `"${spec}"`).join(', ')}]\n` }
 		default:
 			return {}
 	}
@@ -118,13 +119,14 @@ ${securityReview ? `      - name: Review the security of the project\n        ru
  * @param meekoVersion Version of `@meekojs/meeko` that `package.json` pins.
  * @param existingEntries Entries the destination already had.
  * @param manager Package manager of the project; with its version only if `package.json` declares it.
- * @param options `securityReview` adds `meeko doctor --security` to the workflow (Meeko Framework projects).
+ * @param options `securityReview` adds `meeko doctor --security` to the workflow (Meeko Framework projects);
+ * `pinned` are other packages that `package.json` pins and that install without waiting, as `name@version`.
  */
-export async function writeSupplyChainFiles(target: string, meekoVersion: string, existingEntries: readonly string[], manager: PackageManager, options: { readonly securityReview?: boolean } = {}): Promise<void> {
+export async function writeSupplyChainFiles(target: string, meekoVersion: string, existingEntries: readonly string[], manager: PackageManager, options: { readonly securityReview?: boolean; readonly pinned?: readonly string[] } = {}): Promise<void> {
 	const files: Record<string, string> = {
 		'.github/dependabot.yml': dependabotConfig(manager),
 		'.github/workflows/supply-chain.yml': auditWorkflow(manager, options.securityReview === true),
-		...releaseDelayFile(manager, meekoVersion),
+		...releaseDelayFile(manager, meekoVersion, options.pinned ?? []),
 	}
 	for (const [filename, content] of Object.entries(files)) {
 		if (existingEntries.includes(filename)) continue

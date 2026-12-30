@@ -28,8 +28,8 @@
 		"en": "In place of `description`, when it is more than a text."
 	},
 	"snippet:media": {
-		"es": "Al principio: un UIAvatar, un UIIcon o un <img>.",
-		"en": "At the start: a UIAvatar, a UIIcon or an <img>."
+		"es": "Al principio: un UIAvatar, un UIImage, un UIIcon o un <img>.",
+		"en": "At the start: a UIAvatar, a UIImage, a UIIcon or an <img>."
 	},
 	"snippet:meta": {
 		"es": "Tras el texto, en el centro de la fila, como una fecha o su estado. Debajo de él cuando no cabe.",

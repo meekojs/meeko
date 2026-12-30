@@ -2,9 +2,12 @@
 	import type { UITableColumn, UIVariant } from '@meekojs/ui/runtime'
 
 	// Importados de forma explícita (no por autoimport) para que meeko-docs los resalte al compilar.
-	import { examples } from '../utils/examples'
+	import { examples as spanishExamples } from '../utils/examples'
+	import { englishExamples } from '../utils/examples.en'
 
-	const { t } = useI18n()
+	const { locale, t } = useI18n()
+
+	const examples = locale === 'en' ? englishExamples : spanishExamples
 
 	const variants: UIVariant[] = ['default', 'page', 'ghost', 'inverted']
 
@@ -15,12 +18,16 @@
 		{ name: '--color-danger, --color-warning, --color-success, --color-info', use: t('theming.variables.uses.status') },
 		{ name: '--color-series-1 … --color-series-6', use: t('theming.variables.uses.series') },
 		{ name: '--color-primary', use: t('theming.variables.uses.primary') },
+		{ name: '--color-selected, --color-on-selected', use: t('theming.variables.uses.selected') },
+		{ name: '--color-nav-icon, --color-focus', use: t('theming.variables.uses.accents') },
 		{ name: '--font-sans, --font-mono', use: t('theming.variables.uses.fonts') },
 		{ name: '--text-md, --text-lg', use: t('theming.variables.uses.textSizes') },
 		{ name: '--text-page, --text-section, --text-figure', use: t('theming.variables.uses.titles') },
 		{ name: '--text-input', use: t('theming.variables.uses.input') },
 		{ name: '--size-control', use: t('theming.variables.uses.control') },
 		{ name: '--spacing', use: t('theming.variables.uses.spacing') },
+		{ name: '--space-section, --space-card, --space-stack, --space-row, --space-inline', use: t('theming.variables.uses.namedSpaces') },
+		{ name: '--space-1 … --space-8, --space-10', use: t('theming.variables.uses.spaceScale') },
 		{ name: '--radius-md, --radius-lg, --radius-full', use: t('theming.variables.uses.radius') },
 		{ name: '--page-width, --page-side', use: t('theming.variables.uses.page') },
 		{ name: '--shadow-floating, --size-floating', use: t('theming.variables.uses.floating') },
@@ -28,7 +35,7 @@
 	]
 
 	const columns: UITableColumn<(typeof variables)[number]>[] = [
-		{ isRowHeader: true, key: 'name', label: t('theming.variables.name'), width: '18rem' },
+		{ isRowHeader: true, key: 'name', label: t('theming.variables.name'), width: { narrow: '11rem', wide: '18rem' } },
 		{ key: 'use', label: t('theming.variables.use') },
 	]
 </script>
@@ -101,6 +108,18 @@
 					<code>{row.name}</code>
 				</snippet>
 			</UITable>
+		</UISection>
+		<UISection
+			id="optional-colors"
+			bind:title="t('theming.optional.title')"
+		>
+			<UIProse
+				><p><DocsText key="theming.optional.intro" /></p
+			></UIProse>
+			<DocsCode
+				label="app/styles/main.css"
+				bind:code="examples.selected"
+			/>
 		</UISection>
 		<UISection
 			id="fonts"

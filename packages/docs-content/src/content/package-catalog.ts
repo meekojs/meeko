@@ -64,7 +64,7 @@ export const catalogPath = `${packageFolder}/catalog.json`
 export const catalogGuides: readonly string[] = ['components', 'reactivity', 'components-advanced', 'framework-routing', 'framework-server', 'forms', 'design', 'auth', 'tooling', 'ui-components']
 
 /** The entries of `exports` that are not pieces: the `package.json` and what only compiled components import. */
-const hiddenSubpaths = new Set(['./package.json', './lighthouse.json', './internal', './builtins/*'])
+const hiddenSubpaths = new Set(['./package.json', './catalog.json', './lighthouse.json', './internal', './builtins/*'])
 
 /** `@meekojs/meeko` for `.`, `@meekojs/meeko/auth` for `./auth`. */
 export const moduleId = (packageName: string, subpath: string): string => (subpath === '.' ? packageName : `${packageName}/${subpath.slice(2)}`)

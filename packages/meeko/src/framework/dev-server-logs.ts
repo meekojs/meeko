@@ -316,7 +316,8 @@ function isLoopbackAddress(address: string | undefined): boolean {
 	return normalized !== undefined && (normalized === '::1' || /^127\./.test(normalized))
 }
 
-function isLocalHostname(hostname: string): boolean {
+/** Whether a hostname names this machine: `localhost`, `*.localhost`, `127.0.0.0/8` or `[::1]`. */
+export function isLocalHostname(hostname: string): boolean {
 	const bare = hostname.startsWith('[') && hostname.endsWith(']') ? hostname.slice(1, -1) : hostname
 	const lower = bare.toLowerCase()
 	return lower === 'localhost' || lower.endsWith('.localhost') || isLoopbackAddress(lower)
@@ -352,7 +353,7 @@ function isProxied(headers: Headers): boolean {
  * The hostname of the `Host` header the browser sent: `request.url` takes the public origin when
  * there is one, so it cannot tell which name the browser used.
  */
-function requestHostname(request: Request): string | undefined {
+export function requestHostname(request: Request): string | undefined {
 	const host = request.headers.get('host') ?? new URL(request.url).host
 	try {
 		return new URL(`http://${host}`).hostname

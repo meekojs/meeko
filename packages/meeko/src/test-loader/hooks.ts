@@ -62,7 +62,7 @@ function aliasesOf(file: string): readonly PathAlias[] {
 const isRelative = (specifier: string): boolean => specifier === '.' || specifier === '..' || specifier.startsWith('./') || specifier.startsWith('../')
 
 /** The file that a relative or an aliased `specifier` names from `parentURL`, if there is one. */
-function fallbackFile(specifier: string, parentURL: string | undefined): string | undefined {
+export function fallbackFile(specifier: string, parentURL: string | undefined): string | undefined {
 	if (!parentURL?.startsWith('file:')) return undefined
 	const parent = fileURLToPath(parentURL)
 	if (isRelative(specifier)) return sourceFile(resolvePath(dirname(parent), specifier))
@@ -116,6 +116,21 @@ function autoImportsOf(root: string): readonly AutoImport[] {
 }
 
 /**
+ * `source`, the code of the module `file`, with the autoimports of its project when it is a
+ * TypeScript module of `app/`, `server/` or `shared/`; `undefined` when it gets none. They go on the
+ * first line, so that errors keep theirs.
+ */
+export function withAutoImports(file: string, source: string): string | undefined {
+	// A dependency has a root of its own, which is no project of the user; an installed layer has the project's.
+	const root = projectRoot(file)
+	if (!/\.[cm]?tsx?$/.test(file) || /[\\/]node_modules[\\/]/.test(root)) return undefined
+	const transformed = transformTypeScriptAutoImports(source, file, root, autoImportsOf(root), undefined, undefined, true)
+	if (transformed === undefined) return undefined
+	const imports = transformed.slice(0, transformed.length - source.length)
+	return `${imports.replaceAll('\n', ' ')}${source}`
+}
+
+/**
  * Hook `load` de `node:test` para un proyecto Meeko: añade a los módulos TypeScript de `app/`,
  * `server/` y `shared/` los autoimports que les da la aplicación en el servidor. Van en la primera
  * línea, así que los errores conservan la suya.
@@ -123,13 +138,7 @@ function autoImportsOf(root: string): readonly AutoImport[] {
 export async function load(url: string, context: object, nextLoad: NextLoad): Promise<LoadResult> {
 	const result = await nextLoad(url, context)
 	if (!url.startsWith('file:') || !result.source || !result.format?.startsWith('module')) return result
-	const file = fileURLToPath(url)
-	// A dependency has a root of its own, which is no project of the user; an installed layer has the project's.
-	const root = projectRoot(file)
-	if (!/\.[cm]?tsx?$/.test(file) || /[\\/]node_modules[\\/]/.test(root)) return result
 	const source = typeof result.source === 'string' ? result.source : new TextDecoder().decode(result.source)
-	const transformed = transformTypeScriptAutoImports(source, file, root, autoImportsOf(root), undefined, undefined, true)
-	if (transformed === undefined) return result
-	const imports = transformed.slice(0, transformed.length - source.length)
-	return { ...result, source: `${imports.replaceAll('\n', ' ')}${source}` }
+	const transformed = withAutoImports(fileURLToPath(url), source)
+	return transformed === undefined ? result : { ...result, source: transformed }
 }
