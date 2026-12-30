@@ -35,6 +35,9 @@ export function launchingPackageManager(): PackageManager {
 
 const lockfiles: Readonly<Record<string, PackageManagerName>> = { 'package-lock.json': 'npm', 'pnpm-lock.yaml': 'pnpm', 'yarn.lock': 'yarn', 'bun.lock': 'bun', 'bun.lockb': 'bun' }
 
+/** Names of the lockfiles of every package manager. */
+export const lockfileNames: readonly string[] = Object.keys(lockfiles)
+
 /**
  * The package manager of a folder: the one its `packageManager` field declares, the one of its
  * lockfile or, without either, `launched`.

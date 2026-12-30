@@ -1,5 +1,9 @@
 # Cambios de Meeko
 
+## Sin publicar
+
+- **Construir dos veces el mismo código da la misma compilación.** `meeko build` ponía un identificador aleatorio, así que con réplicas que compilan por su cuenta una navegación podía cargar el documento entero, y cada despliegue invalidaba las páginas con `cache` aunque nada cambiara. Ahora sale del contenido: el código del cliente y del servidor, la configuración, `public/` y el lockfile, sin depender de la carpeta. Si una página con `cache` depende de algo que no está ahí, como una variable de entorno que se lee al arrancar, inclúyelo en su `etag` ([#1246](https://github.com/meekojs/meeko/issues/1246)).
+
 ## 2.17.0 — 2026-12-29
 
 - **Una pestaña abierta antes de un despliegue ya no pinta los datos de la compilación nueva con su código anterior.** El payload dice de qué compilación es; si al navegar no coincide con la del documento, el destino carga como documento. Un refresco de datos no recarga la página, para no perder lo que alguien tenga a medias. Antes el render podía fallar con `Cannot read properties of undefined` si cambiaba lo que exporta `<script server>` ([#1237](https://github.com/meekojs/meeko/issues/1237)).
