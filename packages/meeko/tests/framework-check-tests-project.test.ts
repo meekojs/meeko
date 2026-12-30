@@ -3,6 +3,7 @@ import { access, mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises
 import { dirname, join, resolve } from 'node:path'
 import test from 'node:test'
 
+import { generateAppTypes } from '../src/framework/check-app'
 import { checkFrameworkProject } from '../src/framework/check-project'
 
 test('framework project check type-checks tests/ only when the app has that folder', async () => {
@@ -70,10 +71,16 @@ test('a .meeko that a file of tests/ imports has its types, also in an app with 
 			await write(`${folder}/main.ts`, mounted('2'))
 		}
 		// Nothing imports it: a fixture that does not compile on purpose is left alone.
-		await write('tests/fixture/Broken.meeko', '<template><p></template>\n')
+		await write('tests/fixture/Broken.meeko', '<template><p>{props.</p></template>\n')
 
 		assert.deepEqual(await checkFrameworkProject(root), [])
 		await assert.rejects(access(join(root, 'tests', 'standalone', '.meeko')), { code: 'ENOENT' })
+
+		// A test that imports it to see it fail stops neither the check nor the declarations of a build.
+		await write('tests/env.d.ts', "declare module '*.meeko'\n")
+		await write('tests/broken.test.ts', "export const broken = import('./fixture/Broken.meeko')\n")
+		assert.deepEqual(await checkFrameworkProject(root), [])
+		await generateAppTypes(root)
 
 		await write('tests/fixture/main.ts', mounted("'two'"))
 		await assert.rejects(checkFrameworkProject(root), /tests\/fixture\/main\.ts.*TS2322/)
