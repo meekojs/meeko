@@ -109,7 +109,7 @@
 			"wasSent": "{values} has been sent.",
 			"choosePlanError": "Choose a plan.",
 			"emptyList": "an empty list",
-			"planChosen": "You chose “{plan}”."
+			"planChosen": "New value: {plan}"
 		}
 	}
 }

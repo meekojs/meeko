@@ -109,7 +109,7 @@
 			"wasSent": "Se ha enviado {values}.",
 			"choosePlanError": "Elige un plan.",
 			"emptyList": "una lista vacía",
-			"planChosen": "Has elegido «{plan}»."
+			"planChosen": "Valor nuevo: {plan}"
 		}
 	}
 }
