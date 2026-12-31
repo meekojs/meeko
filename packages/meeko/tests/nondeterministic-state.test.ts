@@ -4,8 +4,8 @@ import test from 'node:test'
 import { compile } from '../src/compiler.ts'
 
 /** Los avisos MEEK161 de un script. */
-function hints(script: string): string[] {
-	const source = `<script lang="ts">\n${script}\n</script>\n\n<template><button>Abrir</button></template>\n`
+function hints(script: string, server = ''): string[] {
+	const source = `${server}<script lang="ts">\n${script}\n</script>\n\n<template><button ref:box>Abrir</button></template>\n`
 	return (compile(source, 'Hint.meeko').warnings ?? []).filter((warning) => warning.code === 'MEEK161').map((warning) => warning.message)
 }
 
@@ -32,6 +32,21 @@ test('MEEK161: leer dentro de una función o un computed no avisa', () => {
 
 test('MEEK161: escribir la señal en el setup no avisa', () => {
 	assert.deepEqual(hints(`const at = signal(Date.now())\nat.value = 1`), [])
+})
+
+test('MEEK161: leerla después de escribirle un valor fijo no avisa; con otro que cambia, sí', () => {
+	assert.deepEqual(hints(`const at = signal(new Date())\nat.value = new Date(0)\nconst copy = at.value`), [])
+	assert.equal(hints(`const at = signal(Date.now())\nat.value = Date.now() + 1\nconst copy = at.value`).length, 1)
+})
+
+test('MEEK161: lo que sólo se ejecuta en el navegador no avisa', () => {
+	const script = `const today = signal(new Date())\nconst month = signal(today.value.getMonth())`
+	const page = (options: string): string => `<script server lang="ts">\nexport const route = definePage(${options})\n</script>\n`
+	assert.deepEqual(hints(script, page(`{ render: 'client' }`)), [])
+	assert.equal(hints(script, page(`{ render: 'stream' }`)).length, 1)
+	// Tras un await de navegador, el servidor no llega a crear la señal.
+	assert.deepEqual(hints(`const box = await useElementRef('box')\n${script}`), [])
+	assert.equal(hints(`${script}\nconst box = await useElementRef('box')`).length, 1)
 })
 
 test('MEEK161: un valor inicial determinista, un valor de servidor o new Date(x) no avisan', () => {

@@ -8,13 +8,17 @@
  * Sólo avisa con certeza sintáctica: la señal es una `const` de primer nivel con `signal(…)` de
  * Meeko y sin otra declaración del mismo nombre, y la lectura corre en el propio setup, no dentro de
  * una función (un `computed`, un manejador, `onMounted`), que se ejecuta con el valor ya restaurado.
+ * Tampoco avisa de lo que sólo se ejecuta en el navegador, que no tiene un valor del servidor con el
+ * que chocar: una página `render: "client"` y lo que sigue a un `await` de navegador.
  */
 import ts from '@typescript/typescript6'
 
 import type { CompileDiagnostic } from '../parser/sfc'
 
 import { bindingNames } from '../../app/definitions/scope'
+import { analyzeComposables } from '../composables'
 import { locate } from '../parser/sfc'
+import { isBrowserPage } from './server-script'
 
 /** Llamadas de cuyo resultado no hay dos iguales entre servidor y navegador. */
 const volatileCalls: ReadonlySet<string> = new Set(['Date.now', 'Math.random', 'performance.now', 'crypto.randomUUID', 'crypto.getRandomValues'])
@@ -101,11 +105,22 @@ function isWritten(node: ts.PropertyAccessExpression): boolean {
 	return false
 }
 
-/** Los avisos `MEEK161` de un componente: una lectura de `.value` en el setup por cada señal volátil. */
-export function nondeterministicStateHints(source: string, filename: string, script: string, scriptStart: number): CompileDiagnostic[] {
+/** El nombre de la señal a la que `statement` da otro valor, si ése ya no cambia entre servidor y navegador. */
+function settledSignal(statement: ts.Statement): string | undefined {
+	if (!ts.isExpressionStatement(statement) || !ts.isBinaryExpression(statement.expression)) return undefined
+	const { left, right } = statement.expression
+	if (!ts.isPropertyAccessExpression(left) || left.name.text !== 'value' || !ts.isIdentifier(left.expression) || !isWritten(left)) return undefined
+	return volatileSource(right) ? undefined : left.expression.text
+}
+
+/**
+ * Los avisos `MEEK161` de un componente: una lectura de `.value` en el setup por cada señal volátil.
+ * `server` es el contenido de su `<script server>`.
+ */
+export function nondeterministicStateHints(source: string, filename: string, script: string, scriptStart: number, server: string | undefined): CompileDiagnostic[] {
 	const file = ts.createSourceFile('script.ts', script, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS)
 	const signals = volatileSignals(file)
-	if (signals.size === 0) return []
+	if (signals.size === 0 || (server !== undefined && isBrowserPage(server))) return []
 	const diagnostics: CompileDiagnostic[] = []
 	const reported = new Set<string>()
 	const visit = (node: ts.Node): void => {
@@ -127,6 +142,10 @@ export function nondeterministicStateHints(source: string, filename: string, scr
 		}
 		ts.forEachChild(node, visit)
 	}
-	for (const statement of file.statements) visit(statement)
+	for (const statement of file.statements.slice(0, analyzeComposables(file).split)) {
+		visit(statement)
+		const settled = settledSignal(statement)
+		if (settled !== undefined) signals.delete(settled)
+	}
 	return diagnostics
 }

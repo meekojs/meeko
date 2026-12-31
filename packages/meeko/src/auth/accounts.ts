@@ -650,6 +650,10 @@ function mailFlows<X extends AccountExtra, D>(options: AccountsOptions<X, D>, ma
 	const windowMs = parseDuration(options.mailRateLimit?.window ?? Math.min(defaultMailWindowMs, ttlMs[passwordReset.kind]), 'createAccounts mailRateLimit.window')
 	if (windowMs > ttlMs[passwordReset.kind]) throw new RangeError('createAccounts mailRateLimit.window cannot exceed linkTtl.passwordReset')
 
+	// The links that the limit lets anyone ask for while one is valid must all fit, or theirs would push
+	// out the one of the owner. 100 is the most that a subject keeps.
+	const maxPendingResets = Math.min(perEmail * (Math.ceil(ttlMs[passwordReset.kind] / windowMs) + 1), 100)
+
 	return {
 		tokens,
 		sessions,
@@ -693,7 +697,7 @@ function mailFlows<X extends AccountExtra, D>(options: AccountsOptions<X, D>, ma
 			if (link === verification) await tokens.revokeSubject(account.id, link.purpose)
 			// The address goes with the token: a link sent to an address that is no longer the one of the
 			// account proves nothing about the new one.
-			const issued = await tokens.issue({ purpose: link.purpose, subject: account.id, data: { email: account.email }, ttlMs: ttlMs[link.kind] })
+			const issued = await tokens.issue({ purpose: link.purpose, subject: account.id, data: { email: account.email }, ttlMs: ttlMs[link.kind], ...(link === passwordReset ? { maxPending: maxPendingResets } : {}) })
 			await mailer.sendLink(link.kind, account, { ...issued, ttlMs: ttlMs[link.kind] }, locale)
 		},
 

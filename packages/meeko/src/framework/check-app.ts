@@ -417,7 +417,8 @@ export async function generateAppTypes(projectRoot: string, options: AppTypesOpt
 		for (const output of await generateAppType(root, file, shared)) outputs.add(output)
 	}
 	for (const file of await testsComponents(root)) {
-		for (const output of await generateAppType(root, file, { ...shared, projectRoot: root })) outputs.add(output)
+		// One that does not compile may be what the test checks: it has no declaration, as if nothing imported it.
+		for (const output of await generateAppType(root, file, { ...shared, projectRoot: root, onError: () => undefined })) outputs.add(output)
 	}
 	const generated = [...outputs].sort()
 	await reconcileOwnedTypes(root, generated)

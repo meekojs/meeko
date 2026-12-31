@@ -1,6 +1,6 @@
 import ts from '@typescript/typescript6'
 import { createHash } from 'node:crypto'
-import { basename } from 'node:path'
+import { basename, relative } from 'node:path'
 import { foreignContent } from 'parse5'
 import postcss from 'postcss'
 
@@ -909,6 +909,12 @@ export interface CompileOptions {
 	 * `css.scopeAttribute` de `meeko.config.ts`.
 	 */
 	scopeAttribute?: 'all' | 'matched'
+	/**
+	 * Carpeta del proyecto. Con ella, el nombre del atributo de `<style scoped>` sale de la ruta del
+	 * componente dentro del proyecto y es el mismo en cualquier carpeta; sin ella, de `filename`.
+	 * @since 2.18.0
+	 */
+	root?: string
 	/**
 	 * Nombres que el proyecto autoimporta. Un componente llamado `MeekoLink`, `MeekoOutlet`,
 	 * `MeekoAwait`, `MeekoBoundary` o `MeekoTeleport` tiene prioridad sobre la etiqueta propia de Meeko, con el aviso MEEK106.
@@ -3320,7 +3326,8 @@ export function compile(source: string, filename = 'anonymous.meeko', options: C
 	const serverScript = server ? analyzeServerScript(source, filename, server) : undefined
 	const pageData = serverScript?.body ? serverScript.exports : []
 	const componentId = createHash('sha256').update(filename).digest('hex').slice(0, 12)
-	const scopeAttribute = style?.attributes.some((attribute) => attribute.name === 'scoped') ? `data-meeko-s-${createHash('sha256').update(filename).digest('hex').slice(0, 8)}` : undefined
+	const scopePath = options.root === undefined ? filename : relative(options.root, filename).replaceAll('\\', '/')
+	const scopeAttribute = style?.attributes.some((attribute) => attribute.name === 'scoped') ? `data-meeko-s-${createHash('sha256').update(scopePath).digest('hex').slice(0, 8)}` : undefined
 	const styleErrorOffset = (error: postcss.CssSyntaxError): number => {
 		const lines = style!.content.split(/(?<=\r\n|\r(?!\n)|\n)/)
 		const prior = lines.slice(0, error.line! - 1).reduce((total, line) => total + line.length, 0)
@@ -3570,7 +3577,7 @@ export function compile(source: string, filename = 'anonymous.meeko', options: C
 		// MEEK160: `bind:html` on a native tag, which paints nothing.
 		...bindHtmlHints(source, filename, parsed),
 		// MEEK161: the setup reads a signal that starts with a value that differs between server and browser.
-		...nondeterministicStateHints(source, filename, script.content, script.contentStart),
+		...nondeterministicStateHints(source, filename, script.content, script.contentStart, server?.content),
 		// MEEK019: a `:global` that Meeko cannot unwrap in a `<style>` without `scoped`; the browser drops its rule.
 		...invalidGlobals.map((error): CompileDiagnostic => ({ code: 'MEEK019', filename, location: locate(source, styleErrorOffset(error)), severity: 'warning', message: error.reason })),
 		// MEEK159: `if:when`, the deprecated alias of `if`.

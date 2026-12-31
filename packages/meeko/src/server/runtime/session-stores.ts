@@ -594,9 +594,10 @@ export interface SqlSessionStoreOptions {
 /**
  * `rateLimit` of a `SqlSessionStore`, required exactly when the one of its driver is. A mapped type over
  * the driver keeps that, and `Pick` with a literal key makes it a base a class can extend. The
- * intersection adds the optional member to a driver whose type has none.
+ * intersection adds the optional member to a driver whose type has none. An `any` driver, which
+ * has no keys of its own to map, only keeps that optional member.
  */
-type SqlStoreRateLimit<Driver extends SqlSessionDriver> = Pick<{ readonly [Key in keyof (Driver & Pick<SqlSessionDriver, 'rateLimit'>)]: Key extends 'rateLimit' ? (key: string, windowMs: number) => Promise<RateLimitHit> : unknown }, 'rateLimit'>
+type SqlStoreRateLimit<Driver extends SqlSessionDriver> = Pick<{ readonly [Key in keyof ((0 extends 1 & Driver ? unknown : Driver) & Pick<SqlSessionDriver, 'rateLimit'>)]: Key extends 'rateLimit' ? (key: string, windowMs: number) => Promise<RateLimitHit> : unknown }, 'rateLimit'>
 
 /** An empty class: it only gives `SqlSessionStore` the type above. */
 const RateLimitFromDriver = class {} as new <Driver extends SqlSessionDriver>() => SqlStoreRateLimit<Driver>

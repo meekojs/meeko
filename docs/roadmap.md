@@ -8,9 +8,9 @@ Plan por versión de lo que entra a continuación. El detalle de cada punto (qu�
 - Las fechas son orientativas. Lo que no aparece en ningún hito sigue sin planificar.
 - Al publicar una versión, borra su hito.
 
-## 2.18 — Memoria
+## 2.19 — Hidratación
 
-- **Fecha objetivo:** 2027-01-19
-- **Meta:** que `meeko build` quepa en máquinas y contenedores pequeños.
+- **Meta:** que un dato distinto o que cambia no deje la página sin responder ni borre lo que la persona tenía a medias.
 
-- #687 Memoria de `meeko build`: falta confirmarla en el proyecto que la reportó
+- #1313 Un texto distinto al hidratar deja la página sin responder
+- #1308 Un componente con `await` rehace su DOM al cambiar una prop; la decisión está en #1070
