@@ -22,5 +22,9 @@
 	"storageKey": {
 		"es": "Recuerda su tamaño con este nombre, uno para cada sitio.",
 		"en": "It remembers its size with this name, one for each place."
+	},
+	"minWidth": {
+		"es": "Lo mínimo que mide el primer panel, por encima de lo que diga `min`: una medida de CSS que no sea un porcentaje, como `18rem`. Solo lado a lado.",
+		"en": "The least that the first pane measures, over what `min` says: a length of CSS that is not a percentage, such as `18rem`. Only side by side."
 	}
 }

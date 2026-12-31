@@ -18,6 +18,10 @@
 			"charts": {
 				"title": "Una gráfica, mejor fuera",
 				"description": "Los colores de sus series se eligen para el fondo de la página, y sobre otro color se distinguen peor."
+			},
+			"accent": {
+				"title": "Con un acento",
+				"description": "Una colección suele tener dos colores: el del fondo y otro para un detalle, como una línea o un antetítulo. Con accent, en tu hoja es var(--color-accent), y se oscurece o se aclara lo justo para leerse en los dos temas."
 			}
 		},
 		"demo": {
@@ -38,7 +42,8 @@
 			"save": "Guardar",
 			"left": "Quedan 3",
 			"next": "La próxima tanda llega en enero.",
-			"soldOut": "El tamaño grande está agotado"
+			"soldOut": "El tamaño grande está agotado",
+			"collection": "Colección {name}"
 		}
 	}
 }

@@ -30,5 +30,13 @@
 	"unit": {
 		"es": "Lo que cuenta, como `€` o `kg`.",
 		"en": "What it counts, such as `€` or `kg`."
+	},
+	"hideDescription": {
+		"es": "La ayuda solo la recibe el lector de pantalla: para una barra de herramientas, donde no hay sitio. Un error se ve siempre.",
+		"en": "Only a screen reader gets the help: for a toolbar, where there is no room for it. An error is always seen."
+	},
+	"steps": {
+		"es": "`false` quita los botones de sumar y restar, y su hueco: para un importe, que nadie cuenta de uno en uno. Las flechas del teclado siguen sumando.",
+		"en": "`false` takes away the buttons to add and subtract, and their room: for an amount, that nobody counts one by one. The arrows of the keyboard still do it."
 	}
 }

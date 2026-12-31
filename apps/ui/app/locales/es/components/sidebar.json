@@ -30,6 +30,10 @@
 			"variant": {
 				"title": "Variante {variant}",
 				"description": "Con líneas entre sus partes. Si no cabe, se desplaza el centro."
+			},
+			"exact": {
+				"title": "Solo en su página",
+				"description": "Un enlace se marca también en las páginas que tiene debajo. Con exact, solo en la suya: para el inicio de un panel, que tiene debajo todas las demás. Apágalo y mira el menú. Vale también en UINavbar, UINavTabs y UIFooter."
 			}
 		},
 		"demo": {
@@ -47,7 +51,9 @@
 			"account": "Cuenta",
 			"reports": "Informes",
 			"sales": "Ventas",
-			"stock": "Existencias"
+			"stock": "Existencias",
+			"exactHome": "Inicio, con exact",
+			"home": "Inicio"
 		}
 	}
 }

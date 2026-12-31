@@ -46,5 +46,9 @@
 	"type": {
 		"es": "Qué se escribe: elige el teclado del teléfono y lo que propone el navegador.",
 		"en": "What is written: it chooses the keyboard of a phone and what the browser offers."
+	},
+	"hideDescription": {
+		"es": "La ayuda solo la recibe el lector de pantalla: para una barra de herramientas, donde no hay sitio. Un error se ve siempre.",
+		"en": "Only a screen reader gets the help: for a toolbar, where there is no room for it. An error is always seen."
 	}
 }

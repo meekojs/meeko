@@ -24,12 +24,12 @@
 		"en": "Only a screen reader gets the label: for a search, where the icon already says it."
 	},
 	"isUnavailable": {
-		"es": "Los días que no se pueden elegir, además de los que quedan fuera de `min` y `max`.",
-		"en": "The days that cannot be chosen, besides those out of `min` and `max`."
+		"es": "Los días que no se pueden elegir, además de los que quedan fuera de `min` y `max`. Con `month`, recibe un mes.",
+		"en": "The days that cannot be chosen, besides those out of `min` and `max`. With `month`, it gets a month."
 	},
 	"max": {
-		"es": "`2026-12-31`: el último día.",
-		"en": "`2026-12-31`: the last day."
+		"es": "`2026-12-31`: el último día. Con `month`, `2026-12`.",
+		"en": "`2026-12-31`: the last day. With `month`, `2026-12`."
 	},
 	"months": {
 		"es": "Dos facilitan elegir un rango. Con hora solo hay uno, porque la lista va a su lado.",
@@ -44,7 +44,15 @@
 		"en": "With the hour, the minutes between those of the list."
 	},
 	"mode": {
-		"es": "Un día, un periodo, o un día con su hora.",
-		"en": "A day, a period, or a day with its time."
+		"es": "Un día, un periodo, un día con su hora, o un mes sin su día.",
+		"en": "A day, a period, a day with its time, or a month without its day."
+	},
+	"hideDescription": {
+		"es": "La ayuda solo la recibe el lector de pantalla: para una barra de herramientas, donde no hay sitio. Un error se ve siempre.",
+		"en": "Only a screen reader gets the help: for a toolbar, where there is no room for it. An error is always seen."
+	},
+	"nullable": {
+		"es": "Un valor vacío se guarda en `field` como `null`, y no como `''`: para `v.nullable`. Un campo que ya era `null` no la necesita.",
+		"en": "An empty value is saved in `field` as `null`, and not as `''`: for `v.nullable`. A field that was already `null` does not need it."
 	}
 }

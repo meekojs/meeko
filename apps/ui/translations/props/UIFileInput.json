@@ -50,5 +50,13 @@
 	"on:remove": {
 		"es": "Ya no está en el valor, porque se ha quitado o cambiado por otro: es el momento de dejar de enviarlo.",
 		"en": "It is no longer in the value, taken away or changed for another: the time to stop sending it."
+	},
+	"hideDescription": {
+		"es": "La ayuda solo la recibe el lector de pantalla: para una barra de herramientas, donde no hay sitio. Un error se ve siempre.",
+		"en": "Only a screen reader gets the help: for a toolbar, where there is no room for it. An error is always seen."
+	},
+	"on:reject": {
+		"es": "Lo que se ha quedado fuera por su tipo, por su tamaño o por cuántos hay, y lo que el campo dice de ello.",
+		"en": "What was left out for its type, for its size or for how many there are, and what the field says of it."
 	}
 }

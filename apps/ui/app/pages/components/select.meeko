@@ -69,6 +69,14 @@
 		},
 	})
 
+	const optional = useForm({
+		initial: { plan: 'team' as null | string, project: null as null | string },
+		schema: v.object({ plan: v.nullable(v.string()), project: v.nullable(v.string()) }),
+		submit: () => undefined,
+	})
+
+	const planNews = signal('')
+
 	const open = signal<readonly (typeof days)[number]['value'][]>(['mon', 'wed'])
 
 	const form = useForm({
@@ -312,7 +320,38 @@
 		</DocsExample>
 
 		<DocsExample
+			id="nullable"
+			bind:description="t('select.examples.nullable.description')"
+			bind:title="t('select.examples.nullable.title')"
+		>
+			<UIForm
+				class="docs-form"
+				bind:form="optional"
+				bind:submitLabel="t('select.demo.save')"
+			>
+				<UISelect
+					clearable
+					bind:field="optional.field('project')"
+					bind:options="projects"
+					bind:description="t('select.demo.storedAs', { days: JSON.stringify(optional.fields.project.value) })"
+					bind:label="t('select.demo.project')"
+					bind:placeholder="t('select.demo.none')"
+				/>
+				<UISelect
+					clearable
+					nullable
+					bind:field="optional.field('plan')"
+					bind:options="plans"
+					bind:description="t('select.demo.storedAs', { days: JSON.stringify(optional.fields.plan.value) })"
+					bind:label="t('select.demo.plan')"
+					bind:placeholder="t('select.demo.none')"
+				/>
+			</UIForm>
+		</DocsExample>
+
+		<DocsExample
 			id="form"
+			bind:description="t('select.examples.form.description')"
 			bind:title="t('select.examples.form.title')"
 		>
 			<UIForm
@@ -326,7 +365,9 @@
 					bind:label="t('select.demo.plan')"
 					bind:description="t('select.demo.changeAnytime')"
 					bind:placeholder="t('select.demo.choosePlan')"
+					on:update:modelValue="(plan) => (planNews.value = t('select.demo.planChosen', { plan }))"
 				/>
+				<p role="status">{planNews.value}</p>
 				<UISelect
 					multiple
 					required

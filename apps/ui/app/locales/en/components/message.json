@@ -13,7 +13,7 @@
 			},
 			"status": {
 				"title": "How sending goes",
-				"description": "Sending, sent, read and not sent. Nothing moves from one state to another. If someone listens to retry, the failed one can be retried."
+				"description": "Sending, sent, delivered, read and not sent. Delivered means that it has reached the phone and nobody has read it yet. Nothing moves from one state to another. If someone listens to retry, the failed one can be retried."
 			},
 			"actions": {
 				"title": "With actions",
@@ -105,7 +105,8 @@
 			"inLivingRoom": "This is how it looks in the living room.",
 			"looksGreat": "It looks great!",
 			"inBlue": "Do you have the chair in blue?",
-			"alsoGreen": "Yes, and in green too."
+			"alsoGreen": "Yes, and in green too.",
+			"willTell": "I will tell you when it leaves."
 		}
 	}
 }

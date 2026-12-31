@@ -29,6 +29,14 @@
 		{ description: t('radioGroup.demo.companyHelp'), disabled: true, label: t('radioGroup.demo.company'), value: 'company' },
 	] as const
 
+	const deliveries = [
+		{ description: t('radioGroup.demo.homeHelp'), label: t('radioGroup.demo.home'), price: t('radioGroup.demo.free'), value: 'home' },
+		{ description: t('radioGroup.demo.fastHelp'), label: t('radioGroup.demo.fast'), price: t('radioGroup.demo.fastPrice'), value: 'fast' },
+		{ description: t('radioGroup.demo.shopHelp'), label: t('radioGroup.demo.shop'), price: t('radioGroup.demo.free'), value: 'shop' },
+	] as const
+
+	const priceOf = (value: string) => deliveries.find((delivery) => delivery.value === value)?.price
+
 	const longOptions = [
 		{ label: t('radioGroup.demo.onlyMentions'), value: 'mentions' },
 		{
@@ -136,6 +144,42 @@
 					bind:label="t('radioGroup.demo.longTexts')"
 				/>
 			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="cards"
+			bind:description="t('radioGroup.examples.cards.description')"
+			bind:title="t('radioGroup.examples.cards.title')"
+		>
+			<UIRadioGroup
+				cards
+				modelValue="team"
+				bind:options="plans"
+				bind:label="t('radioGroup.demo.plan')"
+			/>
+			<UIRadioGroup
+				cards
+				modelValue="home"
+				bind:options="deliveries"
+				bind:label="t('radioGroup.demo.delivery')"
+			>
+				<snippet
+					name="option"
+					params="option"
+				>
+					<span class="delivery">
+						<UIIcon bind:name="option.value === 'home' ? 'lucide:truck' : option.value === 'fast' ? 'lucide:zap' : 'lucide:store'" />
+						<strong>{option.label}</strong>
+						<span class="delivery-price">{priceOf(option.value)}</span>
+					</span>
+				</snippet>
+			</UIRadioGroup>
+			<UIRadioGroup
+				cards
+				bind:options="plans"
+				bind:label="t('radioGroup.demo.withError')"
+				bind:error="t('radioGroup.demo.choosePlan')"
+			/>
 		</DocsExample>
 
 		<DocsExample
@@ -267,3 +311,16 @@
 		</DocsExample>
 	</ComponentPage>
 </template>
+
+<style scoped>
+	.delivery {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+	}
+
+	.delivery-price {
+		margin-inline-start: auto;
+		color: var(--color-text-muted);
+	}
+</style>

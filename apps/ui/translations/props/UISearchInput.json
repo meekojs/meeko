@@ -18,5 +18,9 @@
 	"loading": {
 		"es": "Está buscando: el anillo ocupa el lugar del icono.",
 		"en": "It is looking for it: the ring takes the place of the icon."
+	},
+	"hideDescription": {
+		"es": "La ayuda solo la recibe el lector de pantalla: para una barra de herramientas, donde no hay sitio. Un error se ve siempre.",
+		"en": "Only a screen reader gets the help: for a toolbar, where there is no room for it. An error is always seen."
 	}
 }

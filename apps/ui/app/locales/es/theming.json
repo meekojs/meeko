@@ -43,7 +43,8 @@
 		},
 		"fonts": {
 			"title": "Tipos de letra",
-			"intro": "Instala el paquete de Fontsource y nómbralo. El módulo lo declara, lo sirve desde tu web y precarga su alfabeto principal."
+			"intro": "Instala el paquete de Fontsource y nómbralo. El módulo lo declara, lo sirve desde tu web y precarga su alfabeto principal. Geist, la del paquete, deja de copiarse.",
+			"somePages": "Si solo unas páginas llevan otra letra, cambia <code>--font-sans</code> en su raíz y precarga la suya con la clave <code>meeko-ui-font</code>: ocupa el sitio de la del módulo, que ahí ya no se descarga por adelantado."
 		},
 		"css": {
 			"title": "Tu CSS sobre las piezas",

@@ -13,7 +13,7 @@
 			},
 			"failure": {
 				"title": "Si falla",
-				"description": "Lo dice ahí mismo, y se puede volver a intentar. Aquí falla la primera vez."
+				"description": "Lo dice ahí mismo, y se puede volver a intentar. El boletín falla la primera vez. Si el motivo importa, errorText puede ser una función que recibe el fallo, como al archivar."
 			},
 			"several": {
 				"title": "Dos seguidas, textos largos y desde un modal",
@@ -59,7 +59,13 @@
 			"deleteProjectDescription": "Se borran sus 128 tareas, sus archivos y sus comentarios. Quien tenga el enlace dejará de verlo, y las facturas que ya se enviaron no cambian.",
 			"deleteProjectQuestion": "¿Eliminar «Rediseño de la tienda y del panel de administración»?",
 			"yes": "sí",
-			"no": "no"
+			"no": "no",
+			"archive": "Archivar",
+			"archived": "Insumo archivado",
+			"archiveFailed": "No se ha podido archivar: {reason}.",
+			"archiveIngredient": "Archivar un insumo",
+			"archiveQuestion": "¿Archivar «Harina de trigo»?",
+			"inUse": "lo usan 3 recetas"
 		}
 	}
 }

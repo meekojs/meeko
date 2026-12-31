@@ -13,7 +13,7 @@
 			},
 			"status": {
 				"title": "Cómo va el envío",
-				"description": "Enviando, enviado, leído y sin enviar. De un estado a otro nada se mueve. Si hay quien escuche retry, el que falló se puede reintentar."
+				"description": "Enviando, enviado, entregado, leído y sin enviar. Entregado es que ya llegó al teléfono y nadie lo ha leído todavía. De un estado a otro nada se mueve. Si hay quien escuche retry, el que falló se puede reintentar."
 			},
 			"actions": {
 				"title": "Con acciones",
@@ -105,7 +105,8 @@
 			"inLivingRoom": "Así quedó en el salón.",
 			"looksGreat": "¡Qué bien!",
 			"inBlue": "¿Tienen la silla en azul?",
-			"alsoGreen": "Sí, y también en verde."
+			"alsoGreen": "Sí, y también en verde.",
+			"willTell": "Te aviso cuando salga."
 		}
 	}
 }

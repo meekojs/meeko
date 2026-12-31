@@ -39,6 +39,17 @@
 		{ items: [{ icon: 'lucide:user', label: t('sidebar.demo.access'), to: '/components/navbar' }], title: t('sidebar.demo.account') },
 	]
 
+	const isExact = signal(true)
+
+	const dashboard = computed((): UINavGroup[] => [
+		{
+			items: [
+				{ exact: isExact.value, label: t('sidebar.demo.home'), to: '/components' },
+				{ label: t('sidebar.demo.orders'), to: '/components/page' },
+			],
+		},
+	])
+
 	const submenus: UINavGroup[] = [
 		{
 			items: [
@@ -125,6 +136,27 @@
 					bind:groups="addresses"
 				/>
 				<p class="docs-frame-content">{t('sidebar.demo.content')}</p>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="exact"
+			bind:description="t('sidebar.examples.exact.description')"
+			bind:title="t('sidebar.examples.exact.title')"
+		>
+			<div class="docs-frame">
+				<UISidebar
+					class="docs-frame-sidebar"
+					title="Meeko"
+					bind:groups="dashboard.value"
+				/>
+				<div class="docs-frame-content">
+					<UICheckbox
+						type="switch"
+						model="isExact"
+						bind:label="t('sidebar.demo.exactHome')"
+					/>
+				</div>
 			</div>
 		</DocsExample>
 

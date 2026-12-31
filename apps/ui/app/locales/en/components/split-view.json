@@ -26,6 +26,10 @@
 			"fixed": {
 				"title": "Fixed",
 				"description": "With fixed, a line that does not move."
+			},
+			"minWidth": {
+				"title": "With a minimum width",
+				"description": "With minWidth, the list does not go under that length however narrow the view gets, not even when dragging. A percentage that works there would leave it too wide on a large monitor."
 			}
 		},
 		"demo": {
@@ -71,7 +75,9 @@
 			"order": "Order",
 			"customer": "Customer",
 			"total": "Total",
-			"halfPayment": "The order is confirmed with half of the price. The other half is paid when picking it up or receiving it at home."
+			"halfPayment": "The order is confirmed with half of the price. The other half is paid when picking it up or receiving it at home.",
+			"neverLess": "It never measures less than 18rem.",
+			"theRest": "What is left."
 		}
 	}
 }

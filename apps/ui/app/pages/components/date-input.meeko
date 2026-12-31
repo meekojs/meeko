@@ -16,6 +16,8 @@
 
 	const meeting = signal('2026-12-28T09:30')
 
+	const month = signal('2026-12')
+
 	const isWeekend = (date: string) => startOfWeek(date) <= addDays(date, -5)
 
 	const { add } = useToast()
@@ -82,6 +84,28 @@
 					model="meeting"
 					bind:description="t('dateInput.demo.savedAs', { o: meeting.value || nothing })"
 					bind:label="t('dateInput.demo.meeting')"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="month"
+			bind:description="t('dateInput.examples.month.description')"
+			bind:title="t('dateInput.examples.month.title')"
+		>
+			<div class="docs-columns">
+				<UIDateInput
+					mode="month"
+					model="month"
+					bind:description="t('dateInput.demo.savedAs', { o: month.value || nothing })"
+					bind:label="t('dateInput.demo.reportMonth')"
+				/>
+				<UIDateInput
+					max="2026-10"
+					min="2026-03"
+					mode="month"
+					bind:label="t('dateInput.demo.closingMonth')"
+					bind:description="t('dateInput.demo.marchToOctober')"
 				/>
 			</div>
 		</DocsExample>

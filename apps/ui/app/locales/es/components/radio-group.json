@@ -26,6 +26,10 @@
 			"form": {
 				"title": "En un formulario",
 				"description": "Con useForm, el campo trae su valor, su nombre y su error. Mientras guarda, se bloquea."
+			},
+			"cards": {
+				"title": "En tarjetas",
+				"description": "Con cards, para una elección que pesa: un plan, un envío. Se pulsa toda la tarjeta, y salen las columnas que quepan. Con el snippet option pintas tú lo de dentro; un lector de pantalla sigue diciendo su etiqueta y su ayuda."
 			}
 		},
 		"demo": {
@@ -73,7 +77,15 @@
 			"board": "Tablero",
 			"calendar": "Calendario",
 			"writeName": "Escribe un nombre.",
-			"choosePlan": "Elige un plan."
+			"choosePlan": "Elige un plan.",
+			"delivery": "Envío",
+			"fast": "Urgente",
+			"fastHelp": "Mañana antes de las 14:00. 6,90 €.",
+			"fastPrice": "6,90 €",
+			"home": "A domicilio",
+			"homeHelp": "De 3 a 5 días. Gratis.",
+			"shop": "En la tienda",
+			"shopHelp": "En un par de horas. Gratis."
 		}
 	}
 }

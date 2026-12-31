@@ -35,6 +35,10 @@
 			},
 			"surfaces": {
 				"title": "Variants on each surface"
+			},
+			"month": {
+				"title": "A month",
+				"description": "With mode=\"month\", a month without a day. 12-26 also works, and so does 12, which is this year. The limits go by months."
 			}
 		},
 		"demo": {
@@ -89,7 +93,10 @@
 			"chooseDates": "Choose the departure day and the return day.",
 			"writeDestination": "Write a destination.",
 			"writeDateTime": "Write a date and time like 27/12/2026 09:30.",
-			"nothing": "empty"
+			"nothing": "empty",
+			"closingMonth": "Closing month",
+			"marchToOctober": "From March to October 2026.",
+			"reportMonth": "Month of the report"
 		}
 	}
 }

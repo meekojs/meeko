@@ -21,6 +21,8 @@
 
 	const states = signal<Record<string, UIFileState>>({})
 
+	const leftOut = signal('')
+
 	const stateOf = (file: File) => states.value[fileKey(file)]
 
 	const update = (file: File, state: UIFileState) => {
@@ -151,7 +153,9 @@
 					bind:maxSize="2 * MEGABYTE"
 					bind:description="t('fileInput.demo.filesLimit')"
 					bind:label="t('fileInput.demo.documents')"
+					on:reject="(files) => (leftOut.value = files.map(({ name }) => name).join(', '))"
 				/>
+				<p if="leftOut.value">{t('fileInput.demo.sendByMail', { names: leftOut.value })}</p>
 			</div>
 		</DocsExample>
 

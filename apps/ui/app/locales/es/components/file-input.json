@@ -9,7 +9,7 @@
 			},
 			"multiple": {
 				"title": "Varios",
-				"description": "Lo que se elige se suma a lo que había. Lo que no cabe o no se admite se queda fuera, y dice por qué."
+				"description": "Lo que se elige se suma a lo que había. Lo que no cabe o no se admite se queda fuera, y dice por qué. Con reject te enteras tú también, con los archivos y el mensaje: aquí, para ofrecer otra vía."
 			},
 			"progress": {
 				"title": "Con su avance",
@@ -119,7 +119,8 @@
 			"chairFile": "silla.svg",
 			"tableFile": "mesa.svg",
 			"shelfFile": "estanteria.svg",
-			"dresserFile": "comoda.svg"
+			"dresserFile": "comoda.svg",
+			"sendByMail": "Envíanos por correo: {names}."
 		}
 	}
 }

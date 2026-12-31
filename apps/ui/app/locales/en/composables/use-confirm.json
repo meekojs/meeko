@@ -13,7 +13,7 @@
 			},
 			"failure": {
 				"title": "If it fails",
-				"description": "It says so right there, and you can try again. Here it fails the first time."
+				"description": "It says so right there, and you can try again. The newsletter fails the first time. If the reason matters, errorText can be a function that receives the failure, as when archiving."
 			},
 			"several": {
 				"title": "Two in a row, long texts and from a modal",
@@ -59,7 +59,13 @@
 			"deleteProjectDescription": "Its 128 tasks, its files and its comments are deleted. Whoever has the link will no longer see it, and the invoices already sent do not change.",
 			"deleteProjectQuestion": "Delete “Redesign of the store and of the admin panel”?",
 			"yes": "yes",
-			"no": "no"
+			"no": "no",
+			"archive": "Archive",
+			"archived": "Ingredient archived",
+			"archiveFailed": "It could not be archived: {reason}.",
+			"archiveIngredient": "Archive an ingredient",
+			"archiveQuestion": "Archive “Wheat flour”?",
+			"inUse": "3 recipes use it"
 		}
 	}
 }

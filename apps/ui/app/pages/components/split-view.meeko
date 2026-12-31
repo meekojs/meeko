@@ -43,6 +43,8 @@
 
 	const fixedPane = signal<UIPane>('start')
 
+	const widePane = signal<UIPane>('start')
+
 	const open = async (id: string) => {
 		chosen.value = id
 		pane.value = 'end'
@@ -296,6 +298,47 @@
 							<div class="split-back">
 								<UIButton on:click="() => (savedPane.value = 'start')">
 									{t('splitView.demo.backToFolders')}
+								</UIButton>
+							</div>
+						</div>
+					</snippet>
+				</UISplitView>
+			</UICard>
+		</DocsExample>
+
+		<DocsExample
+			id="min-width"
+			bind:description="t('splitView.examples.minWidth.description')"
+			bind:title="t('splitView.examples.minWidth.title')"
+		>
+			<UICard
+				border="all"
+				class="card-rows"
+			>
+				<UISplitView
+					height="12rem"
+					minWidth="18rem"
+					model:pane="widePane"
+					bind:max="60"
+					bind:size="25"
+					bind:label="t('splitView.demo.listWidth')"
+				>
+					<snippet name="start">
+						<div class="docs-stack docs-pad">
+							<p>{t('splitView.demo.neverLess')}</p>
+							<div class="split-back">
+								<UIButton on:click="() => (widePane.value = 'end')">
+									{t('splitView.demo.openDetail')}
+								</UIButton>
+							</div>
+						</div>
+					</snippet>
+					<snippet name="end">
+						<div class="docs-stack docs-pad">
+							<p>{t('splitView.demo.theRest')}</p>
+							<div class="split-back">
+								<UIButton on:click="() => (widePane.value = 'start')">
+									{t('splitView.demo.backToList')}
 								</UIButton>
 							</div>
 						</div>
