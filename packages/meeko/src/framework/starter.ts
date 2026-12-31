@@ -3,7 +3,7 @@ import { starterAppFiles, type StarterFeatures } from './starter-app'
 
 /** Optional packages of the starter, at the version published in npm that the project pins. */
 export const starterPackages = {
-	ui: { name: '@meekojs/ui', version: '5.6.0' },
+	ui: { name: '@meekojs/ui', version: '5.7.0' },
 	i18n: { name: '@meekojs/i18n', version: '2.7.1' },
 } as const
 

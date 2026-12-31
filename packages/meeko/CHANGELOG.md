@@ -1,5 +1,9 @@
 # Cambios de Meeko
 
+## Sin publicar
+
+- **Un proyecto nuevo con `--ui` usa `@meekojs/ui` 5.7.0** ([#1319](https://github.com/meekojs/meeko/issues/1319)).
+
 ## 2.18.0 — 2026-12-30
 
 - **`<MeekoLink>` y `href()` admiten `hash`.** `<MeekoLink to="/users/[id]" hash="billing" bind:params="{ id: user.id }">` (o `bind:hash`) pinta `/users/7#billing`, y `href('/users/[id]', { params, search, hash })` lo mismo: el fragmento va al final, después de `search`, sin `#`, como en `navigate`; la navegación en el cliente se desplaza hasta el elemento. Antes `meeko check` aceptaba `bind:hash` sin avisar y el enlace salía sin ancla ([#1307](https://github.com/meekojs/meeko/issues/1307)).
