@@ -260,13 +260,30 @@ test('another component in <component is> still mounts again', async () => {
 	}
 })
 
-test('compiled modules mark reactive props, except those with a top-level data await', () => {
+test('compiled modules mark reactive props, except those whose top-level data await reads a prop', () => {
 	assert.match(compile(leaf, 'Leaf.meeko').code, /export const __meekoReactiveProps: boolean = true;/)
 	const awaiting = `<script lang="ts">
 const props = defineProps<{ q: string }>();
 const notes = await useApi("/api/notes", { query: { q: props.q } });
 </script><template>{String(notes.data.value)}</template>`
 	assert.match(compile(awaiting, 'Notes.meeko').code, /export const __meekoReactiveProps: boolean = false;/)
+	const requestOnProps = `<script lang="ts">
+const props = defineProps<{ q: string }>();
+const notes = await useApi("/api/notes", () => ({ query: { q: props.q } }));
+</script><template>{String(notes.data.value)}</template>`
+	assert.match(compile(requestOnProps, 'Notes.meeko').code, /export const __meekoReactiveProps: boolean = false;/)
+	const copied = `<script lang="ts">
+const props = defineProps<{ q: string }>();
+const notes = await useApi("/api/notes");
+const first = props.q;
+</script><template>{String(notes.data.value)}</template>`
+	assert.match(compile(copied, 'Notes.meeko').code, /export const __meekoReactiveProps: boolean = false;/)
+	// Props that only the template reads: the data does not depend on them, so the DOM stays.
+	const templateOnly = `<script lang="ts">
+const props = defineProps<{ items: string[] }>();
+const session = await useApi("/api/notes");
+</script><template>{props.items.length}{String(session.data.value)}</template>`
+	assert.match(compile(templateOnly, 'Notes.meeko').code, /export const __meekoReactiveProps: boolean = true;/)
 })
 
 test('the props view is read-only, tracks names and values, and applies defaults on every read', () => {

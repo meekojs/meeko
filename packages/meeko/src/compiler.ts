@@ -2406,6 +2406,8 @@ interface ScriptParts {
 	snippets?: { type: string; offset: number }
 	/** The synchronous setup has a data `await` (`await useApi`, `await useRpcQuery`). */
 	dataAwait: boolean
+	/** A data `await` and a prop read once in the script: new props must mount the component again. */
+	rebuildOnProps: boolean
 	warnings: CompileDiagnostic[]
 	/** Name of the `defineProps` binding; `__meeko_props` when the script destructures it. */
 	propsName?: string
@@ -2847,7 +2849,21 @@ function compileScript(section: SfcSection, source: string, filename: string, ho
 	if (borrows) setup.unshift('const __meeko_borrowed = new Set<unknown>();')
 	// MEEK101: with reactive props the child stays mounted, so a read that runs once keeps the first
 	// value. A component with a top-level data await is still mounted again, so its reads stay fresh.
-	const reads = !propsName || dataAwait ? [] : propAliases ? [...propAliasReadsOnce(file, new Set(propAliases.keys())), ...(restName ? propsReadsOnce(file, restName) : [])].sort((left, right) => left.start - right.start) : propsReadsOnce(file, propsName)
+	const allReads = !propsName ? [] : propAliases ? [...propAliasReadsOnce(file, new Set(propAliases.keys())), ...(restName ? propsReadsOnce(file, restName) : [])].sort((left, right) => left.start - right.start) : propsReadsOnce(file, propsName)
+	const reads = dataAwait ? [] : allReads
+	// A top-level data await only needs a rebuild when its request mentions a prop or the script reads one once: the requests are built from the props it rendered with.
+	const propNames = new Set<string>([...(propsName ? [propsName] : []), ...(propAliases?.keys() ?? []), ...(restName ? [restName] : [])])
+	const requestReadsProps = (): boolean => {
+		let found = false
+		const visit = (node: ts.Node): void => {
+			if (found) return
+			if (ts.isIdentifier(node) && propNames.has(node.text)) found = true
+			else ts.forEachChild(node, visit)
+		}
+		for (const site of composables.awaits.values()) if (file.statements.indexOf(site.statement) < split) visit(site.statement)
+		return found
+	}
+	const rebuildOnProps = dataAwait && (allReads.length > 0 || requestReadsProps())
 	const warnings: CompileDiagnostic[] = reads.map((read): CompileDiagnostic => ({
 		code: 'MEEK101',
 		message: read.message,
@@ -2868,7 +2884,7 @@ function compileScript(section: SfcSection, source: string, filename: string, ho
 			severity: 'warning',
 		})
 	}
-	return { borrows, imports, types, setup, names, constants, writtenLater: namesWrittenLater(file, split), declarations, propsType: propsType ?? 'Record<string, never>', propsTypeOffset, ...(defaults ? { defaults } : {}), ...(emits ? { emits } : {}), exposed: exposeDeclaration !== undefined, usedRefs, continuationNames, models, ...(snippets ? { snippets } : {}), dataAwait, ...(propsName ? { propsName } : {}), ...(propAliases ? { propAliases } : {}), ...(defaultTexts?.size ? { defaultTexts } : {}), warnings }
+	return { borrows, imports, types, setup, names, constants, writtenLater: namesWrittenLater(file, split), declarations, propsType: propsType ?? 'Record<string, never>', propsTypeOffset, rebuildOnProps, ...(defaults ? { defaults } : {}), ...(emits ? { emits } : {}), exposed: exposeDeclaration !== undefined, usedRefs, continuationNames, models, ...(snippets ? { snippets } : {}), dataAwait, ...(propsName ? { propsName } : {}), ...(propAliases ? { propAliases } : {}), ...(defaultTexts?.size ? { defaultTexts } : {}), warnings }
 }
 
 /**
@@ -3493,11 +3509,11 @@ export function compile(source: string, filename = 'anonymous.meeko', options: C
 	// Lets a client navigation skip loading data when no component of the new page awaits it.
 	const children = templateChildren(bindingsForTemplate, new Set([...scriptParts.names, ...scriptParts.continuationNames.keys(), ...(scriptParts.propAliases?.keys() ?? []), ...pageData.map(({ name }) => name)]), scriptParts.propsName, scriptParts.propAliases)
 	// `__meekoReactiveProps` tells a parent's binding that this module reads its props reactively,
-	// so new props reach a mounted instance in place instead of rebuilding it. A module with a
-	// top-level data await is still rebuilt: its requests were built from the props it rendered with,
-	// and new props that need other data mount it again once they load. `noticeRemount` explains it
+	// so new props reach a mounted instance in place instead of rebuilding it. A module whose
+	// top-level data await reads a prop once is still rebuilt: its requests were built from the props
+	// it rendered with, and new props that need other data mount it again once they load. `noticeRemount` explains it
 	// in development.
-	const dataMarks = `export const hasDataAwait: boolean = ${scriptParts.dataAwait};\nexport const __meekoChildren: (() => readonly unknown[]) | null = ${children ? `() => [${children.join(', ')}]` : 'null'};\nexport const __meekoReactiveProps: boolean = ${!scriptParts.dataAwait};\n`
+	const dataMarks = `export const hasDataAwait: boolean = ${scriptParts.dataAwait};\nexport const __meekoChildren: (() => readonly unknown[]) | null = ${children ? `() => [${children.join(', ')}]` : 'null'};\nexport const __meekoReactiveProps: boolean = ${!scriptParts.rebuildOnProps};\n`
 	const resolvedProps = scriptParts.defaults ? `__meeko_resolveProps${A}(__inputProps)` : '__inputProps'
 	// onMounted callbacks only run after hydrateScope; an HTML render discards them.
 	const setupCall = (queue: string): string => `__meeko.collectMounted(${queue}, () => __setup${A}(${resolvedProps}${usesRefs ? ', __meeko_refs' : ''}))`
