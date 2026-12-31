@@ -1045,6 +1045,16 @@ function writeText(node: Node | null, read: () => string, location: string, sour
 	}, source)
 }
 
+/**
+ * Un texto que el navegador calcula distinto del que escribió el servidor (casi siempre `Intl`, cuyas
+ * tablas de idioma cambian entre motores) no es un error de estructura: el llamador lo corrige con el
+ * valor del cliente y la página se hidrata. En desarrollo avisa para que se vea.
+ */
+function noticeTextMismatch(location: string, expected: string, found: string | null): void {
+	if (!((import.meta as { env?: { DEV?: boolean } }).env?.DEV ?? isDevelopment())) return
+	console.warn(`[meeko] Hydration text mismatch in ${location}: the server wrote ${JSON.stringify(found)} and the browser computed ${JSON.stringify(expected)}. The browser value was kept. Text from Intl differs between engines: write it the same on both sides`)
+}
+
 /** Conecta un texto reactivo al marcador SSR y comprueba su valor inicial. */
 export function bindText(scope: DomScope, id: number, read: () => unknown, location: string, source?: EffectSource): () => void {
 	const marker = findComment(scope, regionStart('text', id))
@@ -1059,7 +1069,10 @@ export function bindText(scope: DomScope, id: number, read: () => unknown, locat
 		marker.parentNode!.insertBefore(text, marker.nextSibling)
 	}
 	if (!text || text.nodeType !== 3) throw new Error(`Missing text node in ${location}`)
-	if (text.textContent !== initial) throw new HydrationMismatchError(location, undefined, { expected: `text ${JSON.stringify(initial)}`, found: `text ${JSON.stringify(text.textContent)}` })
+	if (text.textContent !== initial) {
+		noticeTextMismatch(location, initial, text.textContent)
+		text.textContent = initial
+	}
 	let first = true
 	return bindingEffect(() => {
 		const next = String(read())
@@ -1091,7 +1104,8 @@ export function bindElementText(scope: DomScope, id: number, read: () => string,
 		// HTML parsing drops empty text: the binding creates its node, so it never writes to the element.
 		text = target.appendChild(target.ownerDocument.createTextNode(''))
 	} else if ((text as Text).data !== initial) {
-		throw new HydrationMismatchError(location, undefined, { expected: `text ${JSON.stringify(initial)}`, found: `text ${JSON.stringify((text as Text).data)}` })
+		noticeTextMismatch(location, initial, (text as Text).data)
+		;(text as Text).data = initial
 	}
 	const node = text as Text
 	let first = true
@@ -1113,7 +1127,11 @@ export function bindElementText(scope: DomScope, id: number, read: () => string,
  */
 export function bindTextContent(scope: DomScope, id: number, read: () => string, location: string, source?: EffectSource): () => void {
 	const target = findMarked(scope, id)
-	if (target.textContent !== read()) throw new Error(`Hydration mismatch in ${location}`)
+	const initial = read()
+	if (target.textContent !== initial) {
+		noticeTextMismatch(location, initial, target.textContent)
+		target.textContent = initial
+	}
 	let first = true
 	return bindingEffect(() => {
 		const next = read()

@@ -152,16 +152,27 @@ test('a block component inside <p> fails to hydrate with the component, the expe
 	}
 })
 
-test('a text that differs from SSR reports the expected and the found text', async () => {
+test('a text that differs from SSR keeps the client text, warns and hydrates the rest', async () => {
 	const { component, cleanup } = await load({ Label: `<script lang="ts">\nconst props = defineProps<{ text: string }>();\n</script>\n<template><p>{props.text}</p></template>\n` }, 'Label')
 	const window = new Window()
 	try {
 		const root = window.document.createElement('main')
 		root.innerHTML = component.renderWithState({ text: 'server' }).html
-		assert.throws(
-			() => component.hydrate(root as unknown as Element, { text: 'client' }),
-			(error: unknown) => error instanceof HydrationMismatchError && error.expected === 'text "client"' && error.found === 'text "server"' && /^Hydration mismatch in Label\.meeko:\d+:\d+ \(text \d+\)$/.test(error.message),
-		)
+		const warnings: string[] = []
+		const warn = console.warn
+		const nodeEnv = process.env.NODE_ENV
+		console.warn = (message: string) => warnings.push(message)
+		process.env.NODE_ENV = 'development'
+		try {
+			component.hydrate(root as unknown as Element, { text: 'client' })
+		} finally {
+			console.warn = warn
+			if (nodeEnv === undefined) delete process.env.NODE_ENV
+			else process.env.NODE_ENV = nodeEnv
+		}
+		assert.equal(root.querySelector('p')!.textContent, 'client')
+		assert.equal(warnings.length, 1)
+		assert.match(warnings[0]!, /Hydration text mismatch in Label\.meeko:\d+:\d+.*"server".*"client"/)
 	} finally {
 		await window.happyDOM.abort()
 		await cleanup()
