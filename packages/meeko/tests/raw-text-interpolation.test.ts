@@ -140,9 +140,16 @@ test('textarea and title with {…} hydrate, update and release their text; nosc
 		release()
 		;(root.querySelector('button') as unknown as HTMLButtonElement).click()
 		assert.equal(textarea.value, 'Hola, Luz & <b>.')
-		// A different text in the browser is a hydration mismatch, as with any text.
+		// A different text in the browser keeps the browser value, as with any text.
 		root.innerHTML = Text.renderToString({ v: 'Ana' })
-		assert.throws(() => Text.hydrate(root as unknown as Element, { v: 'Eva' }), /Hydration mismatch in Raw\.meeko:\d+:\d+ \(text/)
+		const warn = console.warn
+		console.warn = () => {}
+		try {
+			Text.hydrate(root as unknown as Element, { v: 'Eva' })
+		} finally {
+			console.warn = warn
+		}
+		assert.match(root.textContent ?? '', /Eva/)
 	} finally {
 		await window.happyDOM.close()
 		await cleanup()

@@ -133,7 +133,7 @@ test('a list of whole texts hydrates, updates, reorders and releases without rep
 	}
 })
 
-test('a whole text that differs from SSR reports the expected and the found text', async () => {
+test('a whole text that differs from SSR keeps the client text', async () => {
 	const source = `<script lang="ts">\nconst props = defineProps<{ items: string[] }>();\n</script>\n<template><ol><li each:of="props.items" each:as="item" each:key="item">Item {item}</li></ol></template>\n`
 	const { component, cleanup } = await load<{ items: string[] }>(source, 'Items')
 	const window = new Window()
@@ -141,10 +141,14 @@ test('a whole text that differs from SSR reports the expected and the found text
 		const root = window.document.createElement('main')
 		root.innerHTML = component.renderToString({ items: ['a'] })
 		root.querySelector('li')!.textContent = 'Item b'
-		assert.throws(
-			() => component.hydrate(root as unknown as Element, { items: ['a'] }),
-			(error: unknown) => error instanceof HydrationMismatchError && error.expected === 'text "Item a"' && error.found === 'text "Item b"' && /^Hydration mismatch in Items\.meeko:\d+:\d+ \(text \d+\)$/.test(error.message),
-		)
+		const warn = console.warn
+		console.warn = () => {}
+		try {
+			component.hydrate(root as unknown as Element, { items: ['a'] })
+		} finally {
+			console.warn = warn
+		}
+		assert.equal(root.querySelector('li')!.textContent, 'Item a')
 	} finally {
 		await window.happyDOM.close()
 		await cleanup()
@@ -206,7 +210,7 @@ test('a whole text writes only its own text node and keeps the nodes other code 
 	}
 })
 
-test('a whole text beside a foreign node still reports a different text', async () => {
+test('a whole text beside a foreign node keeps the client text, and a missing text still fails', async () => {
 	const { component, cleanup } = await load<Record<string, never>>(decorated, 'Decorated')
 	const window = new Window()
 	try {
@@ -215,10 +219,15 @@ test('a whole text beside a foreign node still reports a different text', async 
 		const total = root.querySelector('p')!
 		total.insertBefore(window.document.createElement('b'), total.firstChild)
 		total.lastChild!.textContent = 'Total: 9'
-		assert.throws(
-			() => component.hydrate(root as unknown as Element, {}),
-			(error: unknown) => error instanceof HydrationMismatchError && error.expected === 'text "Total: 0"' && error.found === 'text "Total: 9"',
-		)
+		const warn = console.warn
+		console.warn = () => {}
+		try {
+			component.hydrate(root as unknown as Element, {})
+		} finally {
+			console.warn = warn
+		}
+		assert.equal(total.lastChild!.textContent, 'Total: 0')
+		total.lastChild!.textContent = 'Total: 0'
 		const button = root.querySelector('button')!
 		button.replaceChildren(window.document.createElement('i'))
 		assert.throws(

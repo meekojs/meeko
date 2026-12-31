@@ -251,11 +251,13 @@ test('dos raíces del mismo componente mantienen estado y eventos independientes
 	window.happyDOM.abort()
 })
 
-test('detecta diferencias entre el servidor y el navegador', () => {
+test('un texto distinto entre el servidor y el navegador conserva el del navegador', () => {
 	const window = new Window()
 	const root = window.document.createElement('div')
 	root.innerHTML = renderToString({ initial: 2 })
-	assert.throws(() => hydrate(root as unknown as Element, { initial: 3 }), /Hydration mismatch in Counter\.meeko:\d+:\d+/)
+	hydrate(root as unknown as Element, { initial: 3 })
+	assert.match(root.textContent ?? '', /3/)
+	assert.doesNotMatch(root.textContent ?? '', /2/)
 	window.happyDOM.abort()
 })
 
