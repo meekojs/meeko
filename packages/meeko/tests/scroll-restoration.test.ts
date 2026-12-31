@@ -423,6 +423,29 @@ test('a page that hides leaves the entry to the browser, and the next document f
 	fourth.dispose()
 })
 
+test('a page that hides during a traversal does not leave the entry it was going to with the position on screen', async () => {
+	const storage = new Map<string, string>()
+	const fake = fakeBrowser('https://example.test/docs/a', storage)
+	let answer: Promise<void> | undefined
+	const navigator = createNavigator(routes, () => answer, fake.window)
+	fake.userScroll(1000)
+	await navigator.navigate('/docs/b')
+	fake.userScroll(9000)
+	// Back to a, whose answer does not come: the entry is already a's, and b is still on screen.
+	answer = new Promise<void>(() => {})
+	fake.traverse(-1)
+	fake.dispatch('pagehide')
+	assert.equal(fake.browser.history.scrollRestoration, 'manual', 'the browser would give a the position of b')
+
+	// The document of a, loaded again: Meeko takes it to its own position.
+	const reloaded = fakeBrowser('https://example.test/docs/a', storage)
+	reloaded.browser.history.replaceState(fake.state(), '', 'https://example.test/docs/a')
+	reloaded.browser.history.scrollRestoration = fake.browser.history.scrollRestoration
+	const next = createNavigator(routes, () => {}, reloaded.window)
+	assert.equal(reloaded.browser.scrollY, 1000)
+	next.dispose()
+})
+
 test('loading a page writes nothing in the history, and an entry never scrolled returns to the top', async () => {
 	const fake = fakeBrowser('https://example.test/docs/a')
 	let writes = 0

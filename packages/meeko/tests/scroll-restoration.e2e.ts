@@ -532,3 +532,22 @@ test('a marked element that scrolls instead of the document goes to the top, to 
 		await close()
 	})
 })
+
+test('a reload with a traversal in flight takes the page to its own position, not to the one still on screen', { timeout: 300_000 }, async () => {
+	await withServedApp(async (origin, browser, engine) => {
+		const { page, errors, close } = await open(browser, origin, '/slow')
+		await scrollPage(page, 1000)
+		await follow(page, 'to-long', 'long')
+		await scrollPage(page, 9000)
+		// The answer of the traversal never comes: the entry is the one of /slow, and /long is still on screen.
+		await page.route('**/slow', (route) => (route.request().headers().accept === 'application/meeko+json' ? undefined : route.continue()))
+		await Promise.all([page.waitForRequest((request) => request.headers().accept === 'application/meeko+json'), page.evaluate(() => history.back())])
+		near(await scrollPosition(page), 9000, `${engine}: the page on screen stays while the request is in flight`)
+		await page.reload({ waitUntil: 'domcontentloaded' })
+		await page.waitForFunction(() => performance.getEntriesByName('meeko-hydration').length > 0)
+		await settled(page, 'slow')
+		near(await scrollPosition(page), 1000, `${engine}: the reloaded page is at its own position`)
+		assert.deepEqual(errors, [])
+		await close()
+	})
+})
