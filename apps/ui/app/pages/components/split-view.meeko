@@ -86,7 +86,7 @@
 		>
 			<UICard
 				border="all"
-				class="card-rows"
+				flush
 				variant="page"
 			>
 				<UISplitView
@@ -121,7 +121,7 @@
 					</snippet>
 					<snippet name="end">
 						<div class="docs-stack docs-pad">
-							<div class="split-back">
+							<div class="ui-split-back">
 								<UIButton on:click="() => (pane.value = 'start')">
 									<UIIcon name="lucide:arrow-left" />
 									{t('splitView.demo.backToMessages')}
@@ -163,7 +163,8 @@
 		>
 			<UICard
 				border="all"
-				class="card-rows docs-bar-phone"
+				flush
+				class="docs-bar-phone"
 			>
 				<UISplitView
 					height="14rem"
@@ -180,7 +181,7 @@
 					<snippet name="end">
 						<div class="docs-stack docs-pad">
 							<p>{t('splitView.demo.theDetail')}</p>
-							<div class="split-back">
+							<div class="ui-split-back">
 								<UIButton on:click="() => (phonePane.value = 'start')">
 									{t('splitView.demo.backToList')}
 								</UIButton>
@@ -198,7 +199,7 @@
 		>
 			<UICard
 				border="all"
-				class="card-rows"
+				flush
 			>
 				<UISplitView
 					orientation="vertical"
@@ -221,7 +222,7 @@
 		>
 			<UICard
 				border="all"
-				class="card-rows"
+				flush
 			>
 				<UISplitView
 					height="30rem"
@@ -231,7 +232,7 @@
 				>
 					<snippet name="start">
 						<div class="docs-stack docs-pad">
-							<div class="split-back">
+							<div class="ui-split-back">
 								<UIButton on:click="() => (nestedPane.value = 'end')">
 									{t('splitView.demo.seeOrders')}
 								</UIButton>
@@ -246,7 +247,7 @@
 						>
 							<snippet name="start">
 								<div class="docs-stack docs-pad">
-									<div class="split-back">
+									<div class="ui-split-back">
 										<UIButton on:click="() => (nestedPane.value = 'start')">
 											{t('splitView.demo.backToNotes')}
 										</UIButton>
@@ -275,7 +276,7 @@
 		>
 			<UICard
 				border="all"
-				class="card-rows"
+				flush
 			>
 				<UISplitView
 					height="12rem"
@@ -285,7 +286,7 @@
 					<snippet name="start">
 						<div class="docs-stack docs-pad">
 							<p>{t('splitView.demo.folders')}</p>
-							<div class="split-back">
+							<div class="ui-split-back">
 								<UIButton on:click="() => (savedPane.value = 'end')">
 									{t('splitView.demo.seeFiles')}
 								</UIButton>
@@ -295,7 +296,7 @@
 					<snippet name="end">
 						<div class="docs-stack docs-pad">
 							<p>{t('splitView.demo.files')}</p>
-							<div class="split-back">
+							<div class="ui-split-back">
 								<UIButton on:click="() => (savedPane.value = 'start')">
 									{t('splitView.demo.backToFolders')}
 								</UIButton>
@@ -313,7 +314,7 @@
 		>
 			<UICard
 				border="all"
-				class="card-rows"
+				flush
 			>
 				<UISplitView
 					height="12rem"
@@ -326,7 +327,7 @@
 					<snippet name="start">
 						<div class="docs-stack docs-pad">
 							<p>{t('splitView.demo.neverLess')}</p>
-							<div class="split-back">
+							<div class="ui-split-back">
 								<UIButton on:click="() => (widePane.value = 'end')">
 									{t('splitView.demo.openDetail')}
 								</UIButton>
@@ -336,7 +337,7 @@
 					<snippet name="end">
 						<div class="docs-stack docs-pad">
 							<p>{t('splitView.demo.theRest')}</p>
-							<div class="split-back">
+							<div class="ui-split-back">
 								<UIButton on:click="() => (widePane.value = 'start')">
 									{t('splitView.demo.backToList')}
 								</UIButton>
@@ -354,7 +355,7 @@
 		>
 			<UICard
 				border="all"
-				class="card-rows"
+				flush
 				bind:headingLevel="3"
 				bind:title="t('splitView.demo.daySummary')"
 			>
@@ -366,7 +367,7 @@
 					<snippet name="start">
 						<div class="docs-stack docs-pad">
 							<p>{t('splitView.demo.threeToDeliver')}</p>
-							<div class="split-back">
+							<div class="ui-split-back">
 								<UIButton on:click="() => (fixedPane.value = 'end')">
 									{t('splitView.demo.seePayments')}
 								</UIButton>
@@ -376,7 +377,7 @@
 					<snippet name="end">
 						<div class="docs-stack docs-pad">
 							<p>{t('splitView.demo.twoPending')}</p>
-							<div class="split-back">
+							<div class="ui-split-back">
 								<UIButton on:click="() => (fixedPane.value = 'start')">
 									{t('splitView.demo.backToOrders')}
 								</UIButton>
