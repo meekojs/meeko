@@ -74,7 +74,7 @@ export function acceptsEntry(state: unknown): state is Record<string, unknown> |
  * other code keeps there, and the positions in `sessionStorage`, because an entry that is being left
  * can no longer be written to. Between entries of a document Meeko scrolls by itself. On a reload or
  * a return from another document the browser does, and much earlier than hydration, so the entry on
- * screen goes back to `auto` when the page hides. An entry only gets its name when it has a position
+ * screen goes back to `auto` when the page hides, unless a traversal has not painted its page yet. An entry only gets its name when it has a position
  * to remember: loading a page writes nothing in the history, which others can observe as a navigation.
  *
  * In a shell as tall as the window, the element with `data-meeko-scroll` scrolls instead of the document:
@@ -182,9 +182,18 @@ export function createScrollMemory(browser: Window, navigating: () => boolean): 
 			/* Full or blocked storage: only a return to this document loses its position. */
 		}
 	}
+	/**
+	 * Leaves the current entry to the browser, which restores a reload much earlier than hydration. Not
+	 * in the middle of a traversal: the entry is already the one it goes to and the page on screen is
+	 * still the one it leaves, so the browser would keep that position for the wrong page. That entry
+	 * stays with Meeko, which takes it to its own position, or to the top, once its document loads.
+	 */
+	const release = (): void => {
+		history.scrollRestoration = navigating() && known() !== current ? 'manual' : 'auto'
+	}
 	const onPageHide = (): void => {
 		save()
-		history.scrollRestoration = 'auto'
+		release()
 	}
 	const onPageShow = (event: PageTransitionEvent): void => {
 		history.scrollRestoration = 'manual'
@@ -240,7 +249,7 @@ export function createScrollMemory(browser: Window, navigating: () => boolean): 
 		dispose() {
 			cancel()
 			save()
-			history.scrollRestoration = 'auto'
+			release()
 			browser.removeEventListener('scroll', onScroll, { capture: true })
 			browser.removeEventListener('hashchange', onChange)
 			browser.removeEventListener('pagehide', onPageHide)
