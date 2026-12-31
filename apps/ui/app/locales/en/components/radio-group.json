@@ -26,6 +26,10 @@
 			"form": {
 				"title": "In a form",
 				"description": "With useForm, the field brings its value, its name and its error. While it saves, it is locked."
+			},
+			"cards": {
+				"title": "In cards",
+				"description": "With cards, for a choice that matters: a plan, a delivery. The whole card can be pressed, and there are as many columns as fit. With the option snippet you paint what is inside; a screen reader still says its label and its help."
 			}
 		},
 		"demo": {
@@ -73,7 +77,15 @@
 			"board": "Board",
 			"calendar": "Calendar",
 			"writeName": "Write a name.",
-			"choosePlan": "Choose a plan."
+			"choosePlan": "Choose a plan.",
+			"delivery": "Delivery",
+			"fast": "Express",
+			"fastHelp": "Tomorrow before 2 p.m. €6.90.",
+			"fastPrice": "€6.90",
+			"home": "At home",
+			"homeHelp": "In 3 to 5 days. Free.",
+			"shop": "At the store",
+			"shopHelp": "In a couple of hours. Free."
 		}
 	}
 }

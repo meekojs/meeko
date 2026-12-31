@@ -109,6 +109,29 @@
 		</DocsExample>
 
 		<DocsExample
+			id="no-steps"
+			bind:description="t('numberInput.examples.noSteps.description')"
+			bind:title="t('numberInput.examples.noSteps.title')"
+		>
+			<div class="docs-columns">
+				<UINumberInput
+					unit="€"
+					bind:decimals="2"
+					bind:min="0"
+					bind:modelValue="1250.5"
+					bind:steps="false"
+					bind:label="t('numberInput.demo.cash')"
+				/>
+				<UINumberInput
+					bind:decimals="0"
+					bind:modelValue="12"
+					bind:steps="false"
+					bind:label="t('numberInput.demo.table')"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
 			id="states"
 			bind:description="t('numberInput.examples.states.description')"
 			bind:title="t('numberInput.examples.states.title')"

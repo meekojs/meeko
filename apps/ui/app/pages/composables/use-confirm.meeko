@@ -53,6 +53,20 @@
 		if (isSent) add({ status: 'success', title: t('useConfirm.demo.newsletterSent') })
 	}
 
+	/** The server says why, and trying again would not help. */
+	const archive = async () => {
+		const isArchived = await confirm({
+			confirmLabel: t('useConfirm.demo.archive'),
+			errorText: (failure) => t('useConfirm.demo.archiveFailed', { reason: failure instanceof Error ? failure.message : '' }),
+			run: async () => {
+				await wait(800)
+				throw new Error(t('useConfirm.demo.inUse'))
+			},
+			title: t('useConfirm.demo.archiveQuestion'),
+		})
+		if (isArchived) add({ status: 'success', title: t('useConfirm.demo.archived') })
+	}
+
 	const yes = t('useConfirm.demo.yes')
 
 	const no = t('useConfirm.demo.no')
@@ -132,9 +146,10 @@
 			bind:description="t('useConfirm.examples.failure.description')"
 			bind:title="t('useConfirm.examples.failure.title')"
 		>
-			<div class="docs-row"
-				><UIButton on:click="send">{t('useConfirm.demo.sendNewsletter')}</UIButton></div
-			>
+			<div class="docs-row">
+				<UIButton on:click="send">{t('useConfirm.demo.sendNewsletter')}</UIButton>
+				<UIButton on:click="archive">{t('useConfirm.demo.archiveIngredient')}</UIButton>
+			</div>
 		</DocsExample>
 
 		<DocsExample

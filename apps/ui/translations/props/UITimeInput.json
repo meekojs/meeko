@@ -30,5 +30,13 @@
 	"step": {
 		"es": "Los minutos que separan las de la lista. Se puede escribir cualquier otra.",
 		"en": "The minutes between those of the list. Any other can still be written."
+	},
+	"hideDescription": {
+		"es": "La ayuda solo la recibe el lector de pantalla: para una barra de herramientas, donde no hay sitio. Un error se ve siempre.",
+		"en": "Only a screen reader gets the help: for a toolbar, where there is no room for it. An error is always seen."
+	},
+	"nullable": {
+		"es": "Un valor vacío se guarda en `field` como `null`, y no como `''`: para `v.nullable`. Un campo que ya era `null` no la necesita.",
+		"en": "An empty value is saved in `field` as `null`, and not as `''`: for `v.nullable`. A field that was already `null` does not need it."
 	}
 }

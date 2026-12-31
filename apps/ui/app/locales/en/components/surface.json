@@ -18,6 +18,10 @@
 			"charts": {
 				"title": "A chart, better outside",
 				"description": "The colors of its series are chosen for the background of the page, and over another color they are harder to tell apart."
+			},
+			"accent": {
+				"title": "With an accent",
+				"description": "A collection usually has two colors: that of the background and another one for a detail, such as a line or a small heading. With accent, in your stylesheet it is var(--color-accent), and it gets darker or lighter just enough to be read in both themes."
 			}
 		},
 		"demo": {
@@ -38,7 +42,8 @@
 			"save": "Save",
 			"left": "3 left",
 			"next": "The next batch arrives in January.",
-			"soldOut": "The large size is sold out"
+			"soldOut": "The large size is sold out",
+			"collection": "{name} collection"
 		}
 	}
 }

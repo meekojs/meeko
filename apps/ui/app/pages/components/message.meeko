@@ -26,6 +26,7 @@
 	const states: { status: UIMessageStatus; text: string }[] = [
 		{ status: 'sending', text: t('message.demo.sendingNow') },
 		{ status: 'sent', text: t('message.demo.thursday') },
+		{ status: 'delivered', text: t('message.demo.willTell') },
 		{ status: 'read', text: t('message.demo.totalIs') },
 		{ status: 'failed', text: t('message.demo.thankOrder') },
 	]

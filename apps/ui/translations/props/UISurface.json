@@ -6,5 +6,9 @@
 	"color": {
 		"es": "Cualquier color de CSS. En claro, su fondo es un tono claro de él y, en oscuro, uno oscuro; si ya lo es, es ese mismo. Los textos, las cards y los avisos se calculan a partir de él, para que siempre se lean.",
 		"en": "Any color of CSS. In light its background is a light tone of it, and in dark a dark one: when it is already so, it is that same one. The texts, the cards and the statuses are worked out from it, so that they can always be read."
+	},
+	"accent": {
+		"es": "Otro color de lo mismo, para un detalle como una línea, un icono o un texto pequeño: en tu CSS, `var(--color-accent)`. Es más oscuro en claro y más claro en oscuro, solo lo justo para leerse. Sin él, es el del texto.",
+		"en": "Another color of the same thing, for a detail such as a line, an icon or a small text: in your CSS, `var(--color-accent)`. It is darker in light and lighter in dark, only as much as it takes to be read. Without it, it is that of the text."
 	}
 }

@@ -19,7 +19,8 @@
 				"description": "Los id de una base de datos entran y salen como números, también en un formulario. Sin nada elegido el valor es null, como en UINumberInput. Vale igual en UICombobox, UIRadioGroup, UICheckboxGroup y UISegmentedControl."
 			},
 			"form": {
-				"title": "En un formulario"
+				"title": "En un formulario",
+				"description": "Con field, update:modelValue también avisa al elegir, cuando el campo ya tiene el valor nuevo: para cargar algo que depende de él."
 			},
 			"overlays": {
 				"title": "Junto a otros controles, en un popover y en un modal",
@@ -27,6 +28,10 @@
 			},
 			"surfaces": {
 				"title": "Variantes sobre cada superficie"
+			},
+			"nullable": {
+				"title": "Que puede ser null",
+				"description": "Un campo de v.nullable vale tal cual, y al quitar lo elegido vuelve a null. Si empieza con un valor, como el plan, dilo con nullable: el control no conoce el esquema. Vale igual en UICombobox, UICountrySelect, UIDateInput y UITimeInput."
 			}
 		},
 		"demo": {
@@ -103,7 +108,8 @@
 			"atLeastOneError": "Elige al menos uno.",
 			"wasSent": "Se ha enviado {values}.",
 			"choosePlanError": "Elige un plan.",
-			"emptyList": "una lista vacía"
+			"emptyList": "una lista vacía",
+			"planChosen": "Valor nuevo: {plan}"
 		}
 	}
 }

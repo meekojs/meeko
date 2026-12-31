@@ -23,6 +23,10 @@
 			},
 			"surfaces": {
 				"title": "Variantes sobre cada superficie"
+			},
+			"noSteps": {
+				"title": "Sin botones",
+				"description": "Un importe se escribe: nadie llega a 1250,50 de uno en uno. Con steps en false no hay botones ni su hueco, y las flechas del teclado siguen sumando."
 			}
 		},
 		"demo": {
@@ -58,7 +62,9 @@
 			"minimum": "El mínimo es 100,00 €.",
 			"writeName": "Escribe un nombre.",
 			"peopleRange": "De 1 a 20 personas.",
-			"minutes": "minutos"
+			"minutes": "minutos",
+			"cash": "Efectivo contado",
+			"table": "Mesa"
 		}
 	}
 }

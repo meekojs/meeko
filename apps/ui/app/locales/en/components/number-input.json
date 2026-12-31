@@ -23,6 +23,10 @@
 			},
 			"surfaces": {
 				"title": "Variants on each surface"
+			},
+			"noSteps": {
+				"title": "Without buttons",
+				"description": "An amount is typed: nobody gets to 1250.50 one by one. With steps set to false there are no buttons and no room for them, and the arrow keys still add."
 			}
 		},
 		"demo": {
@@ -58,7 +62,9 @@
 			"minimum": "The minimum is €100.00.",
 			"writeName": "Write a name.",
 			"peopleRange": "From 1 to 20 people.",
-			"minutes": "minutes"
+			"minutes": "minutes",
+			"cash": "Counted cash",
+			"table": "Table"
 		}
 	}
 }

@@ -35,6 +35,10 @@
 			},
 			"surfaces": {
 				"title": "Variantes sobre cada superficie"
+			},
+			"month": {
+				"title": "Un mes",
+				"description": "Con mode=\"month\", un mes sin día. También vale 12-26, o 12, que es de este año. Los límites van por meses."
 			}
 		},
 		"demo": {
@@ -89,7 +93,10 @@
 			"chooseDates": "Elige el día de ida y el de vuelta.",
 			"writeDestination": "Escribe un destino.",
 			"writeDateTime": "Escribe una fecha y una hora como 27/12/2026 09:30.",
-			"nothing": "vacío"
+			"nothing": "vacío",
+			"closingMonth": "Mes de cierre",
+			"marchToOctober": "De marzo a octubre de 2026.",
+			"reportMonth": "Mes del informe"
 		}
 	}
 }

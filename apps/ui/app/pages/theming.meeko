@@ -132,6 +132,13 @@
 				label="meeko.config.ts"
 				bind:code="examples.fonts"
 			/>
+			<UIProse
+				><p><DocsText key="theming.fonts.somePages" /></p
+			></UIProse>
+			<DocsCode
+				label="app/pages/campaign.meeko"
+				bind:code="examples.fontPreload"
+			/>
 		</UISection>
 		<UISection
 			id="css"

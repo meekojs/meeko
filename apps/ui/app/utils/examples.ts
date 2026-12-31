@@ -32,6 +32,9 @@ export default defineMeekoConfig({
 	--color-focus: var(--color-primary-text);
 }`,
 	fonts: `ui: { fonts: { sans: '@fontsource-variable/open-sans', mono: '@fontsource-variable/jetbrains-mono' } }`,
+	fontPreload: `useHead({
+	link: [{ key: 'meeko-ui-font', rel: 'preload', href: '/fonts/brand.woff2', as: 'font', type: 'font/woff2', crossorigin: 'anonymous' }],
+})`,
 	messages: `ui: {
 	locale: 'en',
 	messages: {

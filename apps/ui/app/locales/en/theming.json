@@ -43,7 +43,8 @@
 		},
 		"fonts": {
 			"title": "Fonts",
-			"intro": "Install the package of Fontsource and name it. The module declares it, serves it from your site and preloads its main alphabet."
+			"intro": "Install the package of Fontsource and name it. The module declares it, serves it from your site and preloads its main alphabet. Geist, that of the package, is no longer copied.",
+			"somePages": "If only some pages have another font, change <code>--font-sans</code> on their root and preload theirs with the <code>meeko-ui-font</code> key: it takes the place of that of the module, which is no longer downloaded in advance there."
 		},
 		"css": {
 			"title": "Your CSS over the pieces",

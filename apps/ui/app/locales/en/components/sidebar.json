@@ -30,6 +30,10 @@
 			"variant": {
 				"title": "Variant {variant}",
 				"description": "With lines between its parts. If it does not fit, the middle scrolls."
+			},
+			"exact": {
+				"title": "Only on its page",
+				"description": "A link is also marked on the pages under it. With exact, only on its own: for the home of a dashboard, which has all the others under it. Turn it off and look at the menu. It also works in UINavbar, UINavTabs and UIFooter."
 			}
 		},
 		"demo": {
@@ -47,7 +51,9 @@
 			"account": "Account",
 			"reports": "Reports",
 			"sales": "Sales",
-			"stock": "Stock"
+			"stock": "Stock",
+			"exactHome": "Home, with exact",
+			"home": "Home"
 		}
 	}
 }

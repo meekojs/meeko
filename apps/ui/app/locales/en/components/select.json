@@ -19,7 +19,8 @@
 				"description": "The ids of a database go in and come out as numbers, also in a form. With nothing chosen the value is null, as in UINumberInput. The same goes for UICombobox, UIRadioGroup, UICheckboxGroup and UISegmentedControl."
 			},
 			"form": {
-				"title": "In a form"
+				"title": "In a form",
+				"description": "With field, update:modelValue also tells you when something is chosen, once the field has the new value: to load what depends on it."
 			},
 			"overlays": {
 				"title": "Next to other controls, in a popover and in a modal",
@@ -27,6 +28,10 @@
 			},
 			"surfaces": {
 				"title": "Variants on each surface"
+			},
+			"nullable": {
+				"title": "That can be null",
+				"description": "A field of v.nullable works as it is, and it goes back to null when what was chosen is removed. If it starts with a value, such as the plan, say so with nullable: the control does not know the schema. The same goes for UICombobox, UICountrySelect, UIDateInput and UITimeInput."
 			}
 		},
 		"demo": {
@@ -103,7 +108,8 @@
 			"atLeastOneError": "Choose at least one.",
 			"wasSent": "{values} has been sent.",
 			"choosePlanError": "Choose a plan.",
-			"emptyList": "an empty list"
+			"emptyList": "an empty list",
+			"planChosen": "New value: {plan}"
 		}
 	}
 }

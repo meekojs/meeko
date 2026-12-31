@@ -38,5 +38,9 @@
 	"orientation": {
 		"es": "`vertical`, una sobre otra y tan anchas como donde están: un filtro al lado de la pantalla. Un UIBadge con `end` va al otro lado de su opción.",
 		"en": "`vertical`, one over another and as wide as what it is in: a filter at the side of the screen. A UIBadge with `end` goes to the other side of its option."
+	},
+	"hideDescription": {
+		"es": "La ayuda solo la recibe el lector de pantalla: para una barra de herramientas, donde no hay sitio. Un error se ve siempre.",
+		"en": "Only a screen reader gets the help: for a toolbar, where there is no room for it. An error is always seen."
 	}
 }

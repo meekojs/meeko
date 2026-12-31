@@ -9,7 +9,7 @@
 			},
 			"multiple": {
 				"title": "Several",
-				"description": "What you choose is added to what there was. What does not fit or is not accepted stays out, and says why."
+				"description": "What you choose is added to what there was. What does not fit or is not accepted stays out, and says why. With reject you find out too, with the files and the message: here, to offer another way."
 			},
 			"progress": {
 				"title": "With their progress",
@@ -119,7 +119,8 @@
 			"chairFile": "chair.svg",
 			"tableFile": "table.svg",
 			"shelfFile": "bookshelf.svg",
-			"dresserFile": "dresser.svg"
+			"dresserFile": "dresser.svg",
+			"sendByMail": "Send us by email: {names}."
 		}
 	}
 }

@@ -26,6 +26,10 @@
 			"fixed": {
 				"title": "Fijo",
 				"description": "Con fixed, una línea que no se mueve."
+			},
+			"minWidth": {
+				"title": "Con un ancho mínimo",
+				"description": "Con minWidth, la lista no baja de esa medida por muy estrecha que quede la vista, tampoco al arrastrar. Un porcentaje que valga ahí la dejaría demasiado ancha en un monitor grande."
 			}
 		},
 		"demo": {
@@ -71,7 +75,9 @@
 			"order": "Pedido",
 			"customer": "Cliente",
 			"total": "Total",
-			"halfPayment": "El encargo se confirma con la mitad del precio. La otra mitad se paga al recogerlo o al recibirlo en casa. "
+			"halfPayment": "El encargo se confirma con la mitad del precio. La otra mitad se paga al recogerlo o al recibirlo en casa. ",
+			"neverLess": "Nunca mide menos de 18rem.",
+			"theRest": "Lo que queda."
 		}
 	}
 }

@@ -22,5 +22,17 @@
 	"row": {
 		"es": "Una al lado de otra, para unas pocas y cortas.",
 		"en": "One beside the other, for a few short ones."
+	},
+	"cards": {
+		"es": "Cada una en su tarjeta, en las columnas que quepan, y se pulsa entera: para unas pocas que necesitan una descripción, un icono o un precio.",
+		"en": "Each one in its own card, in as many columns as fit, and all of it can be pressed: for a few that need a description, an icon or a price."
+	},
+	"hideDescription": {
+		"es": "La ayuda solo la recibe el lector de pantalla: para una barra de herramientas, donde no hay sitio. Un error se ve siempre.",
+		"en": "Only a screen reader gets the help: for a toolbar, where there is no room for it. An error is always seen."
+	},
+	"snippet:option": {
+		"es": "Lo que muestra una opción en lugar de su etiqueta y su descripción, que un lector de pantalla sigue diciendo. No lleva enlaces ni botones: toda ella elige.",
+		"en": "What an option shows in place of its label and its description, that a screen reader still says. It has no links or buttons: all of it chooses."
 	}
 }

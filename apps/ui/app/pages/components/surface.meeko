@@ -2,12 +2,12 @@
 	const { t } = useI18n()
 
 	const colors = [
-		{ label: t('surface.demo.pink'), value: '#f4cdd6' },
-		{ label: t('surface.demo.sand'), value: '#e9dccb' },
-		{ label: t('surface.demo.yellow'), value: '#ffc53d' },
-		{ label: t('surface.demo.green'), value: '#14806a' },
-		{ label: t('surface.demo.navy'), value: '#101b2e' },
-		{ label: t('surface.demo.purple'), value: '#2a1440' },
+		{ accent: '#a8102a', label: t('surface.demo.pink'), value: '#f4cdd6' },
+		{ accent: '#a05a2c', label: t('surface.demo.sand'), value: '#e9dccb' },
+		{ accent: '#7c3268', label: t('surface.demo.yellow'), value: '#ffc53d' },
+		{ accent: '#ffc53d', label: t('surface.demo.green'), value: '#14806a' },
+		{ accent: '#ff9466', label: t('surface.demo.navy'), value: '#101b2e' },
+		{ accent: '#ffd9f2', label: t('surface.demo.purple'), value: '#2a1440' },
 	]
 
 	const color = signal('#f4cdd6')
@@ -113,6 +113,26 @@
 			</div>
 		</DocsExample>
 
+		<DocsExample
+			id="accent"
+			bind:description="t('surface.examples.accent.description')"
+			bind:title="t('surface.examples.accent.title')"
+		>
+			<div class="docs-columns">
+				<UISurface
+					each:of="colors"
+					each:as="item"
+					each:key="item.value"
+					class="tone"
+					bind:accent="item.accent"
+					bind:color="item.value"
+				>
+					<strong class="accent">{t('surface.demo.collection', { name: item.label })}</strong>
+					<code>{item.accent}</code>
+				</UISurface>
+			</div>
+		</DocsExample>
+
 		<UISection
 			id="whole-page"
 			bind:description="t('surface.examples.wholePage.description')"
@@ -140,6 +160,12 @@
 		gap: 0.25rem;
 		border-radius: var(--radius-lg);
 		padding: 1rem;
+	}
+
+	.accent {
+		border-inline-start: 3px solid;
+		padding-inline-start: 0.625rem;
+		color: var(--color-accent);
 	}
 
 	.product-notices {

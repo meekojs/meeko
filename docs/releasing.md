@@ -62,7 +62,7 @@ Un cambio del núcleo que rompe un paquete opcional publicado se ve aquí, en la
 
 Una PR por versión:
 
-1. Sube el rango en el catálogo del `package.json` raíz y ejecuta `bun install`. Una versión con menos tiempo del que exige `minimumReleaseAge` se instala con `bun install --minimum-release-age-excludes <paquete>`.
+1. Sube el rango en el catálogo del `package.json` raíz y ejecuta `bun install`. Una versión con menos tiempo del que exige `minimumReleaseAge` se instala con `bun install --minimum-release-age-excludes <paquete>`. Si es `@meekojs/ui` o `@meekojs/i18n`, sube también su versión en `packages/meeko/src/framework/starter.ts`, que es la de un proyecto nuevo.
 2. Comprueba que hay [una sola instancia](architecture.md#paquetes-opcionales-en-su-propio-repositorio) de cada paquete.
 3. Con `@meekojs/ui` o `@meekojs/editor`: `bun run skill:catalog`, la página de cada componente nuevo en `apps/ui`, y la traducción de las descripciones nuevas de props en `apps/ui/translations/props` (`bun run --filter meeko-docs-content test` dice cuáles faltan).
 4. `bun run check:apps` y las pruebas de navegador de `apps/ui` y `apps/i18n`.

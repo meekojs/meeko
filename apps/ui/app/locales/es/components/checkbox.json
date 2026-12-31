@@ -25,7 +25,7 @@
 			},
 			"otherControls": {
 				"title": "Junto a otros controles",
-				"description": "Miden lo mismo de alto, así que quedan en la misma línea."
+				"description": "Miden lo mismo de alto, así que quedan en la misma línea. Con hideDescription, la ayuda no ocupa sitio y solo la lee un lector de pantalla; un error se ve siempre. Vale en todos los controles."
 			},
 			"overlays": {
 				"title": "En un popover y en un modal",
@@ -92,7 +92,9 @@
 			"inProgress": "En curso",
 			"inReview": "En revisión",
 			"done": "Terminado",
-			"acceptToContinue": "Acepta las condiciones para continuar."
+			"acceptToContinue": "Acepta las condiciones para continuar.",
+			"sound": "Sonido",
+			"soundHelp": "Avisa cuando llega un pedido."
 		}
 	}
 }

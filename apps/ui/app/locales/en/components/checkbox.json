@@ -25,7 +25,7 @@
 			},
 			"otherControls": {
 				"title": "Next to other controls",
-				"description": "They are the same height, so they stay on the same line."
+				"description": "They are the same height, so they stay on the same line. With hideDescription, the help takes no room and only a screen reader reads it; an error is always seen. It works in all the controls."
 			},
 			"overlays": {
 				"title": "In a popover and in a modal",
@@ -92,7 +92,9 @@
 			"inProgress": "In progress",
 			"inReview": "In review",
 			"done": "Done",
-			"acceptToContinue": "Accept the terms to continue."
+			"acceptToContinue": "Accept the terms to continue.",
+			"sound": "Sound",
+			"soundHelp": "It tells you when an order arrives."
 		}
 	}
 }

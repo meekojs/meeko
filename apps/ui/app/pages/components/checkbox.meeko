@@ -294,6 +294,12 @@
 				/>
 				<UICheckbox bind:label="t('checkbox.demo.onlyMine')" />
 				<UICheckbox
+					hideDescription
+					type="switch"
+					bind:label="t('checkbox.demo.sound')"
+					bind:description="t('checkbox.demo.soundHelp')"
+				/>
+				<UICheckbox
 					type="switch"
 					bind:label="t('checkbox.demo.archived')"
 				/>
