@@ -19,6 +19,7 @@ import type { TemplateAttribute, TemplateNode } from './compiler/parser/template
 import type { CorrelatedBind, IsLeaf } from './compiler/transforms/dynamic-tag'
 import type { LazyDirective, LazyLoadMode } from './compiler/transforms/lazy-load'
 import type { ScopeCandidate, ScopeTargets } from './compiler/transforms/scope-targets'
+import type { ServerBinding } from './compiler/transforms/server-script'
 
 import { analyzeEmits, emitNames, EmitsError } from './app/definitions/define-emits'
 import { analyzeExpose, ExposeError } from './app/definitions/define-expose'
@@ -53,7 +54,7 @@ import { layoutShiftHints } from './compiler/transforms/layout-shift'
 import { dropLazyOnlyImports, lazyDirective, namespaceImports } from './compiler/transforms/lazy-load'
 import { nondeterministicStateHints } from './compiler/transforms/nondeterministic-state'
 import { PropAliasWriteError, rewriteLaterWrittenReads, rewritePropAliases } from './compiler/transforms/prop-aliases'
-import { propAliasReadsOnce, propsReadsOnce } from './compiler/transforms/props-reactivity'
+import { pageDataReadsOnce, propAliasReadsOnce, propsReadsOnce } from './compiler/transforms/props-reactivity'
 import { scopeCss, unwrapGlobalCss } from './compiler/transforms/scoped-css'
 import { analyzeServerScript, bindingIdentifiers, checkClientScript } from './compiler/transforms/server-script'
 import { earlyReads } from './compiler/transforms/setup-order'
@@ -3335,6 +3336,19 @@ function stateLabel(filename: string): string {
 	return match ? match[1]! : basename(path)
 }
 
+/** MEEK101 for the page data (`export const` of `<script server>`) that the client script reads once. */
+function pageDataReadWarnings(source: string, filename: string, script: SfcSection | undefined, pageData: readonly ServerBinding[]): CompileDiagnostic[] {
+	if (!script || pageData.length === 0) return []
+	const file = ts.createSourceFile(filename, script.content, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS)
+	return pageDataReadsOnce(file, new Set(pageData.map(({ name }) => name))).map((read): CompileDiagnostic => ({
+		code: 'MEEK101',
+		message: read.message,
+		filename,
+		location: locate(source, script.contentStart + read.start),
+		severity: 'warning',
+	}))
+}
+
 export function compile(source: string, filename = 'anonymous.meeko', options: CompileOptions = {}): CompileResult {
 	const { script, template, style, server } = parseSfc(source, filename)
 	const generic = scriptGeneric(source, filename, script, server)
@@ -3563,6 +3577,8 @@ export function compile(source: string, filename = 'anonymous.meeko', options: C
 		...scriptParts.warnings,
 		// MEEK158: a `definePage(...)` call of `<script server>` that is not `export const route = ...`.
 		...(serverScript?.warnings ?? []),
+		// MEEK101: a value derived from a page datum at the top level keeps the first one when the page is invalidated.
+		...pageDataReadWarnings(source, filename, script, pageData),
 		...[...context.shadowedUses].map(([tag, offset]): CompileDiagnostic => ({
 			code: 'MEEK106',
 			filename,

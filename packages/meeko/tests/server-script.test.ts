@@ -523,7 +523,7 @@ test('meeko check types exports in the page, rejects misuse and checks usePage a
 			return (await checkSource(source, pageFile)).map((diagnostic) => ({ code: diagnostic.code, text: source.slice(diagnostic.location.offset, diagnostic.location.offset + 12), message: diagnostic.message }))
 		}
 		// A wrong use in the client script: user.name is a string and read-only.
-		const wrong = await diagnosticsOf(userPage.replace('const label = signal(user.name);', 'const label = signal(user.name);\nconst count: number = user.name;\nfunction rename() { user.name = "x"; }'))
+		const wrong = await diagnosticsOf(userPage.replace('const label = signal(user.name);', 'const label = signal(user.name);\nfunction count(): number { return user.name; }\nfunction rename() { user.name = "x"; }'))
 		assert.deepEqual(wrong.map((item) => item.code).sort(), ['TS2322', 'TS2540'], JSON.stringify(wrong))
 		// A non-serializable export is an error on the export.
 		const dated = await diagnosticsOf(userPage.replace('export const visits = hit();', 'export const visits = hit();\nexport const when = new Date();\nexport const format = () => 1;'))

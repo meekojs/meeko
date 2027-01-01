@@ -71,3 +71,26 @@ const user = await useApi("/api/users/[id]", { params: { id } });
 <template><p>{user.value}</p></template>`
 	assert.equal(compile(source, 'User.meeko').warnings, undefined)
 })
+
+/** MEEK101 warnings of a page whose `<script server>` exports `items` and whose client script is `script`. */
+function pageWarnings(script: string): string[] {
+	const source = `<script server lang="ts">\nexport const items = [{ id: 1, closed: true }]\n</script>\n<script lang="ts">\n${script}\n</script>\n<template><p>{items.length}</p></template>`
+	return (compile(source, 'Page.meeko').warnings ?? []).filter((warning) => warning.code === 'MEEK101').map((warning) => warning.message)
+}
+
+test('a value derived from a page datum without computed is a warning', () => {
+	const found = pageWarnings(`const closed = items.filter((item) => item.closed);`)
+	assert.equal(found.length, 1)
+	assert.match(found[0]!, /^items es un dato de la página y aquí se lee una sola vez.*invalide.*computed/)
+})
+
+test('page data in computed, functions, effects and signal initial values stay quiet', () => {
+	assert.deepEqual(
+		pageWarnings(`import { computed, signal, effect } from "@meekojs/meeko";
+const closed = computed(() => items.filter((item) => item.closed));
+const copy = signal(items);
+const count = () => items.length;
+effect(() => console.log(items));`),
+		[],
+	)
+})
