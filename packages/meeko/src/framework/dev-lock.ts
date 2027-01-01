@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process'
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 
@@ -21,6 +22,40 @@ function isRunning(pid: number): boolean {
 	}
 }
 
+/** Slack for the start time of a process, which `ps` only gives in whole seconds. */
+const startToleranceMs = 5000
+
+/** When the process `pid` started, in epoch milliseconds, or `undefined` when the system does not say. */
+function processStartTime(pid: number): number | undefined {
+	try {
+		if (process.platform === 'win32') {
+			const result = spawnSync('powershell', ['-NoProfile', '-Command', `(Get-Process -Id ${pid}).StartTime.ToUniversalTime().ToString('o')`], { encoding: 'utf8', timeout: 5000, windowsHide: true })
+			const time = Date.parse(result.stdout.trim())
+			return Number.isNaN(time) ? undefined : time
+		}
+		const result = spawnSync('ps', ['-o', 'etime=', '-p', String(pid)], { encoding: 'utf8', timeout: 5000 })
+		// `[[dd-]hh:]mm:ss` since the process started.
+		const match = /^\s*(?:(\d+)-)?(?:(\d+):)?(\d+):(\d+)\s*$/.exec(result.stdout)
+		if (!match) return undefined
+		const [days, hours, minutes, seconds] = [match[1], match[2], match[3], match[4]].map((part) => Number(part ?? 0)) as [number, number, number, number]
+		return Date.now() - (((days * 24 + hours) * 60 + minutes) * 60 + seconds) * 1000
+	} catch {
+		return undefined
+	}
+}
+
+/**
+ * Whether the running process `lock.pid` is the one that wrote `lock`. The system reuses PIDs, so a
+ * process that started after the record was written is another one. When its start time is unknown
+ * it counts as the same, which keeps the warning.
+ */
+function ownsLock(lock: DevelopmentLock): boolean {
+	const recorded = Date.parse(lock.startedAt)
+	if (Number.isNaN(recorded)) return true
+	const started = processStartTime(lock.pid)
+	return started === undefined || started <= recorded + startToleranceMs
+}
+
 function readLock(file: string): DevelopmentLock | undefined {
 	try {
 		const lock = JSON.parse(readFileSync(file, 'utf8')) as Partial<DevelopmentLock>
@@ -35,7 +70,7 @@ function readLock(file: string): DevelopmentLock | undefined {
  * running already serves it: both rewrite `.meeko/`, so each start reloads the other's SSR entries.
  * It only warns, because two servers of one project can be intended. The record stays the first
  * one's and leaves with its process; one left by a killed process names a process that no longer
- * runs and is replaced.
+ * runs, or that started after the record was written (its PID was reused), and is replaced.
  *
  * With `exclusive` (`MEEKO_DEV_EXCLUSIVE=1`) it does not serve a project another dev holds: it returns
  * `false` after the warning, and the caller stops.
@@ -45,7 +80,7 @@ function readLock(file: string): DevelopmentLock | undefined {
 export function claimDevelopmentProject(projectRoot: string, warn: (message: string) => void = (message) => process.stderr.write(`${message}\n`), options: { readonly exclusive?: boolean } = {}): boolean {
 	const file = resolve(projectRoot, developmentLockFile)
 	const other = readLock(file)
-	if (other && other.pid !== process.pid && isRunning(other.pid)) {
+	if (other && other.pid !== process.pid && isRunning(other.pid) && ownsLock(other)) {
 		warn(`[meeko] Otro meeko dev (PID ${other.pid}) ya sirve este proyecto: los dos reescriben .meeko/ y cada arranque recarga las entradas del otro. Detenga uno de los dos.`)
 		// The record stays the first one's: a later start still warns, and this one leaving does not erase it.
 		return !options.exclusive
