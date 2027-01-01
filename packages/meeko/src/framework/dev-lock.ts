@@ -33,7 +33,7 @@ function processStartTime(pid: number): number | undefined {
 			const time = Date.parse(result.stdout.trim())
 			return Number.isNaN(time) ? undefined : time
 		}
-		const result = spawnSync('ps', ['-o', 'etime=', '-p', String(pid)], { encoding: 'utf8', timeout: 5000 })
+		const result = spawnSync('ps', ['-o', 'etime=', '-p', String(pid)], { encoding: 'utf8', timeout: 5000, windowsHide: true })
 		// `[[dd-]hh:]mm:ss` since the process started.
 		const match = /^\s*(?:(\d+)-)?(?:(\d+):)?(\d+):(\d+)\s*$/.exec(result.stdout)
 		if (!match) return undefined
