@@ -140,6 +140,21 @@ test('a second meeko dev of the same project warns while the first runs, and not
 	await write(lock, JSON.stringify({ pid: Number(exited.stdout.trim()), startedAt: new Date().toISOString() }))
 	claimDevelopmentProject(root, (message) => warnings.push(message))
 	assert.equal(warnings.length, 1, 'a stale record does not warn')
+	// A running process that started after the record was written: its PID was reused.
+	const reused = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 60000)'], { stdio: 'ignore' })
+	try {
+		await once(reused, 'spawn')
+		await write(lock, JSON.stringify({ pid: reused.pid, startedAt: new Date(Date.now() - 3_600_000).toISOString() }))
+		claimDevelopmentProject(root, (message) => warnings.push(message))
+		assert.equal(warnings.length, 1, 'a record older than the process that holds its PID does not warn')
+		assert.equal(JSON.parse(await read(lock, 'utf8')).pid, process.pid, 'the old record is replaced')
+		// The same process with a record written after it started still warns.
+		await write(lock, JSON.stringify({ pid: reused.pid, startedAt: new Date(Date.now() + 60_000).toISOString() }))
+		claimDevelopmentProject(root, (message) => warnings.push(message))
+		assert.equal(warnings.length, 2, 'a record written after the process started warns')
+	} finally {
+		reused.kill()
+	}
 })
 
 test('an exclusive meeko dev is refused while another one serves the project, and a normal one still starts', async (context) => {
