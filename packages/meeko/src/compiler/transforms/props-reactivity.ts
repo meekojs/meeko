@@ -81,6 +81,29 @@ function readOnceMessage(node: ts.Identifier, propsName: string, scope: 'setup' 
  * variable.
  */
 export function propAliasReadsOnce(file: ts.SourceFile, aliases: ReadonlySet<string>): PropsReadOnce[] {
+	return aliasReadsOnce(file, aliases, (name, scope) => {
+		const when = scope === 'mounted' ? 'onMounted se ejecuta una sola vez' : 'el setup se ejecuta una sola vez'
+		const fix = scope === 'mounted' ? 'léela en un effect(() => …) para reaccionar a sus cambios' : `léela donde se usa: {${name}} en la plantilla, computed(() => ${name}) o una función`
+		const initial = scope === 'setup' ? `. Si sólo quieres el valor inicial, usa signal(${name}) o untrack(() => ${name})` : ''
+		return `${name} es una prop de defineProps y aquí se lee una sola vez porque ${when}: no se actualizará cuando el padre cambie la prop; ${fix}${initial}`
+	})
+}
+
+/**
+ * Reads of a page datum (an `export const` of `<script server>`) that run once, like
+ * {@link propAliasReadsOnce}: when the page is invalidated the datum changes but the top-level
+ * setup does not run again, so a value derived from it without `computed` keeps the first one.
+ */
+export function pageDataReadsOnce(file: ts.SourceFile, names: ReadonlySet<string>): PropsReadOnce[] {
+	return aliasReadsOnce(file, names, (name, scope) => {
+		const when = scope === 'mounted' ? 'onMounted se ejecuta una sola vez' : 'el setup se ejecuta una sola vez'
+		const fix = scope === 'mounted' ? 'léelo en un effect(() => …) para reaccionar a sus cambios' : `derívalo con computed(() => …${name}…) o léelo donde se usa, en la plantilla o en una función`
+		const initial = scope === 'setup' ? `. Si sólo quieres el valor inicial, usa signal(${name}) o untrack(() => ${name})` : ''
+		return `${name} es un dato de la página y aquí se lee una sola vez porque ${when}: no se actualizará cuando la página se invalide (invalidates, depends); ${fix}${initial}`
+	})
+}
+
+function aliasReadsOnce(file: ts.SourceFile, aliases: ReadonlySet<string>, describe: (name: string, scope: 'setup' | 'mounted') => string): PropsReadOnce[] {
 	const found: PropsReadOnce[] = []
 	const visit = (node: ts.Node, scope: 'setup' | 'mounted' | undefined): void => {
 		if (ts.isFunctionLike(node)) {
@@ -95,12 +118,7 @@ export function propAliasReadsOnce(file: ts.SourceFile, aliases: ReadonlySet<str
 			// A call of a function prop, `signal(label)` and its default values are not copies.
 			const called = ts.isCallExpression(parent) && parent.expression === node
 			const destructuring = ts.isBindingElement(parent) && ts.isObjectBindingPattern(parent.parent) && ts.isVariableDeclaration(parent.parent.parent) && parent.parent.parent.initializer !== undefined && ts.isCallExpression(parent.parent.parent.initializer) && ts.isIdentifier(parent.parent.parent.initializer.expression) && parent.parent.parent.initializer.expression.text === 'defineProps'
-			if (!called && !destructuring && !signalInitialValue(node)) {
-				const when = scope === 'mounted' ? 'onMounted se ejecuta una sola vez' : 'el setup se ejecuta una sola vez'
-				const fix = scope === 'mounted' ? 'léela en un effect(() => …) para reaccionar a sus cambios' : `léela donde se usa: {${node.text}} en la plantilla, computed(() => ${node.text}) o una función`
-				const initial = scope === 'setup' ? `. Si sólo quieres el valor inicial, usa signal(${node.text}) o untrack(() => ${node.text})` : ''
-				found.push({ start: node.getStart(file), message: `${node.text} es una prop de defineProps y aquí se lee una sola vez porque ${when}: no se actualizará cuando el padre cambie la prop; ${fix}${initial}` })
-			}
+			if (!called && !destructuring && !signalInitialValue(node)) found.push({ start: node.getStart(file), message: describe(node.text, scope) })
 		}
 		ts.forEachChild(node, (child) => visit(child, scope))
 	}
