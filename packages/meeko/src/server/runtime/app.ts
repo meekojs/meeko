@@ -36,7 +36,8 @@ import { createClientErrorsEndpoint, isClientErrorsEndpoint } from './client-err
 import { ResponseState } from './cookies'
 import { contentSecurityPolicy, JSON_CONTENT_SECURITY_POLICY } from './csp'
 import { createContextDispatcher, createLocalServerFetch, loadSocketChannels } from './discovery'
-import { copySocketAddress, hasNullByte, isClusterWorker, requestPathname, requestTargetUrl, setRequestEnvironment, trustProxyOf, warnOnce } from './env'
+import { hasNullByte, isClusterWorker, publicOriginOf, requestPathname, setRequestEnvironment, trustProxyOf, warnOnce } from './env'
+import { rebaseRequest } from './fetch-host'
 import { createPageHandler } from './framework-render'
 import { createModulePreload } from './module-preload'
 import { errorReporterFromEnv } from './monitoring'
@@ -402,17 +403,6 @@ function markup(value: DocumentMarkup | undefined, context: { readonly request: 
 	return typeof value === 'function' ? value(context) : (value ?? '')
 }
 
-function normalizeOrigin(value: string): string {
-	let url: URL
-	try {
-		url = new URL(value)
-	} catch {
-		throw new TypeError(`Invalid publicOrigin: ${value}`)
-	}
-	if (url.protocol !== 'http:' && url.protocol !== 'https:') throw new TypeError('publicOrigin must use HTTP or HTTPS')
-	return url.origin
-}
-
 function defaultObserver(production: boolean): ServerErrorObserver {
 	return (error, requestId) => {
 		console.error(`[meeko] request error ${requestId} (${error instanceof Error ? error.name : 'UnknownError'})`)
@@ -699,7 +689,7 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 		registerServerAuth(sessions, resolveServerAuth(runtime.auth, options.prerendering === true))
 		const mcpOAuth = resolveMcpOAuth(runtime.mcpOAuth)
 		const configuredOrigin = options.publicOrigin ?? runtime.publicOrigin
-		const publicOrigin = configuredOrigin ? normalizeOrigin(configuredOrigin) : undefined
+		const publicOrigin = configuredOrigin ? publicOriginOf(configuredOrigin) : undefined
 		const hostObserver: ServerErrorObserver = runtime.onError ?? defaultObserver(options.production)
 		// A prerendered page fails the build with its full error, so the default
 		// observer's private one-line report is left out while one is rendered.
@@ -836,13 +826,6 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 			return pages(request)
 		}
 		const decorated = composeServerMiddleware(serverMiddleware, (request) => (mcpOAuth ? mcpOAuth(request, { sessions, createContext, onError: reportError }, route) : route(request)))
-		const withPublicOrigin = (request: Request): Request => {
-			if (!publicOrigin) return request
-			const url = new URL(request.url)
-			if (url.origin === publicOrigin) return request
-			// Assigned fields keep a `//host/...` pathname on the public origin.
-			return copySocketAddress(request, new Request(requestTargetUrl(url.pathname + url.search, publicOrigin), request))
-		}
 		let socket: ServerAppSocket | undefined
 		if (manifest.server.socket?.length) {
 			const channels = await loadSocketChannels(manifest.server, load)
@@ -914,7 +897,7 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 		tasks = scheduler
 		const renderForBuild = async (handler: (request: Request) => Promise<Response>, request: Request, expected: number): Promise<Response> => {
 			const failures: unknown[] = []
-			const response = await prerenderFailures.run(failures, () => run(basePlatform, () => handler(withPublicOrigin(request))))
+			const response = await prerenderFailures.run(failures, () => run(basePlatform, () => handler(rebaseRequest(request, publicOrigin))))
 			if (response.status === expected || failures.length === 0) return response
 			// The developer runs the build: the page's own error explains the failed render.
 			await response.body?.cancel()
@@ -928,7 +911,7 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 					// Before anything of the application reads the URL. Not reported: any visitor can send it.
 					if (hasNullByte(request.url)) return errorResponse(new ApiError('INVALID_URL', 400), crypto.randomUUID())
 					// clientAddress(request) in server middleware applies this platform's MEEKO_TRUST_PROXY.
-					const normalized = setRequestEnvironment(withPublicOrigin(request), platform.env)
+					const normalized = setRequestEnvironment(rebaseRequest(request, publicOrigin), platform.env)
 					if (options.assets) {
 						const asset = await options.assets.get(requestPathname(normalized), normalized)
 						if (asset) {

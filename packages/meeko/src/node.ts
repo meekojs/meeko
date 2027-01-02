@@ -15,7 +15,7 @@ import type { ServerPlatform } from './server/runtime/platform'
 import { errorResponse } from './server/contract-runtime'
 import { ApiError, observeServerError } from './server/errors'
 import { assetResponse, etagMatches, findAsset } from './server/runtime/assets'
-import { requestTargetUrl, setSocketAddress, trustProxyOf } from './server/runtime/env'
+import { publicOriginOf, requestTargetUrl, setSocketAddress, trustProxyOf } from './server/runtime/env'
 import { attachNodeWebSocketServer } from './server/runtime/node-websocket'
 import { PageMemory } from './server/runtime/page-memory'
 import { handleProcessErrors } from './server/runtime/process-errors'
@@ -66,17 +66,6 @@ function nodeResponseHeaders(headers: Headers): Record<string, string | string[]
 	return result
 }
 
-function originOf(value: string): string {
-	let url: URL
-	try {
-		url = new URL(value)
-	} catch {
-		throw new TypeError(`Invalid publicOrigin: ${value}`)
-	}
-	if (url.protocol !== 'http:' && url.protocol !== 'https:') throw new TypeError('publicOrigin must use HTTP or HTTPS')
-	return url.origin
-}
-
 /**
  * Adapta un handler Fetch portable al callback del servidor HTTP de Node 24. Envía por separado
  * varias cabeceras `Set-Cookie`, cancela el cuerpo si el cliente se desconecta y trata un
@@ -96,7 +85,7 @@ function originOf(value: string): string {
  * ```
  */
 export function toNodeListener(handler: (request: Request) => Promise<Response> | Response, options: NodeListenerOptions = {}): (request: IncomingMessage, response: ServerResponse) => void {
-	const publicOrigin = options.publicOrigin ? originOf(options.publicOrigin) : undefined
+	const publicOrigin = options.publicOrigin ? publicOriginOf(options.publicOrigin) : undefined
 	return (incoming, outgoing) => {
 		let responseRequestId: string | undefined
 		void (async () => {
