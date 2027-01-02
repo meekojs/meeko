@@ -106,6 +106,29 @@ async function send(port: number, path: string, headers: Record<string, string>,
 	return { status: incoming.statusCode, body }
 }
 
+const upgrade = { connection: 'Upgrade', upgrade: 'websocket', 'sec-websocket-version': '13', 'sec-websocket-key': 'dGhlIHNhbXBsZSBub25jZQ==' }
+
+/** Runs `check` against the real server of Node and, when Bun runs the tests, that of Bun. */
+async function onEveryServer(env: Record<string, string>, check: (name: string, port: number) => Promise<void>): Promise<void> {
+	const node = await setup(env)
+	const nodeServer = await serveNode(node.app, { port: 0, platform: platform(env) })
+	try {
+		await check('node', Number(new URL(nodeServer.url).port))
+	} finally {
+		await nodeServer.close()
+	}
+	const runtime = (globalThis as { Bun?: { serve(options: object): { readonly port: number; stop(force: boolean): Promise<void> } } }).Bun
+	if (!runtime) return
+	const bun = await setup(env)
+	const bunServer = runtime.serve({ hostname: '127.0.0.1', port: 0, ...createBunServer(bun.app, { platform: platform(env) }) })
+	try {
+		await check('bun', bunServer.port)
+	} finally {
+		await bunServer.stop(true)
+		await bun.app.close()
+	}
+}
+
 test.beforeEach(() => {
 	resetEnvWarnings()
 	setWarningSink(() => {})
@@ -297,6 +320,60 @@ test('X-Forwarded-Host and X-Forwarded-Proto count only from a trusted proxy', a
 	}
 })
 
+test('a Host whose name is declared decides alone, whatever its port or final dot, in HTTP and in the Socket handshake', async () => {
+	// A proxy that keeps Host may send the page to a cache that ignores the port and the final dot.
+	const cases: readonly [host: string, origin: string | undefined][] = [
+		['tienda.ejemplo.app', shop],
+		['TIENDA.Ejemplo.App', shop],
+		['tienda.ejemplo.app:443', shop],
+		['tienda.ejemplo.app:8443', undefined],
+		['tienda.ejemplo.app.', undefined],
+		['tienda.ejemplo.app..', undefined],
+		['tienda.ejemplo.app.:8443', undefined],
+		['TIENDA.Ejemplo.App.:8443', undefined],
+		['.tienda.ejemplo.app', undefined],
+		['ejemplo.app:8443', undefined],
+		['panel.otro.app', undefined],
+		['[2001:db8::1]:8443', undefined],
+		['[2001:DB8:0::1]:8443', undefined],
+	]
+	for (const trust of ['1', 'true']) {
+		await onEveryServer({ MEEKO_PUBLIC_ORIGINS: `${list}, https://panel.otro.app:8443, https://[2001:db8::1]`, MEEKO_TRUST_PROXY: trust }, async (name, port) => {
+			for (const [host, origin] of cases) {
+				const label = `${name} ${trust} ${host}`
+				const headers = { host, 'x-forwarded-host': 'otra.ejemplo.app', 'x-forwarded-proto': 'https' }
+				const reply = await send(port, '/api/where', headers, 'GET')
+				assert.equal(reply.status, origin ? 200 : 421, `${label}: ${reply.body}`)
+				if (origin) assert.deepEqual(JSON.parse(reply.body), { origin }, label)
+				assert.equal((await send(port, '/_meeko/socket/chat', { ...headers, ...upgrade, origin: other }, 'GET')).status, origin ? 403 : 421, `socket ${label}`)
+			}
+		})
+	}
+})
+
+test('no variant of the Host of a subdomain is ever served as another one', async () => {
+	// A fixed seed: the same variants in every run.
+	let state = 1328
+	const pick = <T>(values: readonly T[]): T => {
+		state = (Math.imul(state, 1_103_515_245) + 12_345) >>> 0
+		return values[(state >>> 16) % values.length]!
+	}
+	for (const trust of ['1', '2', 'true', 'cloudflare']) {
+		await onEveryServer({ MEEKO_PUBLIC_ORIGINS: `${list}, http://*.ejemplo.app:8080`, MEEKO_TRUST_PROXY: trust }, async (name, port) => {
+			for (let round = 0; round < 150; round++) {
+				const letters = [...'tienda.ejemplo.app'].map((letter) => pick([letter, letter.toUpperCase()])).join('')
+				const host = `${pick(['', '', '', 'evil.com@', '.'])}${letters}${pick(['', '', '.', '..'])}${pick(['', '', ':', ':80', ':443', ':0443', ':8080', ':8443', ':99999'])}${pick(['', '', '', '/x', '?x', '#x', '\\x'])}`
+				const proto = pick([undefined, 'http', 'https', 'wss', 'https, http'])
+				const headers = { host, 'x-forwarded-host': pick(['otra.ejemplo.app', 'OTRA.ejemplo.app:443', 'otra.ejemplo.app:8080', 'otra.ejemplo.app, otra.ejemplo.app']), ...(proto ? { 'x-forwarded-proto': proto } : {}) }
+				const reply = await send(port, '/api/where', headers, 'GET')
+				const label = `${name} ${trust} ${JSON.stringify(headers)}: ${reply.status} ${reply.body}`
+				if (reply.status === 200) assert.equal(new URL((JSON.parse(reply.body) as { origin: string }).origin).hostname, 'tienda.ejemplo.app', label)
+				else assert.ok(reply.status === 421 || reply.status === 400, label)
+			}
+		})
+	}
+})
+
 test('behind a proxy that ends TLS, signing in on a subdomain goes from 403 to accepted with the list (#1328)', async () => {
 	const proxied = { host: 'tienda.localhost', origin: 'https://tienda.localhost', 'x-forwarded-proto': 'https', 'x-forwarded-host': 'tienda.localhost', 'content-length': '0' }
 	for (const [origins, status, code] of [
@@ -336,7 +413,6 @@ test('Node refuses a Host that is not a plain name and port, in HTTP and in the 
 	const { app, errors } = await setup(env)
 	const server = await serveNode(app, { port: 0, platform: platform(env) })
 	const port = Number(new URL(server.url).port)
-	const upgrade = { connection: 'Upgrade', upgrade: 'websocket', origin: shop, 'sec-websocket-version': '13', 'sec-websocket-key': 'dGhlIHNhbXBsZSBub25jZQ==' }
 	// The URL parser reads all of these as tienda.ejemplo.app.
 	const cases: readonly [host: string, target?: string][] = [
 		['evil.com@tienda.ejemplo.app'],
@@ -357,13 +433,41 @@ test('Node refuses a Host that is not a plain name and port, in HTTP and in the 
 				const reply = await send(port, `${target}/api/where`, headers, 'GET')
 				assert.equal(reply.status, 421, `http ${label}: ${reply.body}`)
 				assert.equal((JSON.parse(reply.body) as { code?: string }).code, 'UNKNOWN_HOST', label)
-				assert.equal((await send(port, `${target}/_meeko/socket/chat`, { ...headers, ...upgrade }, 'GET')).status, 421, `socket ${label}`)
+				assert.equal((await send(port, `${target}/_meeko/socket/chat`, { ...headers, ...upgrade, origin: shop }, 'GET')).status, 421, `socket ${label}`)
 			}
 		}
 		assert.deepEqual(errors, [], 'any visitor can send them: they are not errors of the application')
 		assert.equal((await send(port, `${shop}/api/where`, { host: 'tienda.ejemplo.app' }, 'GET')).status, 200)
 		// The name of a container, which a proxy that replaces Host puts there.
 		assert.equal((await send(port, '/api/where', { host: 'mi_app:3000', 'x-forwarded-host': 'tienda.ejemplo.app' }, 'GET')).status, 200)
+	} finally {
+		await server.close()
+	}
+})
+
+test('Node refuses an absolute request target that names another host than Host', async () => {
+	const env = { MEEKO_PUBLIC_ORIGINS: `${list}, http://local.ejemplo.app:8080` }
+	const { app } = await setup(env)
+	const server = await serveNode(app, { port: 0, platform: platform(env) })
+	const port = Number(new URL(server.url).port)
+	const cases: readonly [target: string, host: string, origin: string | undefined][] = [
+		[shop, 'tienda.ejemplo.app', shop],
+		['http://tienda.ejemplo.app', 'TIENDA.ejemplo.app', shop],
+		['http://tienda.ejemplo.app:80', 'tienda.ejemplo.app', shop],
+		['http://local.ejemplo.app:8080', 'local.ejemplo.app:8080', 'http://local.ejemplo.app:8080'],
+		['http://otra.ejemplo.app', 'tienda.ejemplo.app', undefined],
+		[other, 'tienda.ejemplo.app', undefined],
+		[shop, 'evil.com', undefined],
+		['http://local.ejemplo.app:8080', 'local.ejemplo.app', undefined],
+	]
+	try {
+		for (const [target, host, origin] of cases) {
+			const label = `${target} ${host}`
+			const reply = await send(port, `${target}/api/where`, { host }, 'GET')
+			assert.equal(reply.status, origin ? 200 : 421, `${label}: ${reply.body}`)
+			if (origin) assert.deepEqual(JSON.parse(reply.body), { origin }, label)
+			else assert.equal((await send(port, `${target}/_meeko/socket/chat`, { host, ...upgrade, origin: target }, 'GET')).status, 421, `socket ${label}`)
+		}
 	} finally {
 		await server.close()
 	}

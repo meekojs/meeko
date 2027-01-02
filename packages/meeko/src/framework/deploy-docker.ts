@@ -28,12 +28,13 @@ const dockerPort = 3000
 /**
  * Script of the `HEALTHCHECK`: exits with 0 only for a 200. With several public origins, the server
  * refuses 127.0.0.1 with a 421 before any middleware, so it names a declared host: the main origin or the first
- * of the list, with a label in place of the wildcard. `node:http`, because `fetch` may not set `Host`.
+ * of the list, with a label in place of the wildcard. A blank variable is a missing one. `node:http`, because `fetch` may not set `Host`.
  */
 const healthCheckScript = [
-	`const origin = process.env.MEEKO_PUBLIC_ORIGIN || (process.env.MEEKO_PUBLIC_ORIGINS || '').match(/[^\\s,]+/)?.[0]`,
+	`const env = (name) => (process.env[name] || '').trim()`,
+	`const origin = env('MEEKO_PUBLIC_ORIGIN') || env('MEEKO_PUBLIC_ORIGINS').match(/[^\\s,]+/)?.[0]`,
 	`const headers = origin ? { host: new URL(origin.replace('*.', 'healthz.')).host } : {}`,
-	`require('node:http').get({ host: '127.0.0.1', port: process.env.MEEKO_PORT || ${dockerPort}, path: '${dockerHealthPath}', headers }, (r) => process.exit(r.statusCode === 200 ? 0 : 1)).on('error', () => process.exit(1))`,
+	`require('node:http').get({ host: '127.0.0.1', port: env('MEEKO_PORT') || ${dockerPort}, path: '${dockerHealthPath}', headers }, (r) => process.exit(r.statusCode === 200 ? 0 : 1)).on('error', () => process.exit(1))`,
 ].join('; ')
 
 /** Build argument and variable that carry the commit the image was built from. Not a secret. */
