@@ -77,15 +77,15 @@ export function setupTypeQuery(statement: ts.Statement, setupNames: ReadonlySet<
 	return found
 }
 
-/** Names that the setup declares at the top level: its variables, functions and classes, not its imports nor what goes to module level. */
-export function setupValueNames(file: ts.SourceFile): Set<string> {
+/** Names that the setup declares at the top level: its variables, functions and classes, not its imports nor the registries of `lazyCallee`, which go to module level. */
+export function setupValueNames(file: ts.SourceFile, lazyCallee?: string): Set<string> {
 	const names = new Set<string>()
 	const bind = (name: ts.BindingName): void => {
 		if (ts.isIdentifier(name)) names.add(name.text)
 		else for (const element of name.elements) if (!ts.isOmittedExpression(element)) bind(element.name)
 	}
 	for (const statement of file.statements) {
-		if (isLazyRegistryStatement(statement)) continue
+		if (isLazyRegistryStatement(statement, lazyCallee)) continue
 		if (ts.isVariableStatement(statement)) for (const declaration of statement.declarationList.declarations) bind(declaration.name)
 		else if ((ts.isFunctionDeclaration(statement) || ts.isClassDeclaration(statement)) && statement.name) names.add(statement.name.text)
 	}

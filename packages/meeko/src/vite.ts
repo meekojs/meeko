@@ -11,7 +11,7 @@ import type { ProjectAliases } from './framework/aliases'
 
 import { generateComponentRegistry } from './autoimports/components'
 import { type AutoImport, autoImportDirectories, discoverAutoImports, discoverComponents } from './autoimports/registry'
-import { autoImportComponentSpecifier, autoImportedValues, checkComponentBoundary, transformAutoImports } from './autoimports/transform'
+import { checkComponentBoundary, registryCompileOptions, transformAutoImports } from './autoimports/transform'
 import { transformTypeScriptAutoImports, typeScriptAutoImportMap } from './autoimports/typescript'
 import { compile } from './compiler'
 import { aliasImporterScope, aliasScopeProblem, matchPathAlias } from './compiler/aliases'
@@ -459,7 +459,8 @@ export function meeko(options: { /** @internal La CLI ya generó las declaracion
 				for (const { name, specifiers } of lazyRegistries(code, normalizedId)) {
 					const ids: Record<string, string> = {}
 					for (const [key, specifier] of Object.entries(specifiers)) {
-						const resolved = await this.resolve(specifier, id)
+						// With this plugin's path aliases, as the boundary above.
+						const resolved = await this.resolve(specifier, id, { skipSelf: false })
 						if (!resolved) throw new Error(`${normalizedId}: defineLazyComponents no encuentra ${specifier}`)
 						ids[key] = `/${normalizePath(relative(root, resolved.id.replace(/\?.*$/, '')))}`
 						options.lazyComponents?.add(ids[key])
@@ -522,7 +523,7 @@ export function meeko(options: { /** @internal La CLI ya generó las declaracion
 			// asset that Vite bundles styles the page: it keeps the compiler's string, without a second
 			// PostCSS pass per component nor the processed copy as dead weight in the page chunks.
 			const styleModule = serverTransform || isDev ? (css: string): string => `${filename}?meeko-style=${styleHashOf(css)}&inline&lang.css` : undefined
-			const result = compile(source, filename, { root, hot: isDev, projectComponents: autoImportedValues(registry), componentSpecifier: autoImportComponentSpecifier(registry, filename), ...(styleModule ? { styleModule } : {}), ...(scopeAttribute ? { scopeAttribute } : {}) })
+			const result = compile(source, filename, { root, hot: isDev, ...registryCompileOptions(registry, filename), ...(styleModule ? { styleModule } : {}), ...(scopeAttribute ? { scopeAttribute } : {}) })
 			// A component outside server/ may run in the browser: the browser graph stops at MEEK108. The SSR
 			// graph does not, so a component that only server code imports (an email template in
 			// app/emails/ rendered by an API route) keeps compiling there, as in 1.2.

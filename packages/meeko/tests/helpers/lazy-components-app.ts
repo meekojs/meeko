@@ -30,9 +30,9 @@ export const route = definePage({ load: ({ params }) => ({ design: params.design
 </script>
 <script lang="ts">
 const HOMES = defineLazyComponents({
-	classic: () => import('../homes/Classic.meeko'),
+	classic: () => import('@/homes/Classic.meeko'),
 	bold: () => import('../homes/Bold.meeko'),
-	plain: () => import('../homes/Plain.meeko'),
+	plain: () => import('~/app/homes/Plain.meeko'),
 });
 const props = defineProps<{ data: { design: Exclude<keyof typeof HOMES, 'plain'> } }>();
 const chosen = signal<keyof typeof HOMES | null>(null);
@@ -51,7 +51,7 @@ const title = signal('home');
 		'app/homes/Plain.meeko': lazyHome('plain', 'rgb(7, 8, 9)'),
 		'app/components/badges/Star.meeko': '<template><b id="badge">star-badge-marker</b></template>\n',
 		'app/components/badges/Moon.meeko': '<template><b id="badge">moon-badge-marker</b></template>\n',
-		'app/utils/badges.ts': "export const BADGES = defineLazyComponents({ star: () => import('../components/badges/Star.meeko'), moon: () => import('../components/badges/Moon.meeko') })\n",
+		'app/utils/badges.ts': "export const BADGES = defineLazyComponents({ star: () => import('#app/components/badges/Star.meeko'), moon: () => import('../components/badges/Moon.meeko') })\n",
 	}
 	for (const [file, contents] of Object.entries(files)) {
 		await mkdir(dirname(join(root, file)), { recursive: true })

@@ -10,6 +10,34 @@ export interface LazyComponentRegistry {
 	readonly specifiers: Readonly<Record<string, string>>
 }
 
+/** Whether a top-level statement binds `name` to something else than an import. */
+function declares(statement: ts.Statement, name: string): boolean {
+	if (ts.isVariableStatement(statement)) return statement.declarationList.declarations.some((declaration) => ts.isIdentifier(declaration.name) && declaration.name.text === name)
+	return (ts.isFunctionDeclaration(statement) || ts.isClassDeclaration(statement)) && statement.name?.text === name
+}
+
+/**
+ * The name by which a module calls Meeko's `defineLazyComponents`: that of its import or, if `free`, its
+ * own, unless the module gives that name to something else. `undefined` when it does not have it.
+ */
+export function lazyFactory(file: ts.SourceFile, free: boolean): string | undefined {
+	let taken = false
+	for (const statement of file.statements) {
+		if (!ts.isImportDeclaration(statement)) {
+			taken ||= declares(statement, factory)
+			continue
+		}
+		const { name, namedBindings } = statement.importClause ?? {}
+		const elements = namedBindings && ts.isNamedImports(namedBindings) ? namedBindings.elements : []
+		if (ts.isStringLiteral(statement.moduleSpecifier) && statement.moduleSpecifier.text === factoryModule) {
+			const own = elements.find((element) => (element.propertyName ?? element.name).text === factory)
+			if (own) return own.name.text
+		}
+		taken ||= name?.text === factory || elements.some((element) => element.name.text === factory)
+	}
+	return free && !taken ? factory : undefined
+}
+
 /** The specifier of `() => import('./Home.meeko')`. */
 function importedSpecifier(node: ts.Expression): string | undefined {
 	if (!ts.isArrowFunction(node) || node.parameters.length) return undefined
@@ -20,8 +48,8 @@ function importedSpecifier(node: ts.Expression): string | undefined {
 }
 
 /** The registry of a top-level `const NAME = defineLazyComponents({ key: () => import('…') })`, if the statement is one. */
-function lazyRegistry(statement: ts.Statement, callee: string): (LazyComponentRegistry & { readonly call: ts.CallExpression }) | undefined {
-	if (!ts.isVariableStatement(statement) || !(statement.declarationList.flags & ts.NodeFlags.Const) || statement.declarationList.declarations.length !== 1) return undefined
+function lazyRegistry(statement: ts.Statement, callee: string | undefined): (LazyComponentRegistry & { readonly call: ts.CallExpression }) | undefined {
+	if (callee === undefined || !ts.isVariableStatement(statement) || !(statement.declarationList.flags & ts.NodeFlags.Const) || statement.declarationList.declarations.length !== 1) return undefined
 	const { name, initializer: call } = statement.declarationList.declarations[0]!
 	if (!ts.isIdentifier(name) || !call || !ts.isCallExpression(call) || !ts.isIdentifier(call.expression) || call.expression.text !== callee) return undefined
 	const loaders = call.arguments[0]
@@ -39,10 +67,11 @@ function lazyRegistry(statement: ts.Statement, callee: string): (LazyComponentRe
 /**
  * Whether a statement of a `.meeko` script declares a registry that goes to module level, where the
  * browser finds it before hydrating: it only holds `import()` of literal paths, so nothing of the
- * setup is missing there. Any other form stays in the setup, and the Vite plugin rejects it.
+ * setup is missing there. Any other form stays in the setup, and the Vite plugin rejects it. `callee` is
+ * the name of {@link lazyFactory}.
  */
-export function isLazyRegistryStatement(statement: ts.Statement): statement is ts.VariableStatement {
-	return lazyRegistry(statement, factory) !== undefined
+export function isLazyRegistryStatement(statement: ts.Statement, callee: string | undefined): statement is ts.VariableStatement {
+	return lazyRegistry(statement, callee) !== undefined
 }
 
 /**
@@ -50,28 +79,30 @@ export function isLazyRegistryStatement(statement: ts.Statement): statement is t
  * `keyof typeof HOMES` is generated file by file, which cannot infer it from the call. `undefined` if
  * the script writes its own.
  */
-export function lazyRegistryType(statement: ts.VariableStatement): { readonly at: number; readonly text: string } | undefined {
+export function lazyRegistryType(statement: ts.VariableStatement, callee: string | undefined): { readonly at: number; readonly text: string } | undefined {
 	const { name, type } = statement.declarationList.declarations[0]!
-	const registry = type ? undefined : lazyRegistry(statement, factory)
+	const registry = type ? undefined : lazyRegistry(statement, callee)
 	if (!registry) return undefined
 	const keys = Object.entries(registry.specifiers).map(([key, specifier]) => `readonly ${JSON.stringify(key)}: typeof import(${JSON.stringify(specifier)})`)
 	return { at: name.getEnd(), text: `: { ${keys.join('; ')} }` }
 }
 
 /**
- * The registries that a module declares with Meeko's `defineLazyComponents`. Throws if it calls it in
- * any other way: the build has to know each file, and the browser, the registry before it hydrates.
+ * The registries that a module declares with Meeko's `defineLazyComponents`. Throws if it uses it in any
+ * other way, also through another name: the build has to know each file, and the browser, the registry
+ * before it hydrates.
  */
 export function lazyRegistries(code: string, filename: string): LazyComponentRegistry[] {
 	if (!code.includes(factory)) return []
 	const file = ts.createSourceFile(filename, code, ts.ScriptTarget.Latest, true, /\.[cm]?[jt]sx$/.test(filename) ? ts.ScriptKind.TSX : ts.ScriptKind.TS)
-	let callee: string | undefined
+	const callee = lazyFactory(file, false)
+	const ofMeeko = (specifier: ts.Expression | undefined): boolean => specifier !== undefined && ts.isStringLiteral(specifier) && specifier.text === factoryModule
+	const namespaces = new Set<string>()
 	for (const statement of file.statements) {
-		if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier) || statement.moduleSpecifier.text !== factoryModule) continue
+		if (!ts.isImportDeclaration(statement) || !ofMeeko(statement.moduleSpecifier)) continue
 		const bindings = statement.importClause?.namedBindings
-		if (bindings && ts.isNamedImports(bindings)) callee ??= bindings.elements.find((element) => (element.propertyName ?? element.name).text === factory)?.name.text
+		if (bindings && ts.isNamespaceImport(bindings)) namespaces.add(bindings.name.text)
 	}
-	if (callee === undefined) return []
 	const found: LazyComponentRegistry[] = []
 	const declared = new Set<ts.Node>()
 	for (const statement of file.statements) {
@@ -80,10 +111,24 @@ export function lazyRegistries(code: string, filename: string): LazyComponentReg
 		declared.add(registry.call)
 		found.push({ name: registry.name, specifiers: registry.specifiers })
 	}
+	const reject = (): never => {
+		throw new Error(`${filename}: declara defineLazyComponents en una constante del primer nivel del script o del módulo, con su nombre importado y un import() literal por clave: const HOMES = defineLazyComponents({ a: () => import('./a/Home.meeko') })`)
+	}
+	const isNamespace = (node: ts.Node | undefined): boolean => node !== undefined && ts.isIdentifier(node) && namespaces.has(node.text)
 	const visit = (node: ts.Node): void => {
-		if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === callee && !declared.has(node)) {
-			throw new Error(`${filename}: declara defineLazyComponents en una constante del primer nivel del script o del módulo, con un import() literal por clave: const HOMES = defineLazyComponents({ a: () => import('./a/Home.meeko') })`)
+		if (ts.isTypeNode(node) || ts.isImportDeclaration(node) || declared.has(node)) return
+		if (ts.isExportDeclaration(node)) {
+			const exported = node.moduleSpecifier ? (ofMeeko(node.moduleSpecifier) ? factory : undefined) : callee
+			if (!node.isTypeOnly && exported !== undefined && node.exportClause && ts.isNamedExports(node.exportClause) && node.exportClause.elements.some((element) => !element.isTypeOnly && (element.propertyName ?? element.name).text === exported)) reject()
+			return
 		}
+		if (ts.isPropertyAccessExpression(node)) {
+			if (node.name.text === factory && isNamespace(node.expression)) reject()
+			return visit(node.expression)
+		}
+		if (ts.isElementAccessExpression(node) && ts.isStringLiteralLike(node.argumentExpression) && node.argumentExpression.text === factory && isNamespace(node.expression)) reject()
+		if (ts.isVariableDeclaration(node) && isNamespace(node.initializer) && ts.isObjectBindingPattern(node.name) && node.name.elements.some((element) => (element.propertyName ?? element.name).getText(file) === factory)) reject()
+		if (ts.isIdentifier(node) && node.text === callee && !(ts.isPropertyAssignment(node.parent) && node.parent.name === node)) reject()
 		ts.forEachChild(node, visit)
 	}
 	visit(file)

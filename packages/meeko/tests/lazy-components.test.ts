@@ -7,6 +7,7 @@ import type { Component, ComponentModule } from '../src/app/runtime/renderer.ts'
 import { collectLazyComponents, defineLazyComponents, identifyLazyComponents, loadLazyComponents } from '../src/app/runtime/lazy-components.ts'
 import { bindDynamic, renderComponent } from '../src/app/runtime/renderer.ts'
 import { renderWithSuspense, SuspendedRenderError } from '../src/app/runtime/suspense.ts'
+import { compileWithAutoImports } from '../src/autoimports/transform.ts'
 import { compile } from '../src/compiler.ts'
 import { lazyRegistries } from '../src/compiler/transforms/lazy-components.ts'
 import { signal } from '../src/core/reactivity.ts'
@@ -54,6 +55,14 @@ test('a server render waits for the component that the key chooses, loads no oth
 	assert.match(html, /<b>b<\/b>/)
 	assert.deepEqual(loaded, ['b'])
 	assert.deepEqual([...ids], ['/app/B.meeko'])
+})
+
+test('a registry that the Vite plugin did not see fails on the server, and not when the browser hydrates', async () => {
+	const homes = defineLazyComponents({ a: async () => component('a') })
+	await assert.rejects(
+		renderWithSuspense(() => collectLazyComponents(new Set(), () => renderComponent(0, homes.a, {}))),
+		/defineLazyComponents\["a"\]: .*constante del primer nivel/,
+	)
 })
 
 test('a render that cannot wait says so instead of painting nothing', () => {
@@ -179,7 +188,29 @@ test('the build reads the file of each key, and rejects a registry that it or th
 		'export const homes = defineLazyComponents({ a: () => import(path) });',
 		'export const homes = defineLazyComponents({ ...others });',
 		'export const homes = defineLazyComponents(loaders);',
+		'const define = defineLazyComponents;\nexport const homes = define({ a: () => import("./A.meeko") });',
+		'export const tools = { defineLazyComponents };',
+		'export { defineLazyComponents };',
+		'export { defineLazyComponents as define } from "@meekojs/meeko/framework";',
+		'import * as F from "@meekojs/meeko/framework";\nexport const homes = F.defineLazyComponents({ a: () => import("./A.meeko") });',
+		'import * as F from "@meekojs/meeko/framework";\nexport const homes = F["defineLazyComponents"]({ a: () => import("./A.meeko") });',
+		'import * as F from "@meekojs/meeko/framework";\nconst { defineLazyComponents: define } = F;',
 	]) {
 		assert.throws(() => lazyRegistries(from + wrong, 'homes.ts'), /homes\.ts: declara defineLazyComponents en una constante del primer nivel/, wrong)
+	}
+})
+
+test('only the function of Meeko goes to module level: one of the project with the same name stays in the setup', async () => {
+	const registry = "const HOMES = defineLazyComponents({ a: () => import('./A.meeko') });"
+	const compiled = (script: string): string => compile(`<script lang="ts">\n${script}\n</script>\n<template><p /></template>`, '/project/app/pages/index.meeko').code
+	const hoisted = (code: string): boolean => code.indexOf('const HOMES') < code.indexOf('function __setup(')
+	assert.ok(hoisted(compiled(registry)))
+	assert.ok(hoisted(compiled(`import { defineLazyComponents as define } from '@meekojs/meeko/framework';\n${registry.replace('defineLazyComponents', 'define')}`)))
+	const own = { name: 'defineLazyComponents', imported: 'defineLazyComponents', file: '/project/app/utils/own.ts', scope: 'app', typeOnly: false, component: false } as const
+	const autoImported = await compileWithAutoImports(`<script lang="ts">\n${registry}\n</script>\n<template><p /></template>`, '/project/app/pages/index.meeko', {}, 'client', [own], { aliases: [], sourceRoots: ['/project'] })
+	assert.match(autoImported.code, /from "\.\.\/utils\/own/)
+	for (const code of [autoImported.code, compiled(`import { defineLazyComponents } from '../own';\n${registry}`), compiled(`function defineLazyComponents(loaders: object) { return loaders; }\n${registry}`)]) {
+		assert.ok(!hoisted(code), code)
+		assert.doesNotMatch(code, /typeof import\(/)
 	}
 })

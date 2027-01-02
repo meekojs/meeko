@@ -77,6 +77,9 @@ export function collectLazyComponents<T>(ids: Set<string>, render: () => T): T {
 	}
 }
 
+/** Why the document cannot name a component, so that the browser would hydrate without it. */
+const undeclared = 'el build no conoce su archivo. Declara defineLazyComponents en una constante del primer nivel de un script o de un módulo del proyecto, con un import() literal por clave'
+
 /** Starts to load the module, or joins the attempt in progress. */
 function start(state: LazyModule): LazyLoad {
 	if (state.last && !state.last.failure) return state.last
@@ -104,7 +107,10 @@ function read({ label, state }: LazyEntry): LoadedModule {
 		suspend(next.done, label)
 	}
 	countLoaded()
-	if (state.id !== undefined) rendered?.add(state.id)
+	if (rendered) {
+		if (state.id === undefined) throw new Error(`${label}: ${undeclared}`)
+		rendered.add(state.id)
+	}
 	return state.module
 }
 
@@ -117,7 +123,7 @@ function lazyComponent(entry: LazyEntry): object {
 		renderToString: (...args: Parameters<LoadedModule['renderToString']>) => read(entry).renderToString(...args),
 		renderWithState: (...args: Parameters<LoadedModule['renderWithState']>) => read(entry).renderWithState(...args),
 		hydrateScope: (...args: Parameters<LoadedModule['hydrateScope']>) => {
-			if (!entry.state.module) throw new Error(`${entry.label} was not loaded before its hydration: declare defineLazyComponents in code that Vite compiles with the Meeko plugin`)
+			if (!entry.state.module) throw new Error(`${entry.label} no se cargó antes de hidratar: ${undeclared}`)
 			return entry.state.module.hydrateScope(...args)
 		},
 	}
