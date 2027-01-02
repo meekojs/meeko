@@ -141,7 +141,7 @@
 					bind:label="t('field.demo.tagColor')"
 				>
 					<snippet name="aside">
-						<span class="field-value">{tagColors.find((item) => item.color === tagColor.value)?.name}</span>
+						<span class="ui-field-value">{tagColors.find((item) => item.color === tagColor.value)?.name}</span>
 					</snippet>
 					<snippet
 						name="default"

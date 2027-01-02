@@ -21,7 +21,7 @@
 			},
 			"group": {
 				"title": "In a group",
-				"description": "With the avatar-group class they overlap, separated by a ring of the background color. Those that do not fit are counted at the end."
+				"description": "With the ui-avatar-group class they overlap, separated by a ring of the background color. Those that do not fit are counted at the end."
 			},
 			"withName": {
 				"title": "With its name beside it",

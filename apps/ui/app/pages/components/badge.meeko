@@ -567,7 +567,7 @@
 					{tray.label}
 					<UIBadge
 						if="counts[tray.value]"
-						class="button-end"
+						class="ui-button-end"
 					>
 						{counts[tray.value]}
 					</UIBadge>

@@ -21,7 +21,7 @@
 			},
 			"group": {
 				"title": "En grupo",
-				"description": "Con la clase avatar-group se solapan, separados por un aro del color del fondo. Los que no caben se cuentan al final."
+				"description": "Con la clase ui-avatar-group se solapan, separados por un aro del color del fondo. Los que no caben se cuentan al final."
 			},
 			"withName": {
 				"title": "Con su nombre al lado",

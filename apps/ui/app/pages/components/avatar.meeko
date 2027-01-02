@@ -160,7 +160,7 @@
 					each:of="sizes"
 					each:as="size"
 					each:key="size"
-					class="avatar-group"
+					class="ui-avatar-group"
 					role="group"
 					bind:aria-label="t('avatar.demo.team')"
 				>
@@ -174,7 +174,7 @@
 						bind:src="person.src"
 					/>
 					<span
-						class="avatar"
+						class="ui-avatar"
 						role="img"
 						data-border="all"
 						data-rounded
@@ -337,7 +337,7 @@
 					</div>
 					<div class="docs-row">
 						<div
-							class="avatar-group"
+							class="ui-avatar-group"
 							role="group"
 							bind:aria-label="t('avatar.demo.team')"
 						>
@@ -350,7 +350,7 @@
 								bind:src="person.src"
 							/>
 							<span
-								class="avatar"
+								class="ui-avatar"
 								role="img"
 								data-border="all"
 								data-rounded

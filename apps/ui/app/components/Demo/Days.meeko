@@ -31,7 +31,7 @@
 		bind="rest"
 	>
 		<snippet name="aside">
-			<span class="field-value">{t('field.demo.chosenDays', { chosen: value.value.length, total: days.length })}</span>
+			<span class="ui-field-value">{t('field.demo.chosenDays', { chosen: value.value.length, total: days.length })}</span>
 		</snippet>
 		<snippet
 			name="default"
