@@ -159,6 +159,11 @@ export function autoImportComponentSpecifier(registry: readonly AutoImport[], fi
 	}
 }
 
+/** The entries of one name that a module of `target` can use; more than one is ambiguous. */
+export function allowedAutoImports(candidates: readonly AutoImport[], target: 'client' | 'server' | 'shared', source: ImportScope = target): AutoImport[] {
+	return candidates.filter((entry) => (entry.scope === 'shared' || entry.scope === target || (target !== 'shared' && entry.scope === 'app')) && !(entry.browserCode && source === 'server'))
+}
+
 /**
  * Añade imports ESM para referencias libres del módulo generado. `source` es el ámbito del archivo
  * cuando difiere del grafo que lo carga: `"app"` para un componente o un módulo de `app/` en el
@@ -178,7 +183,7 @@ export function applyAutoImports(code: string, filename: string, registry: reado
 	for (const name of [...referenced].sort()) {
 		const candidates = byName.get(name)
 		if (!candidates) continue
-		const allowed = candidates.filter((entry) => (entry.scope === 'shared' || entry.scope === target || (target !== 'shared' && entry.scope === 'app')) && !(entry.browserCode && source === 'server'))
+		const allowed = allowedAutoImports(candidates, target, source)
 		if (allowed.length === 0) throw new Error(`El autoimport ${name} no está disponible en el ámbito ${target}`)
 		if (allowed.length > 1) throw autoImportCollision(name, allowed)
 		const entry = allowed[0]!
