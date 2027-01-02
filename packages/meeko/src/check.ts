@@ -351,7 +351,7 @@ function serverCopy(source: string, original: string, file: string, registry: re
 
 /**
  * What `meeko check componente.meeko` adds to the compiler and TypeScript for a component of a
- * framework project (one with `app/`): `MEEK044`/`MEEK100` for `<script server>` and `generic` and,
+ * framework project (one with `app/`): `MEEK044`/`MEEK100`/`MEEK163` for `<script server>`, `generic` and `keep-mounted` and,
  * once the project has `.meeko/types`, fresh declarations, so a layout or a page created since the
  * last `meeko check .` is known.
  * Returns the placement error, if any.

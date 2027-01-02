@@ -49,6 +49,7 @@ import { conditionalAliasHints, prepareConditionals } from './compiler/transform
 import { contentModelHints } from './compiler/transforms/content-model'
 import { branchTakes, correlatedBind, importedComponents, isBranchCondition, isCandidates, isComponentName, isLeaves, scriptValueNames, typeOnlyImports } from './compiler/transforms/dynamic-tag'
 import { templateEventType } from './compiler/transforms/events'
+import { keepsMounted } from './compiler/transforms/keep-mounted'
 import { namesWrittenLater } from './compiler/transforms/later-writes'
 import { layoutShiftHints } from './compiler/transforms/layout-shift'
 import { dropLazyOnlyImports, lazyDirective, namespaceImports } from './compiler/transforms/lazy-load'
@@ -2408,7 +2409,7 @@ interface ScriptParts {
 	snippets?: { type: string; offset: number }
 	/** The synchronous setup has a data `await` (`await useApi`, `await useRpcQuery`). */
 	dataAwait: boolean
-	/** A data `await` and a prop read once in the script: new props must mount the component again. */
+	/** A data `await` and a prop read once in the script, without `keep-mounted`: new props must mount the component again. */
 	rebuildOnProps: boolean
 	warnings: CompileDiagnostic[]
 	/** Name of the `defineProps` binding; `__meeko_props` when the script destructures it. */
@@ -2430,7 +2431,7 @@ function refType(ref: RefBinding): string {
 	return /^[A-Za-z_$][\w$]*(?:\s*\.\s*[A-Za-z_$][\w$]*)*$/.test(reference) ? `__meeko.ExposedOf<typeof ${reference}>` : 'unknown'
 }
 
-function compileScript(section: SfcSection, source: string, filename: string, hot: boolean, refs: ReadonlyMap<string, RefBinding>, generic: GenericParameters | undefined, narrow: boolean): ScriptParts {
+function compileScript(section: SfcSection, source: string, filename: string, hot: boolean, refs: ReadonlyMap<string, RefBinding>, generic: GenericParameters | undefined, narrow: boolean, keepMounted: boolean): ScriptParts {
 	/** Argumentos de tipo de los tipos de módulo de un componente genérico, como `<T>`. */
 	const typeArgs = generic ? `<${generic.names.join(', ')}>` : ''
 	const genericNames = new Set(generic?.names ?? [])
@@ -2850,9 +2851,10 @@ function compileScript(section: SfcSection, source: string, filename: string, ho
 	const borrows = models.length > 0 || unowned.length > 0
 	if (borrows) setup.unshift('const __meeko_borrowed = new Set<unknown>();')
 	// MEEK101: with reactive props the child stays mounted, so a read that runs once keeps the first
-	// value. A component with a top-level data await is still mounted again, so its reads stay fresh.
+	// value. A component with a top-level data await is still mounted again, so its reads stay fresh,
+	// unless it asks to stay mounted with `keep-mounted`.
 	const allReads = !propsName ? [] : propAliases ? [...propAliasReadsOnce(file, new Set(propAliases.keys())), ...(restName ? propsReadsOnce(file, restName) : [])].sort((left, right) => left.start - right.start) : propsReadsOnce(file, propsName)
-	const reads = dataAwait ? [] : allReads
+	const reads = dataAwait && !keepMounted ? [] : allReads
 	// A top-level data await only needs a rebuild when its request mentions a prop or the script reads one once: the requests are built from the props it rendered with.
 	const propNames = new Set<string>([...(propsName ? [propsName] : []), ...(propAliases?.keys() ?? []), ...(restName ? [restName] : [])])
 	const requestReadsProps = (): boolean => {
@@ -2865,7 +2867,7 @@ function compileScript(section: SfcSection, source: string, filename: string, ho
 		for (const site of composables.awaits.values()) if (file.statements.indexOf(site.statement) < split) visit(site.statement)
 		return found
 	}
-	const rebuildOnProps = dataAwait && (allReads.length > 0 || requestReadsProps())
+	const rebuildOnProps = dataAwait && !keepMounted && (allReads.length > 0 || requestReadsProps())
 	const warnings: CompileDiagnostic[] = reads.map((read): CompileDiagnostic => ({
 		code: 'MEEK101',
 		message: read.message,
@@ -3353,6 +3355,7 @@ function pageDataReadWarnings(source: string, filename: string, script: SfcSecti
 export function compile(source: string, filename = 'anonymous.meeko', options: CompileOptions = {}): CompileResult {
 	const { script, template, style, server } = parseSfc(source, filename)
 	const generic = scriptGeneric(source, filename, script, server)
+	const keepMounted = keepsMounted(source, filename, script, server)
 	// Exports of a page's top-level server code arrive as `props.data` and are in scope as plain values.
 	const serverScript = server ? analyzeServerScript(source, filename, server) : undefined
 	const pageData = serverScript?.body ? serverScript.exports : []
@@ -3407,7 +3410,7 @@ export function compile(source: string, filename = 'anonymous.meeko', options: C
 	const context: TemplateContext = { componentNames, branchComponents: new WeakSet(), source, filename, templateOffset: template.contentStart, scopeAttribute, scopeTargets: targets, nextText: 0, nextRegion: 0, nextRef: 0, nextHtml: 0, nextElement: 0, listDepth: 0, refs: new Map(), usedRefs: new Set(), currentNames: new Set(), nextSnippet: 0, snippetDepth: 0, selectModel: undefined, narrow: options.typeCheck === true, strictAttributeValues: options.strictAttributeValues === true, guards: [], shadowedTags, shadowedUses: new Map(), strayDirectives: new Map(), replacedAttributes: new Map(), knownComponents, builtinModules: new Set(), decodedRegions: [], lazySpecifier }
 	const html = renderNode(parsed, bindingsForTemplate, context)
 	const hot = options.hot === true
-	const scriptParts = compileScript(script, source, filename, hot, context.refs, generic, context.narrow)
+	const scriptParts = compileScript(script, source, filename, hot, context.refs, generic, context.narrow, keepMounted)
 	// Every <MeekoLink> reads `__meeko_links`; one with a written aria-current never reads the route.
 	if (html.includes('__meeko_links')) {
 		// `<MeekoLink>` builds its href with the typed `href()` and reads the committed route for aria-current.
@@ -3527,7 +3530,7 @@ export function compile(source: string, filename = 'anonymous.meeko', options: C
 	// so new props reach a mounted instance in place instead of rebuilding it. A module whose
 	// top-level data await reads a prop once is still rebuilt: its requests were built from the props
 	// it rendered with, and new props that need other data mount it again once they load. `noticeRemount` explains it
-	// in development.
+	// in development, and `keep-mounted` opts out: the awaited resources load again in place.
 	const dataMarks = `export const hasDataAwait: boolean = ${scriptParts.dataAwait};\nexport const __meekoChildren: (() => readonly unknown[]) | null = ${children ? `() => [${children.join(', ')}]` : 'null'};\nexport const __meekoReactiveProps: boolean = ${!scriptParts.rebuildOnProps};\n`
 	const resolvedProps = scriptParts.defaults ? `__meeko_resolveProps${A}(__inputProps)` : '__inputProps'
 	// onMounted callbacks only run after hydrateScope; an HTML render discards them.
