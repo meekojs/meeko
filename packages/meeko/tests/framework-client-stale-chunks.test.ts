@@ -9,11 +9,13 @@ import { pathToFileURL } from 'node:url'
 import type { ClientAppOptions, ClientComponent } from '../src/app/runtime/client.ts'
 
 import { mountClientApp } from '../src/app/runtime/client.ts'
+import { defineLazyComponents, identifyLazyComponents } from '../src/app/runtime/lazy-components.ts'
 import { bindLazy, renderLazy } from '../src/app/runtime/lazy.ts'
 import { leaveGuardsKey } from '../src/app/runtime/leave-guards.ts'
+import { bindDynamic, renderComponent } from '../src/app/runtime/renderer.ts'
 import { createRouteManifest } from '../src/app/runtime/router.ts'
 import { generateComponentRegistry } from '../src/autoimports/components.ts'
-import { findContext } from '../src/core/reactivity.ts'
+import { findContext, signal } from '../src/core/reactivity.ts'
 import { createPageHandler } from '../src/server/runtime/framework-render.ts'
 import { invalidateAll } from '../src/shared/invalidation.ts'
 
@@ -265,6 +267,18 @@ test('a component of resolveComponent whose code is gone loads the document agai
 		}),
 	))
 
+test('a component of resolveComponent rejects with its error when someone uses the page before the new document comes', () =>
+	staleRegistry(missingChunks[0][1], (resolveComponent) =>
+		withStaleTab(missingChunks[0][1], async ({ browser, errors }) => {
+			browser.fetch = (() => {
+				setTimeout(() => browser.dispatchEvent(new browser.Event('pointerdown')), 0)
+				return new Promise(() => {})
+			}) as unknown as typeof browser.fetch
+			await assert.rejects(resolveComponent('Gone'), { message: missingChunks[0][1].message })
+			assert.deepEqual(errors, [], 'its caller has the error')
+		}),
+	))
+
 test('a component of resolveComponent that cannot be recovered rejects with its error', () =>
 	staleRegistry(missingChunks[0][1], (resolveComponent) =>
 		withStaleTab(
@@ -388,7 +402,7 @@ function unstyledImport<M>(module: M): () => Promise<M> {
 interface FirstLoad {
 	readonly browser: HappyWindow
 	/** Mounts the application in the document that the tab shows now. */
-	readonly load: (loadPage: ClientAppOptions['loadPage']) => Promise<'hydrated' | 'reloading' | { readonly thrown: unknown }>
+	readonly load: (loadPage: ClientAppOptions['loadPage'], lazy?: readonly string[]) => Promise<'hydrated' | 'reloading' | { readonly thrown: unknown }>
 	readonly reloads: () => number
 	readonly errors: unknown[]
 }
@@ -404,7 +418,7 @@ async function withFirstLoad(run: (tab: FirstLoad) => Promise<void>, { interacte
 	if (!arrives) browser.setTimeout = ((done: () => void) => setTimeout(done, 5)) as unknown as typeof browser.setTimeout
 	Object.defineProperty(browser.navigator, 'onLine', { value: online })
 	Object.defineProperty(browser.navigator, 'userActivation', { value: { hasBeenActive: interacted } })
-	const load: FirstLoad['load'] = async (loadPage) => {
+	const load: FirstLoad['load'] = async (loadPage, lazy = []) => {
 		const root = browser.document.createElement('main')
 		root.innerHTML = '<p>Start</p>'
 		browser.document.body.replaceChildren(root)
@@ -412,7 +426,7 @@ async function withFirstLoad(run: (tab: FirstLoad) => Promise<void>, { interacte
 		const mounted = mountClientApp({
 			routes: createRouteManifest([{ id: '/start', file: 'start.meeko', layouts: ['layout.meeko'] }]),
 			root: root as unknown as Element,
-			payload: { v: 2, route: '/start', props: { params: {}, search: {} }, state: {} },
+			payload: { v: 2, route: '/start', props: { params: {}, search: {} }, state: {}, lazy },
 			loadPage,
 			browser: browser as unknown as Window,
 			onError: (error) => void errors.push(error),
@@ -518,3 +532,94 @@ test('a navigation to a page whose styles are still missing after its document l
 		{ ...newerData('old'), loadPage: async (file) => (file === 'next.meeko' ? next() : component('Start')) },
 	)
 })
+
+/**
+ * A page that chooses between `a`, in the document, and `b`, with `defineLazyComponents`; each load of
+ * `b` settles as `loads` says, in order, and then gives the component.
+ */
+function pageWithChoice(...loads: Array<() => Promise<unknown>>) {
+	const key = signal<'a' | 'b'>('a')
+	let requested = 0
+	const homes = defineLazyComponents({
+		a: async () => component('a'),
+		b: async () => {
+			await loads[requested++]?.()
+			return component('b')
+		},
+	})
+	const element = { element: 0, content: false, svg: false, open: () => '', render: () => '', hydrate: () => () => {}, hydrateContent: () => () => {} }
+	const render = (): string => `<div><input>${renderComponent(0, homes[key.value], {})}</div>`
+	const page: ClientComponent = {
+		renderWithState: () => ({ html: render(), state: {} }),
+		renderToString: render,
+		hydrateScope: (scope) => bindDynamic(scope, 0, () => homes[key.value], 'test', element, { read: () => ({}) }),
+	}
+	return { homes, key, page, requested: () => requested }
+}
+const settled = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 20))
+const shownText = (browser: HappyWindow): string | undefined => browser.document.querySelector('main')?.textContent
+
+/** Mounts `/start` with the page of `pageWithChoice`, hydrated with `a`. */
+async function withChoice(choice: ReturnType<typeof pageWithChoice>, run: (tab: StaleTab) => Promise<void>, options: Parameters<typeof withStaleTab>[2] = {}): Promise<void> {
+	try {
+		choice.homes.a.renderToString({})
+	} catch {
+		// The first read loads it.
+	}
+	await settled()
+	await withStaleTab(undefined, run, { ...options, html: choice.page.renderToString({}), loadPage: async () => choice.page })
+}
+
+test('a chosen component whose code is gone fails when someone uses the page and its document does not come, and loads if it is chosen again', () => {
+	const choice = pageWithChoice(() => Promise.reject(missingChunks[0][1]))
+	return withChoice(choice, async ({ browser, errors }) => {
+		// The server takes its time: the click comes before the new document.
+		browser.fetch = (() => new Promise(() => {})) as unknown as typeof browser.fetch
+		choice.key.value = 'b'
+		await settled()
+		assert.deepEqual(errors, [], 'the document is on its way')
+		browser.dispatchEvent(new browser.Event('pointerdown'))
+		await settled()
+		assert.deepEqual(errors, [missingChunks[0][1]], 'reported once')
+		choice.key.value = 'a'
+		choice.key.value = 'b'
+		await settled()
+		assert.equal(shownText(browser), 'b')
+		assert.equal(errors.length, 1)
+	})
+})
+
+test('a failed load that nobody waits for any more is forgotten: choosing that component again loads it', () => {
+	let fail!: () => void
+	const choice = pageWithChoice(() => new Promise((_, reject) => (fail = () => reject(missingChunks[0][1]))))
+	return withChoice(choice, async ({ browser, documents, errors }) => {
+		type(browser)
+		choice.key.value = 'b'
+		await settled()
+		choice.key.value = 'a'
+		fail()
+		await settled()
+		assert.equal(shownText(browser), 'a')
+		choice.key.value = 'b'
+		await settled()
+		assert.equal(shownText(browser), 'b')
+		assert.equal(choice.requested(), 2)
+		assert.deepEqual([documents, errors], [[], []])
+	})
+})
+
+test('a component that the document chose whose code is gone loads the document again once, and then fails with its error', () =>
+	withFirstLoad(async ({ load, reloads }) => {
+		const id = '/stale/Chosen.meeko'
+		// Only the browser keeps the registries by their files.
+		Object.defineProperty(globalThis, 'document', { value: {}, configurable: true })
+		try {
+			identifyLazyComponents(defineLazyComponents({ chosen: () => Promise.reject(missingModule) }), { chosen: id })
+		} finally {
+			Reflect.deleteProperty(globalThis, 'document')
+		}
+		const page = async (): Promise<ClientComponent> => component('Start')
+		assert.equal(await load(page, [id]), 'reloading')
+		assert.deepEqual(await load(page, [id]), { thrown: missingModule })
+		assert.equal(reloads(), 1)
+	}))

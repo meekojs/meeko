@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { appendFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { appendFile, mkdir, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import test from 'node:test'
 
@@ -87,4 +87,38 @@ test('a static build with a sitemap declares the same code each time', { timeout
 	await writeStaticApp(root, staticAppConfig)
 	const code = async (): Promise<string> => payloadBuild(join((await buildProject(root, { adapter: 'static' })).output, 'index.html'))
 	assert.equal(await code(), await code())
+})
+
+test('a build through a symbolic link gives the code and the client files of one in the real folder', { timeout: 240_000 }, async (context) => {
+	const real = await tempProject(context, 'build-id-real')
+	const replica = await tempProject(context, 'build-id-linked-replica')
+	const link = join(await tempProject(context, 'build-id-link'), 'app-link')
+	// A junction on Windows, which needs no permission; skipped where links cannot be created at all.
+	try {
+		await symlink(replica, link, 'junction')
+	} catch (error) {
+		if ((error as NodeJS.ErrnoException).code !== 'EPERM') throw error
+		return context.skip('this system does not allow symbolic links')
+	}
+	const build = async (root: string) => {
+		const { output } = await buildProject(root, { adapter: 'static' })
+		assert.ok(output.startsWith(join(root, '.meeko')), 'the output is named under the folder that was asked for')
+		return { code: await payloadBuild(join(output, 'index.html')), files: (await readdir(join(output, 'assets'))).sort() }
+	}
+	for (const root of [real, replica]) {
+		await writeStaticApp(root, staticAppConfig)
+		await mkdir(join(root, 'app', 'components'), { recursive: true })
+		await writeFile(join(root, 'app', 'components', 'Badge.meeko'), '<template><b>badge</b></template>\n')
+		// Two routes that load the same component: they share a chunk named after them.
+		for (const page of ['first', 'second']) {
+			await writeFile(join(root, 'app', 'pages', `${page}.meeko`), `<template><p>${page} <Badge /></p></template>\n`)
+			await writeFile(join(root, 'app', 'pages', `${page}.route.ts`), 'import { definePage } from "@meekojs/meeko/framework";\n\nexport const route = definePage({ render: "prerender" });\n')
+		}
+	}
+	const expected = await build(real)
+	assert.ok(
+		expected.files.some((file) => file.startsWith('shared-')),
+		expected.files.join(),
+	)
+	assert.deepEqual(await build(link), expected)
 })

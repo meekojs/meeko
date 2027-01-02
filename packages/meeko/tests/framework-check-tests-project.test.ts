@@ -88,3 +88,80 @@ test('a .meeko that a file of tests/ imports has its types, also in an app with 
 		await rm(root, { recursive: true, force: true })
 	}
 })
+
+test('a .meeko outside the component folders that only a .ts of the application imports has its types', async () => {
+	const parent = resolve('.meeko')
+	await mkdir(parent, { recursive: true })
+	const root = await mkdtemp(join(parent, 'check-script-components-'))
+	const write = async (path: string, source: string): Promise<void> => {
+		await mkdir(dirname(join(root, path)), { recursive: true })
+		await writeFile(join(root, path), source)
+	}
+	const home = (script: string, template: string): string => `<script lang="ts">\n${script}\nconst props = defineProps<{ title: string }>()\n</script>\n<template>${template}</template>\n`
+	try {
+		await write('package.json', '{"private":true,"type":"module"}\n')
+		await mkdir(join(root, 'node_modules', '@meekojs'), { recursive: true })
+		await symlink(resolve('.'), join(root, 'node_modules', '@meekojs', 'meeko'), 'junction')
+		await write('app/homes/Title.meeko', home('', '<h1>{props.title}</h1>'))
+		await write('app/homes/Classic.meeko', home("import * as Title from './Title.meeko'", '<Title bind:title="props.title" />'))
+		for (const name of ['Static', 'Exported', 'Aliased', 'Mail']) await write(`app/homes/${name}.meeko`, home('', '<p>{props.title}</p>'))
+		await write('app/utils/homes.ts', "export const HOMES = defineLazyComponents({ classic: () => import('../homes/Classic.meeko') })\n")
+		await write('app/utils/others.ts', "import * as Static from '../homes/Static.meeko'\nimport * as Aliased from '@/homes/Aliased.meeko'\nexport * as Exported from '../homes/Exported.meeko'\nexport const OTHERS = { Static, Aliased }\n")
+		await write('server/utils/mail.ts', "import * as Mail from '../../app/homes/Mail.meeko'\nexport const mail = (title: string): string => Mail.renderToString({ title })\n")
+		const page = (title: string): string => `<template><component is="HOMES.classic" bind:title="${title}" /></template>\n`
+		await write('app/pages/index.meeko', page("'Home'"))
+
+		assert.deepEqual(await checkFrameworkProject(root), [])
+
+		await write('app/pages/index.meeko', page('3'))
+		await assert.rejects(checkFrameworkProject(root), /app[\\/]pages[\\/]index\.meeko.*TS2322/)
+	} finally {
+		await rm(root, { recursive: true, force: true })
+	}
+})
+
+test('a .meeko that does not compile and only a .ts imports is reported once, with its file, line and error', async () => {
+	const parent = resolve('.meeko')
+	await mkdir(parent, { recursive: true })
+	// As in CI: nothing has written a declaration before.
+	const root = await mkdtemp(join(parent, 'check-broken-components-'))
+	const write = async (path: string, source: string): Promise<void> => {
+		await mkdir(dirname(join(root, path)), { recursive: true })
+		await writeFile(join(root, path), source)
+	}
+	const failure = async (): Promise<string> => {
+		const error: unknown = await checkFrameworkProject(root).then(
+			() => assert.fail('the check passed'),
+			(reason: unknown) => reason,
+		)
+		// The diagnostics name the files with the separator of the system.
+		return (error as Error).message.replaceAll('\\', '/')
+	}
+	const times = (message: string, file: string): number => message.split(`/app/${file}.meeko:1:`).length - 1
+	const broken = '<template><p>{props.</p></template>\n'
+	try {
+		await write('package.json', '{"private":true,"type":"module"}\n')
+		await mkdir(join(root, 'node_modules', '@meekojs'), { recursive: true })
+		await symlink(resolve('.'), join(root, 'node_modules', '@meekojs', 'meeko'), 'junction')
+		await write('app/pages/index.meeko', '<template><p>Home</p></template>\n')
+		await write('app/homes/Classic.meeko', broken)
+		await write('app/badges/Classic.meeko', broken)
+		await write('app/homes/Parent.meeko', '<script lang="ts">\nimport * as Child from \'./Child.meeko\'\n</script>\n<template><Child /></template>\n')
+		await write('app/homes/Child.meeko', broken)
+		await write('app/utils/homes.ts', "export const HOMES = defineLazyComponents({ classic: () => import('../homes/Classic.meeko'), parent: () => import('../homes/Parent.meeko') })\n")
+		await write('app/utils/badges.ts', "import * as Classic from '../badges/Classic.meeko'\nexport const BADGES = { Classic }\n")
+
+		const message = await failure()
+		for (const file of ['homes/Classic', 'badges/Classic', 'homes/Child']) assert.equal(times(message, file), 1, `${file} in:\n${message}`)
+		assert.match(message, /homes\/Classic\.meeko:1:\d+ MEEK\d+: /)
+		assert.doesNotMatch(message, /TS2307/, 'its imports are not another error')
+
+		// Next to an error of the page, and when the page has the same component.
+		await write('app/pages/index.meeko', "<script lang=\"ts\">\nimport * as Classic from '../homes/Classic.meeko'\nconst count: number = 'x'\n</script>\n<template><Classic /><p>{count}</p></template>\n")
+		await write('app/pages/other.meeko', broken)
+		const both = await failure()
+		for (const file of ['homes/Classic', 'badges/Classic', 'homes/Child', 'pages/other']) assert.equal(times(both, file), 1, `${file} in:\n${both}`)
+	} finally {
+		await rm(root, { recursive: true, force: true })
+	}
+})

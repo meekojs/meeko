@@ -224,8 +224,8 @@
 			</div>
 			<UICard
 				border="all"
-				class="card-rows"
 				divide
+				flush
 				scroll
 				style="height: 36rem"
 				title="Ana Rojas"
@@ -309,8 +309,8 @@
 		>
 			<div class="docs-bar docs-bar-phone">
 				<UICard
-					class="card-rows"
 					divide
+					flush
 					scroll
 					style="height: 36rem"
 				>
@@ -355,7 +355,7 @@
 										each:of="EXAMPLES"
 										each:as="example"
 										each:key="example"
-										class="button-option"
+										class="ui-button-option"
 										on:click="() => ask(example)"
 									>
 										{example}
@@ -392,7 +392,7 @@
 				</UIButton>
 			</div>
 			<UIDrawer
-				class="card-rows"
+				flush
 				id="chat-drawer"
 				title="Ana Rojas"
 			>
@@ -452,8 +452,8 @@
 			</div>
 			<div class="docs-columns">
 				<UICard
-					class="card-rows"
 					divide
+					flush
 					scroll
 					style="height: 24rem"
 					bind:headingLevel="3"
@@ -481,8 +481,8 @@
 					</UIMessageList>
 				</UICard>
 				<UICard
-					class="card-rows"
 					divide
+					flush
 					scroll
 					style="height: 24rem"
 					bind:headingLevel="3"
@@ -503,8 +503,8 @@
 					</UIMessageList>
 				</UICard>
 				<UICard
-					class="card-rows"
 					divide
+					flush
 					scroll
 					style="height: 24rem"
 					bind:headingLevel="3"
@@ -538,8 +538,8 @@
 					each:as="surface"
 					each:key="surface.variant"
 					border="all"
-					class="card-rows"
 					divide
+					flush
 					scroll
 					style="height: 22rem"
 					bind:headingLevel="3"

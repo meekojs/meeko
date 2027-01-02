@@ -11,13 +11,14 @@ import type { ProjectAliases } from './framework/aliases'
 
 import { generateComponentRegistry } from './autoimports/components'
 import { type AutoImport, autoImportDirectories, discoverAutoImports, discoverComponents } from './autoimports/registry'
-import { autoImportComponentSpecifier, autoImportedValues, checkComponentBoundary, transformAutoImports } from './autoimports/transform'
+import { checkComponentBoundary, registryCompileOptions, transformAutoImports } from './autoimports/transform'
 import { transformTypeScriptAutoImports, typeScriptAutoImportMap } from './autoimports/typescript'
 import { compile } from './compiler'
 import { aliasImporterScope, aliasScopeProblem, matchPathAlias } from './compiler/aliases'
 import { serverScriptModule } from './compiler/codegen/server-script'
 import { moduleSpecifiers } from './compiler/import-graph'
 import { sourceMapForCompiled } from './compiler/sourcemap'
+import { lazyRegistries } from './compiler/transforms/lazy-components'
 import { assertRouteBlockPlacement, isPageFile, routeBlockFile, routeBlockId, routeBlockSource, withoutRouteBlock } from './compiler/transforms/route-block'
 import { resolveProjectAliases, resolveProjectAliasesSync } from './framework/aliases'
 import { clientMiddlewareSource, clientPluginsSource, clientRoutesSource, clientSidecarsSource, frameworkClientEntry, portableErrorPage, readBuildAppData, serverAppSource } from './framework/app-manifest'
@@ -157,7 +158,7 @@ function autoimportedSpecifiers(prefix: string): Map<string, string[]> {
  * ```
  * @see https://meekojs.com/docs/api#herramientas
  */
-export function meeko(options: { /** @internal La CLI ya generó las declaraciones de los componentes de la aplicación. */ readonly appTypesPrepared?: boolean } = {}): Plugin {
+export function meeko(options: { /** @internal La CLI ya generó las declaraciones de los componentes de la aplicación. */ readonly appTypesPrepared?: boolean; /** @internal Recibe las rutas de los componentes de cada `defineLazyComponents`. */ readonly lazyComponents?: Set<string> } = {}): Plugin {
 	let appTypesPrepared = options.appTypesPrepared ?? false
 	let isDev = false
 	let ssrBuild = false
@@ -408,8 +409,8 @@ export function meeko(options: { /** @internal La CLI ya generó las declaracion
 		watchChange() {
 			resetAutoImportRegistry()
 		},
-		async transform(source, id, options) {
-			const serverTransform = Boolean(options?.ssr || ssrBuild)
+		async transform(source, id, transformOptions) {
+			const serverTransform = Boolean(transformOptions?.ssr || ssrBuild)
 			const normalizedId = normalizePath(resolve(id))
 			const normalizedRoot = normalizePath(root)
 			const clientModule = !serverTransform && normalizedId.startsWith(`${normalizedRoot}/`)
@@ -449,6 +450,25 @@ export function meeko(options: { /** @internal La CLI ya generó las declaracion
 					}
 				}
 			}
+			/**
+			 * What goes after a module that declares `defineLazyComponents`: the project path of the file of
+			 * each key, which the document names and preloads. The build collects them for its manifest.
+			 */
+			const lazyIdentities = async (code: string): Promise<string> => {
+				let calls = ''
+				for (const { name, specifiers } of lazyRegistries(code, normalizedId)) {
+					const ids: Record<string, string> = {}
+					for (const [key, specifier] of Object.entries(specifiers)) {
+						// With this plugin's path aliases, as the boundary above.
+						const resolved = await this.resolve(specifier, id, { skipSelf: false })
+						if (!resolved) throw new Error(`${normalizedId}: defineLazyComponents no encuentra ${specifier}`)
+						ids[key] = `/${normalizePath(relative(root, resolved.id.replace(/\?.*$/, '')))}`
+						options.lazyComponents?.add(ids[key])
+					}
+					calls += `\n__meekoIdentifyLazyComponents(${name}, ${JSON.stringify(ids)});`
+				}
+				return calls && `\nimport { identifyLazyComponents as __meekoIdentifyLazyComponents } from "@meekojs/meeko/internal";${calls}`
+			}
 			if (!id.endsWith('.meeko')) {
 				if (/\.[cm]?[jt]sx?$/.test(id) && clientModule) await checkBoundary(source)
 				const routeBlock = routeBlockFile(id) !== undefined
@@ -478,8 +498,12 @@ export function meeko(options: { /** @internal La CLI ya generó las declaracion
 					if (transformed) {
 						await checkBoundary(transformed, source)
 						if (routeBlock) return transformWithOxc(transformed, `${routeBlockFile(id)!}.ts`, { lang: 'ts' }, typeScriptAutoImportMap(source, transformed, id))
-						return { code: transformed, map: typeScriptAutoImportMap(source, transformed, id) }
+						return { code: transformed + (await lazyIdentities(transformed)), map: typeScriptAutoImportMap(source, transformed, id) }
 					}
+				}
+				if (!routeBlock && /\.[cm]?[jt]sx?$/.test(id) && !normalizedId.startsWith(runtimeDirectory)) {
+					const identities = await lazyIdentities(source)
+					if (identities) return { code: source + identities, map: typeScriptAutoImportMap(source, source, id) }
 				}
 				if (routeBlock) return transformWithOxc(source, `${routeBlockFile(id)!}.ts`, { lang: 'ts' })
 				return null
@@ -499,7 +523,7 @@ export function meeko(options: { /** @internal La CLI ya generó las declaracion
 			// asset that Vite bundles styles the page: it keeps the compiler's string, without a second
 			// PostCSS pass per component nor the processed copy as dead weight in the page chunks.
 			const styleModule = serverTransform || isDev ? (css: string): string => `${filename}?meeko-style=${styleHashOf(css)}&inline&lang.css` : undefined
-			const result = compile(source, filename, { root, hot: isDev, projectComponents: autoImportedValues(registry), componentSpecifier: autoImportComponentSpecifier(registry, filename), ...(styleModule ? { styleModule } : {}), ...(scopeAttribute ? { scopeAttribute } : {}) })
+			const result = compile(source, filename, { root, hot: isDev, ...registryCompileOptions(registry, filename), ...(styleModule ? { styleModule } : {}), ...(scopeAttribute ? { scopeAttribute } : {}) })
 			// A component outside server/ may run in the browser: the browser graph stops at MEEK108. The SSR
 			// graph does not, so a component that only server code imports (an email template in
 			// app/emails/ rendered by an API route) keeps compiling there, as in 1.2.
@@ -524,7 +548,7 @@ export function meeko(options: { /** @internal La CLI ya generó las declaracion
 				generatedStart: mapping.generatedStart + shifted,
 				generatedEnd: mapping.generatedEnd + shifted,
 			}))
-			const generated = `${code}${cssImport}${styleRegistration}${hotCode}`
+			const generated = `${code}${cssImport}${styleRegistration}${await lazyIdentities(code)}${hotCode}`
 			// The map embeds its source text; leave the server-only route options out of it.
 			return transformWithOxc(generated, `${filename}.ts`, { lang: 'ts' }, sourceMapForCompiled(generated, withoutRouteBlock(source, filename), filename, mappings))
 		},

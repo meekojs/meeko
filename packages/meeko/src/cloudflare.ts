@@ -5,6 +5,7 @@ import type { AssetManifest, AssetReader } from './server/runtime/assets'
 import type { PageHeaders } from './server/runtime/csp'
 import type { PrerenderedPage, PrerenderSource } from './server/runtime/framework-render'
 import type { ServerPlatform } from './server/runtime/platform'
+import type { AdapterOrigins } from './server/runtime/public-origins'
 import type { SqlRateLimitRow, SqlSessionDriver, SqlSessionRow } from './server/runtime/session-stores'
 import type { OpenedSocketSession, SocketUpgradeClose, SocketUpgradeHandler } from './server/runtime/upgrade'
 import type { SocketMessage, SocketPeer, SocketPubSub, Unsubscribe } from './server/socket/runtime'
@@ -17,6 +18,7 @@ import { parseDuration, setSocketAddress } from './server/runtime/env'
 import { fetchApp, positiveInteger, publicOriginOf, rebaseRequest } from './server/runtime/fetch-host'
 import { createDetachedPlatform } from './server/runtime/platform'
 import { watchIsolateErrors } from './server/runtime/process-errors'
+import { adapterOrigins, requestPublicOrigin } from './server/runtime/public-origins'
 import { createSocketUpgradeHandler, openSocketSession, socketPathnamePrefix } from './server/runtime/upgrade'
 import { runDueTasks } from './server/tasks/scheduler'
 
@@ -412,13 +414,24 @@ export interface CloudflareWorker<Env> {
  */
 export function createWorker<Env = Record<string, unknown>>(app: CloudflareApp<Env>, options: CloudflareWorkerOptions = {}): CloudflareWorker<Env> {
 	const binding = options.socketBinding ?? 'MEEKO_SOCKET'
-	const configuredOrigin = options.publicOrigin ? publicOriginOf(options.publicOrigin) : undefined
+	// An invalid one fails when the Worker loads, before its first request creates the application.
+	if (options.publicOrigin) publicOriginOf(options.publicOrigin)
+	const resolvedOrigins = new WeakMap<ServerApp, AdapterOrigins>()
+	const originsOf = (instance: ServerApp): AdapterOrigins => {
+		let resolved = resolvedOrigins.get(instance)
+		if (!resolved) resolvedOrigins.set(instance, (resolved = adapterOrigins(instance, options.publicOrigin)))
+		return resolved
+	}
 	// Only a configured origin is cached: one derived from each request's URL
 	// could grow the cache without bound under a wildcard route.
 	const handshakes = new WeakMap<ServerApp, SocketUpgradeHandler>()
-	const handshakeFor = (instance: ServerApp, origin: string | undefined, request: Request, report: (error: unknown) => void): SocketUpgradeHandler => {
+	const handshakeFor = (instance: ServerApp, { origin, origins }: AdapterOrigins, request: Request, platform: ServerPlatform<Env>, report: (error: unknown) => void): SocketUpgradeHandler | undefined => {
 		const socket = instance.socket!
 		const create = (publicOrigin: string) => createSocketUpgradeHandler({ hub: socket.hub, publicOrigin, pathnamePrefix: socket.pathnamePrefix, onError: report })
+		if (origins) {
+			const declared = requestPublicOrigin(origins, request, platform)
+			return declared === undefined ? undefined : create(declared)
+		}
 		// Workers receive the routed public URL, so it names the origin when none is configured.
 		if (origin === undefined) return create(new URL(request.url).origin)
 		let handshake = handshakes.get(instance)
@@ -441,8 +454,10 @@ export function createWorker<Env = Record<string, unknown>>(app: CloudflareApp<E
 	const worker: CloudflareWorker<Env> = {
 		async fetch(request, env, ctx) {
 			let instance: ServerApp
+			let publicOrigins: AdapterOrigins
 			try {
 				instance = await resolveApp(app, env)
+				publicOrigins = originsOf(instance)
 			} catch (error) {
 				return errorResponse(error, startup(error))
 			}
@@ -452,10 +467,11 @@ export function createWorker<Env = Record<string, unknown>>(app: CloudflareApp<E
 			const platform: ServerPlatform<Env> = { name: 'cloudflare', env, waitUntil: (promise) => ctx.waitUntil(promise) }
 			// Cloudflare's edge sets CF-Connecting-IP and replaces any value the client sends.
 			setSocketAddress(request, request.headers.get('cf-connecting-ip') ?? undefined)
-			const origin = configuredOrigin ?? instance.publicOrigin
 			if (instance.socket && request.headers.has('upgrade')) {
 				try {
-					const decision = await handshakeFor(instance, origin, request, (error) => report(error, crypto.randomUUID()))(request)
+					const handshake = handshakeFor(instance, publicOrigins, request, platform, (error) => report(error, crypto.randomUUID()))
+					if (!handshake) return new Response(null, { status: 421 })
+					const decision = await handshake(request)
 					if (decision.action === 'reject') return (decision.close && deniedUpgrade(decision.close)) || new Response(null, { status: decision.status })
 					if (decision.action === 'upgrade') {
 						const rooms = (env as Record<string, unknown> | undefined)?.[binding] as DurableObjectNamespaceLike | undefined
@@ -468,7 +484,7 @@ export function createWorker<Env = Record<string, unknown>>(app: CloudflareApp<E
 					return new Response(null, { status: 500 })
 				}
 			}
-			return fetchApp(instance, rebaseRequest(request, origin), platform, report)
+			return fetchApp(instance, rebaseRequest(request, publicOrigins.origin), platform, report)
 		},
 	}
 	if (!tasks) return worker

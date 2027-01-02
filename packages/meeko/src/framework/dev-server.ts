@@ -1,4 +1,4 @@
-import type { Server } from 'node:http'
+import type { IncomingMessage, Server } from 'node:http'
 import type { ViteDevServer } from 'vite'
 
 import { randomUUID } from 'node:crypto'
@@ -9,17 +9,20 @@ import { extname, join, resolve } from 'node:path'
 
 import type { ServerApp, ServerAppOptions } from '../server/runtime/app'
 import type { DevAllowedHosts } from '../server/runtime/dev-hosts'
+import type { ServerPlatform } from '../server/runtime/platform'
 import type { DevServerLogs } from './dev-server-logs'
 import type { EditorBridge } from './editor-bridge'
 
 import { escapeHtml } from '../core/server'
 import { attachNodeWebSocketServer, toNodeListener } from '../node'
 import { reportServerError } from '../server/errors'
-import { allowedHostsEnv, blockedDevHostMessage, isDevHostAllowed, mergeDevAllowedHosts, parseAllowedHostsEnv, restrictedHostName, viteAllowedHosts } from '../server/runtime/dev-hosts'
+import { allowedHostsEnv, blockedDevHostMessage, isDevHostAllowed, localhostSubdomainOrigin, mergeDevAllowedHosts, parseAllowedHostsEnv, restrictedHostName, viteAllowedHosts } from '../server/runtime/dev-hosts'
 import { meekoEnv } from '../server/runtime/env'
 import { visibleHost } from '../server/runtime/fetch-host'
 import { listeningMessage } from '../server/runtime/listen-address'
+import { nodePublicOrigin, receivedOrigin } from '../server/runtime/node-upgrade'
 import { handleProcessErrors, processErrorObserver } from '../server/runtime/process-errors'
+import { adapterOrigins, configuredPublicOrigins } from '../server/runtime/public-origins'
 import { discoverAppPlugins, findRuntimeFile, frameworkServerEntry } from './app-manifest'
 import { classProvidersManifestFile, writeClassProvidersManifest } from './class-providers'
 import { configuredClassProviders, configuredListen, discoverConfiguredRouteMiddleware, discoverConfiguredRoutes, loadConfiguredModules, resolveConfigSources } from './config'
@@ -71,9 +74,10 @@ export function developmentServerPorts(server: Server): { readonly port: number;
 
 /**
  * `server.allowedHosts` of Vite in `meeko dev`: those of `dev.allowedHosts`, the listening host
- * and the host of `MEEKO_PUBLIC_ORIGIN`, as Vite adds `server.host` and `server.origin`.
+ * and those of `MEEKO_PUBLIC_ORIGIN` and `MEEKO_PUBLIC_ORIGINS`, as Vite adds `server.host` and
+ * `server.origin`. Vite has no one-level wildcard; the application refuses what is deeper.
  */
-export function devViteAllowedHosts(allowedHosts: DevAllowedHosts, host: string, publicOrigin: string | undefined): true | string[] {
+export function devViteAllowedHosts(allowedHosts: DevAllowedHosts, host: string, publicOrigin: string | undefined, env: unknown = undefined): true | string[] {
 	const patterns = viteAllowedHosts(allowedHosts)
 	if (patterns === true) return true
 	const extra = [host]
@@ -83,6 +87,13 @@ export function devViteAllowedHosts(allowedHosts: DevAllowedHosts, host: string,
 		} catch {
 			/* createServerApp reports an invalid public origin */
 		}
+	}
+	try {
+		const origins = configuredPublicOrigins(env, undefined)
+		for (const origin of origins?.exact ?? []) extra.push(new URL(origin).hostname)
+		for (const origin of origins?.wildcards ?? []) extra.push(`.${new URL(origin).hostname}`)
+	} catch {
+		/* createServerApp reports an invalid list */
 	}
 	return [...new Set([...patterns, ...extra.map((name) => name.toLowerCase())])]
 }
@@ -276,7 +287,7 @@ export async function startDevelopment(root: string, options: { readonly appType
 						hmr: hmrOrigin && hmr ? { ...hmrOrigin, server: hmr.server } : { protocol: 'ws', host: devHmrHost, port: hmrPort },
 						// Like Vite's own `server.host` and `server.origin`, the listening host and the public
 						// origin are allowed too. Meeko checks the result first, with its own message (below).
-						allowedHosts: devViteAllowedHosts(allowedHosts, host, publicOrigin),
+						allowedHosts: devViteAllowedHosts(allowedHosts, host, publicOrigin, process.env),
 						// Module files may live outside the workspace (a linked package); the browser loads their runtime files.
 						...(modules.ownedDirectories.length ? { fs: { allow: [searchForWorkspaceRoot(root), ...modules.ownedDirectories] } } : {}),
 					},
@@ -295,6 +306,13 @@ export async function startDevelopment(root: string, options: { readonly appType
 				.join('')
 		}
 		const devServer = vite
+		const platform: ServerPlatform<NodeJS.ProcessEnv> = {
+			name: 'node',
+			env: process.env,
+			waitUntil(promise) {
+				void Promise.resolve(promise).catch((error: unknown) => reportError(error, randomUUID()))
+			},
+		}
 		const createDevApp = async (): Promise<ServerApp> => {
 			await modules.callHook('routes:resolved', { routes: await discoverConfiguredRoutes(root) })
 			const runtimeFile = findRuntimeFile(root)
@@ -319,13 +337,7 @@ export async function startDevelopment(root: string, options: { readonly appType
 			return entry.createApp({
 				production: false,
 				root,
-				platform: {
-					name: 'node',
-					env: process.env,
-					waitUntil(promise) {
-						void Promise.resolve(promise).catch((error: unknown) => reportError(error, randomUUID()))
-					},
-				},
+				platform,
 				...(publicOrigin ? { publicOrigin } : {}),
 				devAllowedHosts: allowedHosts,
 				document: {
@@ -335,7 +347,12 @@ export async function startDevelopment(root: string, options: { readonly appType
 			})
 		}
 		app = await createDevApp()
-		const origin = app.publicOrigin
+		const origin = app.publicOrigins ? undefined : app.publicOrigin
+		// With several, the list of the running application, which a rebuild can change.
+		const originOfRequest = (incoming: IncomingMessage): string | undefined => {
+			const { origins, origin: single } = adapterOrigins(app!, undefined)
+			return origins ? nodePublicOrigin(origins, platform)(incoming) : (single ?? receivedOrigin(incoming, 'localhost'))
+		}
 		// Requests wait for a pending rebuild (`reloader`, below), so they never meet the old routes or a
 		// closed module runner, and a restart waits for the requests in flight.
 		let droppedCookieWarned = false
@@ -349,7 +366,7 @@ export async function startDevelopment(root: string, options: { readonly appType
 			return response
 		}
 		const blockedHosts = new Set<string>()
-		const listener = toNodeListener((request) => (serverLogs ? serverLogs.handle(request, () => serve(request)) : serve(request)), { onError: reportError, ...(origin ? { publicOrigin: origin } : {}) })
+		const listener = toNodeListener((request) => (serverLogs ? serverLogs.handle(request, () => serve(request)) : serve(request)), { onError: reportError, ...(app.publicOrigins ? { publicOrigin: originOfRequest } : origin ? { publicOrigin: origin } : {}) })
 		const httpServer = createServer((request, response) => {
 			if (bridge?.handle(request, response)) return
 			// The same check as Vite's `server.allowedHosts` (the resolved one, with what modules add),
@@ -392,19 +409,22 @@ export async function startDevelopment(root: string, options: { readonly appType
 			devServer.middlewares(request, response, () => listener(request, response))
 		})
 		// The Socket handshake keeps the listening address as its identity; upgrade.ts accepts the
-		// other loopback names, so a page opened at the printed localhost connects too.
+		// other loopback names, so a page opened at the printed localhost connects too. One opened at a
+		// subdomain of localhost has its own origin, as in its mutations.
 		const listeningOrigin = `http://${visibleHost(host)}:${port}`
-		const attachSocket = (running: ServerApp): ReturnType<typeof attachNodeWebSocketServer> | undefined =>
-			running.socket
+		const attachSocket = (running: ServerApp): ReturnType<typeof attachNodeWebSocketServer> | undefined => {
+			const { origins } = adapterOrigins(running, undefined)
+			return running.socket
 				? attachNodeWebSocketServer({
 						server: httpServer,
 						hub: running.socket.hub,
-						publicOrigin: origin ?? listeningOrigin,
+						publicOrigin: origins ? nodePublicOrigin(origins, platform) : (origin ?? ((incoming) => localhostSubdomainOrigin(incoming.headers.host) ?? listeningOrigin)),
 						pathnamePrefix: running.socket.pathnamePrefix,
 						...(running.socket.maxMessageBytes === undefined ? {} : { maxMessageBytes: running.socket.maxMessageBytes }),
 						onError: (error) => reportError(error, randomUUID()),
 					})
 				: undefined
+		}
 		socketServer = attachSocket(app)
 		// The app is built again from fresh discovery, on the module runner Vite has now, when
 		// - a page, layout, middleware or server module is added or removed: that changes the

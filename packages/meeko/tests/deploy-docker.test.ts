@@ -1,12 +1,15 @@
 import assert from 'node:assert/strict'
-import { spawnSync } from 'node:child_process'
+import { execFile, spawnSync } from 'node:child_process'
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import test, { type TestContext } from 'node:test'
 
+import { createServerApp, defineServerMiddleware } from '../dist/framework-server.js'
 import { dockerBunVersion, writeDockerDeployment } from '../dist/framework/deploy-docker.js'
 import { initFrameworkProject } from '../dist/framework/init.js'
+import { serveNode } from '../dist/node.js'
+import { nodeCommand } from './helpers/node-command.ts'
 
 const cli = resolve('dist/cli.js')
 
@@ -100,6 +103,46 @@ test('a Bun project installs in the image and in CI exactly what bun.lock says, 
 		const workflow = await readFile(join(root, '.github/workflows/ci.yml'), 'utf8')
 		for (const pattern of [setup, /run: bun install --frozen-lockfile\n/, /run: bunx meeko doctor --security\n/]) assert.match(workflow, pattern, name)
 		assert.doesNotMatch(workflow, /cache:|npm/, name)
+	}
+})
+
+test('the HEALTHCHECK of the image runs /healthz on a declared host and asks for a 200 (#1328)', async (t) => {
+	const root = await project(t, { 'package.json': manifest(), 'package-lock.json': '{}', 'server/runtime.ts': '' })
+	await writeDockerDeployment(root)
+	const [, flag, script] = JSON.parse(/HEALTHCHECK[^]*?CMD (\[.*\])$/m.exec(await readFile(join(root, 'Dockerfile'), 'utf8'))![1]!) as [string, string, string]
+	const list = 'https://*.ejemplo.app, https://ejemplo.app'
+	const cases: readonly { readonly env: Record<string, string>; readonly health?: number; readonly healthy: boolean }[] = [
+		{ env: {}, healthy: true },
+		{ env: {}, health: 503, healthy: false },
+		{ env: { MEEKO_PUBLIC_ORIGIN: 'https://ejemplo.app' }, healthy: true },
+		{ env: { MEEKO_PUBLIC_ORIGINS: list }, healthy: true },
+		// The server takes a blank variable as missing.
+		{ env: { MEEKO_PUBLIC_ORIGIN: '  ' }, healthy: true },
+		{ env: { MEEKO_PUBLIC_ORIGIN: '  ', MEEKO_PUBLIC_ORIGINS: ` ${list} ` }, healthy: true },
+		{ env: { MEEKO_PUBLIC_ORIGINS: '  ' }, healthy: true },
+		{ env: { MEEKO_PUBLIC_ORIGINS: list }, health: 503, healthy: false },
+		{ env: { MEEKO_PUBLIC_ORIGINS: list, MEEKO_PUBLIC_ORIGIN: 'https://ejemplo.app' }, healthy: true },
+		{ env: { MEEKO_PUBLIC_ORIGINS: 'http://ejemplo.app:8080', MEEKO_TRUST_PROXY: '1' }, healthy: true },
+	]
+	for (const { env, health = 200, healthy } of cases) {
+		const platform = { name: 'node' as const, env: { MEEKO_TASKS: '0', ...env }, waitUntil() {} }
+		const app = await createServerApp({
+			manifest: { version: 1, routes: [], server: { api: [], rpc: [], socket: [], tasks: [] }, routeMiddleware: [], serverMiddleware: ['/healthz'], client: { entry: '/assets/entry.js', css: [], preload: [] } },
+			production: false,
+			load: async () => ({ default: defineServerMiddleware((request, next) => (new URL(request.url).pathname === '/healthz' ? new Response('', { status: health }) : next(request))) }),
+			platform,
+		})
+		const server = await serveNode(app, { port: 0, platform })
+		try {
+			for (const command of new Set([nodeCommand, process.execPath])) {
+				const code = await new Promise((done) => {
+					const child = execFile(command, [flag, script], { env: { ...process.env, ...env, MEEKO_PORT: new URL(server.url).port }, timeout: 30_000 }, () => done(child.exitCode))
+				})
+				assert.equal(code, healthy ? 0 : 1, `${command} ${JSON.stringify({ env, health })}`)
+			}
+		} finally {
+			await server.close()
+		}
 	}
 })
 

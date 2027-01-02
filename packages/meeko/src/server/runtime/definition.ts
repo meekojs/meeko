@@ -305,6 +305,30 @@ export interface ServerRuntime<Services = unknown, Env = unknown, User extends A
 	 */
 	readonly publicOrigin?: string
 	/**
+	 * Orígenes públicos de una aplicación que se sirve en varios a la vez, como un subdominio por
+	 * cliente. `https://*.ejemplo.app` admite cualquier subdominio de un nivel, sin el dominio, que se
+	 * declara aparte; uno en punycode (`xn--…`) se declara completo. `MEEKO_PUBLIC_ORIGINS`, con los
+	 * mismos valores separados por comas, la sustituye.
+	 *
+	 * Una petición a otro host, puerto o esquema responde `421 UNKNOWN_HOST` antes de los middleware,
+	 * los archivos y las rutas. En las demás, `context.url.origin` es el del host de la petición, y las
+	 * comprobaciones de `Origin` sólo aceptan ese: un subdominio no puede escribir en otro. El host es
+	 * el de `Host`; si la lista no incluye su nombre, con cualquier puerto, y `MEEKO_TRUST_PROXY` es un número o `true`, el de
+	 * `X-Forwarded-Host`. Con cualquier `MEEKO_TRUST_PROXY`, el esquema es el de `X-Forwarded-Proto`.
+	 * El proxy debe fijar esas cabeceras o quitarlas.
+	 *
+	 * Con ella, `publicOrigin` (o `MEEKO_PUBLIC_ORIGIN`) es sólo el origen principal, para lo que no
+	 * nace de una petición, como las tareas, y debe estar en la lista.
+	 *
+	 * @since 2.19.0
+	 * @example
+	 * ```ts
+	 * // server/runtime.ts
+	 * export default defineServerRuntime(() => ({ publicOrigins: ["https://ejemplo.app", "https://*.ejemplo.app"] }));
+	 * ```
+	 */
+	readonly publicOrigins?: readonly string[]
+	/**
 	 * Recibe los fallos internos con su ID de petición; nunca se envían a los clientes. Desde `1.3`,
 	 * también los fallos del proceso (promesas rechazadas sin manejar y excepciones no capturadas),
 	 * con un tercer argumento que los identifica.

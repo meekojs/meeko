@@ -212,7 +212,12 @@ export class LoginGuard {
 	private readonly counter: LoginGuardCounter
 	private readonly limit: number
 	private readonly failureLimit: number
-	private readonly maxAttempts: number | undefined
+	/**
+	 * Intentos por identificador desde cualquier IP, o `undefined` si no hay ese límite. `createAccounts`
+	 * lo exige en la guarda del segundo factor.
+	 * @since 2.19.0
+	 */
+	readonly maxAttempts: number | undefined
 	private readonly windowMs: number
 	private readonly minimumFailureMs: number
 	private readonly maxDelayMs: number

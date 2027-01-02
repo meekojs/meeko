@@ -57,7 +57,7 @@ export function claimDocumentLoad(browser: Window, url: string): boolean {
 }
 
 /** How long a document load may take to replace the page before it is given up. */
-const LOAD_GRACE_MS = 10_000
+export const LOAD_GRACE_MS = 10_000
 
 /** What shows that someone uses the page while the document that would replace it is on its way. */
 const USES = ['pointerdown', 'keydown', 'input'] as const
@@ -189,25 +189,37 @@ export function createPageLoader<M>(load: (file: string) => Promise<M>, styleshe
  */
 export const chunkRecoveryKey = /*#__PURE__*/ createContext<(error: unknown) => boolean>('Meeko chunk recovery')
 
-/** The recovery of each application mounted in this document, for a load that no component owns. */
-const moduleRecoveries = new Set<(error: unknown) => boolean>()
+/**
+ * Handles the failed `import()` of a component that no region owns: when the document loads again,
+ * what settles if the new one does not come and this one stays; `undefined` when it does not load.
+ */
+type ModuleRecovery = (error: unknown) => Promise<void> | undefined
+
+/** The recovery of each application mounted in this document. */
+const moduleRecoveries = new Set<ModuleRecovery>()
 
 /** Registers the recovery of a mounted application, and returns what removes it. */
-export function onFailedModuleLoad(recover: (error: unknown) => boolean): () => void {
+export function onFailedModuleLoad(recover: ModuleRecovery): () => void {
 	moduleRecoveries.add(recover)
 	return () => void moduleRecoveries.delete(recover)
 }
 
 /**
- * The `import()` of `resolveComponent`. When its file is gone and the document can load again without
- * losing anything, it never settles: the new document replaces this one, so there is no failure to show
- * or report. Otherwise it rejects with the error of the `import()`.
+ * The `import()` of `resolveComponent` and `defineLazyComponents`. When its file is gone and the document
+ * can load again without losing anything, it waits: the new document replaces this one, so there is no
+ * failure to show or report. If that document does not come, and when it cannot load, it rejects with the
+ * error of the `import()`.
  */
 export async function loadComponentModule<M>(load: () => Promise<M>): Promise<M> {
 	try {
 		return await load()
 	} catch (error) {
-		for (const recover of moduleRecoveries) if (recover(error)) return new Promise<never>(() => {})
+		for (const recover of moduleRecoveries) {
+			const kept = recover(error)
+			if (!kept) continue
+			await kept
+			break
+		}
 		throw error
 	}
 }

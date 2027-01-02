@@ -124,17 +124,21 @@ function attributeInTag(source: string, offset: number, name: string): [number, 
 	return undefined
 }
 
+/** The errors of {@link assertRouteBlockPlacement} itself. */
+const placementCodes: ReadonlySet<string> = new Set(['MEEK044', 'MEEK100', 'MEEK144', 'MEEK163'])
+
 /**
  * MEEK044: `<script server>` fuera de una página de `app/pages` de alguna raíz configurada.
  * MEEK100: `generic` en una página, un layout, `app.meeko` o una página de error.
  * MEEK144: `defineLayout` fuera de un layout con nombre de `app/layouts` distinto de `default`.
+ * MEEK163: `keep-mounted` donde `generic` tampoco se admite.
  */
 function placementDiagnostic(project: MeekoProject, source: string, filename: string): CompileDiagnostic | undefined {
 	try {
 		assertRouteBlockPlacement(source, filename, project.sourceRoots())
 	} catch (error) {
 		// Other structural errors come from `meeko check` itself.
-		if (error instanceof MeekoCompileError) return error.diagnostic.code === 'MEEK044' || error.diagnostic.code === 'MEEK100' || error.diagnostic.code === 'MEEK144' ? error.diagnostic : undefined
+		if (error instanceof MeekoCompileError) return placementCodes.has(error.diagnostic.code) ? error.diagnostic : undefined
 		throw error
 	}
 	return undefined

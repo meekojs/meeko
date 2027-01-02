@@ -9,6 +9,7 @@ import type { MeekoAdapterName, MeekoConfig } from '../modules/define-meeko-conf
 import type { BuildAppData } from './app-manifest'
 import type { PrerenderIndex } from './prerender'
 
+import { realProjectRoot } from '../compiler/project-root'
 import { envString } from '../server/runtime/env'
 import { documentModules } from '../server/runtime/module-preload'
 import { documentHeadInput } from '../shared/head'
@@ -171,7 +172,7 @@ export function warnMissingSessionStore(root: string, adapter: MeekoAdapterName,
  * @see https://meekojs.com/docs/framework#build-despliegue-y-verificación
  */
 export async function buildProject(projectRoot: string, options: BuildProjectOptions = {}): Promise<BuildProjectResult> {
-	const root = resolve(projectRoot)
+	const root = realProjectRoot(projectRoot)
 	const { config, modules } = await loadConfiguredModules(root)
 	const adapter = assertBuildAdapter(options.adapter ?? config.server?.adapter ?? 'node')
 	warnIgnoredWorkers(config, adapter)
@@ -179,6 +180,8 @@ export async function buildProject(projectRoot: string, options: BuildProjectOpt
 	assertNoLegacySessionFile(root)
 	const outputDirectory = adapterOutput(adapter)
 	const output = resolve(root, outputDirectory)
+	// The caller gets the folder under the path it asked for.
+	const result: BuildProjectResult = { adapter, output: resolve(projectRoot, outputDirectory) }
 	// Absolute URLs need the public origin; without it the build fails before building anything.
 	// Only what writes one resolves it: an origin nothing uses is never read nor validated.
 	const siteFiles = siteFilesOptions(config)
@@ -216,11 +219,12 @@ export async function buildProject(projectRoot: string, options: BuildProjectOpt
 		moduleDirectories: modules.componentsDirs.map(({ dir }) => dir),
 	})
 	const importedStyles = new Set<string>()
+	const lazyComponents = new Set<string>()
 	await build({
 		root,
 		configFile: false,
 		css: clientCssOptions(),
-		plugins: [componentsInUse, importedStylesheets(importedStyles), meeko()],
+		plugins: [componentsInUse, importedStylesheets(importedStyles), meeko({ lazyComponents })],
 		logLevel: 'warn',
 		build: {
 			outDir: clientOutput,
@@ -249,8 +253,9 @@ export async function buildProject(projectRoot: string, options: BuildProjectOpt
 	}
 	const listen = configuredListen(config)
 	const viteManifest = await readViteManifest(root)
-	// The modules each document hydrates with: their static imports are preloaded by route, and their stylesheets linked.
-	const hydrated = documentModules(portableRoutes(root, await discoverConfiguredRoutes(root), { sidecars: 'client' }), await portableErrorPage(root))
+	// The modules each document hydrates with: their static imports are preloaded by route, and their stylesheets
+	// linked. Those of defineLazyComponents, only in the documents that render them.
+	const hydrated = [...documentModules(portableRoutes(root, await discoverConfiguredRoutes(root), { sidecars: 'client' }), await portableErrorPage(root)), ...lazyComponents]
 	// One id for the whole build, also when the Node server is built twice (with a sitemap).
 	const buildId = randomUUID()
 	// The first server bundle gives the one of its code, before it renders any page; every later one carries it.
@@ -334,7 +339,7 @@ export async function buildProject(projectRoot: string, options: BuildProjectOpt
 			errorPage: (await discoverErrorPage(root)) !== undefined,
 		})
 		await modules.callHook('build:done', { adapter, output })
-		return { adapter, output }
+		return result
 	}
 	if (adapter === 'bun' || adapter === 'deno') {
 		const target = bundledAdapters[adapter]
@@ -401,5 +406,5 @@ export async function buildProject(projectRoot: string, options: BuildProjectOpt
 	await rm(join(output, ...prerenderOutput.split('/')), { recursive: true, force: true })
 	await cp(resolve(root, prerenderStaging), join(output, ...prerenderOutput.split('/')), { recursive: true })
 	await modules.callHook('build:done', { adapter, output })
-	return { adapter, output }
+	return result
 }

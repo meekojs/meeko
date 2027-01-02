@@ -10,6 +10,7 @@ function fakeBrowser(start: string, storage = new Map<string, string>()) {
 	const stack: Array<{ url: string; state: unknown }> = [{ url: start, state: null }]
 	let index = 0
 	let frames: Array<(time: number) => void> = []
+	let timers: Array<() => void> = []
 	const listeners = new Map<string, Set<(event: Event) => void>>()
 	const scrolls: number[] = []
 	const page = { height: 100_000, viewport: 1000 }
@@ -56,6 +57,10 @@ function fakeBrowser(start: string, storage = new Map<string, string>()) {
 		cancelAnimationFrame() {
 			frames = []
 		},
+		setTimeout(callback: () => void) {
+			timers.push(callback)
+			return timers.length
+		},
 		addEventListener(name: string, listener: (event: Event) => void) {
 			if (!listeners.has(name)) listeners.set(name, new Set())
 			listeners.get(name)!.add(listener)
@@ -75,6 +80,8 @@ function fakeBrowser(start: string, storage = new Map<string, string>()) {
 		dispatch,
 		/** Moves through the history like the browser, which fires `popstate` and, with `manual`, does not scroll. */
 		traverse(delta: number) {
+			// There is nothing before the first entry or after the last one: the browser stays.
+			if (!stack[index + delta]) return
 			index += delta
 			dispatch('popstate')
 		},
@@ -86,12 +93,19 @@ function fakeBrowser(start: string, storage = new Map<string, string>()) {
 		get pendingFrames() {
 			return frames.length
 		},
+		/** Lets the time of every pending timer pass. */
+		elapseTimers() {
+			const queued = timers
+			timers = []
+			for (const timer of queued) timer()
+		},
 		/** The reader scrolls: the position changes and the event comes at the next frame. */
 		userScroll(top: number) {
 			browser.scrollY = top
 			dispatch('scroll')
 		},
 		state: () => stack[index]!.state as Record<string, unknown> | null,
+		paths: () => stack.map((entry) => new URL(entry.url).pathname),
 	}
 }
 
@@ -444,6 +458,191 @@ test('a page that hides during a traversal does not leave the entry it was going
 	const next = createNavigator(routes, () => {}, reloaded.window)
 	assert.equal(reloaded.browser.scrollY, 1000)
 	next.dispose()
+})
+
+test('a traversal that fails leaves the entry it did not reach with its URL and its position', async () => {
+	const fake = fakeBrowser('https://example.test/docs/a')
+	let offline = false
+	const failures: unknown[] = []
+	const navigator = createNavigator(
+		routes,
+		() => {
+			if (offline) throw new Error('offline')
+		},
+		fake.window,
+		(error) => failures.push(error),
+	)
+	fake.userScroll(1000)
+	await navigator.navigate('/docs/b')
+	fake.userScroll(9000)
+	offline = true
+	fake.traverse(-1)
+	await settle()
+	assert.equal(failures.length, 1)
+	assert.deepEqual(fake.paths(), ['/docs/a', '/docs/b'], 'the page on screen is the one of the URL, after the entry of a')
+	assert.equal(fake.browser.scrollY, 9000)
+	fake.userScroll(6500)
+	offline = false
+	fake.traverse(-1)
+	await settle()
+	assert.equal(fake.browser.scrollY, 1000, 'a is where it was left')
+	fake.traverse(1)
+	await settle()
+	assert.equal(fake.browser.scrollY, 6500)
+
+	// Forward, from a page that never scrolled and so has no name yet.
+	const top = fakeBrowser('https://example.test/docs/c')
+	const other = createNavigator(
+		routes,
+		() => {
+			if (offline) throw new Error('offline')
+		},
+		top.window,
+		() => {},
+	)
+	await other.navigate('/docs/d')
+	top.userScroll(3000)
+	top.traverse(-1)
+	await settle()
+	offline = true
+	top.traverse(1)
+	await settle()
+	assert.deepEqual(top.paths(), ['/docs/c', '/docs/d', '/docs/c'])
+	top.userScroll(200)
+	offline = false
+	top.traverse(-1)
+	await settle()
+	assert.equal(top.browser.scrollY, 3000, 'd keeps its position')
+	navigator.dispose()
+	other.dispose()
+})
+
+test('a request that a leaving document aborts is no failed traversal: it stays pending and runs again if the document returns', async () => {
+	const fake = fakeBrowser('https://example.test/docs/a')
+	let abort: ((error: Error) => void) | undefined
+	let leaving = false
+	const navigator = createNavigator(
+		routes,
+		() => (leaving ? new Promise<void>((_done, fail) => (abort = fail)) : undefined),
+		fake.window,
+		() => {},
+	)
+	fake.userScroll(1000)
+	await navigator.navigate('/docs/b')
+	fake.userScroll(9000)
+	leaving = true
+	fake.traverse(-1)
+	// WebKit and Firefox: the request fails after `beforeunload` and before `pagehide`.
+	fake.dispatch('beforeunload')
+	abort!(new TypeError('Load failed'))
+	await settle()
+	fake.dispatch('pagehide')
+	assert.deepEqual(fake.paths(), ['/docs/a', '/docs/b'], 'the history stays as the browser left it')
+	assert.equal(fake.browser.history.scrollRestoration, 'manual', 'the browser would give a the position of b')
+	await settle()
+	leaving = false
+	fake.dispatch('pageshow', true)
+	await settle()
+	assert.equal(fake.browser.scrollY, 1000)
+	navigator.dispose()
+})
+
+test('a request that fails in a document that did not leave after `beforeunload` is a failed traversal', async () => {
+	// A download link, or a leave that the user cancels: the request fails before the document is known to stay, or long after.
+	for (const failsFirst of [true, false]) {
+		const fake = fakeBrowser('https://example.test/docs/a')
+		let abort: ((error: Error) => void) | undefined
+		let offline = false
+		const navigator = createNavigator(
+			routes,
+			() => (offline ? new Promise<void>((_done, fail) => (abort = fail)) : undefined),
+			fake.window,
+			() => {},
+		)
+		fake.userScroll(1000)
+		await navigator.navigate('/docs/b')
+		fake.userScroll(9000)
+		offline = true
+		fake.traverse(-1)
+		fake.dispatch('beforeunload')
+		if (!failsFirst) fake.elapseTimers()
+		abort!(new TypeError('Load failed'))
+		await settle()
+		if (failsFirst) {
+			assert.equal(fake.browser.location.pathname, '/docs/a', 'the document may still be leaving')
+			fake.elapseTimers()
+			await settle()
+		}
+		assert.equal(fake.browser.location.pathname, '/docs/b', `the URL of the page on screen, fails first: ${failsFirst}`)
+		offline = false
+		fake.traverse(-1)
+		await settle()
+		assert.equal(fake.browser.scrollY, 1000)
+		navigator.dispose()
+	}
+})
+
+test('a page that always fails does not trap back: the second failure in a row replaces its entry', async () => {
+	const fake = fakeBrowser('https://example.test/docs/a')
+	let broken = false
+	const navigator = createNavigator(
+		routes,
+		({ url }) => {
+			if (broken && url.pathname === '/docs/broken') throw new Error('broken page')
+		},
+		fake.window,
+		() => {},
+	)
+	await navigator.navigate('/docs/broken')
+	await navigator.navigate('/docs/b')
+	broken = true
+	const seen: string[] = []
+	for (let press = 0; press < 4; press++) {
+		fake.traverse(-1)
+		await settle()
+		seen.push(fake.browser.location.pathname)
+	}
+	assert.deepEqual(seen, ['/docs/b', '/docs/b', '/docs/a', '/docs/a'])
+
+	// A navigation that succeeds in between starts the count again.
+	broken = false
+	await navigator.navigate('/docs/broken')
+	await navigator.navigate('/docs/b')
+	broken = true
+	fake.traverse(-1)
+	await settle()
+	broken = false
+	await navigator.navigate('/docs/c')
+	fake.traverse(-1)
+	await settle()
+	broken = true
+	fake.traverse(-1)
+	await settle()
+	assert.deepEqual(fake.paths(), ['/docs/a', '/docs/broken', '/docs/b'], 'a lone failure keeps the entry')
+	navigator.dispose()
+})
+
+test('a cancelled traversal turns its entry into one of the page on screen, with the position of that page', async () => {
+	const storage = new Map<string, string>()
+	const fake = fakeBrowser('https://example.test/docs/a', storage)
+	let cancel = false
+	const navigator = createNavigator(routes, () => !cancel, fake.window)
+	fake.userScroll(1000)
+	await navigator.navigate('/docs/b')
+	fake.userScroll(9000)
+	cancel = true
+	fake.traverse(-1)
+	await settle()
+	assert.equal(fake.browser.location.pathname, '/docs/b')
+	fake.dispatch('pagehide')
+
+	// The document of that entry, which is b now, loaded again.
+	const reloaded = fakeBrowser('https://example.test/docs/b', storage)
+	reloaded.browser.history.replaceState(fake.state(), '', 'https://example.test/docs/b')
+	const next = createNavigator(routes, () => {}, reloaded.window)
+	assert.equal(reloaded.browser.scrollY, 9000, 'not the position of a')
+	next.dispose()
+	navigator.dispose()
 })
 
 test('loading a page writes nothing in the history, and an entry never scrolled returns to the top', async () => {

@@ -551,3 +551,52 @@ test('a reload with a traversal in flight takes the page to its own position, no
 		await close()
 	})
 })
+
+test('a traversal that fails keeps the page and its URL, and the entry it did not reach keeps its position', { timeout: 300_000 }, async () => {
+	await withServedApp(async (origin, browser, engine) => {
+		const { page, errors, close } = await open(browser, origin, '/long')
+		await scrollPage(page, 9000)
+		await follow(page, 'to-other', 'other')
+		await scrollPage(page, 4000)
+		const entries = await page.evaluate(() => history.length)
+		// Without a network the data of /long does not come.
+		await page.context().setOffline(true)
+		const failed = page.waitForEvent('console', (message) => message.text().includes('Meeko navigation failed'))
+		await page.evaluate(() => history.back())
+		await failed
+		await nextFrames(page)
+		assert.equal(new URL(page.url()).pathname, '/other', `${engine}: the URL is the one of the page on screen`)
+		near(await scrollPosition(page), 4000, `${engine}: the page on screen stays`)
+		assert.equal(await page.evaluate(() => history.length), entries)
+		await scrollPage(page, 3000)
+		await page.context().setOffline(false)
+		await page.evaluate(() => history.back())
+		await settled(page, 'long')
+		near(await scrollPosition(page), 9000, `${engine}: trying again, /long is where it was left`)
+		await page.goForward()
+		await settled(page, 'other')
+		near(await scrollPosition(page), 3000, `${engine}: forward to the page that stayed`)
+		assert.deepEqual(errors, [])
+		await close()
+	})
+})
+
+test('a page that always fails does not trap back: the second failure in a row gets past it', { timeout: 300_000 }, async () => {
+	await withServedApp(async (origin, browser, engine) => {
+		const { page, errors, close } = await open(browser, origin, '/long')
+		await follow(page, 'to-other', 'other')
+		await follow(page, 'to-short', 'short')
+		await page.route('**/other', (route) => (route.request().headers().accept === 'application/meeko+json' ? route.abort() : route.continue()))
+		for (const attempt of ['first', 'second']) {
+			const failed = page.waitForEvent('console', (message) => message.text().includes('Meeko navigation failed'))
+			await page.evaluate(() => history.back())
+			await failed
+			assert.equal(new URL(page.url()).pathname, '/short', `${engine}: the ${attempt} back keeps the page`)
+		}
+		await page.evaluate(() => history.back())
+		await settled(page, 'long')
+		assert.equal(new URL(page.url()).pathname, '/long', `${engine}: the next back gets past the broken page`)
+		assert.deepEqual(errors, [])
+		await close()
+	})
+})

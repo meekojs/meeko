@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { basename, join, resolve } from 'node:path'
+import { basename, join, relative, resolve } from 'node:path'
 import { promisify } from 'node:util'
 
 import type { TypeScriptScope } from '../autoimports/typescript'
@@ -12,7 +12,8 @@ import type { MeekoConfig } from './config'
 
 import { checkedByAnotherProject } from '../autoimports/typescript'
 import { mapRouteBlockPaths, routeBlockTypeFiles } from '../compiler/codegen/route-block-types'
-import { formatDiagnostic, hasErrors } from '../compiler/parser/sfc'
+import { formatDiagnostic, hasErrors, MeekoCompileError } from '../compiler/parser/sfc'
+import { isInstalledFile, isUnusedDiagnostic } from '../compiler/unused-diagnostics'
 import { tscCommand, tscMemoryFlags } from '../typescript-cli'
 import { checkApp } from './check-app'
 import { discoverConfiguredRoutes, loadMeekoConfig, resolveConfigSources } from './config'
@@ -33,7 +34,8 @@ const projectScopes = { app: 'client', server: 'server', shared: 'shared', tests
  * The output of a generated project without the diagnostics of the modules that another one checks.
  * Those modules reach the program only for their types, through `typeof import(...)` in the autoimport
  * declarations or a `.d.ts` of the project, and there the autoimports of their own side (`useHead` in
- * `app/`, `useDb` in `server/`) do not exist. Their own project reports their errors.
+ * `app/`, `useDb` in `server/`) do not exist. Their own project reports their errors. Nor what an
+ * installed package declares and does not use (`noUnusedLocals`), which is not the application's.
  */
 function withoutOtherProjects(output: string, root: string, scope: TypeScriptScope, sourceRoots: readonly string[]): string {
 	const kept: string[] = []
@@ -45,8 +47,8 @@ function withoutOtherProjects(output: string, root: string, scope: TypeScriptSco
 			continue
 		}
 		if (!line.trim() || /^Found \d+ errors?/.test(line)) continue
-		const file = /^(.+?)\(\d+,\d+\): /.exec(line)?.[1]
-		skipping = file !== undefined && checkedByAnotherProject(root, resolve(file), scope, sourceRoots)
+		const [, file, code] = /^(.+?)\(\d+,\d+\): (?:error (TS\d+))?/.exec(line) ?? []
+		skipping = file !== undefined && (checkedByAnotherProject(root, resolve(file), scope, sourceRoots) || (code !== undefined && isUnusedDiagnostic(code) && isInstalledFile(relative(root, resolve(file)))))
 		if (!skipping) kept.push(line)
 	}
 	return kept.join('\n')
@@ -225,6 +227,24 @@ export async function prepareFrameworkTypes(projectRoot: string, options: AppTyp
 }
 
 /**
+ * The errors of the components without a declaration that the check of the sources does not list, each
+ * once: it does not check a component outside the component folders, and one that does not compile also
+ * stops the declarations of those that import it.
+ */
+function uncompiledErrors(uncompiled: ReadonlyMap<string, unknown>, found: readonly CompileDiagnostic[], reported: Reported): string[] {
+	const errors = new Set<string>()
+	for (const [file, error] of uncompiled) {
+		if (error instanceof MeekoCompileError) {
+			const { diagnostic } = error
+			if (!reported.errors.has(errorKey(diagnostic.filename, diagnostic.location.line, diagnostic.location.column, diagnostic.code))) errors.add(formatDiagnostic(diagnostic))
+		} else if (!found.some((diagnostic) => diagnostic.severity !== 'warning' && resolve(diagnostic.filename) === resolve(file))) {
+			errors.add(`${file}: ${error instanceof Error ? error.message : String(error)}`)
+		}
+	}
+	return [...errors]
+}
+
+/**
  * Generates declarations, checks `meeko.config.ts` with the types of its modules and the .meeko
  * sources, then checks app/server/shared TS separately. Throws on errors; returns the warnings of
  * the .meeko sources. An error in the sources does not stop the check: the message lists theirs and
@@ -235,10 +255,10 @@ export async function checkFrameworkProject(projectRoot: string, options: { read
 	const root = resolve(projectRoot)
 	assertNoLegacySessionFile(root)
 	// A component that does not compile keeps its previous declaration, or none, and the check goes
-	// on: `checkApp` reports it with every other one.
+	// on: `checkApp` reports it with every other one, or `uncompiledErrors` if only a `.ts` imports it.
 	const uncompiled = new Map<string, unknown>()
 	try {
-		await prepareFrameworkTypes(root, { onError: (filename, error) => void uncompiled.set(basename(filename), error) })
+		await prepareFrameworkTypes(root, { onError: (filename, error) => void uncompiled.set(filename, error) })
 	} catch (error) {
 		// A module that rejects its options in setup: the type error of the option says more. The
 		// types of the modules are written first, in case the failure came before them.
@@ -260,14 +280,17 @@ export async function checkFrameworkProject(projectRoot: string, options: { read
 	// MEEK143: with the static adapter, what needs a server, which `meeko build` would reject.
 	if ((options.adapter ?? (await loadMeekoConfig(root)).server?.adapter) === 'static') sourceDiagnostics.push(...(await staticAppDiagnostics(root, staticConfigFile(root))))
 	// An empty component gets no declaration either, and is not in `uncompiled`.
-	const components = new Set([...uncompiled.keys(), ...sourceDiagnostics.filter((diagnostic) => diagnostic.severity !== 'warning' && diagnostic.filename.endsWith('.meeko')).map((diagnostic) => basename(diagnostic.filename))])
+	const components = new Set([...[...uncompiled.keys()].map((file) => basename(file)), ...sourceDiagnostics.filter((diagnostic) => diagnostic.severity !== 'warning' && diagnostic.filename.endsWith('.meeko')).map((diagnostic) => basename(diagnostic.filename))])
 	// A component that others import is reported once, and an import of one that does not compile not at all.
 	const found = [...new Map(sourceDiagnostics.filter((diagnostic) => !(diagnostic.code === 'TS2307' && importsReported(diagnostic.message, components))).map((diagnostic) => [formatDiagnostic(diagnostic), diagnostic]))]
 	const reported: Reported = { components, errors: new Set(found.map(([, { filename, location, code }]) => errorKey(filename, location.line, location.column, code))) }
 	const types = async (): Promise<void> => checkTypeScript(root, await routeBlockTypeFiles(root, await discoverConfiguredRoutes(root)), reported)
-	if (!hasErrors(sourceDiagnostics)) {
-		// A failure to write the declarations of a component that `checkApp` does not report.
-		if (uncompiled.size) throw uncompiled.values().next().value
+	const unreported = uncompiledErrors(
+		uncompiled,
+		found.map(([, diagnostic]) => diagnostic),
+		reported,
+	)
+	if (!hasErrors(sourceDiagnostics) && !unreported.length) {
 		await types()
 		return sourceDiagnostics
 	}
@@ -277,5 +300,5 @@ export async function checkFrameworkProject(projectRoot: string, options: { read
 	)
 	// The error lists the warnings too, so none is lost behind the errors.
 	const pending = uncompiled.size ? ['Los tipos de los componentes que no compilan se comprobarán al corregirlos.'] : []
-	throw new Error([...found.map(([text]) => text), ...typeErrors, ...pending].join('\n'))
+	throw new Error([...found.map(([text]) => text), ...unreported, ...typeErrors, ...pending].join('\n'))
 }

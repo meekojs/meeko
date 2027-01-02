@@ -14,6 +14,8 @@ import type * as snippets_tsTypes from '../src/app/runtime/snippets.ts'
 import type * as reactivity_tsTypes from '../src/core/reactivity.ts'
 
 import { compile } from '../src/compiler.ts'
+import { MeekoCompileError } from '../src/compiler/parser/sfc.ts'
+import { assertRouteBlockPlacement } from '../src/compiler/transforms/route-block.ts'
 
 /** The runtime as the compiled components import it, by file URL: one instance of every module. */
 const runtimeUrl = (path: string): string => pathToFileURL(resolve(path)).href
@@ -260,30 +262,145 @@ test('another component in <component is> still mounts again', async () => {
 	}
 })
 
-test('compiled modules mark reactive props, except those whose top-level data await reads a prop', () => {
+test('compiled modules mark reactive props, except those with a top-level data await', () => {
 	assert.match(compile(leaf, 'Leaf.meeko').code, /export const __meekoReactiveProps: boolean = true;/)
 	const awaiting = `<script lang="ts">
 const props = defineProps<{ q: string }>();
 const notes = await useApi("/api/notes", { query: { q: props.q } });
 </script><template>{String(notes.data.value)}</template>`
 	assert.match(compile(awaiting, 'Notes.meeko').code, /export const __meekoReactiveProps: boolean = false;/)
-	const requestOnProps = `<script lang="ts">
-const props = defineProps<{ q: string }>();
-const notes = await useApi("/api/notes", () => ({ query: { q: props.q } }));
-</script><template>{String(notes.data.value)}</template>`
-	assert.match(compile(requestOnProps, 'Notes.meeko').code, /export const __meekoReactiveProps: boolean = false;/)
-	const copied = `<script lang="ts">
-const props = defineProps<{ q: string }>();
+	const withoutProps = `<script lang="ts">
 const notes = await useApi("/api/notes");
-const first = props.q;
 </script><template>{String(notes.data.value)}</template>`
-	assert.match(compile(copied, 'Notes.meeko').code, /export const __meekoReactiveProps: boolean = false;/)
-	// Props that only the template reads: the data does not depend on them, so the DOM stays.
-	const templateOnly = `<script lang="ts">
-const props = defineProps<{ items: string[] }>();
-const session = await useApi("/api/notes");
-</script><template>{props.items.length}{String(session.data.value)}</template>`
-	assert.match(compile(templateOnly, 'Notes.meeko').code, /export const __meekoReactiveProps: boolean = true;/)
+	assert.match(compile(withoutProps, 'Notes.meeko').code, /export const __meekoReactiveProps: boolean = false;/)
+})
+
+/** A component whose script awaits data, with `props` or a destructured `q`. */
+const awaitingData = (script: string, attribute = '', declaration = 'const props = defineProps<{ q: string; ids: string[] }>();'): string => `<script lang="ts"${attribute}>
+${declaration}
+${script}
+</script><template><p>x</p></template>`
+
+const derivedRequests: ReadonlyArray<readonly [name: string, script: string, declaration?: string]> = [
+	['a computed', 'const q = computed(() => props.q);\nconst notes = await useApi("/api/notes", { query: { q: q.value } });'],
+	['a computed of a computed in a template literal', 'const q = computed(() => props.q);\nconst text = computed(() => q.value.trim());\nconst notes = await useApi("/api/notes", { query: { q: `*${text.value}` } });'],
+	['a function', 'function query() { return { q: props.q }; }\nconst notes = await useApi("/api/notes", { query: query() });'],
+	['an arrow function', 'const query = () => ({ q: props.q });\nconst notes = await useApi("/api/notes", { query: query() });'],
+	['a helper that takes the props', 'const pick = (from: { q: string }) => ({ q: from.q });\nconst notes = await useApi("/api/notes", { query: pick(props) });'],
+	['Promise.all', 'const q = computed(() => props.q);\nconst [notes] = await Promise.all([useApi("/api/notes", { query: { q: q.value } })]);'],
+	['destructured props', 'const text = computed(() => q);\nconst notes = await useApi("/api/notes", { query: { q: text.value } });', 'const { q } = defineProps<{ q: string }>();'],
+	['the rest of destructured props', 'const text = computed(() => rest.q);\nconst notes = await useApi("/api/notes", { query: { q: text.value } });', 'const { ids, ...rest } = defineProps<{ q: string; ids: string[] }>();'],
+	['an object that holds the props', 'const store = { props };\nconst notes = await useApi("/api/notes", { query: { q: store.props.q } });'],
+	['an object that holds a computed', 'const filters = { q: computed(() => props.q) };\nconst { q } = filters;\nconst notes = await useApi("/api/notes", { query: { q: q.value } });'],
+	['a getter', 'const filters = { get q() { return props.q; } };\nconst notes = await useApi("/api/notes", { query: { q: filters.q } });'],
+	['another name of the props', 'const own = props;\nconst notes = await useApi("/api/notes", { query: { q: own.q } });'],
+	['a signal that an effect writes', 'const q = signal("");\neffect(() => { q.value = props.q; });\nconst notes = await useApi("/api/notes", { query: { q: q.value } });'],
+	['a callback that runs at once', 'const notes = await useApi("/api/notes", { query: { q: ["a"].map((id) => props.q + id).join() } });'],
+	['a method of the value', 'const q = computed(() => props.q);\nconst notes = await useApi("/api/notes", { query: { q: q.value.trim() } });'],
+	['props behind an assertion', 'const notes = await useApi("/api/notes", { query: { q: (props as { q: string }).q } });'],
+	['a signal of a composable of the project', 'const customer = useCustomer(() => props.q);\nconst notes = await useApi("/api/notes", { query: { q: customer.id.value } });'],
+	['a state of a module that an effect writes from a computed', 'const q = computed(() => props.q);\neffect(() => { setFilter(q.value); });\nconst notes = await useApi("/api/notes", { query: { q: filter.value } });'],
+	['a state that a composable of the project writes', 'const q = computed(() => props.q);\nuseFolderFilter(q);\nconst notes = await useApi("/api/notes", { query: { q: filter.value } });'],
+	['a signal that the function of an effect writes', 'const q = signal("");\nfunction sync() { q.value = props.q; }\neffect(sync);\nconst notes = await useApi("/api/notes", { query: { q: q.value } });'],
+	['a function given to a method that calls it at once', 'const toKey = (id: string) => props.q + id;\nconst notes = await useApi("/api/notes", { query: { q: ["a"].map(toKey).join() } });'],
+	['a model', 'const q = defineModel<string>("text");\nconst notes = await useApi("/api/notes", { query: { q: q.value } });'],
+	['a model without defineProps', 'const q = defineModel<string>("text");\nconst notes = await useApi("/api/notes", { query: { q: q.value } });', ''],
+	['a function given to onMounted', 'const draft = signal("");\nfunction init() { draft.value = props.q; }\nonMounted(init);\nconst notes = await useApi("/api/notes");'],
+	['a method given to onMounted', 'const draft = signal("");\nconst actions = { init() { draft.value = props.q; } };\nonMounted(actions.init);\nconst notes = await useApi("/api/notes");'],
+	['the data of another request', 'const user = await useApi("/api/user", () => ({ query: { q: props.q } }));\nconst notes = await useApi("/api/notes", { query: { q: user.data.value.id } });'],
+]
+
+test('a request that reaches a prop through other names mounts again, and with keep-mounted MEEK101 reports the read', () => {
+	for (const [name, script, declaration] of derivedRequests) {
+		const plain = compile(awaitingData(script, '', declaration), 'Notes.meeko')
+		assert.match(plain.code, /__meekoReactiveProps: boolean = false;/, name)
+		assert.deepEqual(plain.warnings ?? [], [], name)
+		const kept = compile(awaitingData(script, ' keep-mounted', declaration), 'Notes.meeko')
+		assert.match(kept.code, /__meekoReactiveProps: boolean = true;/, name)
+		assert.deepEqual(
+			(kept.warnings ?? []).map((warning) => warning.code),
+			['MEEK101'],
+			name,
+		)
+	}
+})
+
+test('without keep-mounted a component that awaits data mounts again, also when nothing of its request comes from a prop, and with it stays without warnings', () => {
+	for (const [name, script] of [
+		['props in a computed, a handler and a composable function', 'const session = await useRpcQuery("auth.me", {});\nconst title = computed(() => props.q + String(session.data.value));\nfunction save() { console.log(props.ids, title.value); }\nuseHead(() => ({ title: props.q }));'],
+		['a request on a signal of the component', 'const page = signal(1);\nconst notes = await useApi("/api/notes", () => ({ query: { page: page.value } }));\nconst label = computed(() => props.q + page.value);\nfunction next() { page.value++; }'],
+		['a model that the request does not use', 'const open = defineModel<boolean>("open");\nconst session = await useRpcQuery("auth.me", {});\nfunction close() { open.value = false; }\nonMounted(() => { open.value = true; });'],
+		['props given to what Meeko follows', 'const notes = await useApi("/api/notes");\nconst q = computed(() => props.q);\nconst related = useApi("/api/related", { query: { q } });\nconst view = { q };\nprovide(key, q);\nonCleanup(() => console.log(props.q));'],
+		['a computed with variables of its own', 'const cats = await useApi("/api/cats");\nconst total = computed(() => { const out: string[] = []; let size = 0; for (const id of props.ids) { out.push(id + props.q); size += 1; } return out.join() + size; });'],
+		['a computed that formats', 'const cats = await useApi("/api/cats");\nconst label = computed(() => format(props.q));\nconst toast = useToast();\nfunction save() { toast.show(label.value); }'],
+		['a form and a request that read the props later', 'const cats = await useApi("/api/cats");\nconst form = useForm({ initial: { a: "" }, onSubmit: () => save(props.q) });\nconst name = form.fields.a;\nconst notes = useApi("/api/notes", () => ({ query: { q: props.q } }));\nconst { data } = useApi("/api/notes", () => ({ query: { q: props.q } }));\nfunction edit() { form.reset(); }\ndefineExpose({ edit });'],
+		['a composable of the project and a computed that formats', 'const session = await useRpcQuery("auth.session");\nconst user = computed(() => session.data.value);\nconst badges = useMenuBadges(() => Boolean(user.value));\nconst label = computed(() => format(props.q) + badges.value);'],
+		['an effect and onMounted without props', 'const cats = await useApi("/api/cats");\nconst emit = defineEmits<{ ready: []; save: [q: string] }>();\nfunction save() { emit("save", props.q); }\neffect(() => { document.title = String(cats.data.value); });\nonMounted(() => { emit("ready"); });'],
+		['Promise.all without props', 'const [notes, user] = await Promise.all([useApi("/api/notes"), useRpcQuery("auth.me", {})]);\nconst label = computed(() => props.q);'],
+		['a composable of the project, with props only in computed', 'const session = await useSession();\nconst label = computed(() => props.q);'],
+		['a parameter with the name of a derived value', 'const q = computed(() => props.q);\nconst notes = await useApi("/api/notes", { query: { q: ["a"].map((q) => q.trim()).join() } });'],
+	] as const) {
+		for (const [attribute, reactive] of [
+			['', false],
+			[' keep-mounted', true],
+		] as const) {
+			const { code, warnings = [] } = compile(awaitingData(script, attribute), 'Notes.meeko')
+			assert.match(code, new RegExp(`__meekoReactiveProps: boolean = ${reactive};`), name)
+			assert.deepEqual(warnings, [], name)
+		}
+	}
+})
+
+test('keep-mounted accepts a request that follows the prop through other names, without MEEK101', () => {
+	for (const script of [
+		'const q = computed(() => props.q);\nconst notes = await useApi("/api/notes", { query: { q } });',
+		'const q = computed(() => props.q);\nconst notes = await useApi("/api/notes", () => ({ query: { q: q.value } }));',
+		'const query = () => ({ query: { q: props.q } });\nconst notes = await useApi("/api/notes", query);',
+		'const notes = await useNotes(props);',
+		'const notes = await useNotes(() => props.q);',
+		'const q = computed(() => props.q);\nconst notes = await useApi("/api/notes", { query: { q: untrack(() => q.value) } });',
+		'const q = computed(() => props.q);\nconst draft = signal(q.value);\nconst notes = await useApi("/api/notes", { query: { q: draft } });',
+	]) {
+		assert.deepEqual(compile(awaitingData(script, ' keep-mounted'), 'Notes.meeko').warnings ?? [], [], script)
+	}
+})
+
+test('keep-mounted marks reactive props despite the data await, and MEEK101 reports the props read once', () => {
+	const component = (attribute: string, request: string, rest = ''): string => `<script lang="ts"${attribute}>
+const props = defineProps<{ q: string }>();
+const notes = await useApi("/api/notes", ${request});
+${rest}</script><template>{String(notes.data.value)}</template>`
+	const tracked = '() => ({ query: { q: props.q } })'
+	const once = '{ query: { q: props.q } }'
+	for (const [name, source, reactive, codes] of [
+		['a request that follows the prop', component(' keep-mounted', tracked), true, []],
+		['a request built once', component(' keep-mounted', once), true, ['MEEK101']],
+		['a copy in the setup', component(' keep-mounted', tracked, 'const first = props.q;\n'), true, ['MEEK101']],
+		['the same copy without the option', component('', tracked, 'const first = props.q;\n'), false, []],
+	] as const) {
+		const { code, warnings = [] } = compile(source, 'Notes.meeko')
+		assert.match(code, new RegExp(`__meekoReactiveProps: boolean = ${reactive};`), name)
+		assert.deepEqual(
+			warnings.map((warning) => warning.code),
+			codes,
+			name,
+		)
+	}
+})
+
+test('keep-mounted reports MEEK163 with a value, in <script server> and where Meeko passes the props', () => {
+	const component = (attribute: string): string => `<script lang="ts" ${attribute}>\nconst x = 1;\n</script><template><p>{x}</p></template>`
+	const misplaced = (source: string) => (error: unknown) => error instanceof MeekoCompileError && error.diagnostic.code === 'MEEK163' && error.diagnostic.location.offset === source.indexOf('keep-mounted')
+	const block = (server: string, client: string): string => `<script server lang="ts"${server}>\nexport const x = 1;\n</script><script lang="ts"${client}>\n</script><template><p>{x}</p></template>`
+	for (const source of [component('keep-mounted="false"'), block(' keep-mounted', ''), block('', ' keep-mounted')]) {
+		assert.throws(() => compile(source, 'Kept.meeko'), misplaced(source), source)
+	}
+	const root = resolve('project')
+	const kept = component('keep-mounted')
+	for (const file of ['app/pages/index.meeko', 'app/pages/+layout.meeko', 'app/layouts/main.meeko', 'app/app.meeko', 'app/error.meeko']) {
+		assert.throws(() => assertRouteBlockPlacement(kept, join(root, file), [root]), misplaced(kept), file)
+	}
+	assert.doesNotThrow(() => assertRouteBlockPlacement(kept, join(root, 'app/components/list.meeko'), [root]))
 })
 
 test('the props view is read-only, tracks names and values, and applies defaults on every read', () => {

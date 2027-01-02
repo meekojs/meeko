@@ -23,10 +23,11 @@ import { routeBlockTypeSource } from './compiler/codegen/route-block-types'
 import { pageRouteId } from './compiler/codegen/server-script'
 import { componentImportFile } from './compiler/component-import'
 import { moduleSpecifiers, replaceModuleSpecifiers } from './compiler/import-graph'
-import { originalOffset } from './compiler/mapping'
+import { innermostMapping, originalOffset } from './compiler/mapping'
 import { compileError, locate, MeekoCompileError } from './compiler/parser/sfc'
 import { generatedServicesDeclaration, projectDeclarationFiles, serverRuntimeCopy, sharedCheckDeclarations } from './compiler/project-declarations'
 import { onceByRoot, projectRoot } from './compiler/project-root'
+import { isInstalledFile, isUnusedDiagnostic, isUsedGenericParameter, writesUnusedName } from './compiler/unused-diagnostics'
 import { resolveProjectAliases, resolveProjectAliasesSync } from './framework/aliases'
 import { readMeekoConfigSync } from './framework/config'
 import { modelPropName } from './shared/model-names'
@@ -351,7 +352,7 @@ function serverCopy(source: string, original: string, file: string, registry: re
 
 /**
  * What `meeko check componente.meeko` adds to the compiler and TypeScript for a component of a
- * framework project (one with `app/`): `MEEK044`/`MEEK100` for `<script server>` and `generic` and,
+ * framework project (one with `app/`): `MEEK044`/`MEEK100`/`MEEK163` for `<script server>`, `generic` and `keep-mounted` and,
  * once the project has `.meeko/types`, fresh declarations, so a layout or a page created since the
  * last `meeko check .` is known.
  * Returns the placement error, if any.
@@ -720,7 +721,17 @@ async function typeCheckGraph(graph: CompiledGraph, roots: readonly GeneratedEnt
 		const file = resolve(cwd, diagnostic.file)
 		const page = serverCopies.get(file)
 		const component = graph.entries.get(file)
-		if (component) return !inRepeatedCondition(component.mappings, generatedOffset(component.code, diagnostic.line, diagnostic.column))
+		if (component) {
+			const generated = generatedOffset(component.code, diagnostic.line, diagnostic.column)
+			if (inRepeatedCondition(component.mappings, generated)) return false
+			if (!isUnusedDiagnostic(diagnostic.code)) return true
+			// Of what is declared and not used, only what the author of the application wrote: the
+			// generated code has no position in the `.meeko`, and a package is not the application's.
+			const span = innermostMapping(component.mappings, generated)
+			if (!span || !writesUnusedName(component.source.slice(span.originalStart, span.originalStart + span.originalLength), diagnostic.message)) return false
+			return !isInstalledFile(relative(rootDirectory, component.original)) && !isUsedGenericParameter(component.source, component.original, originalOffset(component.mappings, generated)!, diagnostic.message)
+		}
+		if (isUnusedDiagnostic(diagnostic.code) && isInstalledFile(relative(rootDirectory, file))) return false
 		if (!page) return !projects || !checkedByAnotherProject(rootDirectory, file, target, aliases.sourceRoots)
 		if (!options.withinProject && roots.includes(page)) {
 			const line = Math.max(1, diagnostic.line - page.server!.lines)

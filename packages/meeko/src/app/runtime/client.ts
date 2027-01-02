@@ -39,6 +39,7 @@ import { watchGlobalErrors } from './global-errors'
 import { BrowserHead, provideHead, withHeadLevel } from './head'
 import { withIdRoot } from './ids'
 import { browserLayoutWriter, createLayoutSlot, resolveLayoutProps, withLayoutWriter } from './layout'
+import { loadLazyComponent, loadLazyComponents } from './lazy-components'
 import { createLeaveGuards, provideLeaveGuards } from './leave-guards'
 import { mountBatch } from './lifecycle'
 import { monitoringObserver, observeVitals } from './monitoring'
@@ -742,6 +743,13 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 	const canReload = (url: string): boolean => browser.navigator?.onLine !== false && canClaimDocumentLoad(browser, url)
 	/** A recovery already asked for a document, which replaces this one. */
 	let documentRequested = false
+	/** Who waits to know that the requested document is not coming. */
+	const documentWaits = new Set<() => void>()
+	const keepDocument = (): void => {
+		documentRequested = false
+		for (const resolve of documentWaits) resolve()
+		documentWaits.clear()
+	}
 	/** The load of the current URL that is on its way, if any. */
 	let documentLoad: DocumentLoad | undefined
 	/** Asks for this URL as a new document; resolves if it does not come, and this one stays. */
@@ -753,7 +761,7 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 		})
 		await documentLoad.settled
 		documentLoad = undefined
-		documentRequested = false
+		keepDocument()
 	}
 	/** The load that replaces the document that is hydrating; settles if the new one does not come. */
 	let reloading: Promise<void> | undefined
@@ -764,23 +772,28 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 		if (!canReloadFirst() || !claimDocumentLoad(browser, initialUrl.href)) return undefined
 		return (reloading = requestDocument(false).then(() => void (reloading = undefined)))
 	}
-	/** `loadPage` before the page hydrates: what is missing loads the document again. If the new one does not come, the page goes on with what there is. */
-	const loadFirst = async (file: string): Promise<ClientComponent> => {
-		try {
-			return await loadPage(file, canReloadFirst)
-		} catch (error) {
-			const replaced = isMissingChunk(error) ? reloadFirst() : undefined
-			if (!replaced) throw error
-			await replaced
-			return loadPage(file, () => false)
+	/** A load before the page hydrates: what is missing loads the document again. If the new one does not come, the page goes on with what there is. */
+	const beforeHydration =
+		<M>(load: (file: string, canReload: () => boolean) => Promise<M>) =>
+		async (file: string): Promise<M> => {
+			try {
+				return await load(file, canReloadFirst)
+			} catch (error) {
+				const replaced = isMissingChunk(error) ? reloadFirst() : undefined
+				if (!replaced) throw error
+				await replaced
+				return load(file, () => false)
+			}
 		}
-	}
+	const loadFirst = beforeHydration(loadPage)
 	try {
 		// The named layout hydrates with the props the server rendered it with.
 		const initialLayout = initial ? initial.route.layout : appError!.layout
 		const initialLayouts = initial ? initial.route.layouts : appError!.layouts
 		const named: TreeLayout = { record: initialLayout, declared: payload.layoutProps ?? { ...initialLayout?.props } }
 		first = await createTree(initialLayouts, initialProps.props, loadFirst, 0, initialError ?? (clientFirst ? emptyOutlet : initial!.route.file), named)
+		// The registries of the page and its layouts exist now: hydration finds the components they chose loaded.
+		if (payload.lazy.length) await loadLazyComponents(payload.lazy, beforeHydration(createPageLoader(loadLazyComponent, stylesheets, reportDeferred)))
 		// Awaited data comes from the payload: hydration stays synchronous and never requests it again.
 		const initialData = new ResourceScope('read', payload.resources, undefined, payload.resourceErrors)
 		// onMounted callbacks run once the whole tree has hydrated. The head adopts the SSR tags once,
@@ -1531,25 +1544,28 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 	/**
 	 * Loads the document again to repair what fails with `error` inside the page. Nobody asked to leave
 	 * it, so it only does when that loses nothing: no leave guard is active, nothing was typed in it
-	 * and no navigation is on its way. `error` is reported if the new document does not come.
+	 * and no navigation is on its way. `error` is reported if the new document does not come, unless
+	 * whoever asked fails with it (`report`).
 	 */
-	const replaceDocument = (error: unknown): boolean => {
+	const replaceDocument = (error: unknown, report = true): boolean => {
 		// Other parts of the page fail for the same reason while the new document arrives.
 		if (documentRequested) return true
 		if (pending.value || pageEdits.any() || leaveGuards.blocking() || !claimDocumentLoad(browser, browser.location.href)) return false
 		void requestDocument(false).then(() => {
-			if (!disposed) reportNavigationError(browser, error, observeNavigationError)
+			if (report && !disposed) reportNavigationError(browser, error, observeNavigationError)
 		})
 		return true
 	}
-	/** A component that loads inside the page (`load:lazy` and `resolveComponent`) whose code is gone. */
+	/** A `load:lazy` component whose code is gone. */
 	const recoverLazyChunk = (error: unknown): boolean => missesChunk(error) && replaceDocument(error)
+	/** The same for `resolveComponent` and `defineLazyComponents`, whose load fails by itself if this document stays. */
+	const recoverModule = (error: unknown): Promise<void> | undefined => (missesChunk(error) && replaceDocument(error, false) ? new Promise((resolve) => documentWaits.add(resolve)) : undefined)
 	// A stylesheet that the server linked fails without stopping anything: the page hydrates meanwhile.
 	stylesheets.onLinkedMissing(() => (navigated || browser.location.href !== initialUrl.href || leaveGuards.blocking() ? undefined : reloadFirst()))
-	const releaseModuleRecovery = onFailedModuleLoad(recoverLazyChunk)
+	const releaseModuleRecovery = onFailedModuleLoad(recoverModule)
 	/** The browser brought this document back from its back/forward cache: the one it asked for is not coming. */
 	const onDocumentRestored = (event: PageTransitionEvent): void => {
-		if (event.persisted) documentRequested = false
+		if (event.persisted) keepDocument()
 	}
 	browser.addEventListener('pageshow', onDocumentRestored)
 	const run = async (context: RenderContext): Promise<void | boolean> => {

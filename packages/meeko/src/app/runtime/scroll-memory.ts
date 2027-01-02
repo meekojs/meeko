@@ -39,12 +39,28 @@ export interface ScrollMemory {
 	keep(): unknown
 	/** After a traversal has painted its page, goes back to the entry's position. `false` if it has none, as one never scrolled. */
 	arrive(): boolean
-	/** After a traversal between entries of the page on screen, which did not change: it stays where the reader has it. */
+	/**
+	 * After a traversal that left the page on screen as it was, between its entries or cancelled: the
+	 * current entry is one of that page, which stays where the reader has it.
+	 */
 	stay(): void
+	/**
+	 * After a traversal that failed: returns the state of the entry that puts the page on screen back on
+	 * top of the one it did not reach, for `pushState`. It keeps the name of the entry the page had.
+	 */
+	resume(): unknown
 	dispose(): void
 }
 
-const inert: ScrollMemory = { note() {}, leave: () => null, keep: () => null, arrive: () => false, stay() {}, dispose() {} }
+const inert: ScrollMemory = { note() {}, leave: () => null, keep: () => null, arrive: () => false, stay() {}, resume: () => null, dispose() {} }
+
+const newName = (): string => Math.random().toString(36).slice(2, 10)
+
+/** The name of the entry a history state belongs to, if it has one. */
+export function entryOf(state: unknown): string | undefined {
+	const value = (state as Record<string, unknown> | null | undefined)?.[ENTRY]
+	return typeof value === 'string' ? value : undefined
+}
 
 function isPosition(value: unknown): value is Position {
 	return Array.isArray(value) && (value.length === 2 || value.length === 4) && value.every((part) => typeof part === 'number' && Number.isFinite(part))
@@ -101,10 +117,7 @@ export function createScrollMemory(browser: Window, navigating: () => boolean): 
 	let position = read()
 	const moved = (): boolean => position.some(Boolean)
 
-	const known = (): string | undefined => {
-		const value = (history.state as Record<string, unknown> | null | undefined)?.[ENTRY]
-		return typeof value === 'string' ? value : undefined
-	}
+	const known = (): string | undefined => entryOf(history.state)
 	/**
 	 * The name of the current entry, given now if it has none. A state that is not a plain object is
 	 * the application's and is left alone: its entry has no name, so it returns to its fragment or the top.
@@ -114,7 +127,7 @@ export function createScrollMemory(browser: Window, navigating: () => boolean): 
 		if (!acceptsEntry(state)) return undefined
 		const existing = known()
 		if (existing) return existing
-		const created = Math.random().toString(36).slice(2, 10)
+		const created = newName()
 		history.replaceState({ ...state, [ENTRY]: created }, '', browser.location.href)
 		return created
 	}
@@ -223,7 +236,7 @@ export function createScrollMemory(browser: Window, navigating: () => boolean): 
 			if (current === undefined && moved()) current = name()
 			remember()
 			cancel()
-			current = Math.random().toString(36).slice(2, 10)
+			current = newName()
 			position = [0, 0]
 			return { [ENTRY]: current }
 		},
@@ -245,6 +258,11 @@ export function createScrollMemory(browser: Window, navigating: () => boolean): 
 			cancel()
 			current = known()
 			note()
+		},
+		resume() {
+			current ??= newName()
+			remember()
+			return { [ENTRY]: current }
 		},
 		dispose() {
 			cancel()

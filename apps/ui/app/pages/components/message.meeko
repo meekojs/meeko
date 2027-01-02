@@ -165,7 +165,7 @@
 					</UIMessage>
 				</UICard>
 				<UICard border="all">
-					<p class="field-message">{t('message.demo.tryRetry')}</p>
+					<p class="ui-field-message">{t('message.demo.tryRetry')}</p>
 					<UIMessage
 						own
 						bind:status="attempts.value"

@@ -282,15 +282,16 @@ async function typeScriptFiles(directories: readonly string[]): Promise<string[]
 const sourceTypeScriptFiles = (sourceRoots: readonly string[]): Promise<string[]> => typeScriptFiles(sourceRoots.flatMap((root) => ['app', 'shared', 'server'].map((name) => join(root, name))))
 
 /**
- * The components that the TypeScript of `tests/` imports, such as those of a test app with its own
- * `vite.config.ts`: its project checks that import. One that nothing imports is not a source of
- * the project, and may not compile on purpose.
+ * The components of the project that some TypeScript modules import, wherever they are: the project
+ * that checks those modules needs their types. One that nothing imports is not a source of the
+ * project, and may not compile on purpose.
  */
-async function testsComponents(root: string): Promise<string[]> {
+async function importedComponents(root: string, importers: readonly string[]): Promise<string[]> {
 	const { aliases } = await resolveProjectAliases(root)
 	const files = new Set<string>()
-	for (const importer of await typeScriptFiles([join(root, testsDirectory)])) {
-		const source = await readFile(importer, 'utf8')
+	const sources = await Promise.all(importers.map((importer) => readFile(importer, 'utf8')))
+	for (const [index, importer] of importers.entries()) {
+		const source = sources[index]!
 		if (!source.includes('.meeko')) continue
 		for (const { value } of moduleSpecifiers(source, importer)) {
 			if (!value.endsWith('.meeko')) continue
@@ -407,16 +408,23 @@ export async function generateAppTypeForFile(projectRoot: string, filename: stri
 	return outputs
 }
 
-/** Mirrors the declarations of the app's components, and of those `tests/` imports, into the project's virtual type tree. */
+/** Mirrors the declarations of the app's components, and of those that its TypeScript and `tests/` import, into the project's virtual type tree. */
 export async function generateAppTypes(projectRoot: string, options: AppTypesOptions = {}): Promise<string[]> {
 	const root = resolve(projectRoot)
 	const outputs = new Set<string>()
 	// Every component reads the same autoimports, which writing declarations does not change.
 	const shared = { ...options, autoImports: onceByRoot(discoverAutoImports) }
-	for (const file of await appMeekoFiles(root)) {
+	const components = new Set(await appMeekoFiles(root))
+	for (const file of components) {
 		for (const output of await generateAppType(root, file, shared)) outputs.add(output)
 	}
-	for (const file of await testsComponents(root)) {
+	// Such as the ones of a `defineLazyComponents` in app/utils, which may be outside the component folders.
+	const sourceRoots = (await resolveConfigSources(root)).map((source) => source.root)
+	for (const file of await importedComponents(root, await sourceTypeScriptFiles(sourceRoots))) {
+		if (components.has(file)) continue
+		for (const output of await generateAppType(root, file, { ...shared, projectRoot: root })) outputs.add(output)
+	}
+	for (const file of await importedComponents(root, await typeScriptFiles([join(root, testsDirectory)]))) {
 		// One that does not compile may be what the test checks: it has no declaration, as if nothing imported it.
 		for (const output of await generateAppType(root, file, { ...shared, projectRoot: root, onError: () => undefined })) outputs.add(output)
 	}

@@ -85,6 +85,8 @@ export function starterFiles({ name, manager, ...features }: StarterOptions): Re
 
 # Production: the exact public HTTPS origin behind your proxy, for the Origin checks.
 # MEEKO_PUBLIC_ORIGIN=https://example.com
+# Several at once, such as a subdomain per customer: any other host is refused with 421.
+# MEEKO_PUBLIC_ORIGINS=https://example.com,https://*.example.com
 
 # Production sessions, once server/runtime.ts turns them on: Redis (add the redis package).
 # Development uses memory.
@@ -93,7 +95,8 @@ export function starterFiles({ name, manager, ...features }: StarterOptions): Re
 # MEEKO_SESSION_IDLE=30m
 # MEEKO_SESSION_SAMESITE=Lax
 
-# Number of proxies in front of the server whose X-Forwarded-For can be trusted, for rateLimit.
+# Number of proxies in front of the server whose X-Forwarded-* can be trusted: the client's address for
+# rateLimit and, with MEEKO_PUBLIC_ORIGINS, the public scheme and, if the proxy replaces Host, the host.
 # MEEKO_TRUST_PROXY=1
 # Behind Cloudflare Tunnel, cloudflare reads CF-Connecting-IP when the proxies are in these networks.
 # MEEKO_TRUST_PROXY=cloudflare

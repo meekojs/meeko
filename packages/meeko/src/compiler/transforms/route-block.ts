@@ -4,6 +4,7 @@ import { basename, relative, sep } from 'node:path'
 import { firstLayoutMacroReference, layoutMacroCode, layoutMacroPlacementError } from '../../app/definitions/define-layout'
 import { sectionAttribute } from '../generic'
 import { compileError, MeekoCompileError, parseSfc } from '../parser/sfc'
+import { keepMountedAttribute, keepMountedCode, keepMountedPlacementMessage } from './keep-mounted'
 
 /**
  * Module id suffix of a page's `<script server>` block. The `lang.ts` ending
@@ -70,14 +71,16 @@ function sourcePaths(file: string, sourceRoots: readonly string[]): string[] {
 /**
  * Rechaza `<script server>` fuera de una página, donde se ignorarían sus opciones de ruta (MEEK044),
  * `generic` en una página, un layout, `app.meeko` o una página de error (MEEK100): Meeko les pasa
- * sus props y no puede elegir sus argumentos de tipo, y, desde `1.15`, `defineLayout` fuera de un
- * layout con nombre de `app/layouts` distinto de `default` (MEEK144).
+ * sus props y no puede elegir sus argumentos de tipo. También, desde `1.15`, `defineLayout` fuera de
+ * un layout con nombre de `app/layouts` distinto de `default` (MEEK144) y `keep-mounted` en esos
+ * mismos archivos, donde no tiene efecto (MEEK163).
  */
 export function assertRouteBlockPlacement(source: string, filename: string, sourceRoots: readonly string[]): void {
 	const usesServer = source.includes('server')
 	const usesGeneric = source.includes('generic')
 	const usesLayout = source.includes('defineLayout')
-	if (!usesServer && !usesGeneric && !usesLayout) return
+	const usesKeepMounted = source.includes(keepMountedAttribute)
+	if (!usesServer && !usesGeneric && !usesLayout && !usesKeepMounted) return
 	const document = parseSfc(source, filename)
 	if (usesLayout) {
 		const misplaced = layoutMacroPlacementError(sourcePaths(filename, sourceRoots))
@@ -91,6 +94,8 @@ export function assertRouteBlockPlacement(source: string, filename: string, sour
 	if (generic && isShellFile(filename, sourceRoots)) {
 		throw compileError(source, filename, 'MEEK100', 'Las páginas, los layouts, app.meeko y las páginas de error no pueden ser genéricos: Meeko les pasa sus props y no puede elegir sus parámetros de tipo; quita generic o lleva el contenido genérico a un componente de app/components', generic.start)
 	}
+	const keepMounted = usesKeepMounted ? sectionAttribute(source, document.script, keepMountedAttribute) : undefined
+	if (keepMounted && isShellFile(filename, sourceRoots)) throw compileError(source, filename, keepMountedCode, keepMountedPlacementMessage, keepMounted.start)
 }
 
 /**

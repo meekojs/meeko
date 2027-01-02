@@ -58,7 +58,8 @@ export function propsReadActions(context: FeatureContext, diagnostics: readonly 
 		const statement = topStatement(node)
 		const declaration = statement && ts.isVariableStatement(statement) && (statement.declarationList.flags & ts.NodeFlags.Const) !== 0 && statement.declarationList.declarations.length === 1 ? statement.declarationList.declarations[0]! : undefined
 		const initializer = declaration?.initializer
-		if (declaration && initializer && ts.isIdentifier(declaration.name) && node.getStart(file) >= initializer.getStart(file) && node.end <= initializer.end) {
+		// Not `await useApi(...)`, which a component with `keep-mounted` may have: a computed cannot wait.
+		if (declaration && initializer && !ts.isAwaitExpression(initializer) && ts.isIdentifier(declaration.name) && node.getStart(file) >= initializer.getStart(file) && node.end <= initializer.end) {
 			const name = declaration.name.text
 			const uses = usageEdits(context, at(declaration.name.getStart(file)), (used) => `${used}.value`)
 			if (uses) {

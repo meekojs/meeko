@@ -18,6 +18,7 @@ import type { CompileDiagnostic, SfcSection } from './compiler/parser/sfc'
 import type { TemplateAttribute, TemplateNode } from './compiler/parser/template'
 import type { CorrelatedBind, IsLeaf } from './compiler/transforms/dynamic-tag'
 import type { LazyDirective, LazyLoadMode } from './compiler/transforms/lazy-load'
+import type { PropNames } from './compiler/transforms/props-dependencies'
 import type { ScopeCandidate, ScopeTargets } from './compiler/transforms/scope-targets'
 import type { ServerBinding } from './compiler/transforms/server-script'
 
@@ -49,11 +50,14 @@ import { conditionalAliasHints, prepareConditionals } from './compiler/transform
 import { contentModelHints } from './compiler/transforms/content-model'
 import { branchTakes, correlatedBind, importedComponents, isBranchCondition, isCandidates, isComponentName, isLeaves, scriptValueNames, typeOnlyImports } from './compiler/transforms/dynamic-tag'
 import { templateEventType } from './compiler/transforms/events'
+import { keepsMounted } from './compiler/transforms/keep-mounted'
 import { namesWrittenLater } from './compiler/transforms/later-writes'
 import { layoutShiftHints } from './compiler/transforms/layout-shift'
+import { isLazyRegistryStatement, lazyFactory, lazyRegistryType } from './compiler/transforms/lazy-components'
 import { dropLazyOnlyImports, lazyDirective, namespaceImports } from './compiler/transforms/lazy-load'
 import { nondeterministicStateHints } from './compiler/transforms/nondeterministic-state'
 import { PropAliasWriteError, rewriteLaterWrittenReads, rewritePropAliases } from './compiler/transforms/prop-aliases'
+import { indirectPropsReads } from './compiler/transforms/props-dependencies'
 import { pageDataReadsOnce, propAliasReadsOnce, propsReadsOnce } from './compiler/transforms/props-reactivity'
 import { scopedComponentClassHints } from './compiler/transforms/scoped-component-class'
 import { scopeCss, scopedClasses, unwrapGlobalCss } from './compiler/transforms/scoped-css'
@@ -947,6 +951,8 @@ export interface CompileOptions {
 	 * @since 1.14.0
 	 */
 	componentSpecifier?: (name: string) => string | undefined
+	/** @internal El proyecto autoimporta con el nombre `defineLazyComponents` una función suya, no la de Meeko. */
+	ownLazyFactory?: boolean
 }
 
 function quote(value: string): string {
@@ -1377,7 +1383,7 @@ function renderNodeContent(node: TemplateNode, bindings: TemplateBindings, conte
 			tagReference,
 			markSource(`{ ${mappedProps.join(', ')} }`, position, node.end - position),
 			models.map((model) => markSource(model.expression, model.offset)),
-			snippets.map((snippet) => conditionalSnippet(`__meeko.snippet(${snippetParameters(snippet)} => ${snippet.render})`, snippet.condition && markSource(snippet.condition.expression, snippet.condition.offset))),
+			snippets.map((snippet) => conditionalSnippet(`__meeko.snippet(${snippetFunction(snippet, snippet.render, context)})`, snippet.condition && markSource(snippet.condition.expression, snippet.condition.offset))),
 		)
 		// `any`: the tag call already checked the props; inferring them here would also infer the child's type parameters.
 		return `__meeko.renderComponent<any>(${id}, ${markSource(reference, referenceOffset, referenceLength)}, ${input}, __meeko_transfer)`
@@ -1832,7 +1838,7 @@ function renderDynamicTag(node: TemplateNode, bindings: TemplateBindings, contex
 		componentVariable,
 		markSource(`{ ${mappedProps.join(', ')} }`, node.start, node.end - node.start),
 		models.map((model) => markSource(model.expression, model.offset)),
-		snippets.map((snippet) => conditionalSnippet(`__meeko.snippet(${snippetParameters(snippet)} => ${snippet.render})`, snippet.condition && markSource(snippet.condition.expression, snippet.condition.offset))),
+		snippets.map((snippet) => conditionalSnippet(`__meeko.snippet(${snippetFunction(snippet, snippet.render, context)})`, snippet.condition && markSource(snippet.condition.expression, snippet.condition.offset))),
 		isCode,
 	)
 	const elementContent = htmlContent.length ? htmlContent : fallback ? [`__meeko.renderSnippet(${contentRegion}, __meeko.snippet(() => ${fallback.render}), [])`] : []
@@ -2216,6 +2222,23 @@ function snippetParameters(entry: SnippetBinding): string {
 }
 
 /**
+ * The function that renders a snippet. In the type check it first reads the parameters that only the
+ * event handlers of the snippet read, which only the hydration emits: the render would otherwise
+ * declare them and not use them (`noUnusedParameters`).
+ */
+function snippetFunction(snippet: SnippetBinding, render: string, context: TemplateContext): string {
+	const params = snippetParameters(snippet)
+	const handled = new Set<string>()
+	if (context.narrow && snippet.params.length) {
+		const rendered = identifiersOf(`void (${render});`)
+		visitTemplateNames(snippet.bindings, (name) => {
+			if (snippet.params.includes(name) && !rendered.has(name)) handled.add(name)
+		})
+	}
+	return handled.size ? `${params} => { ${[...handled].map((name) => `void ${name};`).join(' ')} return (${render}); }` : `${params} => ${render}`
+}
+
+/**
  * The value of a snippet in the tag's snippets: with `if`, `undefined` while the condition is
  * false, so the child sees no snippet. `undefined!` keeps the type of the snippet, so the tag
  * checks it as passed; a required snippet is MEEK110 (see {@link snippetConditionCheck}).
@@ -2408,7 +2431,7 @@ interface ScriptParts {
 	snippets?: { type: string; offset: number }
 	/** The synchronous setup has a data `await` (`await useApi`, `await useRpcQuery`). */
 	dataAwait: boolean
-	/** A data `await` and a prop read once in the script: new props must mount the component again. */
+	/** A data `await` without `keep-mounted`: new props must mount the component again. */
 	rebuildOnProps: boolean
 	warnings: CompileDiagnostic[]
 	/** Name of the `defineProps` binding; `__meeko_props` when the script destructures it. */
@@ -2419,6 +2442,8 @@ interface ScriptParts {
 	defaultTexts?: ReadonlyMap<string, string>
 	/** The setup returns `__meeko_borrowed`: signals of `defineModel` or of a destructuring, which state snapshots skip. */
 	borrows: boolean
+	/** Names of `defineEmits`, `defineModel` and `defineSnippets`: a macro must be bound to a name, read or not. */
+	macroNames: ReadonlySet<string>
 }
 
 /** Type of the value a `ref:` directive publishes. */
@@ -2430,7 +2455,7 @@ function refType(ref: RefBinding): string {
 	return /^[A-Za-z_$][\w$]*(?:\s*\.\s*[A-Za-z_$][\w$]*)*$/.test(reference) ? `__meeko.ExposedOf<typeof ${reference}>` : 'unknown'
 }
 
-function compileScript(section: SfcSection, source: string, filename: string, hot: boolean, refs: ReadonlyMap<string, RefBinding>, generic: GenericParameters | undefined, narrow: boolean): ScriptParts {
+function compileScript(section: SfcSection, source: string, filename: string, hot: boolean, refs: ReadonlyMap<string, RefBinding>, generic: GenericParameters | undefined, narrow: boolean, keepMounted: boolean, ownLazyFactory: boolean): ScriptParts {
 	/** Argumentos de tipo de los tipos de módulo de un componente genérico, como `<T>`. */
 	const typeArgs = generic ? `<${generic.names.join(', ')}>` : ''
 	const genericNames = new Set(generic?.names ?? [])
@@ -2440,7 +2465,8 @@ function compileScript(section: SfcSection, source: string, filename: string, ho
 		const message = ts.flattenDiagnosticMessageText(syntaxError.messageText, '\n')
 		throw compileError(source, filename, 'MEEK013', message, section.contentStart + (syntaxError.start ?? 0))
 	}
-	const setupNames = narrow ? setupValueNames(file) : undefined
+	const lazyCallee = lazyFactory(file, !ownLazyFactory)
+	const setupNames = narrow ? setupValueNames(file, lazyCallee) : undefined
 	/** MEEK100: una declaración de tipo pasa al nivel de módulo, donde no existen los parámetros de `generic`. */
 	const hoisted = (statement: ts.Statement): void => {
 		const reference = genericNames.size ? genericReference(statement, genericNames) : undefined
@@ -2570,6 +2596,7 @@ function compileScript(section: SfcSection, source: string, filename: string, ho
 	const setup: string[] = []
 	const names: string[] = []
 	const constants = new Set<string>()
+	const macroNames = new Set<string>()
 	/** Destructured setup bindings, which the setup marks as borrowed. */
 	const unowned: string[] = []
 	const declarations = new Map<string, number>()
@@ -2709,6 +2736,13 @@ function compileScript(section: SfcSection, source: string, filename: string, ho
 			imports.push(markSource(statement.getText(file), section.contentStart + statement.getStart(file)))
 			continue
 		}
+		if (isLazyRegistryStatement(statement, lazyCallee)) {
+			// One registry for the module, not one per instance: hydration loads its components before the setup runs.
+			const marked = (from: number, to: number): string => markSource(section.content.slice(from, to), section.contentStart + from)
+			const [start, end, type] = [statement.getStart(file), statement.getEnd(), lazyRegistryType(statement, lazyCallee)]
+			types.push(type ? marked(start, type.at) + type.text + marked(type.at, end) : marked(start, end))
+			continue
+		}
 		if (ts.isInterfaceDeclaration(statement) || ts.isTypeAliasDeclaration(statement)) {
 			hoisted(statement)
 			types.push(markSource(statement.getText(file), section.contentStart + statement.getStart(file)))
@@ -2785,6 +2819,7 @@ function compileScript(section: SfcSection, source: string, filename: string, ho
 				names.push(name)
 				declarations.set(name, section.contentStart + declaration.name.getStart(file))
 				const modelDeclaration = modelDeclarations.find((model) => model.declaration === declaration)
+				if (modelDeclaration || declaration === snippetsDeclaration?.declaration || declaration === emitsDeclaration?.declaration) macroNames.add(name)
 				if (modelDeclaration) {
 					const type = modelDeclaration.typeArgument.getText(file)
 					models.push({ name: modelDeclaration.name, type, typeOffset: section.contentStart + modelDeclaration.typeArgument.getStart(file), optional: modelDeclaration.options !== undefined })
@@ -2833,7 +2868,8 @@ function compileScript(section: SfcSection, source: string, filename: string, ho
 		throw compileError(source, filename, 'MEEK018', `Sentencia de nivel superior no admitida en el script: ${ts.SyntaxKind[statement.kind]}; ${unsupportedStatementHint(statement)}`, section.contentStart + statement.getStart(file))
 	}
 	// Values at the end of the synchronous setup, the ones it returns.
-	if (unowned.length) setup.push(`for (const __meeko_value of [${unowned.join(', ')}]) __meeko_borrowed.add(__meeko_value);`)
+	// Runtime only. In the type check it would count as a read of each destructured name, used or not.
+	if (unowned.length && !narrow) setup.push(`for (const __meeko_value of [${unowned.join(', ')}]) __meeko_borrowed.add(__meeko_value);`)
 	if (continuation.length) {
 		setup.push(`__meeko.continueInBrowser(async (__meeko_ctx: __meeko.BrowserContinuation) => {\ntry {\n${continuation.join('\n')}\n} finally { __meeko_ctx.exit(); }\n});`)
 	}
@@ -2850,22 +2886,17 @@ function compileScript(section: SfcSection, source: string, filename: string, ho
 	const borrows = models.length > 0 || unowned.length > 0
 	if (borrows) setup.unshift('const __meeko_borrowed = new Set<unknown>();')
 	// MEEK101: with reactive props the child stays mounted, so a read that runs once keeps the first
-	// value. A component with a top-level data await is still mounted again, so its reads stay fresh.
+	// value. A component with a top-level data await is still mounted again, so its reads stay fresh,
+	// unless it asks to stay mounted with `keep-mounted`.
 	const allReads = !propsName ? [] : propAliases ? [...propAliasReadsOnce(file, new Set(propAliases.keys())), ...(restName ? propsReadsOnce(file, restName) : [])].sort((left, right) => left.start - right.start) : propsReadsOnce(file, propsName)
-	const reads = dataAwait ? [] : allReads
-	// A top-level data await only needs a rebuild when its request mentions a prop or the script reads one once: the requests are built from the props it rendered with.
-	const propNames = new Set<string>([...(propsName ? [propsName] : []), ...(propAliases?.keys() ?? []), ...(restName ? [restName] : [])])
-	const requestReadsProps = (): boolean => {
-		let found = false
-		const visit = (node: ts.Node): void => {
-			if (found) return
-			if (ts.isIdentifier(node) && propNames.has(node.text)) found = true
-			else ts.forEachChild(node, visit)
-		}
-		for (const site of composables.awaits.values()) if (file.statements.indexOf(site.statement) < split) visit(site.statement)
-		return found
+	const reads = dataAwait && !keepMounted ? [] : [...allReads]
+	if (dataAwait && keepMounted) {
+		// The requests are built once, so a prop can also reach them through other names (`q.value`, `query()`).
+		const requests = new Map([...composables.awaits.values()].filter((site) => file.statements.indexOf(site.statement) < split).map((site) => [site.statement, site.node]))
+		const propNames: PropNames = { objects: new Set([...(propsName && !propAliases ? [propsName] : []), ...(restName ? [restName] : [])]), aliases: new Set(propAliases?.keys()), models: new Set(modelDeclarations.map((model) => model.declaration.name.text)) }
+		reads.push(...indirectPropsReads(file, requests, propNames))
+		reads.sort((left, right) => left.start - right.start)
 	}
-	const rebuildOnProps = dataAwait && (allReads.length > 0 || requestReadsProps())
 	const warnings: CompileDiagnostic[] = reads.map((read): CompileDiagnostic => ({
 		code: 'MEEK101',
 		message: read.message,
@@ -2886,7 +2917,7 @@ function compileScript(section: SfcSection, source: string, filename: string, ho
 			severity: 'warning',
 		})
 	}
-	return { borrows, imports, types, setup, names, constants, writtenLater: namesWrittenLater(file, split), declarations, propsType: propsType ?? 'Record<string, never>', propsTypeOffset, rebuildOnProps, ...(defaults ? { defaults } : {}), ...(emits ? { emits } : {}), exposed: exposeDeclaration !== undefined, usedRefs, continuationNames, models, ...(snippets ? { snippets } : {}), dataAwait, ...(propsName ? { propsName } : {}), ...(propAliases ? { propAliases } : {}), ...(defaultTexts?.size ? { defaultTexts } : {}), warnings }
+	return { borrows, macroNames, imports, types, setup, names, constants, writtenLater: namesWrittenLater(file, split), declarations, propsType: propsType ?? 'Record<string, never>', propsTypeOffset, rebuildOnProps: dataAwait && !keepMounted, ...(defaults ? { defaults } : {}), ...(emits ? { emits } : {}), exposed: exposeDeclaration !== undefined, usedRefs, continuationNames, models, ...(snippets ? { snippets } : {}), dataAwait, ...(propsName ? { propsName } : {}), ...(propAliases ? { propAliases } : {}), ...(defaultTexts?.size ? { defaultTexts } : {}), warnings }
 }
 
 /**
@@ -3069,7 +3100,7 @@ function hydrationBody(bindings: TemplateBindings, context: TemplateContext, hot
 		const condition = snippet.condition && context.narrow ? [{ code: plainExpression(snippet.condition.expression, snippet.condition.offset), names: namesOf(snippet.condition.expression) }] : []
 		// `<MeekoAwait for="items">`: its content reads `items.data.value` as loaded.
 		const narrowing = context.narrow ? (snippet.narrowing ?? []).map((item) => ({ code: markSource(rewriteLocals(item.expression, locals), item.offset, item.length), names: namesOf(item.expression) })) : []
-		return `__meeko.snippet(${snippetParameters(snippet)} => ${rewriteLocals(snippet.render, outer)}, (__meeko_args_${snippet.id}, __scope) => { ${params}${hydrationBody(snippet.bindings, context, hot, inner, unshadowed([...guards, ...condition, ...narrowing], snippet.params))} })`
+		return `__meeko.snippet(${snippetFunction(snippet, rewriteLocals(snippet.render, outer), context)}, (__meeko_args_${snippet.id}, __scope) => { ${params}${hydrationBody(snippet.bindings, context, hot, inner, unshadowed([...guards, ...condition, ...narrowing], snippet.params))} })`
 	}
 	/** The checked props, models and snippets of a component tag, read by its binding. */
 	const componentInput = (entry: ComponentBinding, reference: string): string => {
@@ -3329,6 +3360,31 @@ function namesReadCurrent(bindings: TemplateBindings, writtenLater: ReadonlySet<
 	return read
 }
 
+/**
+ * The names that generated code reads. A property name (`x.name`, `{ name: value }`) reads nothing;
+ * a local of the template with the same name as one of the setup counts as a read.
+ */
+function identifiersOf(code: string): ReadonlySet<string> {
+	const read = new Set<string>()
+	const visit = (node: ts.Node): void => {
+		if (ts.isIdentifier(node)) read.add(node.text)
+		else if (ts.isPropertyAccessExpression(node)) visit(node.expression)
+		else if (ts.isPropertyAssignment(node) && !ts.isComputedPropertyName(node.name)) visit(node.initializer)
+		else ts.forEachChild(node, visit)
+	}
+	visit(ts.createSourceFile('render.ts', extractSourceMappings(code).code, ts.ScriptTarget.Latest, false, ts.ScriptKind.TS))
+	return read
+}
+
+/**
+ * The `names` of the setup that the render code of a component reads, with those of the compiler
+ * (`__meeko_props`, which a destructured prop reads through) and the `required` ones.
+ */
+function readByRender(names: readonly string[], required: ReadonlySet<string>, render: string): string[] {
+	const read = identifiersOf(render)
+	return names.filter((name) => name.startsWith('__meeko') || required.has(name) || read.has(name))
+}
+
 /** Compila una parte tipada de .meeko para SSR e hidratación del HTML existente. */
 /** The component in the errors of its SSR state: its path from `app/` (or a layer), or its file name. */
 function stateLabel(filename: string): string {
@@ -3353,6 +3409,7 @@ function pageDataReadWarnings(source: string, filename: string, script: SfcSecti
 export function compile(source: string, filename = 'anonymous.meeko', options: CompileOptions = {}): CompileResult {
 	const { script, template, style, server } = parseSfc(source, filename)
 	const generic = scriptGeneric(source, filename, script, server)
+	const keepMounted = keepsMounted(source, filename, script, server)
 	// Exports of a page's top-level server code arrive as `props.data` and are in scope as plain values.
 	const serverScript = server ? analyzeServerScript(source, filename, server) : undefined
 	const pageData = serverScript?.body ? serverScript.exports : []
@@ -3407,7 +3464,7 @@ export function compile(source: string, filename = 'anonymous.meeko', options: C
 	const context: TemplateContext = { componentNames, branchComponents: new WeakSet(), source, filename, templateOffset: template.contentStart, scopeAttribute, scopeTargets: targets, nextText: 0, nextRegion: 0, nextRef: 0, nextHtml: 0, nextElement: 0, listDepth: 0, refs: new Map(), usedRefs: new Set(), currentNames: new Set(), nextSnippet: 0, snippetDepth: 0, selectModel: undefined, narrow: options.typeCheck === true, strictAttributeValues: options.strictAttributeValues === true, guards: [], shadowedTags, shadowedUses: new Map(), strayDirectives: new Map(), replacedAttributes: new Map(), knownComponents, builtinModules: new Set(), decodedRegions: [], lazySpecifier }
 	const html = renderNode(parsed, bindingsForTemplate, context)
 	const hot = options.hot === true
-	const scriptParts = compileScript(script, source, filename, hot, context.refs, generic, context.narrow)
+	const scriptParts = compileScript(script, source, filename, hot, context.refs, generic, context.narrow, keepMounted, options.ownLazyFactory === true)
 	// Every <MeekoLink> reads `__meeko_links`; one with a written aria-current never reads the route.
 	if (html.includes('__meeko_links')) {
 		// `<MeekoLink>` builds its href with the typed `href()` and reads the committed route for aria-current.
@@ -3494,11 +3551,15 @@ export function compile(source: string, filename = 'anonymous.meeko', options: C
 	}
 	// Types of the refs the script reads, declared in the setup so a component ref can name a setup binding.
 	const refsType = usesRefs ? `type __MeekoRefs = { ${[...scriptParts.usedRefs].map(refEntry).join('; ')} };\n` : ''
+	const hydration = hydrationBody(bindingsForTemplate, context, hot)
+	// The type check returns only what the render code reads, so a declaration that neither the script
+	// nor the template reads is reported where it is written (`noUnusedLocals`).
+	const names = context.narrow ? readByRender(scriptParts.names, scriptParts.macroNames, `void (${html});\n${hydration}`) : scriptParts.names
 	// The type check destructures every name, so an `if` still narrows it inside a callback; the
 	// getter gives it the declared type, not the one it has when the setup ends.
 	// A `const` without a type annotation travels wrapped there: the returned object would widen its literal type (`'sm'` to `string`).
-	const bindings = (context.narrow ? scriptParts.names.map((name) => (scriptParts.constants.has(name) ? `${name}: { value: ${name} }` : name)) : scriptParts.names.filter((name) => !currentNames.has(name))).join(', ')
-	const returned = scriptParts.names
+	const bindings = (context.narrow ? names.map((name) => (scriptParts.constants.has(name) ? `${name}: { value: ${name} }` : name)) : names.filter((name) => !currentNames.has(name))).join(', ')
+	const returned = names
 		.map((name) => {
 			if (currentNames.has(name)) return `get ${name}() { return ${markSource(name, scriptParts.declarations.get(name)!)}; }`
 			return context.narrow && scriptParts.constants.has(name) ? `${name}: __meeko.constantBinding(${name})` : name
@@ -3524,10 +3585,11 @@ export function compile(source: string, filename = 'anonymous.meeko', options: C
 	// Lets a client navigation skip loading data when no component of the new page awaits it.
 	const children = templateChildren(bindingsForTemplate, new Set([...scriptParts.names, ...scriptParts.continuationNames.keys(), ...(scriptParts.propAliases?.keys() ?? []), ...pageData.map(({ name }) => name)]), scriptParts.propsName, scriptParts.propAliases)
 	// `__meekoReactiveProps` tells a parent's binding that this module reads its props reactively,
-	// so new props reach a mounted instance in place instead of rebuilding it. A module whose
-	// top-level data await reads a prop once is still rebuilt: its requests were built from the props
-	// it rendered with, and new props that need other data mount it again once they load. `noticeRemount` explains it
-	// in development.
+	// so new props reach a mounted instance in place instead of rebuilding it. A module with a
+	// top-level data await is still rebuilt: its requests were built from the props it rendered with,
+	// and new props that need other data mount it again once they load. The compiler does not try to
+	// prove that they need none: a child, `provide` or `onMounted` may keep an old prop too.
+	// `noticeRemount` explains it in development, and `keep-mounted` opts out.
 	const dataMarks = `export const hasDataAwait: boolean = ${scriptParts.dataAwait};\nexport const __meekoChildren: (() => readonly unknown[]) | null = ${children ? `() => [${children.join(', ')}]` : 'null'};\nexport const __meekoReactiveProps: boolean = ${!scriptParts.rebuildOnProps};\n`
 	const resolvedProps = scriptParts.defaults ? `__meeko_resolveProps${A}(__inputProps)` : '__inputProps'
 	// onMounted callbacks only run after hydrateScope; an HTML render discards them.
@@ -3549,7 +3611,7 @@ export function compile(source: string, filename = 'anonymous.meeko', options: C
 	// string stands in, so `css` is never empty for a component with a <style>.
 	const styleModule = css ? options.styleModule?.(css) : undefined
 	const cssExport = styleModule === undefined ? `export const css = ${quote(css)};\n` : `import __meeko_css from ${quote(styleModule)};\nexport const css: string = __meeko_css || ${quote(css)};\n`
-	const markedCode = `// Generated by Meeko. Edit the .meeko source instead.\nimport * as __meeko from "@meekojs/meeko/internal";\n${scriptParts.imports.join('\n')}\n${scriptParts.types.join('\n')}\n${outletProps}\nfunction __setup${G}(__props: ${setupPropsType}${usesRefs ? ', __meeko_refs: __meeko.ElementRefs' : ''}) {\n${refsType}${scriptParts.setup.join('\n')}\n${refHelpers.join('')}return { ${setupReturn} };\n}\n${exposedType}${defaultsType}${channelsType}${cssExport}${dataMarks}${hotIdExport}export function renderWithState${G}(__inputProps: __MeekoComponentProps${A}): { html: string; state: __meeko.HotState } {\nreturn __meeko.createRoot((__meeko_dispose) => {\nconst __meeko_transfer = true;\n${refsDeclaration}const __bindings = ${setupCall('null')};\nconst { ${bindings} } = __bindings;\nreturn __meeko.finishWithCleanup(() => {\nconst __meeko_html = ${html};\nconst __meeko_state = __meeko.transferState(__bindings, ${quote(stateLabel(filename))});\nreturn { html: __meeko_html, state: __meeko_state };\n}, __meeko_dispose);\n});\n}\nexport function renderToString${G}(__inputProps: __MeekoComponentProps${A}${stateParam}): string {\nreturn __meeko.createRoot((__meeko_dispose) => {\nconst __meeko_transfer = false;\n${refsDeclaration}${setupCode('null')}\nreturn __meeko.finishWithCleanup(() => ${html}, __meeko_dispose);\n});\n}\nexport function hydrate${G}(root: Element, __inputProps: __MeekoComponentProps${A}${stateParam}): () => void {\nconst __scope: __meeko.DomScope = { root };\nreturn hydrateScope${A}(${scopeForward});\n}\nexport function hydrateScope${G}(__scope: __meeko.DomScope, __inputProps: __MeekoComponentProps${A}${stateParam}${scopeHotRootParam}): __meeko.ComponentRelease<ComponentExposed${A}> {\nreturn __meeko.mountBatch(() => __meeko.createRoot((__meeko_dispose) => {\nconst __meeko_transfer = false;\nconst __mounted: Array<() => __meeko.MountedResult> = [];\n${refsDeclaration}${setupCode('__mounted')}\nconst __release = (() => { ${hydrationBody(bindingsForTemplate, context, hot)} })();\n__meeko.runMounted(__mounted);\n${releaseCode}\n}));\n}\n`
+	const markedCode = `// Generated by Meeko. Edit the .meeko source instead.\nimport * as __meeko from "@meekojs/meeko/internal";\n${scriptParts.imports.join('\n')}\n${scriptParts.types.join('\n')}\n${outletProps}\nfunction __setup${G}(__props: ${setupPropsType}${usesRefs ? ', __meeko_refs: __meeko.ElementRefs' : ''}) {\n${refsType}${scriptParts.setup.join('\n')}\n${refHelpers.join('')}return { ${setupReturn} };\n}\n${exposedType}${defaultsType}${channelsType}${cssExport}${dataMarks}${hotIdExport}export function renderWithState${G}(__inputProps: __MeekoComponentProps${A}): { html: string; state: __meeko.HotState } {\nreturn __meeko.createRoot((__meeko_dispose) => {\nconst __meeko_transfer = true;\n${refsDeclaration}const __bindings = ${setupCall('null')};\nconst { ${bindings} } = __bindings;\nreturn __meeko.finishWithCleanup(() => {\nconst __meeko_html = ${html};\nconst __meeko_state = __meeko.transferState(__bindings, ${quote(stateLabel(filename))});\nreturn { html: __meeko_html, state: __meeko_state };\n}, __meeko_dispose);\n});\n}\nexport function renderToString${G}(__inputProps: __MeekoComponentProps${A}${stateParam}): string {\nreturn __meeko.createRoot((__meeko_dispose) => {\nconst __meeko_transfer = false;\n${refsDeclaration}${setupCode('null')}\nreturn __meeko.finishWithCleanup(() => ${html}, __meeko_dispose);\n});\n}\nexport function hydrate${G}(root: Element, __inputProps: __MeekoComponentProps${A}${stateParam}): () => void {\nconst __scope: __meeko.DomScope = { root };\nreturn hydrateScope${A}(${scopeForward});\n}\nexport function hydrateScope${G}(__scope: __meeko.DomScope, __inputProps: __MeekoComponentProps${A}${stateParam}${scopeHotRootParam}): __meeko.ComponentRelease<ComponentExposed${A}> {\nreturn __meeko.mountBatch(() => __meeko.createRoot((__meeko_dispose) => {\nconst __meeko_transfer = false;\nconst __mounted: Array<() => __meeko.MountedResult> = [];\n${refsDeclaration}${setupCode('__mounted')}\nconst __release = (() => { ${hydration} })();\n__meeko.runMounted(__mounted);\n${releaseCode}\n}));\n}\n`
 	// Since 1.14 the compiler drops the import that only `load:lazy` tags read: with `verbatimModuleSyntax`
 	// the transpiler keeps it, and the module would join the page's static graph instead of its own chunk.
 	// The type check keeps it, since its tags read the name in scope.

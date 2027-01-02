@@ -173,6 +173,7 @@ test('buildStandalone names what cannot go in the file or needs the application'
 		'app/views/ImportUp.meeko': view("import env from '/../.env?raw'\nconst text = env"),
 		'app/views/ImportLinked.meeko': view("import env from '/linked.txt?raw'\nconst text = env"),
 		'app/views/Percent.meeko': view('', '<p>x</p>', '<style>p { background: url("/100%.png"); }</style>\n'),
+		'app/views/Chosen.meeko': view("const VIEWS = defineLazyComponents({ remote: () => import('./Remote.meeko') })", '<component is="VIEWS.remote" />'),
 		'app/views/Link.meeko': view('', '<MeekoLink to="/">Inicio</MeekoLink>'),
 	})
 	await symlink(join(root, '.env'), join(root, 'public', 'linked.txt'))
@@ -193,6 +194,7 @@ test('buildStandalone names what cannot go in the file or needs the application'
 		['Remote', /no caben en un único archivo HTML:\n- https:\/\/cdn\.example\/lib\.js/],
 		['Font', /no caben en un único archivo HTML:\n- https:\/\/cdn\.example\/a\.png/],
 		['Data', /app\/views\/Data\.meeko usa useApi/],
+		['Chosen', /app\/views\/Chosen\.meeko usa defineLazyComponents.* no cabe en un único archivo HTML/],
 		['Link', /app\/views\/Link\.meeko usa <MeekoLink>/],
 		['Missing', /no existe el componente/],
 	]

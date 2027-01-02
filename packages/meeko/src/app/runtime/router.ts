@@ -2,7 +2,8 @@ import type { PageRender } from '../definitions/define-page'
 
 import { observeCallback } from '../../core/error-observer'
 import { isAbortOf } from '../../shared/abort'
-import { acceptsEntry, createScrollMemory, scrollContainer, scrollPage } from './scroll-memory'
+import { LOAD_GRACE_MS } from './document-load'
+import { acceptsEntry, createScrollMemory, entryOf, scrollContainer, scrollPage } from './scroll-memory'
 
 /**
  * Una ruta del manifiesto que comparten el renderizador del servidor y el navegador. Lo produce
@@ -413,7 +414,10 @@ export function reportNavigationError(browser: Window, error: unknown, observer?
  * pero no intercepta enlaces. El host renderiza el outlet en el DOM; su callback recibe la ruta y
  * cuántos layouts se conservan, para mantener las instancias comunes y liberar las que salen.
  * Devolver `false` cancela la navegación. Atrás y adelante devuelven a la posición de cada entrada
- * cuando termina el callback, así que el DOM nuevo debe estar en su sitio para entonces.
+ * cuando termina el callback, así que el DOM nuevo debe estar en su sitio para entonces. Si el
+ * callback falla al ir atrás o adelante, la página en pantalla se vuelve a apilar con su URL sobre la
+ * entrada de destino, que conserva la suya y su posición para intentarlo de nuevo. Si esa entrada
+ * falla dos veces seguidas, toma la URL de la página en pantalla y el siguiente paso atrás la supera.
  *
  * @param routes Manifiesto de rutas.
  * @param render Callback que renderiza cada navegación.
@@ -482,6 +486,27 @@ export function sameDocument(first: URL, second: URL): boolean {
 }
 
 /**
+ * Tells, until `stop`, whether the document is leaving. A browser that leaves a document aborts its
+ * requests, and WebKit and Firefox do it before `pagehide`. `beforeunload` alone does not say it: a
+ * download link or a leave that the user cancels keep the document, which is then still there after
+ * `LOAD_GRACE_MS`. Only listens while a traversal renders: a lasting `beforeunload` listener can keep
+ * a page out of the back/forward cache.
+ */
+function watchUnload(browser: Window): { leaves(): Promise<boolean>; stop(): void } {
+	const watching = new AbortController()
+	const { signal } = watching
+	let leaving = Promise.resolve(false)
+	const onUnload = (): void => {
+		leaving = new Promise((resolve) => {
+			browser.setTimeout(() => resolve(false), LOAD_GRACE_MS)
+			browser.addEventListener('pagehide', () => resolve(true), { once: true, signal })
+		})
+	}
+	if ((browser as Partial<Window>).document) browser.addEventListener('beforeunload', onUnload, { signal })
+	return { leaves: () => leaving, stop: () => watching.abort() }
+}
+
+/**
  * Scrolls after a navigation like a document load: to the element that the fragment names or,
  * with `toTop`, to the top of the page and of its `data-meeko-scroll` element. Hosts without a document or `scrollTo` are left alone.
  */
@@ -517,7 +542,26 @@ export function createAppNavigator(routes: readonly RouteRecord[], render: (cont
 	let disposed = false
 	const memory = createScrollMemory(browser, () => pending !== undefined)
 	/** Writes the URL back on an entry that stays where it was, with whatever other code keeps in its state. */
-	const restoreUrl = (): void => browser.history.replaceState(browser.history.state ?? null, '', currentUrl)
+	const restoreUrl = (traversal: boolean): void => {
+		browser.history.replaceState(browser.history.state ?? null, '', currentUrl)
+		// The entry a traversal reached is now one of the page on screen, and so is its position.
+		if (traversal) memory.stay()
+	}
+	/**
+	 * Puts the page on screen back on top of the entry that a failed traversal did not reach. Like a
+	 * navigation that fails, it leaves the reader where they were, and that entry keeps its URL, state
+	 * and position, so going back to it tries again.
+	 */
+	const returnToScreen = (): void => browser.history.pushState(withPage(memory.resume(), currentPage), '', currentUrl)
+	/** The entry that the last traversal failed to reach, until a navigation succeeds. */
+	let unreached: string | undefined
+	/** Whether the traversal that just failed is the second in a row to miss the current entry. */
+	const missedTwice = (url: URL): boolean => {
+		const entry = `${url.href} ${entryOf(browser.history.state) ?? ''}`
+		const twice = entry === unreached
+		unreached = twice ? undefined : entry
+		return twice
+	}
 	/** Changes the URL of the page on screen and renders nothing. The entry it leaves becomes one of the page too. */
 	const goShallow = (url: URL, replace: boolean): void => {
 		if (url.pathname !== new URL(currentUrl).pathname) throw new TypeError('A shallow navigation only changes the query or the fragment of the page')
@@ -559,7 +603,7 @@ export function createAppNavigator(routes: readonly RouteRecord[], render: (cont
 		if (!match && !unmatched) {
 			if (options.replace && browser.location.href === url.href) {
 				try {
-					restoreUrl()
+					restoreUrl(traversal)
 				} catch (historyError) {
 					try {
 						browser.location.replace(currentUrl)
@@ -620,15 +664,24 @@ export function createAppNavigator(routes: readonly RouteRecord[], render: (cont
 		}
 		const shared = { url, signal: controller.signal, retainedLayouts, settleScroll, commitHistory, ...(options.viewTransition === undefined ? {} : { viewTransition: options.viewTransition }) }
 		let result: void | boolean
+		const unload = traversal ? watchUnload(browser) : undefined
 		try {
 			result = match ? await render({ ...shared, match }) : await unmatched!.render(shared)
 		} catch (error) {
+			// A request aborted by leaving the document is no failure. The traversal stays pending, so its
+			// entry is left as it is, and it runs again if the browser brings this document back.
+			if (unload && (await unload.leaves()) && !controller.signal.aborted) {
+				browser.addEventListener('pageshow', onPop, { once: true })
+				throw error
+			}
 			if (pending === controller) pending = undefined
 			// Another navigation replaced this one and stopped its request: cancelled, as `false`.
 			if (isAbortOf(error, controller.signal)) return false
 			if (options.replace && !controller.signal.aborted && !disposed && browser.location.href === url.href) {
 				try {
-					restoreUrl()
+					// An entry missed twice in a row gives way, or a page that always fails would trap the reader.
+					if (traversal && !missedTwice(url)) returnToScreen()
+					else restoreUrl(traversal)
 				} catch (historyError) {
 					try {
 						browser.location.replace(currentUrl)
@@ -639,12 +692,14 @@ export function createAppNavigator(routes: readonly RouteRecord[], render: (cont
 				}
 			}
 			throw error
+		} finally {
+			unload?.stop()
 		}
 		if (result === false) {
 			if (pending === controller) pending = undefined
 			if (options.replace && !controller.signal.aborted && browser.location.href === url.href) {
 				try {
-					restoreUrl()
+					restoreUrl(traversal)
 				} catch (historyError) {
 					try {
 						browser.location.replace(currentUrl)
@@ -663,6 +718,7 @@ export function createAppNavigator(routes: readonly RouteRecord[], render: (cont
 		currentUrl = url.href
 		currentPage = pageOf(browser.history.state)
 		pending = undefined
+		unreached = undefined
 		// Here if the renderer did not ask for it with the DOM, as a host of `createNavigator`.
 		settleScroll()
 		memory.note()
@@ -701,6 +757,7 @@ export function createAppNavigator(routes: readonly RouteRecord[], render: (cont
 			pending?.abort()
 			memory.dispose()
 			browser.removeEventListener('popstate', onPop)
+			browser.removeEventListener('pageshow', onPop)
 		},
 	}
 }

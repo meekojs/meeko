@@ -67,6 +67,13 @@ const globals = globalThis as unknown as { meekoLateFetch: typeof fetch };
 export const useApi = createUseApi(manifest, { baseUrl: "https://example.test", fetch: ((input, init) => globals.meekoLateFetch(input, init)) as typeof fetch });
 `
 
+/** A state of the application that a component reads and writes without declaring it. */
+const filterModule = (meeko: string): string => `import { effect, signal } from ${meeko};
+export const filter = signal("a");
+export const setFilter = (next: string): void => { filter.value = next; };
+export const useFolderFilter = (read: () => string): void => { effect(() => { filter.value = read(); }); };
+`
+
 const notes = `<script lang="ts">
 import { onMounted } from "@meekojs/meeko";
 import { useApi } from "./data.ts";
@@ -132,6 +139,7 @@ async function load(sources: Record<string, string>, hot = false): Promise<{ mod
 	const directory = await mkdtemp(resolve('.meeko', 'late-mount-test-'))
 	const target = (path: string): string => JSON.stringify(pathToFileURL(resolve(path)).href)
 	await writeFile(join(directory, 'data.ts'), dataModule(target('src/framework.ts')))
+	await writeFile(join(directory, 'filter.ts'), filterModule(target('src/index.ts')))
 	for (const [name, source] of Object.entries(sources)) {
 		const code = compile(source, join(directory, `${name}.meeko`), { hot })
 			.code.replace(`from "@meekojs/meeko/internal"`, `from ${target('src/internal.ts')}`)
@@ -253,6 +261,7 @@ const q = signal("a");
 		assert.equal(fields()[1], plain)
 		assert.deepEqual([props.log, props.plainLog], [['mounted:a', 'mounted:a-', 'mounted:a--', 'mounted:a---'], ['mounted:a']])
 		assert.match(warned[0]!, /^\[meeko\] Parent\.meeko:\d+:\d+.*: new props \(q\) mounted this component again because its script awaits data\./)
+		assert.match(warned[0]!, /add keep-mounted to its <script>/)
 		release()
 	} finally {
 		console.warn = original
@@ -263,47 +272,60 @@ const q = signal("a");
 	}
 })
 
-test('new props keep the DOM of a component that awaits data its request does not take from them', async () => {
-	installDataServer()
-	const child = `<script lang="ts">
+for (const { name, attribute, kept, copy } of [
+	{ name: 'new props mount again a component that awaits data its request does not take from them, with its children', attribute: '', kept: false, copy: 'a-' },
+	{ name: 'with keep-mounted the same component stays, and a child keeps the prop it copied', attribute: ' keep-mounted', kept: true, copy: 'a' },
+]) {
+	test(name, async () => {
+		installDataServer()
+		const copied = `<script lang="ts">
 import { signal } from "@meekojs/meeko";
+const props = defineProps<{ text: string }>();
+const text = signal(props.text);
+</script>
+<template><u class="copy">{text.value}</u></template>`
+		const child = `<script lang="ts"${attribute}>
+import { signal } from "@meekojs/meeko";
+import * as Copy from "./Copy.meeko";
 import { useApi } from "./data.ts";
 const props = defineProps<{ label: string }>();
 const notes = await useApi("/api/notes", { query: { q: "fixed" } });
 const own = signal(0);
 </script>
-<template><div class="child"><input class="field"><b class="label">{props.label}</b><i class="own">{own.value}</i><s class="data">{notes.data.value.join(",")}</s><button class="own-add" on:click="() => own.value++">o</button></div></template>`
-	const parent = `<script lang="ts">
+<template><div class="child"><input class="field"><b class="label">{props.label}</b><Copy bind:text="props.label" /><i class="own">{own.value}</i><s class="data">{notes.data.value.join(",")}</s><button class="own-add" on:click="() => own.value++">o</button></div></template>`
+		const parent = `<script lang="ts">
 import { signal } from "@meekojs/meeko";
 import * as Child from "./Child.meeko";
 const label = signal("a");
 const show = signal(false);
 </script>
 <template><div if="show.value"><Child bind:label="label.value" /></div><button class="show" on:click="() => show.value = true">s</button><button class="next" on:click="() => label.value += '-'">n</button></template>`
-	const { modules, cleanup } = await load({ Child: child, Parent: parent })
-	const window = new HappyWindow()
-	try {
-		const root = window.document.createElement('main')
-		root.innerHTML = modules['Parent']!.renderToString({})
-		const release = modules['Parent']!.hydrate(root as unknown as Element, {})
-		const view = root as unknown as Root
-		click(view, '.show')
-		await flush()
-		assert.equal(view.querySelector('.label')?.textContent, 'a')
-		const field = root.querySelector('.field')
-		click(view, '.own-add')
-		click(view, '.next')
-		await flush()
-		assert.equal(view.querySelector('.label')?.textContent, 'a-', 'the new prop reaches the binding')
-		assert.equal(root.querySelector('.field'), field, 'the nodes stay')
-		assert.equal(view.querySelector('.own')?.textContent, '1')
-		assert.equal(view.querySelector('.data')?.textContent, 'fixed1,fixed2')
-		release()
-	} finally {
-		window.happyDOM.abort()
-		await cleanup()
-	}
-})
+		const { modules, cleanup } = await load({ Copy: copied, Child: child, Parent: parent })
+		const window = new HappyWindow()
+		try {
+			const root = window.document.createElement('main')
+			root.innerHTML = modules['Parent']!.renderToString({})
+			const release = modules['Parent']!.hydrate(root as unknown as Element, {})
+			const view = root as unknown as Root
+			click(view, '.show')
+			await flush()
+			assert.equal(view.querySelector('.label')?.textContent, 'a')
+			const field = root.querySelector('.field')
+			click(view, '.own-add')
+			click(view, '.next')
+			await flush()
+			assert.equal(view.querySelector('.label')?.textContent, 'a-', 'the new prop reaches the binding')
+			assert.equal(root.querySelector('.field') === field, kept, 'the nodes')
+			assert.equal(view.querySelector('.copy')?.textContent, copy)
+			assert.equal(view.querySelector('.own')?.textContent, '1')
+			assert.equal(view.querySelector('.data')?.textContent, 'fixed1,fixed2')
+			release()
+		} finally {
+			window.happyDOM.abort()
+			await cleanup()
+		}
+	})
+}
 
 test('a new each: row with an awaited component mounts once its data loads', async () => {
 	const data = installDataServer()
@@ -536,6 +558,149 @@ async function mountApp(modules: Record<string, TestComponent>, browser: HappyWi
 		browser: browser as unknown as Window,
 	})
 	return { app, root: root as unknown as Root }
+}
+
+for (const { name, attribute, mounted, kept, typed, warnings } of [
+	{ name: 'keep-mounted updates in place a component whose awaited request reads a prop', attribute: ' keep-mounted', mounted: ['mounted'], kept: true, typed: 'draft', warnings: 0 },
+	{ name: 'without keep-mounted the same component mounts again', attribute: '', mounted: ['mounted', 'mounted'], kept: false, typed: '', warnings: 1 },
+]) {
+	test(`${name}, after SSR and hydration`, async (t) => {
+		const data = installDataServer()
+		const list = `<script lang="ts"${attribute}>
+import { onMounted, signal } from "@meekojs/meeko";
+import { useApi } from "./data.ts";
+const props = defineProps<{ folder: string }>();
+const list = await useApi("/api/notes", () => ({ query: { q: props.folder } }));
+const clicks = signal(0);
+onMounted(() => { (globalThis as unknown as { meekoLog: string[] }).meekoLog.push("mounted"); });
+</script>
+<template><input class="field"><button class="own" on:click="() => clicks.value++">{clicks.value}</button><p class="list">{props.folder}:{list.data.value.join(",")}</p></template>`
+		const page = `<script lang="ts">
+import { signal } from "@meekojs/meeko";
+import * as List from "./List.meeko";
+const folder = signal("a");
+</script>
+<template><button class="next" on:click="() => folder.value = 'b'">b</button><List bind:folder="folder.value" /></template>`
+		const { modules, cleanup } = await load({ List: list, Home: page })
+		const warn = t.mock.method(console, 'warn', () => {})
+		const mode = process.env.NODE_ENV
+		process.env.NODE_ENV = 'development'
+		globals.meekoLog = []
+		const browser = new HappyWindow({ url: 'https://example.test/' })
+		try {
+			const { app, root } = await mountApp(modules, browser)
+			assert.equal(root.querySelector('.list')?.textContent, 'a:a1,a2')
+			assert.deepEqual(data.calls.splice(0), ['GET /api/notes?q=a'], 'the hydration reads the data of the HTML')
+			const field = root.querySelector('.field') as unknown as HTMLInputElement
+			field.value = 'draft'
+			click(root, '.own')
+
+			const open = hold(data)
+			click(root, '.next')
+			await flush()
+			if (kept) assert.equal(root.querySelector('.list')?.textContent, 'b:a1,a2', 'the previous data stays until the new one arrives')
+			open()
+			await flush()
+
+			assert.equal(root.querySelector('.list')?.textContent, 'b:b1,b2')
+			assert.deepEqual(data.calls, ['GET /api/notes?q=b'], 'one request for the new prop')
+			assert.deepEqual(globals.meekoLog, mounted)
+			assert.equal(root.querySelector('.own')?.textContent, '1')
+			const current = root.querySelector('.field') as unknown as HTMLInputElement
+			assert.equal(current === field, kept)
+			assert.equal(current.value, typed)
+			assert.equal(warn.mock.callCount(), warnings)
+			app.dispose()
+		} finally {
+			if (mode === undefined) delete process.env.NODE_ENV
+			else process.env.NODE_ENV = mode
+			delete globals.window
+			await browser.happyDOM.close()
+			await cleanup()
+		}
+	})
+}
+
+const folderProps = 'const props = defineProps<{ folder: string }>();'
+for (const { name, script } of [
+	{ name: 'a computed', script: `${folderProps}\nconst q = computed(() => props.folder);\nconst list = await useApi("/api/notes", { query: { q: q.value } });` },
+	{ name: 'a computed in a template literal', script: `${folderProps}\nconst q = computed(() => props.folder);\nconst list = await useApi("/api/notes", { query: { q: \`\${q.value}\` } });` },
+	{ name: 'a function', script: `${folderProps}\nfunction query() { return { q: props.folder }; }\nconst list = await useApi("/api/notes", { query: query() });` },
+	{ name: 'an arrow function', script: `${folderProps}\nconst query = () => ({ q: props.folder });\nconst list = await useApi("/api/notes", { query: query() });` },
+	{ name: 'a helper that takes the props', script: `${folderProps}\nconst pick = (from: { folder: string }) => ({ q: from.folder });\nconst query = pick(props);\nconst list = await useApi("/api/notes", { query });` },
+	{ name: 'Promise.all', script: `${folderProps}\nconst q = computed(() => props.folder);\nconst [list] = await Promise.all([useApi("/api/notes", { query: { q: q.value } })]);` },
+	{ name: 'destructured props', script: `const { folder } = defineProps<{ folder: string }>();\nconst q = computed(() => folder);\nconst list = await useApi("/api/notes", { query: { q: q.value } });` },
+	{ name: 'a state of a module that an effect writes from a computed', script: `import { filter, setFilter } from "./filter.ts";\n${folderProps}\nconst q = computed(() => props.folder);\neffect(() => { setFilter(q.value); });\nconst list = await useApi("/api/notes", { query: { q: filter.value } });` },
+	{ name: 'a composable that writes a shared state', script: `import { filter, useFolderFilter } from "./filter.ts";\n${folderProps}\nconst q = computed(() => props.folder);\nuseFolderFilter(() => q.value);\nconst list = await useApi("/api/notes", { query: { q: filter.value } });` },
+	{ name: 'a model that the parent gives as a prop', script: `const { folder } = defineProps<{ folder: string }>();\nconst model = defineModel<string>("q", { default: "a" });\nconst list = await useApi("/api/notes", { query: { q: model.value } });` },
+]) {
+	test(`a request that depends on a prop through ${name} shows the data of the new prop, after SSR and hydration`, async () => {
+		const data = installDataServer()
+		const list = `<script lang="ts">\nimport { computed, effect } from "@meekojs/meeko";\nimport { useApi } from "./data.ts";\n${script}\n</script>\n<template><p class="list">{${script.includes(folderProps) ? 'props.folder' : 'folder'}}:{list.data.value.join(",")}</p></template>`
+		const page = `<script lang="ts">
+import { signal } from "@meekojs/meeko";
+import * as List from "./List.meeko";
+const folder = signal("a");
+</script>
+<template><button class="next" on:click="() => folder.value = 'b'">b</button><List bind:folder="folder.value"${script.includes('defineModel') ? ' bind:q="folder.value"' : ''} /></template>`
+		const { modules, cleanup } = await load({ List: list, Home: page })
+		const browser = new HappyWindow({ url: 'https://example.test/' })
+		try {
+			const { app, root } = await mountApp(modules, browser)
+			assert.equal(root.querySelector('.list')?.textContent, 'a:a1,a2')
+			data.calls.length = 0
+			click(root, '.next')
+			await flush()
+			assert.equal(root.querySelector('.list')?.textContent, 'b:b1,b2')
+			assert.deepEqual(data.calls, ['GET /api/notes?q=b'])
+			app.dispose()
+		} finally {
+			delete globals.window
+			await browser.happyDOM.close()
+			await cleanup()
+		}
+	})
+}
+
+for (const { name, setup, value } of [
+	{ name: 'a signal that starts with it', setup: 'const user = signal(props.folder);', value: 'user.value' },
+	{ name: 'a variable of the effect that writes the signal', setup: 'const user = signal("");\neffect(() => { const next = props.folder.trim(); user.value = next; });', value: 'user.value' },
+	{ name: 'a variable that an effect writes', setup: 'let user = "";\neffect(() => { user = props.folder; });', value: 'user' },
+	{ name: 'a state of a module that an effect writes', setup: 'effect(() => { setFilter(props.folder); });', value: 'filter.value' },
+	{ name: 'a compound assignment', setup: 'let user = "";\neffect(() => { user += props.folder; });', value: 'user' },
+	{ name: 'an assignment by key', setup: 'const user = signal("");\neffect(() => { user["value"] = props.folder; });', value: 'user.value' },
+	{ name: 'push', setup: 'const users: string[] = [];\neffect(() => { users.push(props.folder); });', value: 'users.at(-1) ?? ""' },
+	{ name: 'map.set', setup: 'const users = new Map<string, string>();\neffect(() => { users.set("q", props.folder); });', value: 'users.get("q") ?? ""' },
+	{ name: 'Object.assign', setup: 'const user = { q: "" };\neffect(() => { Object.assign(user, { q: props.folder }); });', value: 'user.q' },
+	{ name: 'a function inside onMounted', setup: 'const user = signal("");\nonMounted(() => { const go = async () => { user.value = props.folder; }; void go(); });', value: 'user.value' },
+]) {
+	test(`a request without await next to an awaited one follows a prop through ${name}`, async () => {
+		installDataServer()
+		// The signal of the last case is written after the setup, so its request reads it in a function.
+		const input = setup.includes('onMounted') ? `() => ({ query: { q: ${value} } })` : `{ query: { q: ${value} } }`
+		const list = `<script lang="ts">\nimport { effect, onMounted, signal } from "@meekojs/meeko";\nimport { useApi } from "./data.ts";\nimport { filter, setFilter } from "./filter.ts";\n${folderProps}\nconst cats = await useApi("/api/notes", { query: { q: "cats" } });\n${setup}\nconst list = useApi("/api/notes", ${input});\n</script>\n<template><p class="list">{props.folder}:{list.data.value?.join(",")}:{cats.data.value.length}</p></template>`
+		const page = `<script lang="ts">
+import { signal } from "@meekojs/meeko";
+import * as List from "./List.meeko";
+const folder = signal("a");
+</script>
+<template><button class="next" on:click="() => folder.value = 'b'">b</button><List bind:folder="folder.value" /></template>`
+		const { modules, cleanup } = await load({ List: list, Home: page })
+		const browser = new HappyWindow({ url: 'https://example.test/' })
+		try {
+			const { app, root } = await mountApp(modules, browser)
+			await flush()
+			assert.equal(root.querySelector('.list')?.textContent, 'a:a1,a2:2')
+			click(root, '.next')
+			await flush()
+			assert.equal(root.querySelector('.list')?.textContent, 'b:b1,b2:2')
+			app.dispose()
+		} finally {
+			delete globals.window
+			await browser.happyDOM.close()
+			await cleanup()
+		}
+	})
 }
 
 test('client navigation loads data in a dry pass: no socket, effect, onMounted or continuation runs there, and a page without data awaits skips it', async () => {

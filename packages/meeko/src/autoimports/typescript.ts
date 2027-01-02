@@ -9,8 +9,8 @@ import { aliasTsconfigPaths } from '../compiler/aliases'
 import { aliasesForScope, resolveProjectAliasesSync } from '../framework/aliases'
 import { readMeekoConfigSync } from '../framework/config'
 import { componentRegistryDeclaration } from './components'
-import { autoImportCollision, discoverAutoImports, generatedClientNames, outputSpecifier } from './registry'
-import { applyAutoImports } from './transform'
+import { autoImportCollision, autoImportsByName, discoverAutoImports, generatedClientNames, outputSpecifier } from './registry'
+import { allowedAutoImports, applyAutoImports, freeReferences } from './transform'
 
 export type TypeScriptScope = Exclude<ImportScope, 'app'>
 
@@ -391,15 +391,35 @@ export function transformTypeScriptAutoImports(source: string, filename: string,
 	return transformed === source ? undefined : transformed
 }
 
+export interface AutoImportSourceReader {
+	(file: string): string | undefined
+	/**
+	 * The name exported twice that left a server module without its autoimports, so that an analysis
+	 * that misses an import reports this cause and not the missing import.
+	 */
+	collision(file: string): Error | undefined
+}
+
+function serverCollision(root: string, filename: string, source: string, registry: readonly AutoImport[]): Error | undefined {
+	const byName = autoImportsByName(registry)
+	for (const { name } of freeReferences(source, filename)) {
+		const allowed = allowedAutoImports(byName.get(name) ?? [], 'server')
+		if (allowed.length < 2) continue
+		const relativeEntries = allowed.map((entry) => ({ ...entry, file: relative(root, entry.file).replaceAll('\\', '/') }))
+		return autoImportCollision(name, relativeEntries, 'server')
+	}
+	return undefined
+}
+
 /**
  * Reads project TypeScript with the imports that the Vite transform adds, so analysis that
  * walks real imports (public contract generation) sees where an autoimported name comes from.
  * Dependencies (a layer installed in `node_modules` is not one) and sources outside app/, server/ and shared/ are returned unchanged, and so is
  * a source whose autoimports cannot be resolved: Vite reports that error when it loads it.
  */
-export function autoImportSourceReader(root: string, registry: readonly AutoImport[], sourceRoots: readonly string[]): (file: string) => string | undefined {
+export function autoImportSourceReader(root: string, registry: readonly AutoImport[], sourceRoots: readonly string[]): AutoImportSourceReader {
 	const cache = new Map<string, string | undefined>()
-	return (file) => {
+	const read = (file: string): string | undefined => {
 		const key = resolve(file)
 		if (cache.has(key)) return cache.get(key)
 		const source = ts.sys.readFile(file)
@@ -415,6 +435,12 @@ export function autoImportSourceReader(root: string, registry: readonly AutoImpo
 		cache.set(key, text)
 		return text
 	}
+	return Object.assign(read, {
+		collision(file: string): Error | undefined {
+			const source = ts.sys.readFile(file)
+			return source === undefined ? undefined : serverCollision(root, resolve(file), source, registry)
+		},
+	})
 }
 
 /** A compiler host whose source files come from `read`, e.g. an `autoImportSourceReader`. */

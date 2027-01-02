@@ -159,6 +159,23 @@ export function autoImportComponentSpecifier(registry: readonly AutoImport[], fi
 	}
 }
 
+/** What `compile` needs to know of the names that the project autoimports in `filename`. */
+export function registryCompileOptions(registry: readonly AutoImport[], filename: string): Pick<CompileOptions, 'projectComponents' | 'componentSpecifier' | 'ownLazyFactory'> {
+	return {
+		projectComponents: autoImportedValues(registry),
+		componentSpecifier: autoImportComponentSpecifier(registry, filename),
+		ownLazyFactory:
+			autoImportsByName(registry)
+				.get('defineLazyComponents')
+				?.some((entry) => entry.specifier !== '@meekojs/meeko/framework') ?? false,
+	}
+}
+
+/** The entries of one name that a module of `target` can use; more than one is ambiguous. */
+export function allowedAutoImports(candidates: readonly AutoImport[], target: 'client' | 'server' | 'shared', source: ImportScope = target): AutoImport[] {
+	return candidates.filter((entry) => (entry.scope === 'shared' || entry.scope === target || (target !== 'shared' && entry.scope === 'app')) && !(entry.browserCode && source === 'server'))
+}
+
 /**
  * Añade imports ESM para referencias libres del módulo generado. `source` es el ámbito del archivo
  * cuando difiere del grafo que lo carga: `"app"` para un componente o un módulo de `app/` en el
@@ -178,7 +195,7 @@ export function applyAutoImports(code: string, filename: string, registry: reado
 	for (const name of [...referenced].sort()) {
 		const candidates = byName.get(name)
 		if (!candidates) continue
-		const allowed = candidates.filter((entry) => (entry.scope === 'shared' || entry.scope === target || (target !== 'shared' && entry.scope === 'app')) && !(entry.browserCode && source === 'server'))
+		const allowed = allowedAutoImports(candidates, target, source)
 		if (allowed.length === 0) throw new Error(`El autoimport ${name} no está disponible en el ámbito ${target}`)
 		if (allowed.length > 1) throw autoImportCollision(name, allowed)
 		const entry = allowed[0]!
@@ -251,7 +268,7 @@ function componentNameConflict(source: string, filename: string, registry: reado
 export async function compileWithAutoImports(source: string, filename: string, options: CompileOptions = {}, target: 'client' | 'server' = 'client', knownRegistry?: readonly AutoImport[], knownAliases?: ProjectAliases): Promise<CompileResult> {
 	const root = projectRoot(filename)
 	const registry = knownRegistry ?? (await discoverAutoImports(root))
-	const compiled = compile(source, filename, { ...options, projectComponents: autoImportedValues(registry), componentSpecifier: autoImportComponentSpecifier(registry, filename) })
+	const compiled = compile(source, filename, { ...options, ...registryCompileOptions(registry, filename) })
 	// A known registry comes from the editor, which may not run the configuration: read it statically.
 	const projectAliases = async (): Promise<ProjectAliases> => knownAliases ?? (knownRegistry ? resolveProjectAliasesSync(root) : await resolveProjectAliases(root))
 	// Before the autoimports, which would only report a server autoimport as unavailable.

@@ -25,6 +25,18 @@ export const dockerHealthPath = '/healthz'
 /** Port the generated image listens on (`MEEKO_PORT`); the `HEALTHCHECK` follows the variable. */
 const dockerPort = 3000
 
+/**
+ * Script of the `HEALTHCHECK`: exits with 0 only for a 200. With several public origins, the server
+ * refuses 127.0.0.1 with a 421 before any middleware, so it names a declared host: the main origin or the first
+ * of the list, with a label in place of the wildcard. A blank variable is a missing one. `node:http`, because `fetch` may not set `Host`.
+ */
+const healthCheckScript = [
+	`const env = (name) => (process.env[name] || '').trim()`,
+	`const origin = env('MEEKO_PUBLIC_ORIGIN') || env('MEEKO_PUBLIC_ORIGINS').match(/[^\\s,]+/)?.[0]`,
+	`const headers = origin ? { host: new URL(origin.replace('*.', 'healthz.')).host } : {}`,
+	`require('node:http').get({ host: '127.0.0.1', port: env('MEEKO_PORT') || ${dockerPort}, path: '${dockerHealthPath}', headers }, (r) => process.exit(r.statusCode === 200 ? 0 : 1)).on('error', () => process.exit(1))`,
+].join('; ')
+
 /** Build argument and variable that carry the commit the image was built from. Not a secret. */
 const commitVariable = 'COMMIT_SHA'
 
@@ -201,8 +213,10 @@ USER ${binary}
 EXPOSE ${dockerPort}
 # ${dockerHealthPath} (server/middleware/00-healthz.ts) answers 200 while the process serves. It asks 127.0.0.1 and not
 # localhost, which can resolve to ::1 while the server listens on IPv4. ${target.name} itself asks: nothing else to install.
+# With several public origins it sends the Host of MEEKO_PUBLIC_ORIGIN, or of the first of MEEKO_PUBLIC_ORIGINS, because the
+# server refuses any other with 421. If only server/runtime.ts lists them, define MEEKO_PUBLIC_ORIGIN with one of them.
 HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=3 \\
-	CMD ["${binary}", "-e", "fetch('http://127.0.0.1:' + (process.env.MEEKO_PORT || ${dockerPort}) + '${dockerHealthPath}').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+	CMD [${[binary, '-e', healthCheckScript].map((part) => JSON.stringify(part)).join(', ')}]
 # Exec form: ${target.name} is PID 1, gets the SIGTERM of Docker and closes the open connections before it exits.
 CMD ${start}
 `

@@ -53,7 +53,7 @@
 					each:of="variants"
 					each:as="variant"
 					each:key="variant"
-					class="spinner-card"
+					class="ui-spinner-card"
 					border="all"
 					bind:variant="variant"
 				>

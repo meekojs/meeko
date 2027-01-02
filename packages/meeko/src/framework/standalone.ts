@@ -110,6 +110,7 @@ function withoutServer(root: string): Plugin {
 						const name = imported?.name ?? local?.name ?? ''
 						// What the compiler imports for a link that the template writes.
 						if (source === linkComponentSpecifier || (name === 'useRoute' && local?.name?.startsWith('__meeko'))) refused.add('<MeekoLink>')
+						else if (name === 'defineLazyComponents') throw new Error(`buildStandalone: ${file} usa defineLazyComponents, que carga cada componente aparte y no cabe en un único archivo HTML; importa los componentes con import * as y elige uno con <component is>`)
 						else if (generated || unavailable.has(name)) refused.add(name)
 					}
 				})
@@ -250,7 +251,8 @@ async function singleOutput(result: unknown, entry: string, publicUrl: (url: str
  * @returns El documento.
  * @throws {TypeError} Si las props no son JSON.
  * @throws {Error} Si no existe el componente, usa algo que necesita la aplicación (`useApi`, `rpc`,
- * `useState`, `navigate`, `<MeekoLink>`…) o importa algo que no cabe en el archivo, que el mensaje nombra.
+ * `useState`, `navigate`, `<MeekoLink>`…), carga componentes aparte (`defineLazyComponents`) o importa algo
+ * que no cabe en el archivo, que el mensaje nombra.
  * @since 2.18.0
  * @example
  * ```ts
