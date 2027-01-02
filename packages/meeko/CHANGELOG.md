@@ -2,6 +2,7 @@
 
 ## Sin publicar
 
+- **`noUnusedLocals` y `noUnusedParameters` sólo señalan lo que tú declaras y no usas.** `meeko check` fallaba con `TS6133` y `TS6196` por el código que genera (`__meeko_transfer`, los tipos de los contratos de página, los parámetros de `generic`) y por variables que lee la plantilla, sobre todo con componentes de un paquete como `@meekojs/ui`, y no se podían activar. Lo que un componente declara y no lee ni el script ni la plantilla se señala ahora en su línea, y lo de un paquete instalado no se señala. Un `each:as` o `each:index` sin usar no se señala ([#1309](https://github.com/meekojs/meeko/issues/1309)).
 - **Un componente con `await useApi()` o `await useRpcQuery()` conserva su DOM cuando cambian sus props, si la petición no las usa.** Antes todo componente con un `await` de datos se montaba de nuevo con cada prop nueva, y perdía el foco, el desplazamiento y los nodos (un `UIModal` dentro se volvía a crear abierto y vacío). Ahora sólo se monta de nuevo si el `await` menciona una prop o el script la lee una sola vez, porque entonces la petición salió de los valores con que se pintó; la plantilla, un `computed` o un manejador la leen en su sitio y se actualizan ([#1308](https://github.com/meekojs/meeko/issues/1308)).
 - **Un proyecto nuevo con `--ui` usa `@meekojs/ui` 5.7.0** ([#1319](https://github.com/meekojs/meeko/issues/1319)).
 
