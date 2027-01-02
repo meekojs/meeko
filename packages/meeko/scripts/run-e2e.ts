@@ -13,6 +13,7 @@ const suites = [
 	'document-html',
 	'scroll-restoration',
 	'hydration-errors',
+	'lazy-components',
 	'lazy-load',
 	'link-prefetch-data',
 	'leave-guard',

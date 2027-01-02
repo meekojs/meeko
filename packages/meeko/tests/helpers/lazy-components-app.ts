@@ -53,6 +53,45 @@ const title = signal('home');
 		'app/components/badges/Moon.meeko': '<template><b id="badge">moon-badge-marker</b></template>\n',
 		'app/utils/badges.ts': "export const BADGES = defineLazyComponents({ star: () => import('#app/components/badges/Star.meeko'), moon: () => import('../components/badges/Moon.meeko') })\n",
 	}
+	await writeApp(root, files)
+}
+
+/**
+ * The same choice where no server renders each request: a prerendered page, one with `render: "client"`
+ * and, in both, a layer whose component and `app/utils` declare the registries.
+ */
+export async function writeStaticLazyComponentsApp(root: string): Promise<void> {
+	const page = (render: string): string => `<script server lang="ts">
+export const route = definePage({ render: '${render}', load: () => ({ kind: 'dark' as const }) });
+</script>
+<script lang="ts">
+const props = defineProps<{ data: { kind: keyof typeof THEMES } }>();
+const kind = signal(props.data.kind as keyof typeof THEMES);
+</script>
+<template><button type="button" id="light" on:click="() => (kind.value = 'light')">Light</button><div id="chosen"><component is="THEMES[kind.value]" title="theme" /></div><ThemeBadge /></template>
+`
+	await writeApp(root, {
+		'package.json': '{"name":"static-lazy-components-app","private":true,"type":"module"}\n',
+		'meeko.config.ts': "export default { layers: ['./layers/themes'], server: { adapter: 'static' } };\n",
+		'app/layouts/default.meeko': '<template><nav><MeekoLink id="to-home" to="/">Home</MeekoLink><MeekoLink id="to-client" to="/client">Client</MeekoLink></nav><main><MeekoOutlet /></main></template>\n',
+		'app/pages/index.meeko': page('prerender'),
+		'app/pages/client.meeko': page('client'),
+		'layers/themes/app/pages/layer.meeko': '<script server lang="ts">\nexport const route = definePage({ render: \'prerender\' });\n</script>\n<template><p>layer</p></template>\n',
+		'layers/themes/app/utils/themes.ts': "export const THEMES = defineLazyComponents({ dark: () => import('../themes/Dark.meeko'), light: () => import('../themes/Light.meeko') })\n",
+		'layers/themes/app/themes/Dark.meeko': lazyHome('dark', 'rgb(1, 2, 3)'),
+		'layers/themes/app/themes/Light.meeko': lazyHome('light', 'rgb(4, 5, 6)'),
+		'layers/themes/app/badges/Star.meeko': '<template><b id="badge">star-badge-marker</b></template>\n',
+		'layers/themes/app/badges/Moon.meeko': '<template><b id="badge">moon-badge-marker</b></template>\n',
+		'layers/themes/app/components/ThemeBadge.meeko': `<script lang="ts">
+const BADGES = defineLazyComponents({ star: () => import('../badges/Star.meeko'), moon: () => import('../badges/Moon.meeko') });
+const kind = signal<keyof typeof BADGES>('star');
+</script>
+<template><component is="BADGES[kind.value]" /></template>
+`,
+	})
+}
+
+async function writeApp(root: string, files: Readonly<Record<string, string>>): Promise<void> {
 	for (const [file, contents] of Object.entries(files)) {
 		await mkdir(dirname(join(root, file)), { recursive: true })
 		await writeFile(join(root, file), contents)

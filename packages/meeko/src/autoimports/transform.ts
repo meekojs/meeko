@@ -164,9 +164,10 @@ export function registryCompileOptions(registry: readonly AutoImport[], filename
 	return {
 		projectComponents: autoImportedValues(registry),
 		componentSpecifier: autoImportComponentSpecifier(registry, filename),
-		ownLazyFactory: autoImportsByName(registry)
-			.get('defineLazyComponents')
-			?.some((entry) => entry.specifier !== '@meekojs/meeko/framework') ?? false,
+		ownLazyFactory:
+			autoImportsByName(registry)
+				.get('defineLazyComponents')
+				?.some((entry) => entry.specifier !== '@meekojs/meeko/framework') ?? false,
 	}
 }
 
