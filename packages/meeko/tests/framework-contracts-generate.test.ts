@@ -745,3 +745,22 @@ export default defineApiRoute({ response: local, handler: async () => ({ total: 
 		await removeDirectory(root)
 	}
 })
+
+test('server contract generator names both files of a schema exported twice in shared/', async () => {
+	const root = await fixture()
+	try {
+		for (const name of ['a', 'b']) {
+			await writeFile(join(root, 'shared', 'schemas', `${name}.ts`), `export const packGrantInput = { "~standard": { version: 1 as const, validate: (value: unknown) => ({ value }) } };`)
+		}
+		const handler = join(root, 'server', 'rpc', 'users', 'get.ts')
+		for (const [label, input] of [
+			['input', 'packGrantInput'],
+			['input', '[packGrantInput]'],
+		] as const) {
+			await writeFile(handler, `export default defineRpc({ ${label}: ${input}, handler: async () => null });`)
+			await assert.rejects(generateServerContracts(root), /get\.ts: input: Autoimport ambiguo packGrantInput en el ámbito server: shared\/schemas\/a\.ts, shared\/schemas\/b\.ts\./)
+		}
+	} finally {
+		await removeDirectory(root)
+	}
+})

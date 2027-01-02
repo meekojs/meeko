@@ -9,6 +9,7 @@ import type { MeekoAdapterName, MeekoConfig } from '../modules/define-meeko-conf
 import type { BuildAppData } from './app-manifest'
 import type { PrerenderIndex } from './prerender'
 
+import { realProjectRoot } from '../compiler/project-root'
 import { envString } from '../server/runtime/env'
 import { documentModules } from '../server/runtime/module-preload'
 import { documentHeadInput } from '../shared/head'
@@ -171,7 +172,7 @@ export function warnMissingSessionStore(root: string, adapter: MeekoAdapterName,
  * @see https://meekojs.com/docs/framework#build-despliegue-y-verificación
  */
 export async function buildProject(projectRoot: string, options: BuildProjectOptions = {}): Promise<BuildProjectResult> {
-	const root = resolve(projectRoot)
+	const root = realProjectRoot(projectRoot)
 	const { config, modules } = await loadConfiguredModules(root)
 	const adapter = assertBuildAdapter(options.adapter ?? config.server?.adapter ?? 'node')
 	warnIgnoredWorkers(config, adapter)
@@ -179,6 +180,8 @@ export async function buildProject(projectRoot: string, options: BuildProjectOpt
 	assertNoLegacySessionFile(root)
 	const outputDirectory = adapterOutput(adapter)
 	const output = resolve(root, outputDirectory)
+	// The caller gets the folder under the path it asked for.
+	const result: BuildProjectResult = { adapter, output: resolve(projectRoot, outputDirectory) }
 	// Absolute URLs need the public origin; without it the build fails before building anything.
 	// Only what writes one resolves it: an origin nothing uses is never read nor validated.
 	const siteFiles = siteFilesOptions(config)
@@ -336,7 +339,7 @@ export async function buildProject(projectRoot: string, options: BuildProjectOpt
 			errorPage: (await discoverErrorPage(root)) !== undefined,
 		})
 		await modules.callHook('build:done', { adapter, output })
-		return { adapter, output }
+		return result
 	}
 	if (adapter === 'bun' || adapter === 'deno') {
 		const target = bundledAdapters[adapter]
@@ -403,5 +406,5 @@ export async function buildProject(projectRoot: string, options: BuildProjectOpt
 	await rm(join(output, ...prerenderOutput.split('/')), { recursive: true, force: true })
 	await cp(resolve(root, prerenderStaging), join(output, ...prerenderOutput.split('/')), { recursive: true })
 	await modules.callHook('build:done', { adapter, output })
-	return { adapter, output }
+	return result
 }
