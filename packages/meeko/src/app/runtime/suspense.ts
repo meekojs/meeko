@@ -55,7 +55,7 @@ export function awaitData<T>(value: T & AwaitedDataCheck<T>): Awaited<T> {
 	const read = (value as Partial<SyncAwaitable<Awaited<T>>> | null | undefined)?.[awaitSync]
 	if (typeof read !== 'function') throw new TypeError('A top-level await in a .meeko script needs useApi, useRpcQuery or a composable that returns their resource, not a promise')
 	const data = read.call(value as SyncAwaitable<Awaited<T>>)
-	if (collector) collector.loaded++
+	countLoaded()
 	return data
 }
 
@@ -83,11 +83,26 @@ interface PassCollector {
 	readonly promises: Set<PromiseLike<unknown>>
 	/** What the pass waits for, without the values of its input. */
 	readonly labels: Set<string>
-	/** Data awaits that found their data: a pass that finds more than the ones before it advances. */
+	/** Data awaits and lazy components that found what they load: a pass that finds more than the ones before it advances. */
 	loaded: number
+	/** What the passes of this render have waited for, by who asked; see `waitedLoads`. */
+	readonly waited: Map<object, unknown>
 }
 
 let collector: PassCollector | undefined
+
+/** Counts as progress of the current pass something that it needed and that had already loaded. */
+export function countLoaded(): void {
+	if (collector) collector.loaded++
+}
+
+/**
+ * The loads that the current render has waited for, which outlive each of its passes: a failed one is
+ * the failure of the renders that waited for it, and not of those that start later. `undefined` outside a pass.
+ */
+export function waitedLoads(): Map<object, unknown> | undefined {
+	return collector?.waited
+}
 
 /** True while a render pass of `renderWithSuspense` runs and can wait for data. */
 export function canSuspend(): boolean {
@@ -266,11 +281,12 @@ export interface SuspenseRenderOptions {
  */
 export async function renderWithSuspense<T>(render: (pass: number) => T, options: SuspenseRenderOptions = {}): Promise<T> {
 	const maxPasses = options.maxPasses ?? maxSuspensePasses
-	/** The most data awaits that a pass found loaded, and the passes since then. */
+	/** The most that a pass found loaded, and the passes since then. */
 	let loaded = 0
 	let stalled = 0
+	const waited = new Map<object, unknown>()
 	for (let pass = 1; ; pass++) {
-		const current: PassCollector = { promises: new Set(), labels: new Set(), loaded: 0 }
+		const current: PassCollector = { promises: new Set(), labels: new Set(), loaded: 0, waited }
 		const previous = collector
 		collector = current
 		let result: T | undefined

@@ -80,6 +80,35 @@ test('a failed load reaches the render, and the next one tries again', async () 
 	assert.match(await render(), /<b>a<\/b>/)
 })
 
+test('a failed load reaches every render that waited for it, and only those', async () => {
+	let attempts = 0
+	const homes = defineLazyComponents({
+		a: async () => {
+			if (++attempts === 1) throw new Error('offline')
+			return component('a')
+		},
+	})
+	const render = (): Promise<string> => renderWithSuspense(() => renderComponent(0, homes.a, {}))
+	const results = await Promise.allSettled(Array.from({ length: 25 }, render))
+	assert.deepEqual([...new Set(results.map((result) => (result.status === 'rejected' ? String(result.reason) : result.value)))], ['Error: offline'])
+	assert.equal(attempts, 1, 'one load for all of them')
+	assert.match(await render(), /<b>a<\/b>/)
+})
+
+test('lazy components nested deeper than the passes of a stalled render all load', async () => {
+	const depth = 25
+	let inner: Component<object> = component('core')
+	for (let level = 0; level < depth; level++) {
+		const child = inner
+		const registry = defineLazyComponents({
+			next: async (): Promise<Component<object>> => ({ ...component('level'), renderToString: () => `<i>${child.renderToString({})}</i>` }),
+		})
+		inner = registry.next
+	}
+	const html = await renderWithSuspense(() => inner.renderToString({}))
+	assert.equal(html, `${'<i>'.repeat(depth)}<b>core</b>${'</i>'.repeat(depth)}`)
+})
+
 test('the browser loads the components of the document before hydrating, also one whose registry another brings', async () => {
 	await inBrowser(async () => {
 		const inner = { registry: undefined as Record<string, ComponentModule<object>> | undefined }

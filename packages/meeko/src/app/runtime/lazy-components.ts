@@ -1,7 +1,7 @@
 import type { Component } from './renderer'
 
 import { loadComponentModule } from './document-load'
-import { suspend } from './suspense'
+import { canSuspendLate, countLoaded, suspend, waitedLoads } from './suspense'
 
 /** A `.meeko` module as the loaders of `defineLazyComponents` give it, with what Meeko reads of any component. */
 type LoadedModule = Component<object> & { readonly hydrate?: unknown; readonly css?: unknown; readonly hasDataAwait?: unknown; readonly __meekoChildren?: unknown; readonly __meekoReactiveProps?: unknown }
@@ -34,15 +34,21 @@ export type LazyComponentLoaders = Readonly<Record<string, () => Promise<Compone
  */
 export type LazyComponents<Loaders extends LazyComponentLoaders> = { readonly [Key in keyof Loaders]: Awaited<ReturnType<Loaders[Key]>> }
 
-/** The load of one module, which every registry of the browser that lists the same file shares. */
+/** One attempt to load a module. Its failure belongs to those who waited for it: whoever asks later starts another. */
+interface LazyLoad {
+	/** Settles with the attempt, and never rejects. */
+	readonly done: Promise<void>
+	failure?: { readonly error: unknown }
+}
+
+/** The module of one file, which every registry of the browser that lists it shares. */
 interface LazyModule {
 	load: () => Promise<unknown>
 	/** Project path of the file, such as `/app/homes/Classic.meeko`; only code that Vite compiled has it. */
 	id?: string
 	module?: LoadedModule
-	loading?: Promise<void>
-	/** A failed load, which the next read throws: one after that loads again. */
-	failure?: { readonly error: unknown }
+	/** The last attempt: without a failure nor `module`, it is in progress. */
+	last?: LazyLoad
 }
 
 /** One key of a registry. `state` is replaced when another registry already knows the same file. */
@@ -71,35 +77,33 @@ export function collectLazyComponents<T>(ids: Set<string>, render: () => T): T {
 	}
 }
 
-/** Starts the load, or joins the one in progress. Never rejects: the next read throws the failure. */
-function start(state: LazyModule): Promise<void> {
-	return (state.loading ??= loadComponentModule(state.load)
-		.then((module) => {
-			if (typeof (module as Partial<LoadedModule> | undefined)?.renderToString !== 'function') throw new TypeError(`defineLazyComponents: ${state.id ?? 'the module'} is not a .meeko component`)
-			state.module = module as LoadedModule
-		})
-		.catch((error: unknown) => {
-			state.failure = { error }
-		})
-		.finally(() => {
-			delete state.loading
-		}))
-}
-
-/** The failure of the last load, which is forgotten so that the next read loads again. */
-function takeFailure(state: LazyModule): LazyModule['failure'] {
-	const { failure } = state
-	delete state.failure
-	return failure
+/** Starts to load the module, or joins the attempt in progress. */
+function start(state: LazyModule): LazyLoad {
+	if (state.last && !state.last.failure) return state.last
+	const attempt: LazyLoad = {
+		done: loadComponentModule(state.load).then(
+			(module) => {
+				if (typeof (module as Partial<LoadedModule> | undefined)?.renderToString === 'function') state.module = module as LoadedModule
+				else attempt.failure = { error: new TypeError(`defineLazyComponents: ${state.id ?? 'the module'} is not a .meeko component`) }
+			},
+			(error: unknown) => void (attempt.failure = { error }),
+		),
+	}
+	return (state.last = attempt)
 }
 
 /** The module of a component that renders now; without it, the render waits as with a data `await`. */
 function read({ label, state }: LazyEntry): LoadedModule {
 	if (!state.module) {
-		const failure = takeFailure(state)
-		if (failure) throw failure.error
-		suspend(start(state), label)
+		const waited = waitedLoads()
+		// A render that cannot wait, such as the one that commits what the passes prepared, gets the last failure.
+		const attempt = waited ? (waited.get(state) as LazyLoad | undefined) : canSuspendLate() ? undefined : state.last
+		if (attempt?.failure) throw attempt.failure.error
+		const next = start(state)
+		waited?.set(state, next)
+		suspend(next.done, label)
 	}
+	countLoaded()
 	if (state.id !== undefined) rendered?.add(state.id)
 	return state.module
 }
@@ -204,9 +208,9 @@ export function identifyLazyComponents(registry: object, ids: Readonly<Record<st
 export async function loadLazyComponent(id: string): Promise<void> {
 	const state = known.get(id)
 	if (!state || state.module) return
-	await start(state)
-	const failure = takeFailure(state)
-	if (failure) throw failure.error
+	const attempt = start(state)
+	await attempt.done
+	if (attempt.failure) throw attempt.failure.error
 }
 
 /**
