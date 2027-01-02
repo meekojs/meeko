@@ -2,6 +2,7 @@ import type { PageRender } from '../definitions/define-page'
 
 import { observeCallback } from '../../core/error-observer'
 import { isAbortOf } from '../../shared/abort'
+import { LOAD_GRACE_MS } from './document-load'
 import { acceptsEntry, createScrollMemory, scrollContainer, scrollPage } from './scroll-memory'
 
 /**
@@ -484,23 +485,24 @@ export function sameDocument(first: URL, second: URL): boolean {
 }
 
 /**
- * Says whether the document started to unload, until `stop`. A browser that leaves a document aborts
- * its requests, and WebKit and Firefox do it before `pagehide`. Only listens while a traversal renders:
- * a lasting `beforeunload` listener can keep a page out of the back/forward cache.
+ * Tells, until `stop`, whether the document is leaving. A browser that leaves a document aborts its
+ * requests, and WebKit and Firefox do it before `pagehide`. `beforeunload` alone does not say it: a
+ * download link or a leave that the user cancels keep the document, which is then still there after
+ * `LOAD_GRACE_MS`. Only listens while a traversal renders: a lasting `beforeunload` listener can keep
+ * a page out of the back/forward cache.
  */
-function watchUnload(browser: Window): { started(): boolean; stop(): void } {
-	let started = false
+function watchUnload(browser: Window): { leaves(): Promise<boolean>; stop(): void } {
+	const watching = new AbortController()
+	const { signal } = watching
+	let leaving = Promise.resolve(false)
 	const onUnload = (): void => {
-		started = true
+		leaving = new Promise((resolve) => {
+			browser.setTimeout(() => resolve(false), LOAD_GRACE_MS)
+			browser.addEventListener('pagehide', () => resolve(true), { once: true, signal })
+		})
 	}
-	const watching = (browser as Partial<Window>).document !== undefined
-	if (watching) browser.addEventListener('beforeunload', onUnload)
-	return {
-		started: () => started,
-		stop: () => {
-			if (watching) browser.removeEventListener('beforeunload', onUnload)
-		},
-	}
+	if ((browser as Partial<Window>).document) browser.addEventListener('beforeunload', onUnload, { signal })
+	return { leaves: () => leaving, stop: () => watching.abort() }
 }
 
 /**
@@ -658,7 +660,7 @@ export function createAppNavigator(routes: readonly RouteRecord[], render: (cont
 		} catch (error) {
 			// A request aborted by leaving the document is no failure. The traversal stays pending, so its
 			// entry is left as it is, and it runs again if the browser brings this document back.
-			if (unload?.started() && !controller.signal.aborted) {
+			if (unload && (await unload.leaves()) && !controller.signal.aborted) {
 				browser.addEventListener('pageshow', onPop, { once: true })
 				throw error
 			}

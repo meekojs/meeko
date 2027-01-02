@@ -57,7 +57,7 @@ export function claimDocumentLoad(browser: Window, url: string): boolean {
 }
 
 /** How long a document load may take to replace the page before it is given up. */
-const LOAD_GRACE_MS = 10_000
+export const LOAD_GRACE_MS = 10_000
 
 /** What shows that someone uses the page while the document that would replace it is on its way. */
 const USES = ['pointerdown', 'keydown', 'input'] as const
