@@ -2,6 +2,7 @@
 
 ## Sin publicar
 
+- **Una vuelta atrás o adelante que falla ya no borra del historial la página a la que ibas.** Sin conexión, o si la página lanzaba al pintarse, te quedabas donde estabas, pero la entrada de destino pasaba a tener la URL y el desplazamiento de esa página: no podías volver a intentarlo, y al recargar podías aparecer a la altura de la otra. Ahora la página en pantalla vuelve a apilarse sobre la entrada de destino, que conserva su URL y su posición; como con cualquier enlace, las entradas de delante se descartan. Si la cancela `useLeaveGuard`, la entrada sigue tomando la URL de la página en pantalla, ahora también con su posición. Recargar o salir con una vuelta atrás pendiente ya no cuenta como fallo y no toca el historial en Firefox ni en Safari ([#1327](https://github.com/meekojs/meeko/issues/1327)).
 - **Un componente con `await useApi()` o `await useRpcQuery()` conserva su DOM cuando cambian sus props, si la petición no las usa.** Antes todo componente con un `await` de datos se montaba de nuevo con cada prop nueva, y perdía el foco, el desplazamiento y los nodos (un `UIModal` dentro se volvía a crear abierto y vacío). Ahora sólo se monta de nuevo si el `await` menciona una prop o el script la lee una sola vez, porque entonces la petición salió de los valores con que se pintó; la plantilla, un `computed` o un manejador la leen en su sitio y se actualizan ([#1308](https://github.com/meekojs/meeko/issues/1308)).
 - **Un proyecto nuevo con `--ui` usa `@meekojs/ui` 5.7.0** ([#1319](https://github.com/meekojs/meeko/issues/1319)).
 
