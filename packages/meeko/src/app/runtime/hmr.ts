@@ -341,10 +341,21 @@ export interface AcceptHotOptions {
 }
 
 /**
+ * One line and its error per cause: neither the console nor Vite's forwarding of browser errors to
+ * the terminal (`server.forwardConsole`) shows `AggregateError.errors`. The message is written in
+ * the line too, because the stack of Firefox and Safari, which is what gets forwarded, lacks it.
+ * The first error is the one of the new version; the rest come from undoing it.
+ */
+function reportCauses(id: string, { errors }: HotRecoveryError, report: NonNullable<AcceptHotOptions['report']>): void {
+	errors.forEach((cause, index) => report(`[meeko] Hot update of ${id}, ${index === 0 ? 'mounting the new version' : 'restoring the previous version'} threw ${String(cause)}`, cause))
+}
+
+/**
  * Aplica la versión nueva de un módulo `.meeko` que Vite envía por HMR. Un cambio que sólo toca
  * `<style>` sustituye la hoja sin volver a montar las instancias. Si la actualización falla, las
  * instancias siguen con la versión anterior y el fallo se informa; si alguna no se puede
- * restaurar, la página se recarga entera en lugar de dejar el componente sin actualizar.
+ * restaurar, la página se recarga entera en lugar de dejar el componente sin actualizar, y antes
+ * se escribe cada causa: la del montaje nuevo y las de la vuelta atrás.
  */
 export function acceptHotModule(id: string, next: unknown, options: AcceptHotOptions = {}): void {
 	const report = options.report ?? ((message: string, error: unknown) => console.error(message, error))
@@ -358,6 +369,7 @@ export function acceptHotModule(id: string, next: unknown, options: AcceptHotOpt
 	} catch (error) {
 		if (error instanceof HotRecoveryError || (error instanceof TypeError && error.message === 'Invalid Meeko hot module')) {
 			report(`[meeko] Hot update of ${id} failed and could not be undone; reloading the page.`, error)
+			if (error instanceof HotRecoveryError) reportCauses(id, error, report)
 			;(options.reload ?? (() => location.reload()))()
 			return
 		}
