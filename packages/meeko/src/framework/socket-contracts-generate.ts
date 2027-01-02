@@ -3,7 +3,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 
 import { discoverAutoImports } from '../autoimports/registry'
-import { autoImportCompilerHost, autoImportSourceReader } from '../autoimports/typescript'
+import { autoImportCompilerHost, autoImportSourceReader, type AutoImportSourceReader } from '../autoimports/typescript'
 import { discoverServerManifest } from '../server/api/manifest-discovery'
 import { resolveProjectAliases, withAliasPaths } from './aliases'
 import { resolveConfigSources } from './config'
@@ -18,7 +18,7 @@ interface SchemaReference {
 	file: string
 	exported: string
 }
-type ReadSource = (file: string) => string | undefined
+type ReadSource = ((file: string) => string | undefined) & Partial<Pick<AutoImportSourceReader, 'collision'>>
 
 function inside(parent: string, child: string): boolean {
 	const path = relative(parent, child)
@@ -112,7 +112,10 @@ function publicSchemas(file: string, root: string, options: ts.CompilerOptions, 
 			} else throw new Error(`${file}: ${name}.${event} debe referenciar un schema importado de shared/: el navegador importa ese schema para validar cada mensaje, así que una composición (v.array(itemSchema)) se define y exporta en shared/ (véase https://meekojs.com/docs/framework#schemas-públicos)`)
 			const imported = imports.get(local)
 			const importedFile = imported && resolveImport(imported.specifier, file, options)
-			if (!imported || !importedFile || !inside(shared, importedFile)) throw new Error(`${file}: ${name}.${event} debe venir de shared/`)
+			if (!imported || !importedFile || !inside(shared, importedFile)) {
+				const collision = read.collision?.(file)
+				throw new Error(`${file}: ${name}.${event}${collision ? `: ${collision.message}` : ' debe venir de shared/'}`)
+			}
 			const exported = imported.exported === '*' ? member : imported.exported
 			if (!exported || (member && imported.exported !== '*')) throw new Error(`${file}: ${name}.${event} debe referenciar un único export de shared/`)
 			standardSchemaTypes(value, checker, schemaTypesError(`${file}: ${name}.${event}`))
