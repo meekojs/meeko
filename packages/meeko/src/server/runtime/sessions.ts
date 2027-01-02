@@ -9,7 +9,7 @@ import { encodeBase64Url } from './base64url'
 import { isDevOriginAllowed, rejectedDevOriginMessage } from './dev-hosts'
 import { warnOnce } from './env'
 import { countRateLimit, MemoryRateCounter } from './rate-limit'
-import { createWaitingSession, isWaitingData, readWaitingSession, waitingContent, waitingData, type WaitingSessionHandle } from './waiting-session'
+import { createWaitingSession, hasWaitingSession, isWaitingData, readWaitingSession, waitingContent, waitingData, type WaitingSessionHandle } from './waiting-session'
 import { isWellFormedText } from './well-formed'
 
 /**
@@ -1014,6 +1014,11 @@ export class SessionHandle<T = SessionData> implements WaitingSessionHandle {
 	/** @internal */
 	[readWaitingSession](): unknown {
 		return waitingContent(this.waiting?.data)
+	}
+	/** @internal */
+	async [hasWaitingSession](): Promise<boolean> {
+		const stored = this.waiting && (await this.manager.store.get(this.waiting.id))
+		return stored !== undefined && stored.expiresAt > Date.now()
 	}
 	/** @internal Like `create`, without a subject: it is not one of the sessions of the user yet. */
 	async [createWaitingSession](data: object, ttlMs: number): Promise<void> {

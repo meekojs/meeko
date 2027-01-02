@@ -7,7 +7,7 @@ import type { AccountCredentials, Accounts, AccountsContext } from './accounts'
 import type { LoginGuard } from './login-guard'
 
 import { ApiError } from '../server/errors'
-import { createWaitingSession, readWaitingSession, type WaitingSessionHandle } from '../server/runtime/waiting-session'
+import { createWaitingSession, hasWaitingSession, readWaitingSession, type WaitingSessionHandle } from '../server/runtime/waiting-session'
 import { secretBox } from './primitives/secret-box'
 import { sha256Base64Url } from './primitives/secure-bytes'
 import { generateRecoveryCodes, verifyRecoveryCode } from './recovery-codes'
@@ -21,7 +21,16 @@ const maxWriteTries = 3
 const maxLabelLength = 100
 
 /**
- * La verificación en dos pasos de {@link createAccounts}.
+ * La verificación en dos pasos de {@link createAccounts}. Antes de configurarla:
+ *
+ * - Actualice a Meeko 2.19 todas las instancias y aplicaciones que comparten el almacén y la cookie de
+ *   sesión. Una versión anterior lee la sesión que espera el código como una completa: pasa en un
+ *   despliegue gradual o al volver atrás.
+ * - Póngala en todos los servicios de cuentas sobre la misma tabla. Uno sin `totp` deja entrar sólo con
+ *   la contraseña, también a quien activó el segundo factor: quitar la opción lo desactiva para todos.
+ * - No cree una sesión de invitado en cada petición sin `context.session.current`, por ejemplo en un
+ *   middleware: sustituye a la sesión que espera el código, y nadie con segundo factor podría entrar.
+ *   Créela sólo cuando haga falta, como al guardar algo, y nunca en las rutas del inicio de sesión.
  *
  * @since 2.19.0
  * @example
@@ -62,7 +71,7 @@ export interface AccountTotpOptions {
  * ```
  */
 export interface SecondFactorOptions {
-	/** El emisor y la clave de los secretos TOTP. */
+	/** El emisor y la clave de los secretos TOTP. Lea antes los avisos de {@link AccountTotpOptions}. */
 	readonly totp: AccountTotpOptions
 	/**
 	 * Guarda de los códigos, TOTP y de recuperación, por cuenta. Exige `maxAttempts`, el máximo desde
@@ -139,7 +148,7 @@ export interface SecondFactorFlows<X extends AccountExtra = AccountExtra, D = { 
 	 * por una completa, con otro ID y otro token CSRF. Cada código vale una vez, también entre peticiones
 	 * simultáneas. `recoveryCodesLeft` dice cuántos códigos de recuperación quedan, para avisar cuando se
 	 * acaban. La sesión en espera deja de valer si la cuenta se desactiva, cambia de contraseña o quita el
-	 * segundo factor.
+	 * segundo factor, o si otra petición del mismo navegador la sustituye.
 	 * @throws {ApiError} `UNAUTHENTICATED` (`401`) sin una sesión en espera: hay que empezar por la contraseña; `INVALID_CREDENTIALS` (`401`), `RATE_LIMITED` (`429`) o `CONFLICT` (`409`) si la cuenta no deja de cambiar a la vez.
 	 */
 	verifySecondFactor(context: AccountsContext<D>, input: SecondFactorCode): Promise<{ readonly account: PublicAccount<X>; readonly recoveryCodesLeft: number }>
@@ -307,8 +316,17 @@ export function secondFactorFlows<X extends AccountExtra, D>(options: { readonly
 				await context.session.revoke()
 				throw new ApiError('UNAUTHENTICATED', 401)
 			}
+			// Another login of this browser may have replaced it since the request began: its code is not spent.
+			const session = waitingHandle(context)
+			if (!(await session[hasWaitingSession]())) throw new ApiError('UNAUTHENTICATED', 401)
 			const verified = await spendCode(context, account, input?.code)
-			return { account: await openSession(context, verified, verified.passwordHash), recoveryCodesLeft: verified.recoveryCodeDigests.length }
+			try {
+				return { account: await openSession(context, verified, verified.passwordHash), recoveryCodesLeft: verified.recoveryCodeDigests.length }
+			} catch (error) {
+				// Replaced while the code was being spent: nobody got in, and the newer session is left alone.
+				if (waitingOf(context) && !(await session[hasWaitingSession]())) throw new ApiError('UNAUTHENTICATED', 401)
+				throw error
+			}
 		},
 
 		async beginTotpSetup(context, input) {

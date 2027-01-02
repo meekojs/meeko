@@ -309,7 +309,9 @@ export interface AccountsOptions<X extends AccountExtra = AccountExtra, D = { us
 	readonly requireVerifiedEmail?: false | undefined
 	/**
 	 * La verificación en dos pasos: el emisor y la clave que cifra los secretos. Cambia lo que devuelve
-	 * `login`: véanse {@link SecondFactorOptions} y {@link SecondFactorAccounts}.
+	 * `login`: véanse {@link SecondFactorOptions} y {@link SecondFactorAccounts}. Lea antes los tres
+	 * avisos de {@link AccountTotpOptions}: instancias sin actualizar, servicios sin `totp` y sesiones de
+	 * invitado.
 	 *
 	 * @since 2.19.0
 	 */

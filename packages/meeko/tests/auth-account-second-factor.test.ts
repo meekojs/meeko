@@ -186,6 +186,42 @@ test('a TOTP code works once: not again, not one before it, not the one of the s
 	assert.equal(contexts.filter(({ session }) => session.current).length, 1)
 })
 
+test('a code is not spent for a waiting session that another login of the same browser replaced', async () => {
+	const service = setup()
+	const { accounts, request, sessionStore, store } = service
+	const { id, recoveryCodes } = await enrolled(service)
+	const waiting = await waitingCookie(service)
+	const context = await request(waiting)
+	const again = await request(waiting)
+	assert.deepEqual(await accounts.login(again, credentials), { next: 'mfa' })
+	await expectApiError(accounts.verifySecondFactor(context, { code: recoveryCodes[0]! }), 401, 'UNAUTHENTICATED')
+	assert.equal((await store.findById(id))!.recoveryCodeDigests.length, 10)
+	assert.ok(await sessionStore.get(cookieOf(again)), 'the newer session still waits')
+	assert.equal((await accounts.verifySecondFactor(await request(cookieOf(again)), { code: recoveryCodes[0]! })).recoveryCodesLeft, 9)
+})
+
+test('a waiting session replaced while its code is being spent is a 401, and a failure of the store is not', async () => {
+	const service = setup()
+	const { accounts, request, sessionStore, store } = service
+	const { recoveryCodes } = await enrolled(service)
+	const update = store.update.bind(store)
+	const waiting = await waitingCookie(service)
+	store.update = async (...change) => {
+		store.update = update
+		await accounts.login(await request(waiting), credentials)
+		return update(...change)
+	}
+	const context = await request(waiting)
+	await expectApiError(accounts.verifySecondFactor(context, { code: recoveryCodes[0]! }), 401, 'UNAUTHENTICATED')
+	assert.equal(context.session.current, undefined)
+
+	const broken = await request(await waitingCookie(service))
+	sessionStore.replace = async () => {
+		throw new Error('session store down')
+	}
+	await assert.rejects(accounts.verifySecondFactor(broken, { code: recoveryCodes[1]! }), /session store down/)
+})
+
 test('a recovery code works once, also in parallel, and its use does not cancel the one of another person', async () => {
 	const service = setup()
 	const { accounts, request, store } = service
