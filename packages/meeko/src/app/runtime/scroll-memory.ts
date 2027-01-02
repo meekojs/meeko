@@ -56,6 +56,12 @@ const inert: ScrollMemory = { note() {}, leave: () => null, keep: () => null, ar
 
 const newName = (): string => Math.random().toString(36).slice(2, 10)
 
+/** The name of the entry a history state belongs to, if it has one. */
+export function entryOf(state: unknown): string | undefined {
+	const value = (state as Record<string, unknown> | null | undefined)?.[ENTRY]
+	return typeof value === 'string' ? value : undefined
+}
+
 function isPosition(value: unknown): value is Position {
 	return Array.isArray(value) && (value.length === 2 || value.length === 4) && value.every((part) => typeof part === 'number' && Number.isFinite(part))
 }
@@ -111,10 +117,7 @@ export function createScrollMemory(browser: Window, navigating: () => boolean): 
 	let position = read()
 	const moved = (): boolean => position.some(Boolean)
 
-	const known = (): string | undefined => {
-		const value = (history.state as Record<string, unknown> | null | undefined)?.[ENTRY]
-		return typeof value === 'string' ? value : undefined
-	}
+	const known = (): string | undefined => entryOf(history.state)
 	/**
 	 * The name of the current entry, given now if it has none. A state that is not a plain object is
 	 * the application's and is left alone: its entry has no name, so it returns to its fragment or the top.

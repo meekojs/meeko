@@ -3,7 +3,7 @@ import type { PageRender } from '../definitions/define-page'
 import { observeCallback } from '../../core/error-observer'
 import { isAbortOf } from '../../shared/abort'
 import { LOAD_GRACE_MS } from './document-load'
-import { acceptsEntry, createScrollMemory, scrollContainer, scrollPage } from './scroll-memory'
+import { acceptsEntry, createScrollMemory, entryOf, scrollContainer, scrollPage } from './scroll-memory'
 
 /**
  * Una ruta del manifiesto que comparten el renderizador del servidor y el navegador. Lo produce
@@ -416,7 +416,8 @@ export function reportNavigationError(browser: Window, error: unknown, observer?
  * Devolver `false` cancela la navegación. Atrás y adelante devuelven a la posición de cada entrada
  * cuando termina el callback, así que el DOM nuevo debe estar en su sitio para entonces. Si el
  * callback falla al ir atrás o adelante, la página en pantalla se vuelve a apilar con su URL sobre la
- * entrada de destino, que conserva la suya y su posición para intentarlo de nuevo.
+ * entrada de destino, que conserva la suya y su posición para intentarlo de nuevo. Si esa entrada
+ * falla dos veces seguidas, toma la URL de la página en pantalla y el siguiente paso atrás la supera.
  *
  * @param routes Manifiesto de rutas.
  * @param render Callback que renderiza cada navegación.
@@ -552,6 +553,15 @@ export function createAppNavigator(routes: readonly RouteRecord[], render: (cont
 	 * and position, so going back to it tries again.
 	 */
 	const returnToScreen = (): void => browser.history.pushState(withPage(memory.resume(), currentPage), '', currentUrl)
+	/** The entry that the last traversal failed to reach, until a navigation succeeds. */
+	let unreached: string | undefined
+	/** Whether the traversal that just failed is the second in a row to miss the current entry. */
+	const missedTwice = (url: URL): boolean => {
+		const entry = `${url.href} ${entryOf(browser.history.state) ?? ''}`
+		const twice = entry === unreached
+		unreached = twice ? undefined : entry
+		return twice
+	}
 	/** Changes the URL of the page on screen and renders nothing. The entry it leaves becomes one of the page too. */
 	const goShallow = (url: URL, replace: boolean): void => {
 		if (url.pathname !== new URL(currentUrl).pathname) throw new TypeError('A shallow navigation only changes the query or the fragment of the page')
@@ -669,8 +679,9 @@ export function createAppNavigator(routes: readonly RouteRecord[], render: (cont
 			if (isAbortOf(error, controller.signal)) return false
 			if (options.replace && !controller.signal.aborted && !disposed && browser.location.href === url.href) {
 				try {
-					if (traversal) returnToScreen()
-					else restoreUrl(false)
+					// An entry missed twice in a row gives way, or a page that always fails would trap the reader.
+					if (traversal && !missedTwice(url)) returnToScreen()
+					else restoreUrl(traversal)
 				} catch (historyError) {
 					try {
 						browser.location.replace(currentUrl)
@@ -707,6 +718,7 @@ export function createAppNavigator(routes: readonly RouteRecord[], render: (cont
 		currentUrl = url.href
 		currentPage = pageOf(browser.history.state)
 		pending = undefined
+		unreached = undefined
 		// Here if the renderer did not ask for it with the DOM, as a host of `createNavigator`.
 		settleScroll()
 		memory.note()

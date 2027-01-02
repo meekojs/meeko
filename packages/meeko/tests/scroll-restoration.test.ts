@@ -80,6 +80,8 @@ function fakeBrowser(start: string, storage = new Map<string, string>()) {
 		dispatch,
 		/** Moves through the history like the browser, which fires `popstate` and, with `manual`, does not scroll. */
 		traverse(delta: number) {
+			// There is nothing before the first entry or after the last one: the browser stays.
+			if (!stack[index + delta]) return
 			index += delta
 			dispatch('popstate')
 		},
@@ -578,6 +580,46 @@ test('a request that fails in a document that did not leave after `beforeunload`
 		assert.equal(fake.browser.scrollY, 1000)
 		navigator.dispose()
 	}
+})
+
+test('a page that always fails does not trap back: the second failure in a row replaces its entry', async () => {
+	const fake = fakeBrowser('https://example.test/docs/a')
+	let broken = false
+	const navigator = createNavigator(
+		routes,
+		({ url }) => {
+			if (broken && url.pathname === '/docs/broken') throw new Error('broken page')
+		},
+		fake.window,
+		() => {},
+	)
+	await navigator.navigate('/docs/broken')
+	await navigator.navigate('/docs/b')
+	broken = true
+	const seen: string[] = []
+	for (let press = 0; press < 4; press++) {
+		fake.traverse(-1)
+		await settle()
+		seen.push(fake.browser.location.pathname)
+	}
+	assert.deepEqual(seen, ['/docs/b', '/docs/b', '/docs/a', '/docs/a'])
+
+	// A navigation that succeeds in between starts the count again.
+	broken = false
+	await navigator.navigate('/docs/broken')
+	await navigator.navigate('/docs/b')
+	broken = true
+	fake.traverse(-1)
+	await settle()
+	broken = false
+	await navigator.navigate('/docs/c')
+	fake.traverse(-1)
+	await settle()
+	broken = true
+	fake.traverse(-1)
+	await settle()
+	assert.deepEqual(fake.paths(), ['/docs/a', '/docs/broken', '/docs/b'], 'a lone failure keeps the entry')
+	navigator.dispose()
 })
 
 test('a cancelled traversal turns its entry into one of the page on screen, with the position of that page', async () => {
