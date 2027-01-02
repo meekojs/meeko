@@ -11,7 +11,7 @@ import test from 'node:test'
 import { startApp } from '../dist/testing.js'
 import { buildProject } from '../src/framework/project.ts'
 import { e2eEngines, launchEngine } from './helpers/e2e-engines.ts'
-import { lazyHome, writeLazyComponentsApp } from './helpers/lazy-components-app.ts'
+import { lazyHome, writeLazyComponentsApp, writeStaticLazyComponentsApp } from './helpers/lazy-components-app.ts'
 import { createTempProject, repositoryRoot } from './helpers/temp-project.ts'
 
 /** Console and uncaught errors of the page, and the paths of the scripts it requests. */
@@ -88,6 +88,51 @@ test('the built page hydrates the chosen component, and loads another only when 
 					await tab.locator('.count').click()
 					assert.equal(await tab.locator('.count').innerText(), '1')
 					assert.deepEqual(errors, [], 'no hydration or console errors')
+				} finally {
+					await browser.close()
+				}
+			})
+		}
+	} finally {
+		await project.remove()
+	}
+})
+
+test('the static output chooses components of a layer in a prerendered page and in one with render: "client"', { timeout: 420_000 }, async (context) => {
+	const project = await createTempProject('lazy-components-static-e2e')
+	try {
+		await writeStaticLazyComponentsApp(project.root)
+		await buildProject(project.root)
+		await using app = await startApp({ root: project.root })
+		const html = await (await fetch(app.origin)).text()
+		assert.match(html, /dark-home-marker.*star-badge-marker/s)
+		assert.match(html, /"lazy":\["\/layers\/themes\/app\/themes\/Dark\.meeko","\/layers\/themes\/app\/badges\/Star\.meeko"\]/)
+		for (const engine of e2eEngines) {
+			await context.test(engine, async () => {
+				const browser = await launchEngine(engine)
+				try {
+					for (const [first, link] of [
+						['/', '#to-client'],
+						['/client', '#to-home'],
+					] as const) {
+						const tab = await browser.newPage()
+						const { errors } = watch(tab)
+						const choose = async (): Promise<void> => {
+							await tab.locator('.dark-home-marker .count').click()
+							assert.equal(await tab.locator('.count').innerText(), '1')
+							assert.equal(await tab.locator('#badge').innerText(), 'star-badge-marker')
+							await tab.locator('#light').click()
+							await tab.locator('.light-home-marker .count').click()
+							assert.equal(await tab.locator('.home').evaluate((home) => getComputedStyle(home).color), 'rgb(4, 5, 6)')
+						}
+						await tab.goto(`${app.origin}${first}`)
+						await tab.waitForFunction(() => performance.getEntriesByName('meeko-hydration').length > 0)
+						await choose()
+						await tab.locator(link).click()
+						await choose()
+						assert.deepEqual(errors, [], first)
+						await tab.close()
+					}
 				} finally {
 					await browser.close()
 				}

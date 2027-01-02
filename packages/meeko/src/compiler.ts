@@ -53,7 +53,7 @@ import { templateEventType } from './compiler/transforms/events'
 import { keepsMounted } from './compiler/transforms/keep-mounted'
 import { namesWrittenLater } from './compiler/transforms/later-writes'
 import { layoutShiftHints } from './compiler/transforms/layout-shift'
-import { isLazyRegistryStatement, lazyRegistryType } from './compiler/transforms/lazy-components'
+import { isLazyRegistryStatement, lazyFactory, lazyRegistryType } from './compiler/transforms/lazy-components'
 import { dropLazyOnlyImports, lazyDirective, namespaceImports } from './compiler/transforms/lazy-load'
 import { nondeterministicStateHints } from './compiler/transforms/nondeterministic-state'
 import { PropAliasWriteError, rewriteLaterWrittenReads, rewritePropAliases } from './compiler/transforms/prop-aliases'
@@ -951,6 +951,8 @@ export interface CompileOptions {
 	 * @since 1.14.0
 	 */
 	componentSpecifier?: (name: string) => string | undefined
+	/** @internal El proyecto autoimporta con el nombre `defineLazyComponents` una función suya, no la de Meeko. */
+	ownLazyFactory?: boolean
 }
 
 function quote(value: string): string {
@@ -2453,7 +2455,7 @@ function refType(ref: RefBinding): string {
 	return /^[A-Za-z_$][\w$]*(?:\s*\.\s*[A-Za-z_$][\w$]*)*$/.test(reference) ? `__meeko.ExposedOf<typeof ${reference}>` : 'unknown'
 }
 
-function compileScript(section: SfcSection, source: string, filename: string, hot: boolean, refs: ReadonlyMap<string, RefBinding>, generic: GenericParameters | undefined, narrow: boolean, keepMounted: boolean): ScriptParts {
+function compileScript(section: SfcSection, source: string, filename: string, hot: boolean, refs: ReadonlyMap<string, RefBinding>, generic: GenericParameters | undefined, narrow: boolean, keepMounted: boolean, ownLazyFactory: boolean): ScriptParts {
 	/** Argumentos de tipo de los tipos de módulo de un componente genérico, como `<T>`. */
 	const typeArgs = generic ? `<${generic.names.join(', ')}>` : ''
 	const genericNames = new Set(generic?.names ?? [])
@@ -2463,7 +2465,8 @@ function compileScript(section: SfcSection, source: string, filename: string, ho
 		const message = ts.flattenDiagnosticMessageText(syntaxError.messageText, '\n')
 		throw compileError(source, filename, 'MEEK013', message, section.contentStart + (syntaxError.start ?? 0))
 	}
-	const setupNames = narrow ? setupValueNames(file) : undefined
+	const lazyCallee = lazyFactory(file, !ownLazyFactory)
+	const setupNames = narrow ? setupValueNames(file, lazyCallee) : undefined
 	/** MEEK100: una declaración de tipo pasa al nivel de módulo, donde no existen los parámetros de `generic`. */
 	const hoisted = (statement: ts.Statement): void => {
 		const reference = genericNames.size ? genericReference(statement, genericNames) : undefined
@@ -2733,10 +2736,10 @@ function compileScript(section: SfcSection, source: string, filename: string, ho
 			imports.push(markSource(statement.getText(file), section.contentStart + statement.getStart(file)))
 			continue
 		}
-		if (isLazyRegistryStatement(statement)) {
+		if (isLazyRegistryStatement(statement, lazyCallee)) {
 			// One registry for the module, not one per instance: hydration loads its components before the setup runs.
 			const marked = (from: number, to: number): string => markSource(section.content.slice(from, to), section.contentStart + from)
-			const [start, end, type] = [statement.getStart(file), statement.getEnd(), lazyRegistryType(statement)]
+			const [start, end, type] = [statement.getStart(file), statement.getEnd(), lazyRegistryType(statement, lazyCallee)]
 			types.push(type ? marked(start, type.at) + type.text + marked(type.at, end) : marked(start, end))
 			continue
 		}
@@ -3461,7 +3464,7 @@ export function compile(source: string, filename = 'anonymous.meeko', options: C
 	const context: TemplateContext = { componentNames, branchComponents: new WeakSet(), source, filename, templateOffset: template.contentStart, scopeAttribute, scopeTargets: targets, nextText: 0, nextRegion: 0, nextRef: 0, nextHtml: 0, nextElement: 0, listDepth: 0, refs: new Map(), usedRefs: new Set(), currentNames: new Set(), nextSnippet: 0, snippetDepth: 0, selectModel: undefined, narrow: options.typeCheck === true, strictAttributeValues: options.strictAttributeValues === true, guards: [], shadowedTags, shadowedUses: new Map(), strayDirectives: new Map(), replacedAttributes: new Map(), knownComponents, builtinModules: new Set(), decodedRegions: [], lazySpecifier }
 	const html = renderNode(parsed, bindingsForTemplate, context)
 	const hot = options.hot === true
-	const scriptParts = compileScript(script, source, filename, hot, context.refs, generic, context.narrow, keepMounted)
+	const scriptParts = compileScript(script, source, filename, hot, context.refs, generic, context.narrow, keepMounted, options.ownLazyFactory === true)
 	// Every <MeekoLink> reads `__meeko_links`; one with a written aria-current never reads the route.
 	if (html.includes('__meeko_links')) {
 		// `<MeekoLink>` builds its href with the typed `href()` and reads the committed route for aria-current.

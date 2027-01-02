@@ -88,3 +88,42 @@ test('a .meeko that a file of tests/ imports has its types, also in an app with 
 		await rm(root, { recursive: true, force: true })
 	}
 })
+
+test('a .meeko outside the component folders that only a .ts of the application imports has its types', async () => {
+	const parent = resolve('.meeko')
+	await mkdir(parent, { recursive: true })
+	const root = await mkdtemp(join(parent, 'check-script-components-'))
+	const write = async (path: string, source: string): Promise<void> => {
+		await mkdir(dirname(join(root, path)), { recursive: true })
+		await writeFile(join(root, path), source)
+	}
+	const home = (script: string, template: string): string => `<script lang="ts">\n${script}\nconst props = defineProps<{ title: string }>()\n</script>\n<template>${template}</template>\n`
+	try {
+		await write('package.json', '{"private":true,"type":"module"}\n')
+		await mkdir(join(root, 'node_modules', '@meekojs'), { recursive: true })
+		await symlink(resolve('.'), join(root, 'node_modules', '@meekojs', 'meeko'), 'junction')
+		await write('app/homes/Title.meeko', home('', '<h1>{props.title}</h1>'))
+		await write('app/homes/Classic.meeko', home("import * as Title from './Title.meeko'", '<Title bind:title="props.title" />'))
+		for (const name of ['Static', 'Exported', 'Aliased', 'Mail']) await write(`app/homes/${name}.meeko`, home('', '<p>{props.title}</p>'))
+		await write('app/utils/homes.ts', "export const HOMES = defineLazyComponents({ classic: () => import('../homes/Classic.meeko') })\n")
+		await write('app/utils/others.ts', "import * as Static from '../homes/Static.meeko'\nimport * as Aliased from '@/homes/Aliased.meeko'\nexport * as Exported from '../homes/Exported.meeko'\nexport const OTHERS = { Static, Aliased }\n")
+		await write('server/utils/mail.ts', "import * as Mail from '../../app/homes/Mail.meeko'\nexport const mail = (title: string): string => Mail.renderToString({ title })\n")
+		const page = (title: string): string => `<template><component is="HOMES.classic" bind:title="${title}" /></template>\n`
+		await write('app/pages/index.meeko', page("'Home'"))
+
+		assert.deepEqual(await checkFrameworkProject(root), [])
+
+		await write('app/pages/index.meeko', page('3'))
+		await assert.rejects(checkFrameworkProject(root), /app\/pages\/index\.meeko.*TS2322/)
+
+		// One that does not compile says so, and not that its module does not exist.
+		await write('app/pages/index.meeko', page("'Home'"))
+		await write('app/homes/Classic.meeko', '<template><p>{props.</p></template>\n')
+		await assert.rejects(checkFrameworkProject(root), (error: Error) => {
+			assert.doesNotMatch(error.message, /TS2307/)
+			return true
+		})
+	} finally {
+		await rm(root, { recursive: true, force: true })
+	}
+})
