@@ -1,5 +1,7 @@
 import ts from '@typescript/typescript6'
 
+import { isValueReference, shadowedBelow } from '../../app/definitions/scope'
+
 /** The registry of components that load on demand, from `@meekojs/meeko/framework`. */
 const factory = 'defineLazyComponents'
 const factoryModule = '@meekojs/meeko/framework'
@@ -114,7 +116,7 @@ export function lazyRegistries(code: string, filename: string): LazyComponentReg
 	const reject = (): never => {
 		throw new Error(`${filename}: declara defineLazyComponents en una constante del primer nivel del script o del módulo, con su nombre importado y un import() literal por clave: const HOMES = defineLazyComponents({ a: () => import('./a/Home.meeko') })`)
 	}
-	const isNamespace = (node: ts.Node | undefined): boolean => node !== undefined && ts.isIdentifier(node) && namespaces.has(node.text)
+	const isNamespace = (node: ts.Node | undefined): boolean => node !== undefined && ts.isIdentifier(node) && namespaces.has(node.text) && !shadowedBelow(node, file)
 	const visit = (node: ts.Node): void => {
 		if (ts.isTypeNode(node) || ts.isImportDeclaration(node) || declared.has(node)) return
 		if (ts.isExportDeclaration(node)) {
@@ -128,7 +130,7 @@ export function lazyRegistries(code: string, filename: string): LazyComponentReg
 		}
 		if (ts.isElementAccessExpression(node) && ts.isStringLiteralLike(node.argumentExpression) && node.argumentExpression.text === factory && isNamespace(node.expression)) reject()
 		if (ts.isVariableDeclaration(node) && isNamespace(node.initializer) && ts.isObjectBindingPattern(node.name) && node.name.elements.some((element) => (element.propertyName ?? element.name).getText(file) === factory)) reject()
-		if (ts.isIdentifier(node) && node.text === callee && !(ts.isPropertyAssignment(node.parent) && node.parent.name === node)) reject()
+		if (ts.isIdentifier(node) && node.text === callee && isValueReference(node) && !shadowedBelow(node, file)) reject()
 		ts.forEachChild(node, visit)
 	}
 	visit(file)

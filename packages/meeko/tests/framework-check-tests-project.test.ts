@@ -114,15 +114,53 @@ test('a .meeko outside the component folders that only a .ts of the application 
 		assert.deepEqual(await checkFrameworkProject(root), [])
 
 		await write('app/pages/index.meeko', page('3'))
-		await assert.rejects(checkFrameworkProject(root), /app\/pages\/index\.meeko.*TS2322/)
+		await assert.rejects(checkFrameworkProject(root), /app[\\/]pages[\\/]index\.meeko.*TS2322/)
+	} finally {
+		await rm(root, { recursive: true, force: true })
+	}
+})
 
-		// One that does not compile says so, and not that its module does not exist.
-		await write('app/pages/index.meeko', page("'Home'"))
-		await write('app/homes/Classic.meeko', '<template><p>{props.</p></template>\n')
-		await assert.rejects(checkFrameworkProject(root), (error: Error) => {
-			assert.doesNotMatch(error.message, /TS2307/)
-			return true
-		})
+test('a .meeko that does not compile and only a .ts imports is reported once, with its file, line and error', async () => {
+	const parent = resolve('.meeko')
+	await mkdir(parent, { recursive: true })
+	// As in CI: nothing has written a declaration before.
+	const root = await mkdtemp(join(parent, 'check-broken-components-'))
+	const write = async (path: string, source: string): Promise<void> => {
+		await mkdir(dirname(join(root, path)), { recursive: true })
+		await writeFile(join(root, path), source)
+	}
+	const failure = async (): Promise<string> => {
+		const error: unknown = await checkFrameworkProject(root).then(
+			() => assert.fail('the check passed'),
+			(reason: unknown) => reason,
+		)
+		// The diagnostics name the files with the separator of the system.
+		return (error as Error).message.replaceAll('\\', '/')
+	}
+	const times = (message: string, file: string): number => message.split(`/app/${file}.meeko:1:`).length - 1
+	const broken = '<template><p>{props.</p></template>\n'
+	try {
+		await write('package.json', '{"private":true,"type":"module"}\n')
+		await mkdir(join(root, 'node_modules', '@meekojs'), { recursive: true })
+		await symlink(resolve('.'), join(root, 'node_modules', '@meekojs', 'meeko'), 'junction')
+		await write('app/pages/index.meeko', '<template><p>Home</p></template>\n')
+		await write('app/homes/Classic.meeko', broken)
+		await write('app/badges/Classic.meeko', broken)
+		await write('app/homes/Parent.meeko', '<script lang="ts">\nimport * as Child from \'./Child.meeko\'\n</script>\n<template><Child /></template>\n')
+		await write('app/homes/Child.meeko', broken)
+		await write('app/utils/homes.ts', "export const HOMES = defineLazyComponents({ classic: () => import('../homes/Classic.meeko'), parent: () => import('../homes/Parent.meeko') })\n")
+		await write('app/utils/badges.ts', "import * as Classic from '../badges/Classic.meeko'\nexport const BADGES = { Classic }\n")
+
+		const message = await failure()
+		for (const file of ['homes/Classic', 'badges/Classic', 'homes/Child']) assert.equal(times(message, file), 1, `${file} in:\n${message}`)
+		assert.match(message, /homes\/Classic\.meeko:1:\d+ MEEK\d+: /)
+		assert.doesNotMatch(message, /TS2307/, 'its imports are not another error')
+
+		// Next to an error of the page, and when the page has the same component.
+		await write('app/pages/index.meeko', "<script lang=\"ts\">\nimport * as Classic from '../homes/Classic.meeko'\nconst count: number = 'x'\n</script>\n<template><Classic /><p>{count}</p></template>\n")
+		await write('app/pages/other.meeko', broken)
+		const both = await failure()
+		for (const file of ['homes/Classic', 'badges/Classic', 'homes/Child', 'pages/other']) assert.equal(times(both, file), 1, `${file} in:\n${both}`)
 	} finally {
 		await rm(root, { recursive: true, force: true })
 	}

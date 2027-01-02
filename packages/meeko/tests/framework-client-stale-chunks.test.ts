@@ -270,10 +270,11 @@ test('a component of resolveComponent whose code is gone loads the document agai
 test('a component of resolveComponent rejects with its error when someone uses the page before the new document comes', () =>
 	staleRegistry(missingChunks[0][1], (resolveComponent) =>
 		withStaleTab(missingChunks[0][1], async ({ browser, errors }) => {
-			browser.fetch = (() => new Promise(() => {})) as unknown as typeof browser.fetch
-			const component = resolveComponent('Gone')
-			setTimeout(() => browser.dispatchEvent(new browser.Event('pointerdown')), 50)
-			await assert.rejects(component, { message: missingChunks[0][1].message })
+			browser.fetch = (() => {
+				setTimeout(() => browser.dispatchEvent(new browser.Event('pointerdown')), 0)
+				return new Promise(() => {})
+			}) as unknown as typeof browser.fetch
+			await assert.rejects(resolveComponent('Gone'), { message: missingChunks[0][1].message })
 			assert.deepEqual(errors, [], 'its caller has the error')
 		}),
 	))
