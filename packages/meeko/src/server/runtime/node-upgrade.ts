@@ -15,6 +15,14 @@ export function receivedOrigin({ headers, socket }: IncomingMessage, missingHost
 	return `${(socket as { encrypted?: boolean }).encrypted ? 'https' : 'http'}://${headers.host ?? missingHost}`
 }
 
+/**
+ * Whether a request has several `Host` headers. Node keeps the first one, and a proxy in front may have
+ * gone by another, so a server that chooses the origin by host answers 400, as RFC 9112 asks.
+ */
+export function hasRepeatedHost(incoming: IncomingMessage): boolean {
+	return (incoming.headersDistinct?.host?.length ?? 0) > 1
+}
+
 /** The public origin of each request of a Node server whose application declares several. */
 export function nodePublicOrigin(origins: PublicOrigins, platform: OriginPlatform): (incoming: IncomingMessage) => string | undefined {
 	return (incoming) => {
@@ -76,7 +84,8 @@ export interface NodeSocketUpgradeOptions {
 	/**
 	 * Origen público fijo; la política de seguridad nunca se deduce de una cabecera `Host` no confiable.
 	 * Desde `2.19`, también una función que da el de cada petición, para una aplicación con varios:
-	 * debe comprobar el host, y con `undefined` el handshake se rechaza con `421`.
+	 * debe comprobar el host, y con `undefined` el handshake se rechaza con `421`. Con ella, varias
+	 * cabeceras `Host` se rechazan con `400`.
 	 */
 	publicOrigin: string | ((incoming: IncomingMessage) => string | undefined)
 	/** Prefijo de los canales; por defecto, `/_meeko/socket`. */
@@ -148,6 +157,10 @@ export function createNodeSocketUpgradeHandler(options: NodeSocketUpgradeOptions
 		if (!url.pathname.startsWith(`${prefix}/`)) return false
 		let origin = fixedOrigin
 		if (!origin) {
+			if (hasRepeatedHost(incoming)) {
+				reject(400)
+				return true
+			}
 			const resolved = (configured as (incoming: IncomingMessage) => string | undefined)(incoming)
 			if (resolved === undefined) {
 				reject(421)

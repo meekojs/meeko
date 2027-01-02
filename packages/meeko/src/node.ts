@@ -15,7 +15,7 @@ import { errorResponse } from './server/contract-runtime'
 import { ApiError, observeServerError } from './server/errors'
 import { assetResponse, etagMatches, findAsset } from './server/runtime/assets'
 import { publicOriginOf, requestTargetUrl, setSocketAddress, trustProxyOf } from './server/runtime/env'
-import { nodePublicOrigin, receivedOrigin } from './server/runtime/node-upgrade'
+import { hasRepeatedHost, nodePublicOrigin, receivedOrigin } from './server/runtime/node-upgrade'
 import { attachNodeWebSocketServer } from './server/runtime/node-websocket'
 import { PageMemory } from './server/runtime/page-memory'
 import { handleProcessErrors } from './server/runtime/process-errors'
@@ -47,7 +47,8 @@ export interface NodeListenerOptions {
 	/**
 	 * Origen público con el que se construyen las URL de las peticiones en lugar de la cabecera
 	 * `Host`, por ejemplo `https://example.com` tras un proxy TLS. Desde `2.19`, también una función
-	 * que da el de cada petición: debe comprobar el host, y con `undefined` se responde `421`.
+	 * que da el de cada petición: debe comprobar el host, y con `undefined` se responde `421`. Con
+	 * ella, una petición con varias cabeceras `Host` recibe `400`.
 	 */
 	publicOrigin?: string | ((incoming: IncomingMessage) => string | undefined)
 }
@@ -112,6 +113,10 @@ export function toNodeListener(handler: (request: Request) => Promise<Response> 
 			incoming.once('aborted', abort)
 			outgoing.once('close', abort)
 			try {
+				if (typeof configured === 'function' && hasRepeatedHost(incoming)) {
+					await sendError(outgoing, incoming.method, new ApiError('INVALID_URL', 400), randomUUID())
+					return
+				}
 				const origin = typeof configured === 'function' ? configured(incoming) : (publicOrigin ?? receivedOrigin(incoming, 'localhost'))
 				if (origin === undefined) {
 					// Any visitor can send another host: not an error to report.

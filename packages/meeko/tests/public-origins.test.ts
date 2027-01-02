@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import { request as httpRequest } from 'node:http'
+import { connect } from 'node:net'
 import test from 'node:test'
 import WebSocket from 'ws'
 
@@ -493,6 +494,33 @@ test('Node refuses an absolute request target that names another host than Host'
 	} finally {
 		await server.close()
 	}
+})
+
+test('a repeated Host gets 400 with a list, in HTTP and in the Socket handshake', async () => {
+	/** The status of a request written by hand, because `node:http` sends only one Host. */
+	const statusOf = async (port: number, path: string, headers: readonly string[]): Promise<number> => {
+		const socket = connect(port, '127.0.0.1')
+		socket.end([`GET ${path} HTTP/1.1`, ...headers, '', ''].join('\r\n'))
+		let reply = ''
+		for await (const chunk of socket) reply += String(chunk)
+		return Number(/^HTTP\/1\.1 (\d{3})/.exec(reply)?.[1])
+	}
+	const handshake = Object.entries({ ...upgrade, origin: shop }).map(([name, value]) => `${name}: ${value}`)
+	const hosts: readonly (readonly string[])[] = [
+		['Host: tienda.ejemplo.app', 'Host: otra.ejemplo.app'],
+		['Host: tienda.ejemplo.app', 'host: tienda.ejemplo.app'],
+		['Host: evil.com', 'Host: tienda.ejemplo.app'],
+	]
+	await onEveryServer({ MEEKO_PUBLIC_ORIGINS: list }, async (name, port) => {
+		for (const repeated of hosts) {
+			const label = `${name} ${repeated.join(', ')}`
+			assert.equal(await statusOf(port, '/api/where', [...repeated, 'Connection: close']), 400, label)
+			assert.equal(await statusOf(port, '/_meeko/socket/chat', [...repeated, ...handshake]), 400, `socket ${label}`)
+		}
+	})
+	await onEveryServer({}, async (name, port) => {
+		if (name === 'node') assert.equal(await statusOf(port, '/api/where', [...hosts[0]!, 'Connection: close']), 200, 'without a list, Node keeps the first one')
+	})
 })
 
 test('Deno, which builds the URL on an absolute target, refuses one that names another host than Host', async () => {
