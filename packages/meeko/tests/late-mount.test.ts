@@ -272,47 +272,60 @@ const q = signal("a");
 	}
 })
 
-test('new props keep the DOM of a component that awaits data its request does not take from them', async () => {
-	installDataServer()
-	const child = `<script lang="ts">
+for (const { name, attribute, kept, copy } of [
+	{ name: 'new props mount again a component that awaits data its request does not take from them, with its children', attribute: '', kept: false, copy: 'a-' },
+	{ name: 'with keep-mounted the same component stays, and a child keeps the prop it copied', attribute: ' keep-mounted', kept: true, copy: 'a' },
+]) {
+	test(name, async () => {
+		installDataServer()
+		const copied = `<script lang="ts">
 import { signal } from "@meekojs/meeko";
+const props = defineProps<{ text: string }>();
+const text = signal(props.text);
+</script>
+<template><u class="copy">{text.value}</u></template>`
+		const child = `<script lang="ts"${attribute}>
+import { signal } from "@meekojs/meeko";
+import * as Copy from "./Copy.meeko";
 import { useApi } from "./data.ts";
 const props = defineProps<{ label: string }>();
 const notes = await useApi("/api/notes", { query: { q: "fixed" } });
 const own = signal(0);
 </script>
-<template><div class="child"><input class="field"><b class="label">{props.label}</b><i class="own">{own.value}</i><s class="data">{notes.data.value.join(",")}</s><button class="own-add" on:click="() => own.value++">o</button></div></template>`
-	const parent = `<script lang="ts">
+<template><div class="child"><input class="field"><b class="label">{props.label}</b><Copy bind:text="props.label" /><i class="own">{own.value}</i><s class="data">{notes.data.value.join(",")}</s><button class="own-add" on:click="() => own.value++">o</button></div></template>`
+		const parent = `<script lang="ts">
 import { signal } from "@meekojs/meeko";
 import * as Child from "./Child.meeko";
 const label = signal("a");
 const show = signal(false);
 </script>
 <template><div if="show.value"><Child bind:label="label.value" /></div><button class="show" on:click="() => show.value = true">s</button><button class="next" on:click="() => label.value += '-'">n</button></template>`
-	const { modules, cleanup } = await load({ Child: child, Parent: parent })
-	const window = new HappyWindow()
-	try {
-		const root = window.document.createElement('main')
-		root.innerHTML = modules['Parent']!.renderToString({})
-		const release = modules['Parent']!.hydrate(root as unknown as Element, {})
-		const view = root as unknown as Root
-		click(view, '.show')
-		await flush()
-		assert.equal(view.querySelector('.label')?.textContent, 'a')
-		const field = root.querySelector('.field')
-		click(view, '.own-add')
-		click(view, '.next')
-		await flush()
-		assert.equal(view.querySelector('.label')?.textContent, 'a-', 'the new prop reaches the binding')
-		assert.equal(root.querySelector('.field'), field, 'the nodes stay')
-		assert.equal(view.querySelector('.own')?.textContent, '1')
-		assert.equal(view.querySelector('.data')?.textContent, 'fixed1,fixed2')
-		release()
-	} finally {
-		window.happyDOM.abort()
-		await cleanup()
-	}
-})
+		const { modules, cleanup } = await load({ Copy: copied, Child: child, Parent: parent })
+		const window = new HappyWindow()
+		try {
+			const root = window.document.createElement('main')
+			root.innerHTML = modules['Parent']!.renderToString({})
+			const release = modules['Parent']!.hydrate(root as unknown as Element, {})
+			const view = root as unknown as Root
+			click(view, '.show')
+			await flush()
+			assert.equal(view.querySelector('.label')?.textContent, 'a')
+			const field = root.querySelector('.field')
+			click(view, '.own-add')
+			click(view, '.next')
+			await flush()
+			assert.equal(view.querySelector('.label')?.textContent, 'a-', 'the new prop reaches the binding')
+			assert.equal(root.querySelector('.field') === field, kept, 'the nodes')
+			assert.equal(view.querySelector('.copy')?.textContent, copy)
+			assert.equal(view.querySelector('.own')?.textContent, '1')
+			assert.equal(view.querySelector('.data')?.textContent, 'fixed1,fixed2')
+			release()
+		} finally {
+			window.happyDOM.abort()
+			await cleanup()
+		}
+	})
+}
 
 test('a new each: row with an awaited component mounts once its data loads', async () => {
 	const data = installDataServer()
