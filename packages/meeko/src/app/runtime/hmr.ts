@@ -48,6 +48,8 @@ interface HotSlot {
 	current: HotInstance
 	stop: () => void
 	forget: () => void
+	/** Whether the instance is still mounted: nothing released it. */
+	live: () => boolean
 }
 
 const enabled = new Set<string>()
@@ -164,13 +166,14 @@ function registerHotTarget<Props>(id: string, key: Element | Comment, target: Ho
 	}
 	const slot: HotSlot = {
 		current: entry,
+		live: () => group.get(key) === slot,
 		forget: () => {
-			if (group.get(key) !== slot) return
+			if (!slot.live()) return
 			group.delete(key)
 			if (group.size === 0) instances.delete(id)
 		},
 		stop: () => {
-			if (group.get(key) !== slot) return
+			if (!slot.live()) return
 			slot.forget()
 			slot.current.dispose()
 		},
@@ -274,6 +277,8 @@ export function replaceHotModule(id: string, next: unknown): void {
 	type Prepared = (typeof prepared)[number]
 	const committed: Prepared[] = []
 	const rollback = ({ slot, entry, state, previous }: Prepared, failures: unknown[]): void => {
+		// A nested instance of the same module that its parent released: the parent brings its own.
+		if (!slot.live()) return
 		const partial = slot.current !== entry ? slot.current : undefined
 		if (partial) {
 			try {
@@ -306,6 +311,8 @@ export function replaceHotModule(id: string, next: unknown): void {
 	}
 	for (const item of prepared) {
 		const { slot, entry, state } = item
+		// Replacing an outer instance released this one, and its markers left the document with it.
+		if (!slot.live()) continue
 		try {
 			// Released before rendering: the new version acquires browser state (useStorage) afresh.
 			entry.dispose()
