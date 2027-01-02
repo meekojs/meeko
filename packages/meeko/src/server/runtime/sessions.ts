@@ -9,6 +9,7 @@ import { encodeBase64Url } from './base64url'
 import { isDevOriginAllowed, rejectedDevOriginMessage } from './dev-hosts'
 import { warnOnce } from './env'
 import { countRateLimit, MemoryRateCounter } from './rate-limit'
+import { createWaitingSession, hasWaitingSession, isWaitingData, readWaitingSession, waitingContent, waitingData, type WaitingSessionHandle } from './waiting-session'
 import { isWellFormedText } from './well-formed'
 
 /**
@@ -976,7 +977,7 @@ export function trackedSessionHandles(manager: SessionManager<unknown>): number 
  * ```
  * @see https://meekojs.com/docs/framework#sesiones-y-seguridad
  */
-export class SessionHandle<T = SessionData> {
+export class SessionHandle<T = SessionData> implements WaitingSessionHandle {
 	private pendingCookie?: string
 	private cookieLocked = false
 	/** Settled forms of the create/rotate/revoke calls still writing the store. */
@@ -987,6 +988,8 @@ export class SessionHandle<T = SessionData> {
 	/** The request that `SessionManager.load` read, and whether its Origin was already checked. */
 	private request: Request | undefined
 	private origin: 'unchecked' | 'verified' | 'exempt' = 'unchecked'
+	/** The session of the request when it still waits for the second factor: never in `current`. */
+	private waiting: SessionRecord<T> | undefined
 	/**
 	 * @param manager Gestor que creó el handle.
 	 * @param current Sesión activa, si la petición trae una válida.
@@ -995,7 +998,32 @@ export class SessionHandle<T = SessionData> {
 		private readonly manager: SessionManager<T>,
 		public current?: SessionRecord<T>,
 	) {
+		this.hold(current)
 		this.watch()
+	}
+	/** Keeps `record` as the session of the request: in `current` only if it is complete. */
+	private hold(record: SessionRecord<T> | undefined): void {
+		const waits = record !== undefined && isWaitingData(record.data)
+		this.waiting = waits ? record : undefined
+		this.current = waits ? undefined : record
+	}
+	/** The session that the cookie names, complete or waiting. */
+	private get held(): SessionRecord<T> | undefined {
+		return this.current ?? this.waiting
+	}
+	/** @internal */
+	[readWaitingSession](): unknown {
+		return waitingContent(this.waiting?.data)
+	}
+	/** @internal */
+	async [hasWaitingSession](): Promise<boolean> {
+		const stored = this.waiting && (await this.manager.store.get(this.waiting.id))
+		return stored !== undefined && stored.expiresAt > Date.now()
+	}
+	/** @internal Like `create`, without a subject: it is not one of the sessions of the user yet. */
+	async [createWaitingSession](data: object, ttlMs: number): Promise<void> {
+		this.assertCreateOrigin()
+		await this.mutate(() => this.write(waitingData(data) as T, { ttlMs }))
 	}
 	/** @internal */
 	[bindSessionRequest](request: Request): this {
@@ -1089,8 +1117,8 @@ export class SessionHandle<T = SessionData> {
 	 */
 	async revoke(): Promise<void> {
 		return this.mutate(async () => {
-			if (this.current) await this.revokeCurrentFamily()
-			this.current = undefined
+			if (this.held) await this.revokeCurrentFamily()
+			this.hold(undefined)
 			this.pendingCookie = this.manager.serializeCookie('', 0)
 		})
 	}
@@ -1172,7 +1200,7 @@ export class SessionHandle<T = SessionData> {
 	}
 	/** Revokes the current family everywhere except in this request, which keeps running. */
 	private async revokeCurrentFamily(): Promise<void> {
-		const current = this.current
+		const current = this.held
 		if (!current) return
 		if (!this.manager.store.revokeFamily) throw new Error('Session storage does not support atomic family revocation')
 		const familyId = familyOf(current)
@@ -1216,7 +1244,7 @@ export class SessionHandle<T = SessionData> {
 			await this.revokeCurrentFamily()
 			this.current = undefined
 		}
-		const previous = this.current
+		const previous = this.held
 		const now = Date.now()
 		const lifetime = meta.ttlMs ?? this.manager.ttlMs
 		const tracked = meta.subject !== undefined || (meta.idleMs ?? this.manager.idleMs) !== undefined
@@ -1238,7 +1266,7 @@ export class SessionHandle<T = SessionData> {
 			if (!this.manager.store.replace) throw new Error('Session storage does not support atomic rotation')
 			if (!(await this.manager.store.replace(previous.id, record))) throw new Error('Session has expired or been revoked')
 		} else await this.manager.store.set(record)
-		this.current = record
+		this.hold(record)
 		this.watch()
 		this.pendingCookie = this.manager.serializeCookie(record.id, lifetime)
 		// A family that just joined its user's index (a login) may push the oldest ones over the cap.
@@ -1258,7 +1286,8 @@ export class SessionHandle<T = SessionData> {
 		if (!stored || stored.id !== current.id || stored.expiresAt <= Date.now()) throw new SessionRevokedError()
 	}
 	private watch(): void {
-		const familyId = this.current ? (this.current.familyId ?? this.current.id) : undefined
+		const held = this.held
+		const familyId = held && familyOf(held)
 		if (familyId === this.watched?.familyId) return
 		this.unwatch()
 		if (familyId !== undefined) this.watched = { familyId, ref: revocationRegistry(this.manager).track(familyId, this.revocationController()) }

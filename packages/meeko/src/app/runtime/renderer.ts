@@ -575,8 +575,8 @@ const deferredAttempts = 3
 
 /**
  * Whether a compiled module reads its props through the view of `reactiveProps`, so new props can
- * reach a mounted instance in place. Modules compiled before 1.2, and modules written by hand, are
- * rebuilt instead.
+ * reach a mounted instance in place. Modules compiled before 1.2, modules written by hand and those
+ * whose awaited data uses the props, without `keep-mounted`, are rebuilt instead.
  */
 function acceptsReactiveProps(component: object): boolean {
 	return (component as { readonly __meekoReactiveProps?: unknown }).__meekoReactiveProps === true

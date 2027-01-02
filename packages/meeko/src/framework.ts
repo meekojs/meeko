@@ -98,6 +98,8 @@ export type { ApiMutation, ApiMutationContract, ApiQueryContract, ApiQueryOption
 export type { AwaitMessages, AwaitResource, MeekoAwaitSnippets } from './app/runtime/await'
 export { provideBoundary, useBoundary } from './app/runtime/boundary'
 export type { BoundaryMessages, BoundaryOptions, LoadingBoundary, MeekoBoundarySnippets, ProvidedBoundary } from './app/runtime/boundary'
+export { defineLazyComponents } from './app/runtime/lazy-components'
+export type { LazyComponentLoaders, LazyComponents } from './app/runtime/lazy-components'
 export type { MutationAttempt, MutationFailure, MutationOptions, RetrySafeMutation, RetrySafeOptions, UncertainMutation } from './app/runtime/mutations'
 export type { SocketClient, SocketContract, SocketSchema, SocketClientOptions, SocketRegistry, SocketRegistryOptions } from './app/runtime/socket'
 export type { MeekoTeleportTarget } from './app/runtime/teleport'
