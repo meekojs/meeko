@@ -117,7 +117,7 @@
     },
     "packages/create-meeko": {
       "name": "create-meeko",
-      "version": "2.18.0",
+      "version": "2.19.0",
       "bin": {
         "create-meeko": "dist/index.js",
       },
@@ -168,7 +168,7 @@
     },
     "packages/meeko": {
       "name": "@meekojs/meeko",
-      "version": "2.18.0",
+      "version": "2.19.0",
       "bin": {
         "meeko": "bin/meeko.js",
         "meeko-language-server": "bin/meeko-language-server.js",

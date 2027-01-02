@@ -1,5 +1,9 @@
 # Cambios de create-meeko
 
+## 2.19.0 — 2027-01-02
+
+- Publicación coordinada con `@meekojs/meeko` 2.19.0.
+
 ## 2.18.0 — 2026-12-30
 
 - Publicación coordinada con `@meekojs/meeko` 2.18.0.
