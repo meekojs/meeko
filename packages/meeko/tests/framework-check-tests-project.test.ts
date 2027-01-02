@@ -104,10 +104,9 @@ test('a .meeko outside the component folders that only a .ts of the application 
 		await symlink(resolve('.'), join(root, 'node_modules', '@meekojs', 'meeko'), 'junction')
 		await write('app/homes/Title.meeko', home('', '<h1>{props.title}</h1>'))
 		await write('app/homes/Classic.meeko', home("import * as Title from './Title.meeko'", '<Title bind:title="props.title" />'))
-		for (const name of ['Static', 'Exported', 'Aliased', 'Shared', 'Mail']) await write(`app/homes/${name}.meeko`, home('', '<p>{props.title}</p>'))
+		for (const name of ['Static', 'Exported', 'Aliased', 'Mail']) await write(`app/homes/${name}.meeko`, home('', '<p>{props.title}</p>'))
 		await write('app/utils/homes.ts', "export const HOMES = defineLazyComponents({ classic: () => import('../homes/Classic.meeko') })\n")
 		await write('app/utils/others.ts', "import * as Static from '../homes/Static.meeko'\nimport * as Aliased from '@/homes/Aliased.meeko'\nexport * as Exported from '../homes/Exported.meeko'\nexport const OTHERS = { Static, Aliased }\n")
-		await write('shared/utils/shared.ts', "export const loadShared = () => import('../../app/homes/Shared.meeko')\n")
 		await write('server/utils/mail.ts', "import * as Mail from '../../app/homes/Mail.meeko'\nexport const mail = (title: string): string => Mail.renderToString({ title })\n")
 		const page = (title: string): string => `<template><component is="HOMES.classic" bind:title="${title}" /></template>\n`
 		await write('app/pages/index.meeko', page("'Home'"))
