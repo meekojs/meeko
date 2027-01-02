@@ -15,13 +15,26 @@ export function receivedOrigin({ headers, socket }: IncomingMessage, missingHost
 	return `${(socket as { encrypted?: boolean }).encrypted ? 'https' : 'http'}://${headers.host ?? missingHost}`
 }
 
+/**
+ * Whether an absolute request target (`GET http://host/path`) names the host of the `Host` header. A
+ * proxy or a cache in front may have gone by either of them, so they must agree.
+ */
+function targetMatchesHost(target: string, host: string): boolean {
+	if (!URL.canParse(target)) return false
+	const url = new URL(target)
+	const received = `${url.protocol}//${host}`
+	return URL.canParse(received) && new URL(received).host === url.host
+}
+
 /** The public origin of each request of a Node server whose application declares several. */
 export function nodePublicOrigin(origins: PublicOrigins, platform: OriginPlatform): (incoming: IncomingMessage) => string | undefined {
 	return (incoming) => {
 		const { headers, socket, url = '/' } = incoming
+		const absolute = !url.startsWith('/')
+		// Only HTTP/1.0 lets a request have no Host.
+		if (absolute && headers.host !== undefined && !targetMatchesHost(url, headers.host)) return undefined
 		const facts = {
-			// An absolute request target names its host, over the Host header.
-			url: url.startsWith('/') ? receivedOrigin(incoming) : url,
+			url: absolute ? url : receivedOrigin(incoming),
 			address: socket.remoteAddress === undefined ? undefined : normalizeAddress(socket.remoteAddress),
 			header: (name: string) => headers[name] as string | undefined,
 		}

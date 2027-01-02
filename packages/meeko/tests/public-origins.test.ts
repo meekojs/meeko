@@ -445,6 +445,34 @@ test('Node refuses a Host that is not a plain name and port, in HTTP and in the 
 	}
 })
 
+test('Node refuses an absolute request target that names another host than Host', async () => {
+	const env = { MEEKO_PUBLIC_ORIGINS: `${list}, http://local.ejemplo.app:8080` }
+	const { app } = await setup(env)
+	const server = await serveNode(app, { port: 0, platform: platform(env) })
+	const port = Number(new URL(server.url).port)
+	const cases: readonly [target: string, host: string, origin: string | undefined][] = [
+		[shop, 'tienda.ejemplo.app', shop],
+		['http://tienda.ejemplo.app', 'TIENDA.ejemplo.app', shop],
+		['http://tienda.ejemplo.app:80', 'tienda.ejemplo.app', shop],
+		['http://local.ejemplo.app:8080', 'local.ejemplo.app:8080', 'http://local.ejemplo.app:8080'],
+		['http://otra.ejemplo.app', 'tienda.ejemplo.app', undefined],
+		[other, 'tienda.ejemplo.app', undefined],
+		[shop, 'evil.com', undefined],
+		['http://local.ejemplo.app:8080', 'local.ejemplo.app', undefined],
+	]
+	try {
+		for (const [target, host, origin] of cases) {
+			const label = `${target} ${host}`
+			const reply = await send(port, `${target}/api/where`, { host }, 'GET')
+			assert.equal(reply.status, origin ? 200 : 421, `${label}: ${reply.body}`)
+			if (origin) assert.deepEqual(JSON.parse(reply.body), { origin }, label)
+			else assert.equal((await send(port, `${target}/_meeko/socket/chat`, { host, ...upgrade, origin: target }, 'GET')).status, 421, `socket ${label}`)
+		}
+	} finally {
+		await server.close()
+	}
+})
+
 test('the Socket handshake of every adapter accepts the origin of its own host and no other', async () => {
 	const cases: readonly [host: string, origin: string, status: number][] = [
 		['tienda.ejemplo.app', shop, 101],
