@@ -67,6 +67,13 @@ const globals = globalThis as unknown as { meekoLateFetch: typeof fetch };
 export const useApi = createUseApi(manifest, { baseUrl: "https://example.test", fetch: ((input, init) => globals.meekoLateFetch(input, init)) as typeof fetch });
 `
 
+/** A state of the application that a component reads and writes without declaring it. */
+const filterModule = (meeko: string): string => `import { effect, signal } from ${meeko};
+export const filter = signal("a");
+export const setFilter = (next: string): void => { filter.value = next; };
+export const useFolderFilter = (read: () => string): void => { effect(() => { filter.value = read(); }); };
+`
+
 const notes = `<script lang="ts">
 import { onMounted } from "@meekojs/meeko";
 import { useApi } from "./data.ts";
@@ -132,6 +139,7 @@ async function load(sources: Record<string, string>, hot = false): Promise<{ mod
 	const directory = await mkdtemp(resolve('.meeko', 'late-mount-test-'))
 	const target = (path: string): string => JSON.stringify(pathToFileURL(resolve(path)).href)
 	await writeFile(join(directory, 'data.ts'), dataModule(target('src/framework.ts')))
+	await writeFile(join(directory, 'filter.ts'), filterModule(target('src/index.ts')))
 	for (const [name, source] of Object.entries(sources)) {
 		const code = compile(source, join(directory, `${name}.meeko`), { hot })
 			.code.replace(`from "@meekojs/meeko/internal"`, `from ${target('src/internal.ts')}`)
@@ -609,16 +617,19 @@ for (const { name, script } of [
 	{ name: 'a helper that takes the props', script: `${folderProps}\nconst pick = (from: { folder: string }) => ({ q: from.folder });\nconst query = pick(props);\nconst list = await useApi("/api/notes", { query });` },
 	{ name: 'Promise.all', script: `${folderProps}\nconst q = computed(() => props.folder);\nconst [list] = await Promise.all([useApi("/api/notes", { query: { q: q.value } })]);` },
 	{ name: 'destructured props', script: `const { folder } = defineProps<{ folder: string }>();\nconst q = computed(() => folder);\nconst list = await useApi("/api/notes", { query: { q: q.value } });` },
+	{ name: 'a state of a module that an effect writes from a computed', script: `import { filter, setFilter } from "./filter.ts";\n${folderProps}\nconst q = computed(() => props.folder);\neffect(() => { setFilter(q.value); });\nconst list = await useApi("/api/notes", { query: { q: filter.value } });` },
+	{ name: 'a composable that writes a shared state', script: `import { filter, useFolderFilter } from "./filter.ts";\n${folderProps}\nconst q = computed(() => props.folder);\nuseFolderFilter(() => q.value);\nconst list = await useApi("/api/notes", { query: { q: filter.value } });` },
+	{ name: 'a model that the parent gives as a prop', script: `const { folder } = defineProps<{ folder: string }>();\nconst model = defineModel<string>("q", { default: "a" });\nconst list = await useApi("/api/notes", { query: { q: model.value } });` },
 ]) {
 	test(`a request that depends on a prop through ${name} shows the data of the new prop, after SSR and hydration`, async () => {
 		const data = installDataServer()
-		const list = `<script lang="ts">\nimport { computed } from "@meekojs/meeko";\nimport { useApi } from "./data.ts";\n${script}\n</script>\n<template><p class="list">{${script.includes(folderProps) ? 'props.folder' : 'folder'}}:{list.data.value.join(",")}</p></template>`
+		const list = `<script lang="ts">\nimport { computed, effect } from "@meekojs/meeko";\nimport { useApi } from "./data.ts";\n${script}\n</script>\n<template><p class="list">{${script.includes(folderProps) ? 'props.folder' : 'folder'}}:{list.data.value.join(",")}</p></template>`
 		const page = `<script lang="ts">
 import { signal } from "@meekojs/meeko";
 import * as List from "./List.meeko";
 const folder = signal("a");
 </script>
-<template><button class="next" on:click="() => folder.value = 'b'">b</button><List bind:folder="folder.value" /></template>`
+<template><button class="next" on:click="() => folder.value = 'b'">b</button><List bind:folder="folder.value"${script.includes('defineModel') ? ' bind:q="folder.value"' : ''} /></template>`
 		const { modules, cleanup } = await load({ List: list, Home: page })
 		const browser = new HappyWindow({ url: 'https://example.test/' })
 		try {

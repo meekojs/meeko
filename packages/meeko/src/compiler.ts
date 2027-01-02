@@ -2891,10 +2891,11 @@ function compileScript(section: SfcSection, source: string, filename: string, ho
 	const allReads = !propsName ? [] : propAliases ? [...propAliasReadsOnce(file, new Set(propAliases.keys())), ...(restName ? propsReadsOnce(file, restName) : [])].sort((left, right) => left.start - right.start) : propsReadsOnce(file, propsName)
 	// A top-level data await takes new props in place only when its requests cannot depend on one and
 	// the setup copies none, also through other names (`computed`, functions, objects): the requests are
-	// built from the props it rendered with. `keep-mounted` takes them in place and reports those reads.
+	// built from the props it rendered with. A `defineModel` counts as a prop, since the parent gives its
+	// value. `keep-mounted` takes them in place and reports those reads.
 	const requests = new Map([...composables.awaits.values()].filter((site) => file.statements.indexOf(site.statement) < split).map((site) => [site.statement, site.node]))
-	const propNames: PropNames = { objects: new Set([...(propsName && !propAliases ? [propsName] : []), ...(restName ? [restName] : [])]), aliases: new Set(propAliases?.keys()) }
-	const indirect = dataAwait && propsName ? indirectPropsReads(file, requests, propNames) : undefined
+	const propNames: PropNames = { objects: new Set([...(propsName && !propAliases ? [propsName] : []), ...(restName ? [restName] : [])]), aliases: new Set(propAliases?.keys()), models: new Set(modelDeclarations.map((model) => model.declaration.name.text)) }
+	const indirect = dataAwait && (propsName || modelDeclarations.length > 0) ? indirectPropsReads(file, requests, propNames) : undefined
 	const rebuildOnProps = indirect !== undefined && !keepMounted && (allReads.length > 0 || indirect.reads.length > 0 || indirect.uncertain || requestMayReadProps(file, requests, propNames))
 	const reads = !dataAwait ? allReads : keepMounted ? [...allReads, ...(indirect?.reads ?? [])].sort((left, right) => left.start - right.start) : []
 	const warnings: CompileDiagnostic[] = reads.map((read): CompileDiagnostic => ({
