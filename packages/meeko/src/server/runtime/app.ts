@@ -44,6 +44,7 @@ import { errorReporterFromEnv } from './monitoring'
 import { isClientVitalsEndpoint, performanceMonitorFromEnv } from './performance'
 import { createDetachedPlatform } from './platform'
 import { createRequestScope, registerProcessErrors } from './process-errors'
+import { configuredPublicOrigins, mainPublicOrigin, requestPublicOrigin } from './public-origins'
 import { publicRateLimitOptions } from './rate-limit'
 import { buildRequestContext } from './request-context'
 import { requestStore, withRequestStore } from './request-store'
@@ -354,8 +355,15 @@ export interface ServerApp {
 	readonly socket?: ServerAppSocket
 	/** Manifiesto de la aplicación. */
 	readonly manifest: AppManifest
-	/** Origen público con el que se comprueba `Origin`. */
+	/** Origen público con el que se comprueba `Origin`; con `publicOrigins`, sólo el principal. */
 	readonly publicOrigin?: string
+	/**
+	 * Orígenes públicos que admite la aplicación, de `MEEKO_PUBLIC_ORIGINS` o de
+	 * `ServerRuntime.publicOrigins`. Con ellos, `fetch` resuelve el de cada petición, así que un host
+	 * propio no debe cambiar antes el origen de su URL.
+	 * @since 2.19.0
+	 */
+	readonly publicOrigins?: readonly string[]
 	/**
 	 * Envía un fallo del transporte al mismo observador que los fallos de las peticiones. Desde
 	 * `1.3`, `info` identifica un fallo del proceso y llega al observador como tercer argumento.
@@ -610,8 +618,9 @@ async function loadDefault<T>(load: AppModuleLoader, key: string, label: string)
  * @param options Manifiesto, cargador, runtime y plataforma.
  * @returns La aplicación.
  * @throws {TypeError} Si el manifiesto es de otra versión, falta el cargador, el runtime devuelve unas
- * `sessions` que no son un `SessionManager` o una variable `MEEKO_SESSION_*` o `MEEKO_TRUST_PROXY`
- * del entorno de la plataforma no es válida.
+ * `sessions` que no son un `SessionManager`, una variable `MEEKO_SESSION_*`, `MEEKO_TRUST_PROXY` o
+ * `MEEKO_PUBLIC_ORIGINS` del entorno de la plataforma no es válida, o `publicOrigin` no está entre los
+ * `publicOrigins`.
  * @throws {Error} En producción sin un store persistente: ni `sessions` en `server/runtime.ts` ni
  * `MEEKO_REDIS_URL`, o sin el paquete `redis` o sin conexión con su servidor.
  * @example
@@ -689,7 +698,10 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 		registerServerAuth(sessions, resolveServerAuth(runtime.auth, options.prerendering === true))
 		const mcpOAuth = resolveMcpOAuth(runtime.mcpOAuth)
 		const configuredOrigin = options.publicOrigin ?? runtime.publicOrigin
-		const publicOrigin = configuredOrigin ? publicOriginOf(configuredOrigin) : undefined
+		// The build renders its pages for no host in particular.
+		const publicOrigins = options.prerendering ? undefined : configuredPublicOrigins(basePlatform.env, runtime.publicOrigins)
+		let publicOrigin = configuredOrigin ? publicOriginOf(configuredOrigin) : undefined
+		if (publicOrigins && publicOrigin) publicOrigin = mainPublicOrigin(publicOrigins, publicOrigin)
 		const hostObserver: ServerErrorObserver = runtime.onError ?? defaultObserver(options.production)
 		// A prerendered page fails the build with its full error, so the default
 		// observer's private one-line report is left out while one is rendered.
@@ -910,8 +922,12 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 				return run(platform, async () => {
 					// Before anything of the application reads the URL. Not reported: any visitor can send it.
 					if (hasNullByte(request.url)) return errorResponse(new ApiError('INVALID_URL', 400), crypto.randomUUID())
+					// With several public origins, each request keeps its own; a host that nobody declared gets
+					// no further. Not reported either: 421 says that this server does not answer for it.
+					const origin = publicOrigins ? requestPublicOrigin(publicOrigins, request, platform.env) : publicOrigin
+					if (publicOrigins && origin === undefined) return errorResponse(new ApiError('UNKNOWN_HOST', 421), crypto.randomUUID())
 					// clientAddress(request) in server middleware applies this platform's MEEKO_TRUST_PROXY.
-					const normalized = setRequestEnvironment(rebaseRequest(request, publicOrigin), platform.env)
+					const normalized = setRequestEnvironment(rebaseRequest(request, origin), platform.env)
 					if (options.assets) {
 						const asset = await options.assets.get(requestPathname(normalized), normalized)
 						if (asset) {
@@ -933,6 +949,7 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 			manifest,
 			...(socket ? { socket } : {}),
 			...(publicOrigin ? { publicOrigin } : {}),
+			...(publicOrigins ? { publicOrigins: publicOrigins.entries } : {}),
 			reportError: (error, requestId, info) => observeServerError(error, requestId, reportHostError, info),
 			close,
 		}

@@ -34,6 +34,8 @@ test('init-framework --deploy docker creates the project with its production ima
 	assert.match(dockerfile, /MEEKO_HOST=0\.0\.0\.0/)
 	assert.match(dockerfile, /CMD \["node_modules\/\.bin\/meeko", "start", "\."\]/)
 	assert.match(dockerfile, /HEALTHCHECK[^]*127\.0\.0\.1[^]*\/healthz/)
+	// With MEEKO_PUBLIC_ORIGINS, 127.0.0.1 is not a public origin: the 421 still says that it serves.
+	assert.match(dockerfile, /r\.ok \|\| r\.status === 421/)
 	assert.doesNotMatch(dockerfile, /curl/)
 	assert.match(dockerfile, /^ARG COMMIT_SHA=unknown$/m)
 	assert.match(await readFile(join(target, '.dockerignore'), 'utf8'), /^\.env\*$/m)

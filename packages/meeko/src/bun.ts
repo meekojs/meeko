@@ -8,8 +8,9 @@ import { ApiError } from './server/errors'
 import { assetLocation, assetResponse, etagMatches, findAsset } from './server/runtime/assets'
 import { BunPeers, registerBunPeers } from './server/runtime/bun-shutdown'
 import { setSocketAddress, trustProxyOf } from './server/runtime/env'
-import { fetchApp, positiveInteger, publicOriginOf, rebaseRequest, visibleHost } from './server/runtime/fetch-host'
+import { fetchApp, positiveInteger, rebaseRequest, visibleHost } from './server/runtime/fetch-host'
 import { createDetachedPlatform } from './server/runtime/platform'
+import { adapterOrigins, requestPublicOrigin } from './server/runtime/public-origins'
 import { createSocketUpgradeHandler } from './server/runtime/upgrade'
 
 // Minimal structural views of Bun's globals, so this entry type-checks without @types/bun.
@@ -181,7 +182,8 @@ function bunPeer(socket: BunServerWebSocket): SocketPeer {
  * @param options Origen público, plataforma y límites de Socket.
  * @returns `{ fetch, websocket }` para `Bun.serve`.
  * @throws {RangeError} Si algún límite no es un entero positivo.
- * @throws {TypeError} Si `MEEKO_TRUST_PROXY` del entorno de la plataforma no es válida.
+ * @throws {TypeError} Si `MEEKO_TRUST_PROXY` del entorno de la plataforma no es válida o la aplicación
+ * tiene `publicOrigins` y `publicOrigin` no está entre ellos.
  * @example
  * ```ts
  * import { createServerApp } from "@meekojs/meeko/server";
@@ -197,28 +199,31 @@ function bunPeer(socket: BunServerWebSocket): SocketPeer {
  */
 export function createBunServer(app: ServerApp, options: BunServerOptions = {}): BunServeHandlers {
 	const report = options.onError ?? ((error: unknown, requestId: string) => app.reportError(error, requestId))
-	const configuredOrigin = options.publicOrigin ? publicOriginOf(options.publicOrigin) : app.publicOrigin
+	const { origin: configuredOrigin, origins } = adapterOrigins(app, options.publicOrigin)
 	const platform = options.platform ?? createDetachedPlatform((globalThis as { Bun?: BunGlobal }).Bun?.env ?? {}, 'bun')
 	// The environment of each request: a mistyped MEEKO_TRUST_PROXY stops startup, not every request.
 	trustProxyOf(platform.env)
 	const maxPayloadLength = positiveInteger(options.maxPayloadLength ?? app.socket?.maxMessageBytes ?? 64 * 1024, 'maxPayloadLength')
 	const backpressureLimit = positiveInteger(options.backpressureLimit ?? 1024 * 1024, 'backpressureLimit')
 	const idleTimeout = positiveInteger(options.idleTimeout ?? 60, 'idleTimeout')
+	const createHandshake = (origin: string): SocketUpgradeHandler =>
+		createSocketUpgradeHandler({
+			hub: app.socket!.hub,
+			publicOrigin: origin,
+			pathnamePrefix: app.socket!.pathnamePrefix,
+			maxPendingBytes: maxPayloadLength,
+			onError: (error) => report(error, crypto.randomUUID()),
+		})
 	const handshakes = new Map<string, SocketUpgradeHandler>()
 	const handshakeFor = (origin: string): SocketUpgradeHandler => {
 		let handshake = handshakes.get(origin)
-		if (!handshake) {
-			const socket = app.socket!
-			handshake = createSocketUpgradeHandler({
-				hub: socket.hub,
-				publicOrigin: origin,
-				pathnamePrefix: socket.pathnamePrefix,
-				maxPendingBytes: maxPayloadLength,
-				onError: (error) => report(error, crypto.randomUUID()),
-			})
-			handshakes.set(origin, handshake)
-		}
+		if (!handshake) handshakes.set(origin, (handshake = createHandshake(origin)))
 		return handshake
+	}
+	/** Not kept with several origins: under a wildcard, each host a visitor makes up would stay in memory. */
+	const requestHandshake = (request: Request): SocketUpgradeHandler | undefined => {
+		const origin = requestPublicOrigin(origins!, request, platform.env)
+		return origin === undefined ? undefined : createHandshake(origin)
 	}
 	const peers = new BunPeers()
 	const meekoSocket = (socket: BunServerWebSocket): MeekoBunSocket | undefined => (socket.data instanceof MeekoBunSocket ? socket.data : undefined)
@@ -231,10 +236,12 @@ export function createBunServer(app: ServerApp, options: BunServerOptions = {}):
 			}
 			if (app.socket && request.headers.has('upgrade')) {
 				// Without a configured origin, use the address Bun listens on, never the Host header.
-				const listening = server.url ? `${server.url.protocol}//${visibleHost(server.url.hostname)}${server.url.port ? `:${server.url.port}` : ''}` : new URL(request.url).origin
+				const listening = (): string => (server.url ? `${server.url.protocol}//${visibleHost(server.url.hostname)}${server.url.port ? `:${server.url.port}` : ''}` : new URL(request.url).origin)
 				let decision: SocketUpgrade
 				try {
-					decision = await handshakeFor(configuredOrigin ?? listening)(request)
+					const handshake = origins ? requestHandshake(request) : handshakeFor(configuredOrigin ?? listening())
+					if (!handshake) return new Response(null, { status: 421 })
+					decision = await handshake(request)
 				} catch (error) {
 					report(error, crypto.randomUUID())
 					return new Response(null, { status: 500 })

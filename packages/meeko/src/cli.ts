@@ -38,8 +38,11 @@ const usage =
 	'                      de cloudflare se los pasa a wrangler dev). PORT sigue valiendo\n' +
 	'     MEEKO_PUBLIC_ORIGIN  origen público de dev, start y preview para las comprobaciones de\n' +
 	'                      Origin de HTTP y Socket tras un proxy\n' +
+	'     MEEKO_PUBLIC_ORIGINS  orígenes públicos si son varios, separados por comas; admite\n' +
+	'                      https://*.ejemplo.app (un nivel). Otro host recibe 421\n' +
 	'     MEEKO_REDIS_URL  Redis de las sesiones en producción si server/runtime.ts no las declara\n' +
-	'     MEEKO_TRUST_PROXY  proxies de confianza para X-Forwarded-For (un número o true), o\n' +
+	'     MEEKO_TRUST_PROXY  proxies de confianza para X-Forwarded-For y, con MEEKO_PUBLIC_ORIGINS,\n' +
+	'                      X-Forwarded-Host y X-Forwarded-Proto (un número o true), o\n' +
 	'                      cloudflare para leer CF-Connecting-IP tras Cloudflare Tunnel\n' +
 	'     MEEKO_TRUSTED_PROXIES  redes (CIDR) de los proxies con cloudflare; por defecto, privadas\n' +
 	'     MEEKO_TASKS=0    no ejecuta las tareas periódicas de server/tasks en esta instancia\n' +

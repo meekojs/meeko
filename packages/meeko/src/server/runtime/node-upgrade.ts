@@ -2,10 +2,28 @@ import type { IncomingMessage } from 'node:http'
 import type { Duplex } from 'node:stream'
 
 import type { SocketHub, SocketPeer } from '../socket/runtime'
+import type { PublicOrigins } from './public-origins'
+import type { SocketUpgradeHandler } from './upgrade'
 
 import { observeErrorCallback } from '../errors'
-import { setSocketAddress } from './env'
+import { normalizeAddress, setSocketAddress } from './env'
+import { resolvePublicOrigin } from './public-origins'
 import { createSocketUpgradeHandler, socketPathnamePrefix, socketPublicOrigin } from './upgrade'
+
+/** The public origin of each request of a Node server whose application declares several. */
+export function nodePublicOrigin(origins: PublicOrigins, env: unknown): (incoming: IncomingMessage) => string | undefined {
+	return (incoming) => {
+		const { headers, socket, url = '/' } = incoming
+		const protocol = (socket as { encrypted?: boolean }).encrypted ? 'https' : 'http'
+		const facts = {
+			// An absolute request target names its host, over the Host header.
+			url: url.startsWith('/') ? `${protocol}://${headers.host ?? ''}` : url,
+			address: socket.remoteAddress === undefined ? undefined : normalizeAddress(socket.remoteAddress),
+			header: (name: string) => headers[name] as string | undefined,
+		}
+		return resolvePublicOrigin(origins, facts, env)
+	}
+}
 
 /**
  * Conexión que devuelve la librería WebSocket del host tras el upgrade; la librería se encarga del
@@ -49,8 +67,12 @@ export interface NodeAcceptedSocket {
 export interface NodeSocketUpgradeOptions {
 	/** Hub de la aplicación. */
 	hub: SocketHub
-	/** Origen público fijo; la política de seguridad nunca se deduce de una cabecera `Host` no confiable. */
-	publicOrigin: string
+	/**
+	 * Origen público fijo; la política de seguridad nunca se deduce de una cabecera `Host` no confiable.
+	 * Desde `2.19`, también una función que da el de cada petición, para una aplicación con varios:
+	 * debe comprobar el host, y con `undefined` el handshake se rechaza con `421`.
+	 */
+	publicOrigin: string | ((incoming: IncomingMessage) => string | undefined)
 	/** Prefijo de los canales; por defecto, `/_meeko/socket`. */
 	pathnamePrefix?: string
 	/** Bytes entrantes retenidos mientras el hub autoriza una conexión nueva. Por defecto, 64 KiB. */
@@ -93,27 +115,40 @@ export interface NodeSocketUpgradeOptions {
  * ```
  */
 export function createNodeSocketUpgradeHandler(options: NodeSocketUpgradeOptions): (incoming: IncomingMessage, socket: Duplex, head: Buffer) => Promise<boolean> {
-	const origin = socketPublicOrigin(options.publicOrigin)
+	const configured = options.publicOrigin
+	const fixedOrigin = typeof configured === 'string' ? socketPublicOrigin(configured) : undefined
 	const prefix = socketPathnamePrefix(options.pathnamePrefix)
 	const observeError = (error: unknown): void => observeErrorCallback(error, options.onError)
-	const handshake = createSocketUpgradeHandler({
-		hub: options.hub,
-		publicOrigin: origin.href,
-		pathnamePrefix: prefix,
-		...(options.maxPendingBytes === undefined ? {} : { maxPendingBytes: options.maxPendingBytes }),
-		...(options.onError ? { onError: options.onError } : {}),
-	})
+	const createHandshake = (origin: URL): SocketUpgradeHandler =>
+		createSocketUpgradeHandler({
+			hub: options.hub,
+			publicOrigin: origin.href,
+			pathnamePrefix: prefix,
+			...(options.maxPendingBytes === undefined ? {} : { maxPendingBytes: options.maxPendingBytes }),
+			...(options.onError ? { onError: options.onError } : {}),
+		})
+	const fixedHandshake = fixedOrigin && createHandshake(fixedOrigin)
 	return async (incoming, socket, head) => {
+		const reject = (status: number) => {
+			if (options.reject) options.reject(incoming, socket, status)
+			else socket.destroy()
+		}
 		let url: URL
 		try {
-			url = new URL(incoming.url ?? '', origin)
+			url = new URL(incoming.url ?? '', fixedOrigin ?? 'http://localhost')
 		} catch {
 			return false
 		}
 		if (!url.pathname.startsWith(`${prefix}/`)) return false
-		const reject = (status: number) => {
-			if (options.reject) options.reject(incoming, socket, status)
-			else socket.destroy()
+		let origin = fixedOrigin
+		if (!origin) {
+			const resolved = (configured as (incoming: IncomingMessage) => string | undefined)(incoming)
+			if (resolved === undefined) {
+				reject(421)
+				return true
+			}
+			origin = socketPublicOrigin(resolved)
+			url = new URL(incoming.url ?? '', origin)
 		}
 		// An absolute-form request target cannot name another origin.
 		if (url.origin !== origin.origin || incoming.method !== 'GET') {
@@ -124,6 +159,7 @@ export function createNodeSocketUpgradeHandler(options: NodeSocketUpgradeOptions
 		for (const [key, value] of Object.entries(incoming.headers)) {
 			if (value !== undefined) headers.set(key, Array.isArray(value) ? value.join(', ') : value)
 		}
+		const handshake = fixedHandshake ?? createHandshake(origin)
 		const decision = await handshake(setSocketAddress(new Request(url, { headers }), incoming.socket?.remoteAddress))
 		if (decision.action === 'pass') return false
 		const upgradeSocket = async (): Promise<NodeAcceptedSocket | undefined> => {

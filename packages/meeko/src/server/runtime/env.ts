@@ -364,6 +364,36 @@ export function forwardedAddress(entry: string): string | undefined {
 	return normalizeAddress(value)
 }
 
+/** The values of a header that each proxy may extend, such as `X-Forwarded-For`. */
+function headerEntries(header: string | null | undefined): string[] {
+	return header
+		? header
+				.split(',')
+				.map((entry) => entry.trim())
+				.filter(Boolean)
+		: []
+}
+
+/** With n trusted proxies, the nth entry from the right was written by the outermost one. */
+function outermostEntry(entries: readonly string[], trust: true | number): string {
+	return trust === true ? entries[0]! : entries[Math.max(0, entries.length - trust)]!
+}
+
+/**
+ * The value of `X-Forwarded-Host` or `X-Forwarded-Proto` that a trusted proxy wrote, chosen among
+ * several like that of `X-Forwarded-For`. `undefined` without `MEEKO_TRUST_PROXY`, because any client
+ * can send them. With `cloudflare` the number of proxies is unknown: the connection must come from a
+ * trusted network, and the nearest proxy decides.
+ */
+export function forwardedValue(header: string | null | undefined, env: unknown, address: string | undefined): string | undefined {
+	const trust = trustProxyOf(env)
+	if (trust === false) return undefined
+	const entries = headerEntries(header)
+	if (!entries.length) return undefined
+	if (trust !== 'cloudflare') return outermostEntry(entries, trust)
+	return address !== undefined && isTrustedAddress(address, trustedNetworksOf(env)) ? entries.at(-1) : undefined
+}
+
 /**
  * The client address of a request: the connection address, or with `MEEKO_TRUST_PROXY` the
  * `X-Forwarded-For` entry added by the outermost trusted proxy, without its port, or with
@@ -375,18 +405,10 @@ export function clientAddressOf(request: Request, env: unknown): string | undefi
 	const socket = requestFacts.get(request)?.address
 	const trust = trustProxyOf(env)
 	if (trust === false) return socket
-	const header = request.headers.get('x-forwarded-for')
-	const entries = header
-		? header
-				.split(',')
-				.map((entry) => entry.trim())
-				.filter(Boolean)
-		: []
+	const entries = headerEntries(request.headers.get('x-forwarded-for'))
 	if (trust === 'cloudflare') return cloudflareClientAddress(request, socket, entries, trustedNetworksOf(env))
 	if (!entries.length) return socket
-	// With n trusted proxies, the nth entry from the right was written by the outermost one.
-	const chosen = trust === true ? entries[0]! : entries[Math.max(0, entries.length - trust)]!
-	return forwardedAddress(chosen) ?? socket
+	return forwardedAddress(outermostEntry(entries, trust)) ?? socket
 }
 
 /**

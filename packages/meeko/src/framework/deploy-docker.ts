@@ -201,8 +201,9 @@ USER ${binary}
 EXPOSE ${dockerPort}
 # ${dockerHealthPath} (server/middleware/00-healthz.ts) answers 200 while the process serves. It asks 127.0.0.1 and not
 # localhost, which can resolve to ::1 while the server listens on IPv4. ${target.name} itself asks: nothing else to install.
+# With MEEKO_PUBLIC_ORIGINS, 127.0.0.1 is not a public origin and the answer is 421, which only a server that serves gives.
 HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=3 \\
-	CMD ["${binary}", "-e", "fetch('http://127.0.0.1:' + (process.env.MEEKO_PORT || ${dockerPort}) + '${dockerHealthPath}').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+	CMD ["${binary}", "-e", "fetch('http://127.0.0.1:' + (process.env.MEEKO_PORT || ${dockerPort}) + '${dockerHealthPath}').then((r) => process.exit(r.ok || r.status === 421 ? 0 : 1), () => process.exit(1))"]
 # Exec form: ${target.name} is PID 1, gets the SIGTERM of Docker and closes the open connections before it exits.
 CMD ${start}
 `

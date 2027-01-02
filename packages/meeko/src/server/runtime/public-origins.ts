@@ -1,0 +1,153 @@
+// The public origins of an application served on several hosts at once: `MEEKO_PUBLIC_ORIGINS` or
+// `publicOrigins` of server/runtime.ts. Portable: the host of each request is checked against the
+// list before the application sees it, so its URL always carries an origin that someone declared.
+import type { ServerApp } from './app'
+
+import { envString, forwardedValue, publicOriginOf, socketAddressOf, warnOnce } from './env'
+
+/** Variable with the list; it wins over `publicOrigins` of server/runtime.ts. */
+export const publicOriginsEnv = 'MEEKO_PUBLIC_ORIGINS'
+
+/** A parsed list. Both sets hold serialized origins; a wildcard is kept as the origin of its parent. */
+export interface PublicOrigins {
+	/** The entries in their canonical form, as `https://*.example.com`. */
+	readonly entries: readonly string[]
+	readonly exact: ReadonlySet<string>
+	readonly wildcards: ReadonlySet<string>
+}
+
+/** `scheme://[*.]host[:port]`, with an optional final slash and nothing else. */
+const entryPattern = /^(https?):\/\/(\*\.)?([^\s/?#@*\\]+)\/?$/i
+/** A label of letters, digits and inner hyphens, as the URL parser serializes it. */
+const labelPattern = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/
+/** What `X-Forwarded-Host` may hold: a name or an address and a port, never a path or credentials. */
+const authorityPattern = /^(?:[a-z0-9.-]+|\[[0-9a-f:.]+\])(?::\d{1,5})?$/i
+
+function parseEntry(entry: string): { readonly wildcard: boolean; readonly url: URL } | undefined {
+	const match = entryPattern.exec(entry)
+	if (!match || !URL.canParse(`${match[1]}://${match[3]}`)) return undefined
+	const url = new URL(`${match[1]}://${match[3]}`)
+	const wildcard = match[2] !== undefined
+	if (url.hostname.startsWith('[')) return wildcard ? undefined : { wildcard, url }
+	const labels = url.hostname.split('.')
+	if (!labels.every((label) => labelPattern.test(label))) return undefined
+	// `*.com` would admit the sites of everybody; the URL parser only leaves a numeric last label in an IPv4 address.
+	if (wildcard && ((labels.length < 2 && url.hostname !== 'localhost') || /^\d+$/.test(labels.at(-1)!))) return undefined
+	return { wildcard, url }
+}
+
+/**
+ * Parses a list of public origins: `https://example.com` names one, and `https://*.example.com`
+ * every host exactly one level below, without `https://example.com` itself.
+ * @throws {TypeError} With `label` when the list is empty or an entry is anything else.
+ */
+export function parsePublicOrigins(value: unknown, label: string): PublicOrigins {
+	const list: unknown = typeof value === 'string' ? value.split(/[\s,]+/).filter(Boolean) : value
+	if (!Array.isArray(list) || !list.length) throw new TypeError(`${label} must list at least one origin, such as https://example.com or https://*.example.com`)
+	const entries = new Set<string>()
+	const exact = new Set<string>()
+	const wildcards = new Set<string>()
+	for (const entry of list as readonly unknown[]) {
+		const parsed = typeof entry === 'string' ? parseEntry(entry) : undefined
+		if (!parsed) throw new TypeError(`${label} must list origins such as https://example.com or https://*.example.com (one level, without a path), not ${JSON.stringify(entry)}`)
+		const { origin, protocol, host } = parsed.url
+		;(parsed.wildcard ? wildcards : exact).add(origin)
+		entries.add(parsed.wildcard ? `${protocol}//*.${host}` : origin)
+	}
+	return { entries: [...entries], exact, wildcards }
+}
+
+/** The list that applies to an application: that of its environment or that of its runtime. */
+export function configuredPublicOrigins(env: unknown, runtime: unknown): PublicOrigins | undefined {
+	const value = envString(env, publicOriginsEnv)
+	if (value !== undefined) return parsePublicOrigins(value, publicOriginsEnv)
+	return runtime === undefined ? undefined : parsePublicOrigins(runtime, 'server/runtime.ts: publicOrigins')
+}
+
+/**
+ * Whether the list declares the origin of `url`. A wildcard stands for one plain label: one in
+ * punycode (`xn--…`), which can be drawn like another, has to be declared in full.
+ */
+export function isPublicOrigin(origins: PublicOrigins, url: URL): boolean {
+	if (origins.exact.has(url.origin)) return true
+	if (!origins.wildcards.size) return false
+	const dot = url.hostname.indexOf('.')
+	const label = url.hostname.slice(0, Math.max(0, dot))
+	if (!labelPattern.test(label) || label.startsWith('xn--')) return false
+	return origins.wildcards.has(`${url.protocol}//${url.host.slice(dot + 1)}`)
+}
+
+/** What tells the origin of a request, whatever the runtime that received it. */
+export interface RequestOriginFacts {
+	/** Its URL, which the adapters build on the `Host` header. */
+	readonly url: string
+	/** The address of its connection. */
+	readonly address: string | undefined
+	header(name: string): string | null | undefined
+}
+
+/** The public scheme of `X-Forwarded-Proto`; Traefik writes `ws` and `wss` in a WebSocket handshake. */
+function forwardedProtocol(value: string): string {
+	const scheme = value.toLowerCase()
+	return `${scheme === 'wss' ? 'https' : scheme === 'ws' ? 'http' : scheme}:`
+}
+
+/**
+ * The declared origin that a request is for, or `undefined` when no entry covers its host. The
+ * host is that of its URL or, with `MEEKO_TRUST_PROXY`, `X-Forwarded-Host`. The scheme is
+ * `X-Forwarded-Proto` with `MEEKO_TRUST_PROXY`; without it, a plain connection may come from a proxy
+ * that ended TLS, so the list says which one is public, and an `https:` one is what it is.
+ */
+export function resolvePublicOrigin(origins: PublicOrigins, facts: RequestOriginFacts, env: unknown): string | undefined {
+	// Bun leaves only the path when the Host header is missing or malformed.
+	if (!URL.canParse(facts.url)) return undefined
+	const url = new URL(facts.url)
+	const host = forwardedValue(facts.header('x-forwarded-host'), env, facts.address) ?? url.host
+	const protocol = forwardedValue(facts.header('x-forwarded-proto'), env, facts.address)
+	const protocols = protocol !== undefined ? [forwardedProtocol(protocol)] : url.protocol === 'https:' ? ['https:'] : ['http:', 'https:']
+	if (authorityPattern.test(host)) {
+		for (const scheme of protocols) {
+			const address = `${scheme}//${host}`
+			if ((scheme !== 'http:' && scheme !== 'https:') || !URL.canParse(address)) continue
+			const candidate = new URL(address)
+			if (isPublicOrigin(origins, candidate)) return candidate.origin
+		}
+	}
+	const refused = protocol === undefined ? host : `${forwardedProtocol(protocol)}//${host}`
+	warnOnce('public-origins', `[meeko] Petición rechazada (421 UNKNOWN_HOST): ${JSON.stringify(refused.slice(0, 200))} no está entre los orígenes públicos (${origins.entries.join(', ')}). Si es una dirección de la aplicación, añádala a ${publicOriginsEnv} o a publicOrigins de server/runtime.ts. Este aviso sale una vez.`)
+	return undefined
+}
+
+/** {@link resolvePublicOrigin} for a Fetch request whose connection address the adapter recorded. */
+export function requestPublicOrigin(origins: PublicOrigins, request: Request, env: unknown): string | undefined {
+	return resolvePublicOrigin(origins, { url: request.url, address: socketAddressOf(request), header: (name) => request.headers.get(name) }, env)
+}
+
+/**
+ * `origin` once the list declares it: with several origins, `publicOrigin` is only the main one, for
+ * what no request names.
+ * @throws {TypeError} When the list does not declare it, so that neither of them is silently ignored.
+ */
+export function mainPublicOrigin(origins: PublicOrigins, origin: string): string {
+	if (isPublicOrigin(origins, new URL(origin))) return origin
+	throw new TypeError(`publicOrigin (MEEKO_PUBLIC_ORIGIN) ${origin} is not in the list of public origins (${origins.entries.join(', ')}): add it to ${publicOriginsEnv}, or remove it`)
+}
+
+/** The only origin of the application, if any, or the list when it declares several. */
+export interface AdapterOrigins {
+	readonly origin?: string | undefined
+	readonly origins?: PublicOrigins | undefined
+}
+
+/**
+ * What an adapter builds the URLs of its requests and Socket handshakes on. `configured` is its own
+ * `publicOrigin` option.
+ * @throws {TypeError} When `configured` is not an origin or the list does not declare it.
+ */
+export function adapterOrigins(app: Pick<ServerApp, 'publicOrigin' | 'publicOrigins'>, configured: string | undefined): AdapterOrigins {
+	const origin = configured ? publicOriginOf(configured) : app.publicOrigin
+	if (!app.publicOrigins) return { origin }
+	const origins = parsePublicOrigins(app.publicOrigins, 'publicOrigins')
+	if (origin !== undefined) mainPublicOrigin(origins, origin)
+	return { origins }
+}

@@ -166,6 +166,7 @@ test('meeko dev gives Vite the listening host and the public origin besides dev.
 	assert.deepEqual(devViteAllowedHosts([tunnel], 'Mi-PC.local', 'https://public.example'), [tunnel, 'mi-pc.local', 'public.example'])
 	assert.deepEqual(devViteAllowedHosts([], '127.0.0.1', undefined), ['127.0.0.1'])
 	assert.equal(devViteAllowedHosts(true, '127.0.0.1', undefined), true)
+	assert.deepEqual(devViteAllowedHosts([], '127.0.0.1', undefined, { MEEKO_PUBLIC_ORIGINS: 'https://ejemplo.test,https://*.ejemplo.test:8443' }), ['127.0.0.1', 'ejemplo.test', '.ejemplo.test'])
 })
 
 test('a dev origin rule accepts http and https of a listed host, a full origin exactly, and with true only the request host', () => {

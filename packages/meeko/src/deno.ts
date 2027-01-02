@@ -7,8 +7,9 @@ import type { SocketPeer } from './server/socket/runtime'
 import { ApiError } from './server/errors'
 import { assetLocation, assetResponse, etagMatches, findAsset } from './server/runtime/assets'
 import { setSocketAddress, trustProxyOf } from './server/runtime/env'
-import { createTrackedPlatform, fetchApp, positiveInteger, publicOriginOf, rebaseRequest, visibleHost } from './server/runtime/fetch-host'
+import { createTrackedPlatform, fetchApp, positiveInteger, rebaseRequest, visibleHost } from './server/runtime/fetch-host'
 import { handleProcessErrors } from './server/runtime/process-errors'
+import { adapterOrigins, requestPublicOrigin } from './server/runtime/public-origins'
 import { shutdownDeadline, waitAtMost } from './server/runtime/shutdown-deadline'
 import { createSocketUpgradeHandler } from './server/runtime/upgrade'
 
@@ -122,7 +123,8 @@ const encoder = new TextEncoder()
  * @returns El servidor en marcha.
  * @throws {RangeError} Si el puerto o algún límite no son válidos.
  * @throws {Error} Fuera del runtime de Deno.
- * @throws {TypeError} Si `MEEKO_TRUST_PROXY` del entorno de la plataforma no es válida.
+ * @throws {TypeError} Si `MEEKO_TRUST_PROXY` del entorno de la plataforma no es válida o la aplicación
+ * tiene `publicOrigins` y `publicOrigin` no está entre ellos.
  * @example
  * ```ts
  * import { createServerApp } from "@meekojs/meeko/server";
@@ -142,7 +144,7 @@ export async function serveDeno(app: ServerApp, options: ServeDenoOptions = {}):
 	const port = options.port ?? 4173
 	if (!Number.isSafeInteger(port) || port < 0 || port > 65535) throw new RangeError(`Invalid port: ${port}`)
 	const report = options.onError ?? ((error: unknown, requestId: string) => app.reportError(error, requestId))
-	const configuredOrigin = options.publicOrigin ? publicOriginOf(options.publicOrigin) : app.publicOrigin
+	const { origin: configuredOrigin, origins } = adapterOrigins(app, options.publicOrigin)
 	const maxMessageBytes = positiveInteger(options.maxMessageBytes ?? app.socket?.maxMessageBytes ?? 64 * 1024, 'maxMessageBytes')
 	const idleTimeout = positiveInteger(options.idleTimeout ?? 60, 'idleTimeout')
 	const { shutdownTimeout } = options
@@ -152,7 +154,8 @@ export async function serveDeno(app: ServerApp, options: ServeDenoOptions = {}):
 	// The environment of each request: a mistyped MEEKO_TRUST_PROXY stops startup, not every request.
 	trustProxyOf(platform.env)
 	const peers = new Set<WebSocket>()
-	let handshake: SocketUpgradeHandler | undefined
+	/** The handshake of a request, or `undefined` when its host is not a public origin. */
+	let handshakeOf: ((request: Request) => SocketUpgradeHandler | undefined) | undefined
 	let closing = false
 	let listening!: () => void
 	const ready = new Promise<void>((resolve) => {
@@ -229,9 +232,11 @@ export async function serveDeno(app: ServerApp, options: ServeDenoOptions = {}):
 		setSocketAddress(request, info?.remoteAddr?.hostname)
 		await ready
 		if (closing) return new Response(null, { status: 503 })
-		if (handshake && request.headers.has('upgrade')) {
+		if (handshakeOf && request.headers.has('upgrade')) {
 			let decision: SocketUpgrade
 			try {
+				const handshake = handshakeOf(request)
+				if (!handshake) return new Response(null, { status: 421 })
 				decision = await handshake(request)
 			} catch (error) {
 				report(error, crypto.randomUUID())
@@ -287,13 +292,17 @@ export async function serveDeno(app: ServerApp, options: ServeDenoOptions = {}):
 	}
 	const url = `http://${visibleHost(host)}:${server.addr.port}`
 	if (app.socket) {
-		handshake = createSocketUpgradeHandler({
-			hub: app.socket.hub,
-			publicOrigin: configuredOrigin ?? url,
-			pathnamePrefix: app.socket.pathnamePrefix,
-			maxPendingBytes: maxMessageBytes,
-			onError: (error) => report(error, crypto.randomUUID()),
-		})
+		const { hub, pathnamePrefix } = app.socket
+		const createHandshake = (publicOrigin: string): SocketUpgradeHandler => createSocketUpgradeHandler({ hub, publicOrigin, pathnamePrefix, maxPendingBytes: maxMessageBytes, onError: (error) => report(error, crypto.randomUUID()) })
+		if (origins) {
+			handshakeOf = (request) => {
+				const origin = requestPublicOrigin(origins, request, platform.env)
+				return origin === undefined ? undefined : createHandshake(origin)
+			}
+		} else {
+			const handshake = createHandshake(configuredOrigin ?? url)
+			handshakeOf = () => handshake
+		}
 	}
 	listening()
 

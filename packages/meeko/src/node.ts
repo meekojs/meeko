@@ -16,9 +16,11 @@ import { errorResponse } from './server/contract-runtime'
 import { ApiError, observeServerError } from './server/errors'
 import { assetResponse, etagMatches, findAsset } from './server/runtime/assets'
 import { publicOriginOf, requestTargetUrl, setSocketAddress, trustProxyOf } from './server/runtime/env'
+import { nodePublicOrigin } from './server/runtime/node-upgrade'
 import { attachNodeWebSocketServer } from './server/runtime/node-websocket'
 import { PageMemory } from './server/runtime/page-memory'
 import { handleProcessErrors } from './server/runtime/process-errors'
+import { adapterOrigins } from './server/runtime/public-origins'
 
 export { serveNodeCluster } from './server/runtime/node-cluster'
 export type { NodeCluster, NodeClusterOptions } from './server/runtime/node-cluster'
@@ -45,9 +47,10 @@ export interface NodeListenerOptions {
 	onError?: (error: unknown, requestId: string) => void
 	/**
 	 * Origen público con el que se construyen las URL de las peticiones en lugar de la cabecera
-	 * `Host`, por ejemplo `https://example.com` tras un proxy TLS.
+	 * `Host`, por ejemplo `https://example.com` tras un proxy TLS. Desde `2.19`, también una función
+	 * que da el de cada petición; con `undefined`, la URL sale de `Host`, como sin la opción.
 	 */
-	publicOrigin?: string
+	publicOrigin?: string | ((incoming: IncomingMessage) => string | undefined)
 }
 
 /** Node's headers as `Request` takes them: it already joins the repeated ones, except `set-cookie`. */
@@ -85,7 +88,9 @@ function nodeResponseHeaders(headers: Headers): Record<string, string | string[]
  * ```
  */
 export function toNodeListener(handler: (request: Request) => Promise<Response> | Response, options: NodeListenerOptions = {}): (request: IncomingMessage, response: ServerResponse) => void {
-	const publicOrigin = options.publicOrigin ? publicOriginOf(options.publicOrigin) : undefined
+	const configured = options.publicOrigin
+	const publicOrigin = typeof configured === 'string' && configured ? publicOriginOf(configured) : undefined
+	const originOf = typeof configured === 'function' ? configured : () => publicOrigin
 	return (incoming, outgoing) => {
 		let responseRequestId: string | undefined
 		void (async () => {
@@ -107,7 +112,7 @@ export function toNodeListener(handler: (request: Request) => Promise<Response> 
 				const protocol = incoming.socket instanceof TLSSocket ? 'https' : 'http'
 				let url: URL
 				try {
-					url = requestTargetUrl(incoming.url || '/', publicOrigin ?? `${protocol}://${authority}`)
+					url = requestTargetUrl(incoming.url || '/', originOf(incoming) ?? `${protocol}://${authority}`)
 					if (publicOrigin && url.origin !== publicOrigin) throw new TypeError('Absolute request target outside publicOrigin')
 				} catch {
 					throw new ApiError('INVALID_URL', 400)
@@ -401,7 +406,8 @@ function urlHost(host: string): string {
  * @param app Aplicación de `createServerApp`.
  * @param options Dirección, origen público, señales y cierre.
  * @returns El servidor en marcha.
- * @throws {TypeError} Si `MEEKO_TRUST_PROXY` del entorno de la plataforma no es válida.
+ * @throws {TypeError} Si `MEEKO_TRUST_PROXY` del entorno de la plataforma no es válida o la aplicación
+ * tiene `publicOrigins` y `publicOrigin` no está entre ellos.
  * @example
  * ```ts
  * import { createServerApp } from "@meekojs/meeko/server";
@@ -422,11 +428,13 @@ export async function serveNode(app: ServerApp, options: ServeNodeOptions = {}):
 		throw new RangeError(`Invalid shutdownTimeout: ${shutdownTimeout}`)
 	}
 	const report = options.onError ?? ((error: unknown, requestId: string) => app.reportError(error, requestId))
-	const publicOrigin = options.publicOrigin ?? app.publicOrigin
 	const nodePlatform = createNodePlatform((error) => report(error, randomUUID()))
 	const platform = options.platform ?? nodePlatform
 	// The environment of each request: a mistyped MEEKO_TRUST_PROXY stops startup, not every request.
 	trustProxyOf(platform.env)
+	const { origin, origins } = adapterOrigins(app, options.publicOrigin)
+	// Resolved before the Request exists: changing its URL afterwards would copy it, signal included.
+	const publicOrigin = origins ? nodePublicOrigin(origins, platform.env) : origin
 	const server = createServer(
 		toNodeListener((request) => app.fetch(request, platform), {
 			onError: report,
