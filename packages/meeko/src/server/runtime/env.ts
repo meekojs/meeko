@@ -383,7 +383,7 @@ function outermostEntry(entries: readonly string[], trust: true | number): strin
  * The value of `X-Forwarded-Host` or `X-Forwarded-Proto` that a trusted proxy wrote, chosen among
  * several like that of `X-Forwarded-For`. `undefined` without `MEEKO_TRUST_PROXY`, because any client
  * can send them. With `cloudflare` the number of proxies is unknown: the connection must come from a
- * trusted network, and the nearest proxy decides.
+ * trusted network, and the nearest proxy decides. public-origins.ts says when the host counts.
  */
 export function forwardedValue(header: string | null | undefined, env: unknown, address: string | undefined): string | undefined {
 	const trust = trustProxyOf(env)

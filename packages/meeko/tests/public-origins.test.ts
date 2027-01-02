@@ -267,15 +267,24 @@ test('X-Forwarded-Host and X-Forwarded-Proto count only from a trusted proxy', a
 		// The visitor opened http://, which the list does not declare.
 		{ trust: '1', host: 'tienda.ejemplo.app', proto: 'http', origin: undefined },
 		{ trust: '1', host: 'tienda.ejemplo.app', proto: 'javascript', origin: undefined },
-		{ trust: '1', url: shop, host: 'evil.com', proto: 'https', origin: undefined },
+		// A declared Host wins: a proxy that keeps it may let the visitor's X-Forwarded-Host through, and a
+		// shared cache would store the page of one subdomain under the address of another.
+		...['1', '2', 'true', 'cloudflare'].flatMap((trust) => [
+			{ trust, address: '10.0.0.2', url: 'http://tienda.ejemplo.app', host: 'otra.ejemplo.app', proto: 'https', origin: shop },
+			{ trust, address: '10.0.0.2', url: 'http://tienda.ejemplo.app', host: 'evil.com', proto: 'https', origin: shop },
+			{ trust, address: '10.0.0.2', url: 'http://tienda.ejemplo.app', host: 'otra.ejemplo.app', proto: 'http', origin: undefined },
+		]),
+		{ trust: '1', host: 'evil.com', proto: 'https', origin: undefined },
 		{ trust: '1', host: 'tienda.ejemplo.app:8443', proto: 'https', origin: undefined },
 		{ trust: '1', host: 'tienda.ejemplo.app/../evil', proto: 'https', origin: undefined },
 		{ trust: '1', host: 'evil.com@tienda.ejemplo.app', proto: 'https', origin: undefined },
 		{ trust: '1', host: 'evil.com#.ejemplo.app', proto: 'https', origin: undefined },
-		// Cloudflare Tunnel: only from a private network, as with the client's address.
-		{ trust: 'cloudflare', address: '10.0.0.2', host: 'tienda.ejemplo.app', proto: 'https', origin: shop },
-		{ trust: 'cloudflare', address: '203.0.113.9', host: 'tienda.ejemplo.app', proto: 'https', origin: undefined },
-		{ trust: 'cloudflare', host: 'tienda.ejemplo.app', proto: 'https', origin: undefined },
+		// Cloudflare Tunnel keeps Host and passes on the X-Forwarded-Host of the visitor: it never counts.
+		{ trust: 'cloudflare', address: '10.0.0.2', host: 'tienda.ejemplo.app', proto: 'https', origin: undefined },
+		{ trust: 'cloudflare', address: '10.0.0.2', url: 'http://evil.com', host: 'tienda.ejemplo.app', proto: 'https', origin: undefined },
+		// Its X-Forwarded-Proto does, from a private network, as the client's address.
+		{ trust: 'cloudflare', address: '10.0.0.2', url: 'http://tienda.ejemplo.app', proto: 'http', origin: undefined },
+		{ trust: 'cloudflare', address: '203.0.113.9', url: 'http://tienda.ejemplo.app', proto: 'http', origin: shop },
 	]
 	for (const { trust, url = internal, address, host, proto, origin } of cases) {
 		const { app } = await setup({ MEEKO_PUBLIC_ORIGINS: list, ...(trust ? { MEEKO_TRUST_PROXY: trust } : {}) })

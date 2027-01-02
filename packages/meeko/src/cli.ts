@@ -42,8 +42,9 @@ const usage =
 	'                      https://*.ejemplo.app (un nivel). Otro host recibe 421\n' +
 	'     MEEKO_REDIS_URL  Redis de las sesiones en producción si server/runtime.ts no las declara\n' +
 	'     MEEKO_TRUST_PROXY  proxies de confianza para X-Forwarded-For y, con MEEKO_PUBLIC_ORIGINS,\n' +
-	'                      X-Forwarded-Host y X-Forwarded-Proto (un número o true), o\n' +
-	'                      cloudflare para leer CF-Connecting-IP tras Cloudflare Tunnel\n' +
+	'                      X-Forwarded-Proto y, si el proxy cambia Host, X-Forwarded-Host (un\n' +
+	'                      número o true), o cloudflare, tras Cloudflare Tunnel, para leer\n' +
+	'                      CF-Connecting-IP y nunca X-Forwarded-Host\n' +
 	'     MEEKO_TRUSTED_PROXIES  redes (CIDR) de los proxies con cloudflare; por defecto, privadas\n' +
 	'     MEEKO_TASKS=0    no ejecuta las tareas periódicas de server/tasks en esta instancia\n' +
 	'     MEEKO_HMR_PORT   puerto del WebSocket de HMR de dev\n' +

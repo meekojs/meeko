@@ -96,7 +96,7 @@ export function starterFiles({ name, manager, ...features }: StarterOptions): Re
 # MEEKO_SESSION_SAMESITE=Lax
 
 # Number of proxies in front of the server whose X-Forwarded-* can be trusted: the client's address for
-# rateLimit and, with MEEKO_PUBLIC_ORIGINS, the public host and scheme.
+# rateLimit and, with MEEKO_PUBLIC_ORIGINS, the public scheme and, if the proxy replaces Host, the host.
 # MEEKO_TRUST_PROXY=1
 # Behind Cloudflare Tunnel, cloudflare reads CF-Connecting-IP when the proxies are in these networks.
 # MEEKO_TRUST_PROXY=cloudflare

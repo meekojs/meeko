@@ -3,7 +3,7 @@
 // list before the application sees it, so its URL always carries an origin that someone declared.
 import type { ServerApp } from './app'
 
-import { envString, forwardedValue, publicOriginOf, socketAddressOf, warnOnce } from './env'
+import { envString, forwardedValue, publicOriginOf, socketAddressOf, trustProxyOf, warnOnce } from './env'
 
 /** Variable with the list; it wins over `publicOrigins` of server/runtime.ts. */
 export const publicOriginsEnv = 'MEEKO_PUBLIC_ORIGINS'
@@ -22,6 +22,7 @@ const entryPattern = /^(https?):\/\/(\*\.)?([^\s/?#@*\\]+)\/?$/i
 const labelPattern = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/
 /** What `X-Forwarded-Host` may hold: a name or an address and a port, never a path or credentials. */
 const authorityPattern = /^(?:[a-z0-9.-]+|\[[0-9a-f:.]+\])(?::\d{1,5})?$/i
+const webSchemes: readonly string[] = ['http:', 'https:']
 
 function parseEntry(entry: string): { readonly wildcard: boolean; readonly url: URL } | undefined {
 	const match = entryPattern.exec(entry)
@@ -92,9 +93,32 @@ function forwardedProtocol(value: string): string {
 	return `${scheme === 'wss' ? 'https' : scheme === 'ws' ? 'http' : scheme}:`
 }
 
+/** The declared origin of a host in the first of these schemes that the list covers. */
+function declaredOrigin(origins: PublicOrigins, schemes: readonly string[], host: string): string | undefined {
+	if (!authorityPattern.test(host)) return undefined
+	for (const scheme of schemes) {
+		const address = `${scheme}//${host}`
+		if (!webSchemes.includes(scheme) || !URL.canParse(address)) continue
+		const candidate = new URL(address)
+		if (isPublicOrigin(origins, candidate)) return candidate.origin
+	}
+	return undefined
+}
+
+/**
+ * `X-Forwarded-Host`, only for a proxy that replaced `Host`. A declared `Host` is what the visitor and
+ * any shared cache asked for, and a proxy that keeps it may let the visitor's own `X-Forwarded-Host`
+ * through: reading it would store the page of one subdomain under the address of another. Cloudflare
+ * Tunnel is such a proxy, so there it never counts.
+ */
+function forwardedHost(origins: PublicOrigins, facts: RequestOriginFacts, host: string, env: unknown): string | undefined {
+	if (trustProxyOf(env) === 'cloudflare' || declaredOrigin(origins, webSchemes, host) !== undefined) return undefined
+	return forwardedValue(facts.header('x-forwarded-host'), env, facts.address)
+}
+
 /**
  * The declared origin that a request is for, or `undefined` when no entry covers its host. The
- * host is that of its URL or, with `MEEKO_TRUST_PROXY`, `X-Forwarded-Host`. The scheme is
+ * host is that of its URL or, when the list does not declare it, {@link forwardedHost}. The scheme is
  * `X-Forwarded-Proto` with `MEEKO_TRUST_PROXY`; without it, a plain connection may come from a proxy
  * that ended TLS, so the list says which one is public, and an `https:` one is what it is.
  */
@@ -102,17 +126,11 @@ export function resolvePublicOrigin(origins: PublicOrigins, facts: RequestOrigin
 	// Bun leaves only the path when the Host header is missing or malformed.
 	if (!URL.canParse(facts.url)) return undefined
 	const url = new URL(facts.url)
-	const host = forwardedValue(facts.header('x-forwarded-host'), env, facts.address) ?? url.host
+	const host = forwardedHost(origins, facts, url.host, env) ?? url.host
 	const protocol = forwardedValue(facts.header('x-forwarded-proto'), env, facts.address)
-	const protocols = protocol !== undefined ? [forwardedProtocol(protocol)] : url.protocol === 'https:' ? ['https:'] : ['http:', 'https:']
-	if (authorityPattern.test(host)) {
-		for (const scheme of protocols) {
-			const address = `${scheme}//${host}`
-			if ((scheme !== 'http:' && scheme !== 'https:') || !URL.canParse(address)) continue
-			const candidate = new URL(address)
-			if (isPublicOrigin(origins, candidate)) return candidate.origin
-		}
-	}
+	const schemes = protocol !== undefined ? [forwardedProtocol(protocol)] : url.protocol === 'https:' ? ['https:'] : webSchemes
+	const origin = declaredOrigin(origins, schemes, host)
+	if (origin !== undefined) return origin
 	const refused = protocol === undefined ? host : `${forwardedProtocol(protocol)}//${host}`
 	warnOnce('public-origins', `[meeko] Petición rechazada (421 UNKNOWN_HOST): ${JSON.stringify(refused.slice(0, 200))} no está entre los orígenes públicos (${origins.entries.join(', ')}). Si es una dirección de la aplicación, añádala a ${publicOriginsEnv} o a publicOrigins de server/runtime.ts. Este aviso sale una vez.`)
 	return undefined

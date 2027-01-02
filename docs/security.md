@@ -18,7 +18,9 @@ Una vulnerabilidad se comunica por el informe privado ([SECURITY.md](../SECURITY
   - `https://*.ejemplo.app` admite un solo nivel, sin el dominio ni etiquetas en punycode, que se declaran completas. Un valor mal formado detiene el arranque.
   - Un host, puerto o esquema fuera de la lista recibe `421 UNKNOWN_HOST` antes de los middleware, los archivos y las rutas; en un handshake de Socket, también `421`. Es `421` y no `404` porque dice que el servidor no responde por ese host, no que falte la página, y una caché no lo guarda por su cuenta.
   - Cada petición conserva su propio origen, y las comprobaciones de `Origin` sólo aceptan ese. No pongas los subdominios en `allowedOrigins`: un cliente podría escribir en otro.
-  - El proxy debe fijar o quitar `X-Forwarded-Host` y `X-Forwarded-Proto`. Si deja pasar los del visitante, éste elige qué subdominio de la lista se le sirve, y una caché compartida podría guardar la página de uno en la dirección de otro.
+  - Manda `Host`. `X-Forwarded-Host` sólo se lee cuando `Host` no está en la lista, porque el proxy lo cambió por uno interno, y `MEEKO_TRUST_PROXY` es un número o `true`. Con `Host` declarado se ignora: el visitante la puede escribir y una caché compartida guardaría la página de un subdominio en la dirección de otro.
+  - Con `MEEKO_TRUST_PROXY=cloudflare` nunca se lee: `cloudflared` conserva `Host` y deja pasar la cabecera del visitante. Si configuras `httpHostHeader` en el túnel, `Host` deja de ser el público y la petición recibe `421`: quítalo.
+  - El proxy que cambia `Host` debe fijar o quitar `X-Forwarded-Host`, y cualquiera, `X-Forwarded-Proto`. Si el que cambia `Host` deja pasar la del visitante, éste elige qué subdominio de la lista se le sirve.
   - `MEEKO_PUBLIC_ORIGIN` junto a la lista es el origen principal, para lo que no nace de una petición (tareas, enlaces de correo, sitemap), y debe estar en ella o el arranque falla.
   - La cookie de sesión es de un solo host, pero el almacén es común: la aplicación comprueba que el usuario pertenece al cliente del subdominio.
 - No insertes HTML sin sanear ni construyas órdenes de shell con datos externos.
