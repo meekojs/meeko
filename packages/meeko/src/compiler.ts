@@ -55,7 +55,8 @@ import { dropLazyOnlyImports, lazyDirective, namespaceImports } from './compiler
 import { nondeterministicStateHints } from './compiler/transforms/nondeterministic-state'
 import { PropAliasWriteError, rewriteLaterWrittenReads, rewritePropAliases } from './compiler/transforms/prop-aliases'
 import { pageDataReadsOnce, propAliasReadsOnce, propsReadsOnce } from './compiler/transforms/props-reactivity'
-import { scopeCss, unwrapGlobalCss } from './compiler/transforms/scoped-css'
+import { scopedComponentClassHints } from './compiler/transforms/scoped-component-class'
+import { scopeCss, scopedClasses, unwrapGlobalCss } from './compiler/transforms/scoped-css'
 import { analyzeServerScript, bindingIdentifiers, checkClientScript } from './compiler/transforms/server-script'
 import { earlyReads } from './compiler/transforms/setup-order'
 import { signalWithoutValueHints } from './compiler/transforms/signal-without-value'
@@ -3608,6 +3609,8 @@ export function compile(source: string, filename = 'anonymous.meeko', options: C
 		...signalWithoutValueHints(source, filename, script.content, script.contentStart, parsed),
 		// MEEK160: `bind:html` on a native tag, which paints nothing.
 		...bindHtmlHints(source, filename, parsed),
+		// MEEK162: a class of a `<style scoped>` selector set on a child component, whose root has no scope attribute.
+		...scopedComponentClassHints(source, filename, parsed, scopeAttribute ? scopedClasses(style?.content ?? '') : new Set()),
 		// MEEK161: the setup reads a signal that starts with a value that differs between server and browser.
 		...nondeterministicStateHints(source, filename, script.content, script.contentStart, server?.content),
 		// MEEK019: a `:global` that Meeko cannot unwrap in a `<style>` without `scoped`; the browser drops its rule.

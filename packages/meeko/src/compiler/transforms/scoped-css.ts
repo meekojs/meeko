@@ -29,6 +29,35 @@ export function scopeCss(css: string, scopeAttribute: string): { css: string; ta
 }
 
 /**
+ * Las clases que un `<style scoped>` usa para limitar un elemento al componente: las del compuesto
+ * que recibe el atributo de ámbito en cada selector (el último que no es global). Un selector que no
+ * se puede leer no aporta clases.
+ */
+export function scopedClasses(css: string): Set<string> {
+	const classes = new Set<string>()
+	try {
+		postcss.parse(css).walkRules((rule) => {
+			let parent: postcss.Node | undefined = rule.parent
+			while (parent) {
+				if (parent.type === 'atrule' && /keyframes$/i.test((parent as postcss.AtRule).name)) return
+				parent = parent.parent
+			}
+			selectorParser((selectors) => {
+				selectors.each((selector) => {
+					const scoped = compoundsOf(selector.nodes)
+						.filter((compound) => compound.length > 0 && !compound.some(isGlobalPseudo))
+						.at(-1)
+					for (const node of scoped ?? []) if (node.type === 'class') classes.add(node.value)
+				})
+			}).processSync(rule.selector)
+		})
+	} catch {
+		return new Set()
+	}
+	return classes
+}
+
+/**
  * Desenvuelve los `:global(...)` de un `<style>` sin `scoped`, donde todo ya es global: el navegador
  * no conoce ese selector y descartaría la regla. Uno mal escrito se queda como está y sale en
  * `invalid`; no es un error porque antes compilaba.
