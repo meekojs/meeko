@@ -580,3 +580,23 @@ test('a traversal that fails keeps the page and its URL, and the entry it did no
 		await close()
 	})
 })
+
+test('a page that always fails does not trap back: the second failure in a row gets past it', { timeout: 300_000 }, async () => {
+	await withServedApp(async (origin, browser, engine) => {
+		const { page, errors, close } = await open(browser, origin, '/long')
+		await follow(page, 'to-other', 'other')
+		await follow(page, 'to-short', 'short')
+		await page.route('**/other', (route) => (route.request().headers().accept === 'application/meeko+json' ? route.abort() : route.continue()))
+		for (const attempt of ['first', 'second']) {
+			const failed = page.waitForEvent('console', (message) => message.text().includes('Meeko navigation failed'))
+			await page.evaluate(() => history.back())
+			await failed
+			assert.equal(new URL(page.url()).pathname, '/short', `${engine}: the ${attempt} back keeps the page`)
+		}
+		await page.evaluate(() => history.back())
+		await settled(page, 'long')
+		assert.equal(new URL(page.url()).pathname, '/long', `${engine}: the next back gets past the broken page`)
+		assert.deepEqual(errors, [])
+		await close()
+	})
+})

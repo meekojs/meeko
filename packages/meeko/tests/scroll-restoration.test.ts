@@ -10,6 +10,7 @@ function fakeBrowser(start: string, storage = new Map<string, string>()) {
 	const stack: Array<{ url: string; state: unknown }> = [{ url: start, state: null }]
 	let index = 0
 	let frames: Array<(time: number) => void> = []
+	let timers: Array<() => void> = []
 	const listeners = new Map<string, Set<(event: Event) => void>>()
 	const scrolls: number[] = []
 	const page = { height: 100_000, viewport: 1000 }
@@ -56,6 +57,10 @@ function fakeBrowser(start: string, storage = new Map<string, string>()) {
 		cancelAnimationFrame() {
 			frames = []
 		},
+		setTimeout(callback: () => void) {
+			timers.push(callback)
+			return timers.length
+		},
 		addEventListener(name: string, listener: (event: Event) => void) {
 			if (!listeners.has(name)) listeners.set(name, new Set())
 			listeners.get(name)!.add(listener)
@@ -75,6 +80,8 @@ function fakeBrowser(start: string, storage = new Map<string, string>()) {
 		dispatch,
 		/** Moves through the history like the browser, which fires `popstate` and, with `manual`, does not scroll. */
 		traverse(delta: number) {
+			// There is nothing before the first entry or after the last one: the browser stays.
+			if (!stack[index + delta]) return
 			index += delta
 			dispatch('popstate')
 		},
@@ -85,6 +92,12 @@ function fakeBrowser(start: string, storage = new Map<string, string>()) {
 		},
 		get pendingFrames() {
 			return frames.length
+		},
+		/** Lets the time of every pending timer pass. */
+		elapseTimers() {
+			const queued = timers
+			timers = []
+			for (const timer of queued) timer()
 		},
 		/** The reader scrolls: the position changes and the event comes at the next frame. */
 		userScroll(top: number) {
@@ -526,10 +539,86 @@ test('a request that a leaving document aborts is no failed traversal: it stays 
 	fake.dispatch('pagehide')
 	assert.deepEqual(fake.paths(), ['/docs/a', '/docs/b'], 'the history stays as the browser left it')
 	assert.equal(fake.browser.history.scrollRestoration, 'manual', 'the browser would give a the position of b')
+	await settle()
 	leaving = false
 	fake.dispatch('pageshow', true)
 	await settle()
 	assert.equal(fake.browser.scrollY, 1000)
+	navigator.dispose()
+})
+
+test('a request that fails in a document that did not leave after `beforeunload` is a failed traversal', async () => {
+	// A download link, or a leave that the user cancels: the request fails before the document is known to stay, or long after.
+	for (const failsFirst of [true, false]) {
+		const fake = fakeBrowser('https://example.test/docs/a')
+		let abort: ((error: Error) => void) | undefined
+		let offline = false
+		const navigator = createNavigator(
+			routes,
+			() => (offline ? new Promise<void>((_done, fail) => (abort = fail)) : undefined),
+			fake.window,
+			() => {},
+		)
+		fake.userScroll(1000)
+		await navigator.navigate('/docs/b')
+		fake.userScroll(9000)
+		offline = true
+		fake.traverse(-1)
+		fake.dispatch('beforeunload')
+		if (!failsFirst) fake.elapseTimers()
+		abort!(new TypeError('Load failed'))
+		await settle()
+		if (failsFirst) {
+			assert.equal(fake.browser.location.pathname, '/docs/a', 'the document may still be leaving')
+			fake.elapseTimers()
+			await settle()
+		}
+		assert.equal(fake.browser.location.pathname, '/docs/b', `the URL of the page on screen, fails first: ${failsFirst}`)
+		offline = false
+		fake.traverse(-1)
+		await settle()
+		assert.equal(fake.browser.scrollY, 1000)
+		navigator.dispose()
+	}
+})
+
+test('a page that always fails does not trap back: the second failure in a row replaces its entry', async () => {
+	const fake = fakeBrowser('https://example.test/docs/a')
+	let broken = false
+	const navigator = createNavigator(
+		routes,
+		({ url }) => {
+			if (broken && url.pathname === '/docs/broken') throw new Error('broken page')
+		},
+		fake.window,
+		() => {},
+	)
+	await navigator.navigate('/docs/broken')
+	await navigator.navigate('/docs/b')
+	broken = true
+	const seen: string[] = []
+	for (let press = 0; press < 4; press++) {
+		fake.traverse(-1)
+		await settle()
+		seen.push(fake.browser.location.pathname)
+	}
+	assert.deepEqual(seen, ['/docs/b', '/docs/b', '/docs/a', '/docs/a'])
+
+	// A navigation that succeeds in between starts the count again.
+	broken = false
+	await navigator.navigate('/docs/broken')
+	await navigator.navigate('/docs/b')
+	broken = true
+	fake.traverse(-1)
+	await settle()
+	broken = false
+	await navigator.navigate('/docs/c')
+	fake.traverse(-1)
+	await settle()
+	broken = true
+	fake.traverse(-1)
+	await settle()
+	assert.deepEqual(fake.paths(), ['/docs/a', '/docs/broken', '/docs/b'], 'a lone failure keeps the entry')
 	navigator.dispose()
 })
 
