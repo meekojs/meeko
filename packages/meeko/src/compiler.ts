@@ -18,7 +18,7 @@ import type { CompileDiagnostic, SfcSection } from './compiler/parser/sfc'
 import type { TemplateAttribute, TemplateNode } from './compiler/parser/template'
 import type { CorrelatedBind, IsLeaf } from './compiler/transforms/dynamic-tag'
 import type { LazyDirective, LazyLoadMode } from './compiler/transforms/lazy-load'
-import type { PropNames } from './compiler/transforms/props-dependencies'
+import type { PropNames } from './compiler/transforms/props-syntax'
 import type { ScopeCandidate, ScopeTargets } from './compiler/transforms/scope-targets'
 import type { ServerBinding } from './compiler/transforms/server-script'
 
@@ -57,8 +57,9 @@ import { isLazyRegistryStatement, lazyFactory, lazyRegistryType } from './compil
 import { dropLazyOnlyImports, lazyDirective, namespaceImports } from './compiler/transforms/lazy-load'
 import { nondeterministicStateHints } from './compiler/transforms/nondeterministic-state'
 import { PropAliasWriteError, rewriteLaterWrittenReads, rewritePropAliases } from './compiler/transforms/prop-aliases'
-import { indirectPropsReads, requestMayReadProps } from './compiler/transforms/props-dependencies'
+import { indirectPropsReads } from './compiler/transforms/props-dependencies'
 import { pageDataReadsOnce, propAliasReadsOnce, propsReadsOnce } from './compiler/transforms/props-reactivity'
+import { mayKeepOldProps } from './compiler/transforms/props-remount'
 import { scopedComponentClassHints } from './compiler/transforms/scoped-component-class'
 import { scopeCss, scopedClasses, unwrapGlobalCss } from './compiler/transforms/scoped-css'
 import { analyzeServerScript, bindingIdentifiers, checkClientScript } from './compiler/transforms/server-script'
@@ -2889,15 +2890,15 @@ function compileScript(section: SfcSection, source: string, filename: string, ho
 	// value. A component with a top-level data await is still mounted again, so its reads stay fresh,
 	// unless it asks to stay mounted with `keep-mounted`.
 	const allReads = !propsName ? [] : propAliases ? [...propAliasReadsOnce(file, new Set(propAliases.keys())), ...(restName ? propsReadsOnce(file, restName) : [])].sort((left, right) => left.start - right.start) : propsReadsOnce(file, propsName)
-	// A top-level data await takes new props in place only when its requests cannot depend on one and
-	// the setup copies none, also through other names (`computed`, functions, objects): the requests are
-	// built from the props it rendered with. A `defineModel` counts as a prop, since the parent gives its
-	// value. `keep-mounted` takes them in place and reports those reads.
+	// A component with a top-level data await takes new props in place only when the script proves that
+	// it keeps no value of an old one (`mayKeepOldProps`); any doubt mounts it again. A `defineModel`
+	// counts as a prop, since the parent gives its value. `keep-mounted` takes the props in place and
+	// reports the reads that surely run once.
 	const requests = new Map([...composables.awaits.values()].filter((site) => file.statements.indexOf(site.statement) < split).map((site) => [site.statement, site.node]))
 	const propNames: PropNames = { objects: new Set([...(propsName && !propAliases ? [propsName] : []), ...(restName ? [restName] : [])]), aliases: new Set(propAliases?.keys()), models: new Set(modelDeclarations.map((model) => model.declaration.name.text)) }
 	const indirect = dataAwait && (propsName || modelDeclarations.length > 0) ? indirectPropsReads(file, requests, propNames) : undefined
-	const rebuildOnProps = indirect !== undefined && !keepMounted && (allReads.length > 0 || indirect.reads.length > 0 || indirect.uncertain || requestMayReadProps(file, requests, propNames))
-	const reads = !dataAwait ? allReads : keepMounted ? [...allReads, ...(indirect?.reads ?? [])].sort((left, right) => left.start - right.start) : []
+	const rebuildOnProps = indirect !== undefined && !keepMounted && (allReads.length > 0 || indirect.length > 0 || mayKeepOldProps(file, requests, propNames))
+	const reads = !dataAwait ? allReads : keepMounted ? [...allReads, ...(indirect ?? [])].sort((left, right) => left.start - right.start) : []
 	const warnings: CompileDiagnostic[] = reads.map((read): CompileDiagnostic => ({
 		code: 'MEEK101',
 		message: read.message,

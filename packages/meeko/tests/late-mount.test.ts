@@ -649,6 +649,47 @@ const folder = signal("a");
 	})
 }
 
+for (const { name, setup, value } of [
+	{ name: 'a signal that starts with it', setup: 'const user = signal(props.folder);', value: 'user.value' },
+	{ name: 'a variable of the effect that writes the signal', setup: 'const user = signal("");\neffect(() => { const next = props.folder.trim(); user.value = next; });', value: 'user.value' },
+	{ name: 'a variable that an effect writes', setup: 'let user = "";\neffect(() => { user = props.folder; });', value: 'user' },
+	{ name: 'a state of a module that an effect writes', setup: 'effect(() => { setFilter(props.folder); });', value: 'filter.value' },
+	{ name: 'a compound assignment', setup: 'let user = "";\neffect(() => { user += props.folder; });', value: 'user' },
+	{ name: 'an assignment by key', setup: 'const user = signal("");\neffect(() => { user["value"] = props.folder; });', value: 'user.value' },
+	{ name: 'push', setup: 'const users: string[] = [];\neffect(() => { users.push(props.folder); });', value: 'users.at(-1) ?? ""' },
+	{ name: 'map.set', setup: 'const users = new Map<string, string>();\neffect(() => { users.set("q", props.folder); });', value: 'users.get("q") ?? ""' },
+	{ name: 'Object.assign', setup: 'const user = { q: "" };\neffect(() => { Object.assign(user, { q: props.folder }); });', value: 'user.q' },
+	{ name: 'a function inside onMounted', setup: 'const user = signal("");\nonMounted(() => { const go = async () => { user.value = props.folder; }; void go(); });', value: 'user.value' },
+]) {
+	test(`a request without await next to an awaited one follows a prop through ${name}`, async () => {
+		installDataServer()
+		// The signal of the last case is written after the setup, so its request reads it in a function.
+		const input = setup.includes('onMounted') ? `() => ({ query: { q: ${value} } })` : `{ query: { q: ${value} } }`
+		const list = `<script lang="ts">\nimport { effect, onMounted, signal } from "@meekojs/meeko";\nimport { useApi } from "./data.ts";\nimport { filter, setFilter } from "./filter.ts";\n${folderProps}\nconst cats = await useApi("/api/notes", { query: { q: "cats" } });\n${setup}\nconst list = useApi("/api/notes", ${input});\n</script>\n<template><p class="list">{props.folder}:{list.data.value?.join(",")}:{cats.data.value.length}</p></template>`
+		const page = `<script lang="ts">
+import { signal } from "@meekojs/meeko";
+import * as List from "./List.meeko";
+const folder = signal("a");
+</script>
+<template><button class="next" on:click="() => folder.value = 'b'">b</button><List bind:folder="folder.value" /></template>`
+		const { modules, cleanup } = await load({ List: list, Home: page })
+		const browser = new HappyWindow({ url: 'https://example.test/' })
+		try {
+			const { app, root } = await mountApp(modules, browser)
+			await flush()
+			assert.equal(root.querySelector('.list')?.textContent, 'a:a1,a2:2')
+			click(root, '.next')
+			await flush()
+			assert.equal(root.querySelector('.list')?.textContent, 'b:b1,b2:2')
+			app.dispose()
+		} finally {
+			delete globals.window
+			await browser.happyDOM.close()
+			await cleanup()
+		}
+	})
+}
+
 test('client navigation loads data in a dry pass: no socket, effect, onMounted or continuation runs there, and a page without data awaits skips it', async () => {
 	const data = installDataServer()
 	const { modules, cleanup } = await load({ Home: home, Live: live, Plain: plainPage })

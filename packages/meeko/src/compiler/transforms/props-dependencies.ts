@@ -1,188 +1,11 @@
 import ts from '@typescript/typescript6'
 
 import type { PropsReadOnce } from './props-reactivity'
+import type { PropNames } from './props-syntax'
 
 import { definePropsInitializer } from '../../app/definitions/define-props'
 import { bindingNames, rootReferences } from '../../app/definitions/scope'
-import { unwrapExpression as unwrap } from './server-script'
-import { callbackMethods } from './setup-order'
-
-/**
- * What a script with a top-level data `await` does with the props beyond naming them where it awaits:
- * a request may take them through a `computed`, a function, an object or a signal. A component only
- * takes new props in place when none of its requests can depend on one, so every rule here that
- * cannot tell answers that it does.
- */
-
-/** Names of the props in a script. */
-export interface PropNames {
-	/** Names of the whole object: `props`, and the `...rest` of a destructuring. */
-	readonly objects: ReadonlySet<string>
-	/** Names of a destructured `defineProps`, each one a prop. */
-	readonly aliases: ReadonlySet<string>
-	/** Names of the `defineModel` signals: the parent gives their value as a prop. */
-	readonly models: ReadonlySet<string>
-}
-
-const takes = (props: PropNames, name: string): boolean => props.objects.has(name) || props.aliases.has(name) || props.models.has(name)
-
-/** Names that neither hold state of the application nor change what they receive. */
-const pureNames: ReadonlySet<string> = new Set([
-	...['computed', 'effect', 'untrack', 'signal', 'batch', 'onMounted', 'onCleanup', 'useApi', 'useRpcQuery', 'defineModel', 'defineEmits', 'defineSnippets', 'defineExpose'],
-	...['undefined', 'NaN', 'Infinity', 'Promise', 'String', 'Number', 'Boolean', 'BigInt', 'Array', 'Object', 'JSON', 'Math', 'Map', 'Set', 'URLSearchParams', 'encodeURIComponent', 'encodeURI', 'parseInt', 'parseFloat', 'isNaN'],
-])
-
-/** Functions of Meeko that read again what they receive, keep it for later or take it as an intended first value. */
-const followingNames: ReadonlySet<string> = new Set([
-	...['computed', 'effect', 'untrack', 'signal', 'provide', 'onCleanup', 'defineModel', 'defineEmits', 'defineSnippets', 'defineExpose'],
-	...['useApi', 'useRpcQuery', 'useApiMutation', 'useRpcMutation', 'useForm', 'useField', 'useFieldArray', 'useHead', 'useSeoMeta', 'useLeaveGuard', 'useRelativeTime', 'useSocket', 'useSocketClient', 'useStorage', 'useState'],
-])
-
-/** Functions whose result follows what they receive: the ones of Meeko and, by convention, any composable. */
-const followsInput = (name: string | undefined): boolean => name !== undefined && (followingNames.has(name) || /^use[A-Z]/.test(name))
-
-/** Composables of Meeko whose state does not come from the code of the project. */
-const meekoState: ReadonlySet<string> = new Set(['useRoute', 'useNavigation', 'useSearchParam', 'useAuth', 'useTheme', 'useI18n', 'useId', 'useLayout', 'useLinkHref', 'useBoundary', 'useElementRef'])
-
-/** Globals of the browser that an effect may change without changing what a request reads. */
-const browserNames: ReadonlySet<string> = new Set(['window', 'document', 'console', 'localStorage', 'sessionStorage', 'location', 'history', 'navigator', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'queueMicrotask', 'requestAnimationFrame', 'cancelAnimationFrame'])
-
-const isType = (statement: ts.Statement): boolean => ts.isImportDeclaration(statement) || ts.isTypeAliasDeclaration(statement) || ts.isInterfaceDeclaration(statement)
-
-/** Name that `call` calls directly, as in `computed(...)`. */
-function calleeName(call: ts.CallExpression | ts.NewExpression): string | undefined {
-	const callee = unwrap(call.expression)
-	return ts.isIdentifier(callee) ? callee.text : undefined
-}
-
-/** The value of an initializer, without `await`, assertions or parentheses. */
-function valueOf(expression: ts.Expression): ts.Expression {
-	const value = unwrap(expression)
-	return ts.isAwaitExpression(value) ? unwrap(value.expression) : value
-}
-
-/** `child` seen from the first ancestor that is not a parenthesis or an assertion around it. */
-function outermost(node: ts.Node): ts.Node {
-	let current = node
-	while (ts.isParenthesizedExpression(current.parent) || ts.isNonNullExpression(current.parent) || ts.isAsExpression(current.parent) || ts.isSatisfiesExpression(current.parent)) current = current.parent
-	return current
-}
-
-/** The call that receives `node` as an argument, or the constructor. */
-function receiver(node: ts.Node): ts.CallExpression | ts.NewExpression | undefined {
-	const value = outermost(node)
-	const call = value.parent
-	return (ts.isCallExpression(call) || ts.isNewExpression(call)) && call.arguments?.includes(value as ts.Expression) ? call : undefined
-}
-
-/** The value that carries `node`: the object, the array or the condition that it is a part of, or itself. */
-function carrier(node: ts.Node): ts.Node {
-	const value = outermost(node)
-	const { parent } = value
-	// A method or a getter is a member of the object itself; any other value, of its property.
-	if (ts.isObjectLiteralElementLike(value)) return carrier(parent)
-	if ((ts.isPropertyAssignment(parent) && parent.initializer === value) || ts.isShorthandPropertyAssignment(parent)) return carrier(parent.parent)
-	if (ts.isArrayLiteralExpression(parent) || (ts.isConditionalExpression(parent) && parent.condition !== value)) return carrier(parent)
-	if (ts.isBinaryExpression(parent) && [ts.SyntaxKind.AmpersandAmpersandToken, ts.SyntaxKind.BarBarToken, ts.SyntaxKind.QuestionQuestionToken].includes(parent.operatorToken.kind)) return carrier(parent)
-	return value
-}
-
-/** Whether `node` is what an assignment writes. */
-const isWritten = (node: ts.Node): boolean => ts.isBinaryExpression(node.parent) && node.parent.left === node && node.parent.operatorToken.kind === ts.SyntaxKind.EqualsToken
-
-/** Names that a statement declares at the top level. */
-function declaredNames(statement: ts.Statement): readonly string[] {
-	if (ts.isFunctionDeclaration(statement)) return statement.name ? [statement.name.text] : []
-	return ts.isVariableStatement(statement) ? statement.declarationList.declarations.flatMap((declaration) => bindingNames(declaration.name)) : []
-}
-
-/** Functions that the script declares at the top level, by name. */
-function localFunctions(file: ts.SourceFile): ReadonlyMap<string, ts.SignatureDeclaration> {
-	const functions = new Map<string, ts.SignatureDeclaration>()
-	for (const statement of file.statements) {
-		if (ts.isFunctionDeclaration(statement) && statement.name) functions.set(statement.name.text, statement)
-		else if (ts.isVariableStatement(statement)) {
-			for (const { name, initializer } of statement.declarationList.declarations) {
-				const value = initializer && unwrap(initializer)
-				if (ts.isIdentifier(name) && value && (ts.isArrowFunction(value) || ts.isFunctionExpression(value))) functions.set(name.text, value)
-			}
-		}
-	}
-	return functions
-}
-
-/** Whether the code assigns something, at any depth. */
-function assigns(node: ts.Node): boolean {
-	if (ts.isBinaryExpression(node) && node.operatorToken.kind >= ts.SyntaxKind.FirstAssignment && node.operatorToken.kind <= ts.SyntaxKind.LastAssignment) return true
-	if ((ts.isPrefixUnaryExpression(node) || ts.isPostfixUnaryExpression(node)) && (node.operator === ts.SyntaxKind.PlusPlusToken || node.operator === ts.SyntaxKind.MinusMinusToken)) return true
-	return ts.forEachChild(node, (child) => assigns(child) || undefined) ?? false
-}
-
-/** A top-level statement as the analysis of the requests sees it. */
-interface Unit {
-	readonly declares: ReadonlySet<string>
-	readonly reads: ReadonlySet<string>
-	/** `const x = computed(...)` without assignments. */
-	readonly computed: boolean
-	/** What that `computed` reads and cannot change: names it only uses as `name.value`. */
-	readonly observes: ReadonlySet<string>
-	readonly awaited: boolean
-}
-
-/**
- * Whether the request of a top-level data `await` may depend on a prop. It follows every name that
- * the request mentions through the statements that mention it too, since any of them may write it.
- * What is not declared in the script (an import, a composable of the project) may share state with
- * the rest of it, so there it is enough that the script uses a prop, or what follows one, outside a
- * `computed`.
- */
-export function requestMayReadProps(file: ts.SourceFile, requests: ReadonlyMap<ts.Statement, ts.AwaitExpression>, props: PropNames): boolean {
-	const referencesOf = (node: ts.Node): ReadonlySet<string> => new Set(rootReferences(node, () => true).map((reference) => reference.text))
-	const units: Unit[] = []
-	for (const statement of file.statements) {
-		if (isType(statement)) continue
-		const declarations = ts.isVariableStatement(statement) ? statement.declarationList.declarations : []
-		if (declarations.some(definePropsInitializer)) continue
-		const request = requests.get(statement)
-		const value = declarations.length === 1 && declarations[0]!.initializer && ts.isIdentifier(declarations[0]!.name) ? valueOf(declarations[0]!.initializer) : undefined
-		const computed = value !== undefined && ts.isCallExpression(value) && calleeName(value) === 'computed' && !assigns(value)
-		const references = computed ? rootReferences(value, () => true) : []
-		const handed = new Set(references.filter((reference) => accessesOf(reference).names.length === 0).map((reference) => reference.text))
-		units.push({
-			declares: new Set(declaredNames(statement)),
-			// The resource of an await is not another name of what its request reads.
-			reads: referencesOf(request ?? statement),
-			computed,
-			observes: new Set(references.map((reference) => reference.text).filter((name) => !handed.has(name))),
-			awaited: request !== undefined,
-		})
-	}
-	const declared = new Set(units.flatMap((unit) => [...unit.declares]))
-	const pending = [...new Set([...requests.values()].flatMap((request) => [...referencesOf(request)]))]
-	const followed = new Set<string>()
-	let external = false
-	for (let name = pending.pop(); name !== undefined; name = pending.pop()) {
-		if (takes(props, name)) return true
-		if (followed.has(name)) continue
-		followed.add(name)
-		if (!declared.has(name)) {
-			if (!pureNames.has(name)) external = true
-			continue
-		}
-		for (const unit of units) {
-			if (unit.declares.has(name)) pending.push(...unit.reads)
-			else if (unit.reads.has(name) && !unit.observes.has(name)) pending.push(...unit.reads, ...(unit.awaited ? [] : unit.declares))
-		}
-	}
-	if (!external) return false
-	const following = new Set<string>()
-	const follows = (unit: Unit): boolean => [...unit.reads].some((name) => takes(props, name) || following.has(name))
-	for (let size = -1; size !== following.size;) {
-		size = following.size
-		for (const unit of units) if (follows(unit)) for (const name of unit.declares) following.add(name)
-	}
-	return units.some((unit) => !unit.computed && follows(unit))
-}
+import { accessesOf, browserNames, calleeName, carrier, declaredNames, followingNames, followsInput, isType, isWritten, localFunctions, meekoState, outermost, pureNames, receiver, runsAtOnce, takes, valueOf } from './props-syntax'
 
 /**
  * What a top-level name that depends on a prop holds, which decides the reads of it that run once:
@@ -190,17 +13,6 @@ export function requestMayReadProps(file: ts.SourceFile, requests: ReadonlyMap<t
  * them, or something the compiler cannot see, such as the result of a composable of the project.
  */
 type DerivedKind = 'function' | 'signals' | 'props' | 'getters' | 'object' | 'opaque'
-
-/** Accesses that follow a name, as `.a.value` in `x.a.value`, and whether the result is called. */
-function accessesOf(node: ts.Identifier): { readonly names: readonly string[]; readonly end: ts.Node; readonly called: boolean } {
-	const names: string[] = []
-	let end = outermost(node)
-	while ((ts.isPropertyAccessExpression(end.parent) || ts.isElementAccessExpression(end.parent)) && end.parent.expression === end) {
-		names.push(ts.isPropertyAccessExpression(end.parent) ? end.parent.name.text : '')
-		end = outermost(end.parent)
-	}
-	return { names, end, called: ts.isCallExpression(end.parent) && end.parent.expression === end }
-}
 
 /** `node` is inside a function below `root`, so reading it there does not copy it. */
 function insideFunction(node: ts.Node, root: ts.Node): boolean {
@@ -292,35 +104,23 @@ interface Scope {
 	readonly request: boolean
 }
 
-export interface IndirectReads {
-	/** Reads that surely run once, for `MEEK101`. */
-	readonly reads: readonly PropsReadOnce[]
-	/** Other uses in the setup that may copy a prop, such as giving the props to a composable of the project. */
-	readonly uncertain: boolean
-}
-
 /**
  * Reads of a prop that run once and that `propsReadsOnce` and `propAliasReadsOnce` do not see: of a
  * name that depends on a prop (`q.value`, `query()`), of a prop inside a callback that runs at once
  * (`ids.map(() => props.x)`), of a function given to what calls it once (`onMounted(init)`), and the
  * props given whole to a function (`pick(props)`). A request also reads once the state that it does
  * not declare (`filter.value`, imported), when the script gives a prop to code that may write it.
+ * They are the reads for `MEEK101`, so what it cannot tell stays out.
  */
-export function indirectPropsReads(file: ts.SourceFile, requests: ReadonlyMap<ts.Statement, ts.AwaitExpression>, props: PropNames): IndirectReads {
+export function indirectPropsReads(file: ts.SourceFile, requests: ReadonlyMap<ts.Statement, ts.AwaitExpression>, props: PropNames): readonly PropsReadOnce[] {
 	const derived = derivedNames(file, props)
 	const operands = new Set<ts.Node>(requests.values())
 	const isDerived = (name: string): boolean => takes(props, name) || derived.has(name)
 	const functions = localFunctions(file)
 	const reads: PropsReadOnce[] = []
-	let uncertain = false
 	/** Whether code out of the script receives a prop, and the reads of a request that it may change. */
 	let shared = false
 	const sharedReads: PropsReadOnce[] = []
-	/** A value that follows a prop goes to code that may read it once or write a state from it. */
-	const handOver = (): void => {
-		uncertain = true
-		shared = true
-	}
 	const report = (node: ts.Identifier, scope: Scope, text: string, depends = 'depende'): PropsReadOnce => {
 		const when = scope.when === 'mounted' ? 'onMounted se ejecuta una sola vez' : 'el setup se ejecuta una sola vez'
 		const initial = scope.when === 'setup' ? `. Si sólo quieres el valor inicial, usa untrack(() => ${text})` : ''
@@ -328,7 +128,7 @@ export function indirectPropsReads(file: ts.SourceFile, requests: ReadonlyMap<ts
 	}
 	const found = (node: ts.Identifier, scope: Scope, text: string): void => {
 		if (scope.sure) reads.push(report(node, scope, text))
-		else handOver()
+		else shared = true
 	}
 	const declared = new Set(file.statements.flatMap(declaredNames))
 	/** Names whose state other code may write: what the script imports, and the state that a composable returns. */
@@ -385,7 +185,7 @@ export function indirectPropsReads(file: ts.SourceFile, requests: ReadonlyMap<ts
 				// `propsReadsOnce` reports the rest: it takes neither callbacks nor `(props as Props).x`.
 				if ((scope.callback || outermost(node) !== node) && read.length > 0) found(node, scope, end.getText(file))
 			} else if (call && !followsInput(callee)) found(node, scope, call.getText(file))
-			else if (taker) handOver()
+			else if (taker) shared = true
 			return
 		}
 		const kind = derived.get(node.text)
@@ -403,15 +203,11 @@ export function indirectPropsReads(file: ts.SourceFile, requests: ReadonlyMap<ts
 		}
 		if (whole) {
 			// A signal or a function given away: only who receives it knows when it reads it.
-			if (taker && !follows) handOver()
-			else if (ts.isSpreadAssignment(outermost(node).parent) || ts.isSpreadElement(outermost(node).parent)) uncertain = true
-			else if (kind === 'object' || kind === 'getters' || kind === 'props') {
+			if (taker && !follows) shared = true
+			else if (kind === 'getters' || kind === 'props') {
 				// `const { q } = filters` runs the getters and copies the props of the object.
 				const parent = outermost(node).parent
-				if (ts.isVariableDeclaration(parent) && !ts.isIdentifier(parent.name)) {
-					if (kind === 'object') uncertain = true
-					else found(node, scope, node.text)
-				}
+				if (ts.isVariableDeclaration(parent) && !ts.isIdentifier(parent.name)) found(node, scope, node.text)
 			}
 			return
 		}
@@ -426,7 +222,6 @@ export function indirectPropsReads(file: ts.SourceFile, requests: ReadonlyMap<ts
 			opaque: scope.request && read.includes('value'),
 		}[kind]
 		if (reading) found(node, scope, text)
-		else uncertain = true
 	}
 	const nested = (fn: ts.Node, scope: Scope): Scope | undefined => {
 		const value = outermost(fn)
@@ -453,13 +248,7 @@ export function indirectPropsReads(file: ts.SourceFile, requests: ReadonlyMap<ts
 		if (inner) ts.forEachChild(node, (child) => visit(child, inner))
 	}
 	for (const statement of file.statements) if (!isType(statement)) visit(statement, { when: 'setup', callback: false, sure: true, request: false })
-	return { reads: shared ? [...reads, ...sharedReads] : reads, uncertain }
-}
-
-/** Whether `call` is a method that runs its callback before it returns, such as `ids.map(...)`. */
-function runsAtOnce(call: ts.CallExpression | ts.NewExpression): boolean {
-	const callee = unwrap(call.expression)
-	return ts.isCallExpression(call) && ts.isPropertyAccessExpression(callee) && callbackMethods.has(callee.name.text)
+	return shared ? [...reads, ...sharedReads] : reads
 }
 
 /** `node` is part of the first value of a `signal(...)` or of the default of a `defineModel(...)`. */
