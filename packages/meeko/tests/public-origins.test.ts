@@ -353,9 +353,14 @@ test('a Host whose name is declared decides alone, whatever its port or final do
 		['panel.otro.app', undefined],
 		['[2001:db8::1]:8443', undefined],
 		['[2001:DB8:0::1]:8443', undefined],
+		// Short forms of 127.0.0.1, which only the URL parser knows.
+		['127.0.0.1..', undefined],
+		['127.1', undefined],
+		['127.1..', undefined],
+		['0x7f.1..:3000', undefined],
 	]
 	for (const trust of ['1', 'true']) {
-		await onEveryServer({ MEEKO_PUBLIC_ORIGINS: `${list}, https://panel.otro.app:8443, https://[2001:db8::1]`, MEEKO_TRUST_PROXY: trust }, async (name, port) => {
+		await onEveryServer({ MEEKO_PUBLIC_ORIGINS: `${list}, https://panel.otro.app:8443, https://[2001:db8::1], http://127.0.0.1:3000`, MEEKO_TRUST_PROXY: trust }, async (name, port) => {
 			for (const [host, origin] of cases) {
 				const label = `${name} ${trust} ${host}`
 				const headers = { host, 'x-forwarded-host': 'otra.ejemplo.app', 'x-forwarded-proto': 'https' }

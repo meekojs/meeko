@@ -93,7 +93,10 @@ export function isPublicOrigin(origins: PublicOrigins, url: URL): boolean {
 
 /** Whether an entry covers the name of `url`, whatever its scheme and port and with or without a final dot. */
 function isDeclaredName(origins: PublicOrigins, url: URL): boolean {
-	const name = url.hostname.replace(/\.+$/, '')
+	// Parsed again without the dots, which keep the short form of an address (`127.1..`) as it came.
+	const address = `http://${url.hostname.replace(/\.+$/, '')}`
+	if (!URL.canParse(address)) return false
+	const name = new URL(address).hostname
 	const parent = wildcardParent(name)
 	return origins.names.has(name) || (parent !== undefined && origins.names.has(`*.${parent}`))
 }
