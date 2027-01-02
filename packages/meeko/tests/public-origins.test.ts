@@ -331,6 +331,44 @@ test('behind a proxy that ends TLS, signing in on a subdomain goes from 403 to a
 	}
 })
 
+test('Node refuses a Host that is not a plain name and port, in HTTP and in the Socket handshake', async () => {
+	const env = { MEEKO_PUBLIC_ORIGINS: list, MEEKO_TRUST_PROXY: '1' }
+	const { app, errors } = await setup(env)
+	const server = await serveNode(app, { port: 0, platform: platform(env) })
+	const port = Number(new URL(server.url).port)
+	const upgrade = { connection: 'Upgrade', upgrade: 'websocket', origin: shop, 'sec-websocket-version': '13', 'sec-websocket-key': 'dGhlIHNhbXBsZSBub25jZQ==' }
+	// The URL parser reads all of these as tienda.ejemplo.app.
+	const cases: readonly [host: string, target?: string][] = [
+		['evil.com@tienda.ejemplo.app'],
+		['ana:clave@tienda.ejemplo.app'],
+		['tienda.ejemplo.app/x'],
+		['tienda.ejemplo.app?x'],
+		['tienda.ejemplo.app#x'],
+		['tienda.ejem\tplo.app'],
+		['tienda.ejemplo.app\\x'],
+		['tienda%2Eejemplo.app'],
+		['tienda.ejemplo.app', 'http://evil.com@tienda.ejemplo.app'],
+	]
+	try {
+		for (const [host, target = ''] of cases) {
+			const label = JSON.stringify([host, target])
+			const forwarded = { host, 'x-forwarded-host': 'tienda.ejemplo.app' }
+			for (const headers of [{ host }, forwarded]) {
+				const reply = await send(port, `${target}/api/where`, headers, 'GET')
+				assert.equal(reply.status, 421, `http ${label}: ${reply.body}`)
+				assert.equal((JSON.parse(reply.body) as { code?: string }).code, 'UNKNOWN_HOST', label)
+				assert.equal((await send(port, `${target}/_meeko/socket/chat`, { ...headers, ...upgrade }, 'GET')).status, 421, `socket ${label}`)
+			}
+		}
+		assert.deepEqual(errors, [], 'any visitor can send them: they are not errors of the application')
+		assert.equal((await send(port, `${shop}/api/where`, { host: 'tienda.ejemplo.app' }, 'GET')).status, 200)
+		// The name of a container, which a proxy that replaces Host puts there.
+		assert.equal((await send(port, '/api/where', { host: 'mi_app:3000', 'x-forwarded-host': 'tienda.ejemplo.app' }, 'GET')).status, 200)
+	} finally {
+		await server.close()
+	}
+})
+
 test('the Socket handshake of every adapter accepts the origin of its own host and no other', async () => {
 	const cases: readonly [host: string, origin: string, status: number][] = [
 		['tienda.ejemplo.app', shop, 101],

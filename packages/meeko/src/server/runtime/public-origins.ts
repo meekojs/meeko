@@ -20,8 +20,11 @@ export interface PublicOrigins {
 const entryPattern = /^(https?):\/\/(\*\.)?([^\s/?#@*\\]+)\/?$/i
 /** A label of letters, digits and inner hyphens, as the URL parser serializes it. */
 const labelPattern = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/
-/** What `X-Forwarded-Host` may hold: a name or an address and a port, never a path or credentials. */
-const authorityPattern = /^(?:[a-z0-9.-]+|\[[0-9a-f:.]+\])(?::\d{1,5})?$/i
+/**
+ * What `Host` and `X-Forwarded-Host` may hold: a name or an address and a port, never a path or
+ * credentials. With `_`, which the name of a container behind a proxy can have.
+ */
+const authorityPattern = /^(?:[a-z0-9._-]+|\[[0-9a-f:.]+\])(?::\d{1,5})?$/i
 const webSchemes: readonly string[] = ['http:', 'https:']
 
 function parseEntry(entry: string): { readonly wildcard: boolean; readonly url: URL } | undefined {
@@ -126,6 +129,10 @@ export function resolvePublicOrigin(origins: PublicOrigins, facts: RequestOrigin
 	// Bun leaves only the path when the Host header is missing or malformed.
 	if (!URL.canParse(facts.url)) return undefined
 	const url = new URL(facts.url)
+	const received = facts.header('host')
+	// The URL parser reads `evil.com@example.com`, `example.com/x` or a name with a tab as example.com.
+	// Without a warning: no entry of the list would admit them.
+	if (url.username || url.password || (received && !authorityPattern.test(received))) return undefined
 	const host = forwardedHost(origins, facts, url.host, env) ?? url.host
 	const protocol = forwardedValue(facts.header('x-forwarded-proto'), env, facts.address)
 	const schemes = protocol !== undefined ? [forwardedProtocol(protocol)] : url.protocol === 'https:' ? ['https:'] : webSchemes

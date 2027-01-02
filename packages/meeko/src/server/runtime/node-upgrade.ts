@@ -10,14 +10,18 @@ import { normalizeAddress, setSocketAddress } from './env'
 import { resolvePublicOrigin } from './public-origins'
 import { createSocketUpgradeHandler, socketPathnamePrefix, socketPublicOrigin } from './upgrade'
 
+/** The origin that the connection and the `Host` header of a request tell, without checking them. */
+export function receivedOrigin({ headers, socket }: IncomingMessage, missingHost = ''): string {
+	return `${(socket as { encrypted?: boolean }).encrypted ? 'https' : 'http'}://${headers.host ?? missingHost}`
+}
+
 /** The public origin of each request of a Node server whose application declares several. */
 export function nodePublicOrigin(origins: PublicOrigins, env: unknown): (incoming: IncomingMessage) => string | undefined {
 	return (incoming) => {
 		const { headers, socket, url = '/' } = incoming
-		const protocol = (socket as { encrypted?: boolean }).encrypted ? 'https' : 'http'
 		const facts = {
 			// An absolute request target names its host, over the Host header.
-			url: url.startsWith('/') ? `${protocol}://${headers.host ?? ''}` : url,
+			url: url.startsWith('/') ? receivedOrigin(incoming) : url,
 			address: socket.remoteAddress === undefined ? undefined : normalizeAddress(socket.remoteAddress),
 			header: (name: string) => headers[name] as string | undefined,
 		}

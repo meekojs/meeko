@@ -1,4 +1,4 @@
-import type { Server } from 'node:http'
+import type { IncomingMessage, Server } from 'node:http'
 import type { ViteDevServer } from 'vite'
 
 import { randomUUID } from 'node:crypto'
@@ -19,7 +19,7 @@ import { allowedHostsEnv, blockedDevHostMessage, isDevHostAllowed, mergeDevAllow
 import { meekoEnv } from '../server/runtime/env'
 import { visibleHost } from '../server/runtime/fetch-host'
 import { listeningMessage } from '../server/runtime/listen-address'
-import { nodePublicOrigin } from '../server/runtime/node-upgrade'
+import { nodePublicOrigin, receivedOrigin } from '../server/runtime/node-upgrade'
 import { handleProcessErrors, processErrorObserver } from '../server/runtime/process-errors'
 import { adapterOrigins, configuredPublicOrigins } from '../server/runtime/public-origins'
 import { discoverAppPlugins, findRuntimeFile, frameworkServerEntry } from './app-manifest'
@@ -345,8 +345,12 @@ export async function startDevelopment(root: string, options: { readonly appType
 			})
 		}
 		app = await createDevApp()
-		// With several, the application finds the one of each request.
 		const origin = app.publicOrigins ? undefined : app.publicOrigin
+		// With several, the list of the running application, which a rebuild can change.
+		const originOfRequest = (incoming: IncomingMessage): string | undefined => {
+			const { origins, origin: single } = adapterOrigins(app!, undefined)
+			return origins ? nodePublicOrigin(origins, process.env)(incoming) : (single ?? receivedOrigin(incoming, 'localhost'))
+		}
 		// Requests wait for a pending rebuild (`reloader`, below), so they never meet the old routes or a
 		// closed module runner, and a restart waits for the requests in flight.
 		let droppedCookieWarned = false
@@ -360,7 +364,7 @@ export async function startDevelopment(root: string, options: { readonly appType
 			return response
 		}
 		const blockedHosts = new Set<string>()
-		const listener = toNodeListener((request) => (serverLogs ? serverLogs.handle(request, () => serve(request)) : serve(request)), { onError: reportError, ...(origin ? { publicOrigin: origin } : {}) })
+		const listener = toNodeListener((request) => (serverLogs ? serverLogs.handle(request, () => serve(request)) : serve(request)), { onError: reportError, ...(app.publicOrigins ? { publicOrigin: originOfRequest } : origin ? { publicOrigin: origin } : {}) })
 		const httpServer = createServer((request, response) => {
 			if (bridge?.handle(request, response)) return
 			// The same check as Vite's `server.allowedHosts` (the resolved one, with what modules add),

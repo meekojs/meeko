@@ -5,7 +5,6 @@ import { open, readFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { join } from 'node:path'
 import { Readable } from 'node:stream'
-import { TLSSocket } from 'node:tls'
 
 import type { ServerApp } from './server/runtime/app'
 import type { AssetManifest, AssetReader } from './server/runtime/assets'
@@ -16,7 +15,7 @@ import { errorResponse } from './server/contract-runtime'
 import { ApiError, observeServerError } from './server/errors'
 import { assetResponse, etagMatches, findAsset } from './server/runtime/assets'
 import { publicOriginOf, requestTargetUrl, setSocketAddress, trustProxyOf } from './server/runtime/env'
-import { nodePublicOrigin } from './server/runtime/node-upgrade'
+import { nodePublicOrigin, receivedOrigin } from './server/runtime/node-upgrade'
 import { attachNodeWebSocketServer } from './server/runtime/node-websocket'
 import { PageMemory } from './server/runtime/page-memory'
 import { handleProcessErrors } from './server/runtime/process-errors'
@@ -48,7 +47,7 @@ export interface NodeListenerOptions {
 	/**
 	 * Origen público con el que se construyen las URL de las peticiones en lugar de la cabecera
 	 * `Host`, por ejemplo `https://example.com` tras un proxy TLS. Desde `2.19`, también una función
-	 * que da el de cada petición; con `undefined`, la URL sale de `Host`, como sin la opción.
+	 * que da el de cada petición: debe comprobar el host, y con `undefined` se responde `421`.
 	 */
 	publicOrigin?: string | ((incoming: IncomingMessage) => string | undefined)
 }
@@ -67,6 +66,12 @@ function nodeResponseHeaders(headers: Headers): Record<string, string | string[]
 	const cookies = headers.getSetCookie()
 	if (cookies.length) result['set-cookie'] = cookies
 	return result
+}
+
+async function sendError(outgoing: ServerResponse, method: string | undefined, error: unknown, requestId: string): Promise<void> {
+	const response = errorResponse(error, requestId)
+	outgoing.writeHead(response.status, nodeResponseHeaders(response.headers))
+	outgoing.end(method === 'HEAD' ? undefined : await response.text())
 }
 
 /**
@@ -90,7 +95,6 @@ function nodeResponseHeaders(headers: Headers): Record<string, string | string[]
 export function toNodeListener(handler: (request: Request) => Promise<Response> | Response, options: NodeListenerOptions = {}): (request: IncomingMessage, response: ServerResponse) => void {
 	const configured = options.publicOrigin
 	const publicOrigin = typeof configured === 'string' && configured ? publicOriginOf(configured) : undefined
-	const originOf = typeof configured === 'function' ? configured : () => publicOrigin
 	return (incoming, outgoing) => {
 		let responseRequestId: string | undefined
 		void (async () => {
@@ -108,11 +112,15 @@ export function toNodeListener(handler: (request: Request) => Promise<Response> 
 			incoming.once('aborted', abort)
 			outgoing.once('close', abort)
 			try {
-				const authority = incoming.headers.host ?? 'localhost'
-				const protocol = incoming.socket instanceof TLSSocket ? 'https' : 'http'
+				const origin = typeof configured === 'function' ? configured(incoming) : (publicOrigin ?? receivedOrigin(incoming, 'localhost'))
+				if (origin === undefined) {
+					// Any visitor can send another host: not an error to report.
+					await sendError(outgoing, incoming.method, new ApiError('UNKNOWN_HOST', 421), randomUUID())
+					return
+				}
 				let url: URL
 				try {
-					url = requestTargetUrl(incoming.url || '/', originOf(incoming) ?? `${protocol}://${authority}`)
+					url = requestTargetUrl(incoming.url || '/', origin)
 					if (publicOrigin && url.origin !== publicOrigin) throw new TypeError('Absolute request target outside publicOrigin')
 				} catch {
 					throw new ApiError('INVALID_URL', 400)
@@ -212,9 +220,7 @@ export function toNodeListener(handler: (request: Request) => Promise<Response> 
 				return
 			}
 			try {
-				const failure = errorResponse(error, requestId)
-				outgoing.writeHead(failure.status, nodeResponseHeaders(failure.headers))
-				outgoing.end(incoming.method === 'HEAD' ? undefined : await failure.text())
+				await sendError(outgoing, incoming.method, error, requestId)
 			} catch (failure) {
 				reportSecondary(failure)
 				destroySafely(failure)
