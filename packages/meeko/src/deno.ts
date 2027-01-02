@@ -296,7 +296,7 @@ export async function serveDeno(app: ServerApp, options: ServeDenoOptions = {}):
 		const createHandshake = (publicOrigin: string): SocketUpgradeHandler => createSocketUpgradeHandler({ hub, publicOrigin, pathnamePrefix, maxPendingBytes: maxMessageBytes, onError: (error) => report(error, crypto.randomUUID()) })
 		if (origins) {
 			handshakeOf = (request) => {
-				const origin = requestPublicOrigin(origins, request, platform.env)
+				const origin = requestPublicOrigin(origins, request, platform)
 				return origin === undefined ? undefined : createHandshake(origin)
 			}
 		} else {

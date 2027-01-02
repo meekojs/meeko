@@ -2,7 +2,7 @@ import type { IncomingMessage } from 'node:http'
 import type { Duplex } from 'node:stream'
 
 import type { SocketHub, SocketPeer } from '../socket/runtime'
-import type { PublicOrigins } from './public-origins'
+import type { OriginPlatform, PublicOrigins } from './public-origins'
 import type { SocketUpgradeHandler } from './upgrade'
 
 import { observeErrorCallback } from '../errors'
@@ -16,7 +16,7 @@ export function receivedOrigin({ headers, socket }: IncomingMessage, missingHost
 }
 
 /** The public origin of each request of a Node server whose application declares several. */
-export function nodePublicOrigin(origins: PublicOrigins, env: unknown): (incoming: IncomingMessage) => string | undefined {
+export function nodePublicOrigin(origins: PublicOrigins, platform: OriginPlatform): (incoming: IncomingMessage) => string | undefined {
 	return (incoming) => {
 		const { headers, socket, url = '/' } = incoming
 		const facts = {
@@ -25,7 +25,7 @@ export function nodePublicOrigin(origins: PublicOrigins, env: unknown): (incomin
 			address: socket.remoteAddress === undefined ? undefined : normalizeAddress(socket.remoteAddress),
 			header: (name: string) => headers[name] as string | undefined,
 		}
-		return resolvePublicOrigin(origins, facts, env)
+		return resolvePublicOrigin(origins, facts, platform)
 	}
 }
 

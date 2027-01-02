@@ -440,7 +440,7 @@ export async function serveNode(app: ServerApp, options: ServeNodeOptions = {}):
 	trustProxyOf(platform.env)
 	const { origin, origins } = adapterOrigins(app, options.publicOrigin)
 	// Resolved before the Request exists: changing its URL afterwards would copy it, signal included.
-	const publicOrigin = origins ? nodePublicOrigin(origins, platform.env) : origin
+	const publicOrigin = origins ? nodePublicOrigin(origins, platform) : origin
 	const server = createServer(
 		toNodeListener((request) => app.fetch(request, platform), {
 			onError: report,

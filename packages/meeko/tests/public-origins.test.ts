@@ -379,7 +379,7 @@ test('the Socket handshake of every adapter accepts the origin of its own host a
 		['evil.com', shop, 421],
 	]
 	const env = { MEEKO_PUBLIC_ORIGINS: list }
-	const handshake = (host: string, origin: string): Request => new Request(`http://${host}/_meeko/socket/chat`, { headers: { upgrade: 'websocket', origin } })
+	const handshake = (host: string, origin: string, scheme = 'http'): Request => new Request(`${scheme}://${host}/_meeko/socket/chat`, { headers: { upgrade: 'websocket', origin } })
 
 	const node = await setup(env)
 	const nodeServer = await serveNode(node.app, { port: 0, platform: platform(env) })
@@ -424,7 +424,7 @@ test('the Socket handshake of every adapter accepts the origin of its own host a
 			const response = await bun.fetch(handshake(host, origin), server)
 			assert.equal(upgraded ? 101 : response?.status, status, `bun ${host} ${origin}`)
 			assert.equal((await denoHandler(handshake(host, origin))).status, status, `deno ${host} ${origin}`)
-			const routed = await worker.fetch(handshake(host, origin), { ...env, MEEKO_SOCKET: rooms }, { waitUntil() {} })
+			const routed = await worker.fetch(handshake(host, origin, 'https'), { ...env, MEEKO_SOCKET: rooms }, { waitUntil() {} })
 			assert.equal(routed.status, status, `cloudflare ${host} ${origin}`)
 			if (status === 101) assert.ok(routed.url.startsWith(`${shop}/`), 'the room receives the validated origin')
 		}
@@ -432,6 +432,29 @@ test('the Socket handshake of every adapter accepts the origin of its own host a
 		delete (globalThis as { Deno?: unknown }).Deno
 		await app.close()
 		await edge.app.close()
+	}
+})
+
+test('a Worker receives the public URL: a plain http request is not served as the https origin', async () => {
+	const env = { MEEKO_PUBLIC_ORIGINS: `${list}, http://local.ejemplo.app` }
+	const rooms = { idFromName: (name: string) => name, get: () => ({ fetch: async () => ({ status: 101 }) }) } as unknown as DurableObjectNamespaceLike
+	const { app } = await setup(env, {}, { defaultSocketPubSub: new DurableObjectSocketPubSub(rooms), platform: { ...platform(env), name: 'cloudflare' } })
+	const worker = createWorker(app)
+	const cases: readonly [origin: string, declared: boolean][] = [
+		[shop, true],
+		['http://tienda.ejemplo.app', false],
+		['http://local.ejemplo.app', true],
+	]
+	try {
+		for (const [origin, declared] of cases) {
+			const ask = (path: string, headers: Record<string, string> = {}) => worker.fetch(new Request(`${origin}${path}`, { headers }), { ...env, MEEKO_SOCKET: rooms }, { waitUntil() {} })
+			const page = await ask('/api/where')
+			assert.equal(page.status, declared ? 200 : 421, origin)
+			if (declared) assert.deepEqual(await page.json(), { origin })
+			assert.equal((await ask('/_meeko/socket/chat', { upgrade: 'websocket', origin })).status, declared ? 101 : 421, `socket ${origin}`)
+		}
+	} finally {
+		await app.close()
 	}
 })
 

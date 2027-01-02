@@ -2,6 +2,7 @@
 // `publicOrigins` of server/runtime.ts. Portable: the host of each request is checked against the
 // list before the application sees it, so its URL always carries an origin that someone declared.
 import type { ServerApp } from './app'
+import type { ServerPlatform } from './platform'
 
 import { envString, forwardedValue, publicOriginOf, socketAddressOf, trustProxyOf, warnOnce } from './env'
 
@@ -90,6 +91,9 @@ export interface RequestOriginFacts {
 	header(name: string): string | null | undefined
 }
 
+/** What the host says of itself: its variables and, in `name`, whether it receives the public URL. */
+export type OriginPlatform = Pick<ServerPlatform, 'env' | 'name'>
+
 /** The public scheme of `X-Forwarded-Proto`; Traefik writes `ws` and `wss` in a WebSocket handshake. */
 function forwardedProtocol(value: string): string {
 	const scheme = value.toLowerCase()
@@ -123,9 +127,10 @@ function forwardedHost(origins: PublicOrigins, facts: RequestOriginFacts, host: 
  * The declared origin that a request is for, or `undefined` when no entry covers its host. The
  * host is that of its URL or, when the list does not declare it, {@link forwardedHost}. The scheme is
  * `X-Forwarded-Proto` with `MEEKO_TRUST_PROXY`; without it, a plain connection may come from a proxy
- * that ended TLS, so the list says which one is public, and an `https:` one is what it is.
+ * that ended TLS, so the list says which one is public, and an `https:` one is what it is. A Worker
+ * receives the URL that the visitor asked for, so there a plain one is public too.
  */
-export function resolvePublicOrigin(origins: PublicOrigins, facts: RequestOriginFacts, env: unknown): string | undefined {
+export function resolvePublicOrigin(origins: PublicOrigins, facts: RequestOriginFacts, { env, name }: OriginPlatform): string | undefined {
 	// Bun leaves only the path when the Host header is missing or malformed.
 	if (!URL.canParse(facts.url)) return undefined
 	const url = new URL(facts.url)
@@ -135,7 +140,7 @@ export function resolvePublicOrigin(origins: PublicOrigins, facts: RequestOrigin
 	if (url.username || url.password || (received && !authorityPattern.test(received))) return undefined
 	const host = forwardedHost(origins, facts, url.host, env) ?? url.host
 	const protocol = forwardedValue(facts.header('x-forwarded-proto'), env, facts.address)
-	const schemes = protocol !== undefined ? [forwardedProtocol(protocol)] : url.protocol === 'https:' ? ['https:'] : webSchemes
+	const schemes = protocol !== undefined ? [forwardedProtocol(protocol)] : url.protocol === 'https:' || name === 'cloudflare' ? [url.protocol] : webSchemes
 	const origin = declaredOrigin(origins, schemes, host)
 	if (origin !== undefined) return origin
 	const refused = protocol === undefined ? host : `${forwardedProtocol(protocol)}//${host}`
@@ -144,8 +149,8 @@ export function resolvePublicOrigin(origins: PublicOrigins, facts: RequestOrigin
 }
 
 /** {@link resolvePublicOrigin} for a Fetch request whose connection address the adapter recorded. */
-export function requestPublicOrigin(origins: PublicOrigins, request: Request, env: unknown): string | undefined {
-	return resolvePublicOrigin(origins, { url: request.url, address: socketAddressOf(request), header: (name) => request.headers.get(name) }, env)
+export function requestPublicOrigin(origins: PublicOrigins, request: Request, platform: OriginPlatform): string | undefined {
+	return resolvePublicOrigin(origins, { url: request.url, address: socketAddressOf(request), header: (name) => request.headers.get(name) }, platform)
 }
 
 /**

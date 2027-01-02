@@ -9,6 +9,7 @@ import { extname, join, resolve } from 'node:path'
 
 import type { ServerApp, ServerAppOptions } from '../server/runtime/app'
 import type { DevAllowedHosts } from '../server/runtime/dev-hosts'
+import type { ServerPlatform } from '../server/runtime/platform'
 import type { DevServerLogs } from './dev-server-logs'
 import type { EditorBridge } from './editor-bridge'
 
@@ -305,6 +306,13 @@ export async function startDevelopment(root: string, options: { readonly appType
 				.join('')
 		}
 		const devServer = vite
+		const platform: ServerPlatform<NodeJS.ProcessEnv> = {
+			name: 'node',
+			env: process.env,
+			waitUntil(promise) {
+				void Promise.resolve(promise).catch((error: unknown) => reportError(error, randomUUID()))
+			},
+		}
 		const createDevApp = async (): Promise<ServerApp> => {
 			await modules.callHook('routes:resolved', { routes: await discoverConfiguredRoutes(root) })
 			const runtimeFile = findRuntimeFile(root)
@@ -329,13 +337,7 @@ export async function startDevelopment(root: string, options: { readonly appType
 			return entry.createApp({
 				production: false,
 				root,
-				platform: {
-					name: 'node',
-					env: process.env,
-					waitUntil(promise) {
-						void Promise.resolve(promise).catch((error: unknown) => reportError(error, randomUUID()))
-					},
-				},
+				platform,
 				...(publicOrigin ? { publicOrigin } : {}),
 				devAllowedHosts: allowedHosts,
 				document: {
@@ -349,7 +351,7 @@ export async function startDevelopment(root: string, options: { readonly appType
 		// With several, the list of the running application, which a rebuild can change.
 		const originOfRequest = (incoming: IncomingMessage): string | undefined => {
 			const { origins, origin: single } = adapterOrigins(app!, undefined)
-			return origins ? nodePublicOrigin(origins, process.env)(incoming) : (single ?? receivedOrigin(incoming, 'localhost'))
+			return origins ? nodePublicOrigin(origins, platform)(incoming) : (single ?? receivedOrigin(incoming, 'localhost'))
 		}
 		// Requests wait for a pending rebuild (`reloader`, below), so they never meet the old routes or a
 		// closed module runner, and a restart waits for the requests in flight.
@@ -415,7 +417,7 @@ export async function startDevelopment(root: string, options: { readonly appType
 				? attachNodeWebSocketServer({
 						server: httpServer,
 						hub: running.socket.hub,
-						publicOrigin: origins ? nodePublicOrigin(origins, process.env) : (origin ?? listeningOrigin),
+						publicOrigin: origins ? nodePublicOrigin(origins, platform) : (origin ?? listeningOrigin),
 						pathnamePrefix: running.socket.pathnamePrefix,
 						...(running.socket.maxMessageBytes === undefined ? {} : { maxMessageBytes: running.socket.maxMessageBytes }),
 						onError: (error) => reportError(error, randomUUID()),

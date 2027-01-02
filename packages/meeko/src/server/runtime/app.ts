@@ -924,7 +924,7 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 					if (hasNullByte(request.url)) return errorResponse(new ApiError('INVALID_URL', 400), crypto.randomUUID())
 					// With several public origins, each request keeps its own; a host that nobody declared gets
 					// no further. Not reported either: 421 says that this server does not answer for it.
-					const origin = publicOrigins ? requestPublicOrigin(publicOrigins, request, platform.env) : publicOrigin
+					const origin = publicOrigins ? requestPublicOrigin(publicOrigins, request, platform) : publicOrigin
 					if (publicOrigins && origin === undefined) return errorResponse(new ApiError('UNKNOWN_HOST', 421), crypto.randomUUID())
 					// clientAddress(request) in server middleware applies this platform's MEEKO_TRUST_PROXY.
 					const normalized = setRequestEnvironment(rebaseRequest(request, origin), platform.env)

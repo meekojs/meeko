@@ -425,11 +425,11 @@ export function createWorker<Env = Record<string, unknown>>(app: CloudflareApp<E
 	// Only a configured origin is cached: one derived from each request's URL
 	// could grow the cache without bound under a wildcard route.
 	const handshakes = new WeakMap<ServerApp, SocketUpgradeHandler>()
-	const handshakeFor = (instance: ServerApp, { origin, origins }: AdapterOrigins, request: Request, env: Env, report: (error: unknown) => void): SocketUpgradeHandler | undefined => {
+	const handshakeFor = (instance: ServerApp, { origin, origins }: AdapterOrigins, request: Request, platform: ServerPlatform<Env>, report: (error: unknown) => void): SocketUpgradeHandler | undefined => {
 		const socket = instance.socket!
 		const create = (publicOrigin: string) => createSocketUpgradeHandler({ hub: socket.hub, publicOrigin, pathnamePrefix: socket.pathnamePrefix, onError: report })
 		if (origins) {
-			const declared = requestPublicOrigin(origins, request, env)
+			const declared = requestPublicOrigin(origins, request, platform)
 			return declared === undefined ? undefined : create(declared)
 		}
 		// Workers receive the routed public URL, so it names the origin when none is configured.
@@ -469,7 +469,7 @@ export function createWorker<Env = Record<string, unknown>>(app: CloudflareApp<E
 			setSocketAddress(request, request.headers.get('cf-connecting-ip') ?? undefined)
 			if (instance.socket && request.headers.has('upgrade')) {
 				try {
-					const handshake = handshakeFor(instance, publicOrigins, request, env, (error) => report(error, crypto.randomUUID()))
+					const handshake = handshakeFor(instance, publicOrigins, request, platform, (error) => report(error, crypto.randomUUID()))
 					if (!handshake) return new Response(null, { status: 421 })
 					const decision = await handshake(request)
 					if (decision.action === 'reject') return (decision.close && deniedUpgrade(decision.close)) || new Response(null, { status: decision.status })

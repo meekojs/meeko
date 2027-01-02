@@ -222,7 +222,7 @@ export function createBunServer(app: ServerApp, options: BunServerOptions = {}):
 	}
 	/** Not kept with several origins: under a wildcard, each host a visitor makes up would stay in memory. */
 	const requestHandshake = (request: Request): SocketUpgradeHandler | undefined => {
-		const origin = requestPublicOrigin(origins!, request, platform.env)
+		const origin = requestPublicOrigin(origins!, request, platform)
 		return origin === undefined ? undefined : createHandshake(origin)
 	}
 	const peers = new BunPeers()
