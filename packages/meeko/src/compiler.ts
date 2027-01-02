@@ -51,6 +51,7 @@ import { branchTakes, correlatedBind, importedComponents, isBranchCondition, isC
 import { templateEventType } from './compiler/transforms/events'
 import { namesWrittenLater } from './compiler/transforms/later-writes'
 import { layoutShiftHints } from './compiler/transforms/layout-shift'
+import { isLazyRegistryStatement, lazyRegistryType } from './compiler/transforms/lazy-components'
 import { dropLazyOnlyImports, lazyDirective, namespaceImports } from './compiler/transforms/lazy-load'
 import { nondeterministicStateHints } from './compiler/transforms/nondeterministic-state'
 import { PropAliasWriteError, rewriteLaterWrittenReads, rewritePropAliases } from './compiler/transforms/prop-aliases'
@@ -2707,6 +2708,13 @@ function compileScript(section: SfcSection, source: string, filename: string, ho
 	for (const [index, statement] of file.statements.entries()) {
 		if (ts.isImportDeclaration(statement)) {
 			imports.push(markSource(statement.getText(file), section.contentStart + statement.getStart(file)))
+			continue
+		}
+		if (isLazyRegistryStatement(statement)) {
+			// One registry for the module, not one per instance: hydration loads its components before the setup runs.
+			const marked = (from: number, to: number): string => markSource(section.content.slice(from, to), section.contentStart + from)
+			const [start, end, type] = [statement.getStart(file), statement.getEnd(), lazyRegistryType(statement)]
+			types.push(type ? marked(start, type.at) + type.text + marked(type.at, end) : marked(start, end))
 			continue
 		}
 		if (ts.isInterfaceDeclaration(statement) || ts.isTypeAliasDeclaration(statement)) {

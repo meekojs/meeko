@@ -1,5 +1,7 @@
 import ts from '@typescript/typescript6'
 
+import { isLazyRegistryStatement } from './lazy-components'
+
 /** The call that creates state which travels with the SSR, and the code that checks it. */
 export interface TransferredState {
 	/** The initial value of `signal(value)`, or the factory of `useState(key, factory)`. */
@@ -75,7 +77,7 @@ export function setupTypeQuery(statement: ts.Statement, setupNames: ReadonlySet<
 	return found
 }
 
-/** Names that the setup declares at the top level: its variables, functions and classes, not its imports. */
+/** Names that the setup declares at the top level: its variables, functions and classes, not its imports nor what goes to module level. */
 export function setupValueNames(file: ts.SourceFile): Set<string> {
 	const names = new Set<string>()
 	const bind = (name: ts.BindingName): void => {
@@ -83,6 +85,7 @@ export function setupValueNames(file: ts.SourceFile): Set<string> {
 		else for (const element of name.elements) if (!ts.isOmittedExpression(element)) bind(element.name)
 	}
 	for (const statement of file.statements) {
+		if (isLazyRegistryStatement(statement)) continue
 		if (ts.isVariableStatement(statement)) for (const declaration of statement.declarationList.declarations) bind(declaration.name)
 		else if ((ts.isFunctionDeclaration(statement) || ts.isClassDeclaration(statement)) && statement.name) names.add(statement.name.text)
 	}

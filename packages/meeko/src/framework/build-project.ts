@@ -216,11 +216,12 @@ export async function buildProject(projectRoot: string, options: BuildProjectOpt
 		moduleDirectories: modules.componentsDirs.map(({ dir }) => dir),
 	})
 	const importedStyles = new Set<string>()
+	const lazyComponents = new Set<string>()
 	await build({
 		root,
 		configFile: false,
 		css: clientCssOptions(),
-		plugins: [componentsInUse, importedStylesheets(importedStyles), meeko()],
+		plugins: [componentsInUse, importedStylesheets(importedStyles), meeko({ lazyComponents })],
 		logLevel: 'warn',
 		build: {
 			outDir: clientOutput,
@@ -249,8 +250,9 @@ export async function buildProject(projectRoot: string, options: BuildProjectOpt
 	}
 	const listen = configuredListen(config)
 	const viteManifest = await readViteManifest(root)
-	// The modules each document hydrates with: their static imports are preloaded by route, and their stylesheets linked.
-	const hydrated = documentModules(portableRoutes(root, await discoverConfiguredRoutes(root), { sidecars: 'client' }), await portableErrorPage(root))
+	// The modules each document hydrates with: their static imports are preloaded by route, and their stylesheets
+	// linked. Those of defineLazyComponents, only in the documents that render them.
+	const hydrated = [...documentModules(portableRoutes(root, await discoverConfiguredRoutes(root), { sidecars: 'client' }), await portableErrorPage(root)), ...lazyComponents]
 	// One id for the whole build, also when the Node server is built twice (with a sitemap).
 	const buildId = randomUUID()
 	// The first server bundle gives the one of its code, before it renders any page; every later one carries it.

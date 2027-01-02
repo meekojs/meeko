@@ -33,6 +33,8 @@ export interface HydrationPayload {
 	resourceErrors: ResourceFailures
 	/** Data keys that the page's loader declared with `depends`: an invalidation of one reruns it. */
 	keys: readonly string[]
+	/** Project paths of the `defineLazyComponents` components in the HTML, which load before hydrating. */
+	lazy: readonly string[]
 	/** Props the named layout rendered with, when the page has one. */
 	layoutProps: Record<string, unknown> | undefined
 	/** The theme that the page fixes with `definePage({ theme })`. */
@@ -100,6 +102,7 @@ export function readPayload(value: unknown): HydrationPayload {
 	if (parsed.layoutProps !== undefined && !isRecord(parsed.layoutProps)) throw new TypeError('Invalid Meeko layout props')
 	if (parsed.theme !== undefined && typeof parsed.theme !== 'string') throw new TypeError('Invalid Meeko page theme')
 	if (parsed.keys !== undefined && !(Array.isArray(parsed.keys) && parsed.keys.every((key) => typeof key === 'string'))) throw new TypeError('Invalid Meeko data keys')
+	if (parsed.lazy !== undefined && !(Array.isArray(parsed.lazy) && parsed.lazy.every((id) => typeof id === 'string'))) throw new TypeError('Invalid Meeko lazy components')
 	// A path and its query, as the server saw them: never another origin nor a fragment.
 	if (parsed.url !== undefined && (typeof parsed.url !== 'string' || !parsed.url.startsWith('/') || parsed.url.includes('#'))) {
 		throw new TypeError('Invalid Meeko payload URL')
@@ -128,6 +131,7 @@ export function readPayload(value: unknown): HydrationPayload {
 		resources: (parsed.resources as Record<string, unknown> | undefined) ?? {},
 		resourceErrors: readResourceErrors(parsed.resourceErrors),
 		keys: (parsed.keys as string[] | undefined) ?? [],
+		lazy: (parsed.lazy as string[] | undefined) ?? [],
 		layoutProps: parsed.layoutProps as Record<string, unknown> | undefined,
 		theme: parsed.theme as string | undefined,
 		url: parsed.url as string | undefined,
