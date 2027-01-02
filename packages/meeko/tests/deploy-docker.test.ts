@@ -116,6 +116,10 @@ test('the HEALTHCHECK of the image runs /healthz on a declared host and asks for
 		{ env: {}, health: 503, healthy: false },
 		{ env: { MEEKO_PUBLIC_ORIGIN: 'https://ejemplo.app' }, healthy: true },
 		{ env: { MEEKO_PUBLIC_ORIGINS: list }, healthy: true },
+		// The server takes a blank variable as missing.
+		{ env: { MEEKO_PUBLIC_ORIGIN: '  ' }, healthy: true },
+		{ env: { MEEKO_PUBLIC_ORIGIN: '  ', MEEKO_PUBLIC_ORIGINS: ` ${list} ` }, healthy: true },
+		{ env: { MEEKO_PUBLIC_ORIGINS: '  ' }, healthy: true },
 		{ env: { MEEKO_PUBLIC_ORIGINS: list }, health: 503, healthy: false },
 		{ env: { MEEKO_PUBLIC_ORIGINS: list, MEEKO_PUBLIC_ORIGIN: 'https://ejemplo.app' }, healthy: true },
 		{ env: { MEEKO_PUBLIC_ORIGINS: 'http://ejemplo.app:8080', MEEKO_TRUST_PROXY: '1' }, healthy: true },
