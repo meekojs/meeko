@@ -313,7 +313,7 @@ export interface ServerRuntime<Services = unknown, Env = unknown, User extends A
 	 * Una petición a otro host, puerto o esquema responde `421 UNKNOWN_HOST` antes de los middleware,
 	 * los archivos y las rutas. En las demás, `context.url.origin` es el del host de la petición, y las
 	 * comprobaciones de `Origin` sólo aceptan ese: un subdominio no puede escribir en otro. El host es
-	 * el de `Host`; si no está en la lista y `MEEKO_TRUST_PROXY` es un número o `true`, el de
+	 * el de `Host`; si la lista no incluye su nombre, con cualquier puerto, y `MEEKO_TRUST_PROXY` es un número o `true`, el de
 	 * `X-Forwarded-Host`. Con cualquier `MEEKO_TRUST_PROXY`, el esquema es el de `X-Forwarded-Proto`.
 	 * El proxy debe fijar esas cabeceras o quitarlas.
 	 *

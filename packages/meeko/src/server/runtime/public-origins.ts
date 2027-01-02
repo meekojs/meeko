@@ -15,6 +15,8 @@ export interface PublicOrigins {
 	readonly entries: readonly string[]
 	readonly exact: ReadonlySet<string>
 	readonly wildcards: ReadonlySet<string>
+	/** The host names of the entries, without scheme or port; that of a wildcard, as `*.example.com`. */
+	readonly names: ReadonlySet<string>
 }
 
 /** `scheme://[*.]host[:port]`, with an optional final slash and nothing else. */
@@ -23,9 +25,10 @@ const entryPattern = /^(https?):\/\/(\*\.)?([^\s/?#@*\\]+)\/?$/i
 const labelPattern = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/
 /**
  * What `Host` and `X-Forwarded-Host` may hold: a name or an address and a port, never a path or
- * credentials. With `_`, which the name of a container behind a proxy can have.
+ * credentials. With `_`, which the name of a container behind a proxy can have, and final dots, but
+ * no other empty label.
  */
-const authorityPattern = /^(?:[a-z0-9._-]+|\[[0-9a-f:.]+\])(?::\d{1,5})?$/i
+const authorityPattern = /^(?:[a-z0-9_-]+(?:\.[a-z0-9_-]+)*\.*|\[[0-9a-f:.]+\])(?::\d{1,5})?$/i
 const webSchemes: readonly string[] = ['http:', 'https:']
 
 function parseEntry(entry: string): { readonly wildcard: boolean; readonly url: URL } | undefined {
@@ -52,14 +55,16 @@ export function parsePublicOrigins(value: unknown, label: string): PublicOrigins
 	const entries = new Set<string>()
 	const exact = new Set<string>()
 	const wildcards = new Set<string>()
+	const names = new Set<string>()
 	for (const entry of list as readonly unknown[]) {
 		const parsed = typeof entry === 'string' ? parseEntry(entry) : undefined
 		if (!parsed) throw new TypeError(`${label} must list origins such as https://example.com or https://*.example.com (one level, without a path), not ${JSON.stringify(entry)}`)
-		const { origin, protocol, host } = parsed.url
+		const { origin, protocol, host, hostname } = parsed.url
 		;(parsed.wildcard ? wildcards : exact).add(origin)
 		entries.add(parsed.wildcard ? `${protocol}//*.${host}` : origin)
+		names.add(parsed.wildcard ? `*.${hostname}` : hostname)
 	}
-	return { entries: [...entries], exact, wildcards }
+	return { entries: [...entries], exact, wildcards, names }
 }
 
 /** The list that applies to an application: that of its environment or that of its runtime. */
@@ -70,16 +75,27 @@ export function configuredPublicOrigins(env: unknown, runtime: unknown): PublicO
 }
 
 /**
- * Whether the list declares the origin of `url`. A wildcard stands for one plain label: one in
- * punycode (`xn--…`), which can be drawn like another, has to be declared in full.
+ * `host` without the label that a wildcard stands for, if it has one: a plain one. One in punycode
+ * (`xn--…`), which can be drawn like another, has to be declared in full.
  */
+function wildcardParent(host: string): string | undefined {
+	const dot = host.indexOf('.')
+	const label = host.slice(0, Math.max(0, dot))
+	return labelPattern.test(label) && !label.startsWith('xn--') ? host.slice(dot + 1) : undefined
+}
+
+/** Whether the list declares the origin of `url`. */
 export function isPublicOrigin(origins: PublicOrigins, url: URL): boolean {
 	if (origins.exact.has(url.origin)) return true
-	if (!origins.wildcards.size) return false
-	const dot = url.hostname.indexOf('.')
-	const label = url.hostname.slice(0, Math.max(0, dot))
-	if (!labelPattern.test(label) || label.startsWith('xn--')) return false
-	return origins.wildcards.has(`${url.protocol}//${url.host.slice(dot + 1)}`)
+	const parent = wildcardParent(url.host)
+	return parent !== undefined && origins.wildcards.has(`${url.protocol}//${parent}`)
+}
+
+/** Whether an entry covers the name of `url`, whatever its scheme and port and with or without a final dot. */
+function isDeclaredName(origins: PublicOrigins, url: URL): boolean {
+	const name = url.hostname.replace(/\.+$/, '')
+	const parent = wildcardParent(name)
+	return origins.names.has(name) || (parent !== undefined && origins.names.has(`*.${parent}`))
 }
 
 /** What tells the origin of a request, whatever the runtime that received it. */
@@ -113,19 +129,20 @@ function declaredOrigin(origins: PublicOrigins, schemes: readonly string[], host
 }
 
 /**
- * `X-Forwarded-Host`, only for a proxy that replaced `Host`. A declared `Host` is what the visitor and
- * any shared cache asked for, and a proxy that keeps it may let the visitor's own `X-Forwarded-Host`
- * through: reading it would store the page of one subdomain under the address of another. Cloudflare
- * Tunnel is such a proxy, so there it never counts.
+ * `X-Forwarded-Host`, only for a proxy that replaced `Host`. A `Host` with a declared name is what the
+ * visitor and any shared cache asked for, and a proxy that keeps it may let the visitor's own
+ * `X-Forwarded-Host` through: reading it would store the page of one subdomain under the address of
+ * another. Only the name counts, because a cache may ignore the port and the final dot. Cloudflare Tunnel
+ * is such a proxy, so there it never counts.
  */
-function forwardedHost(origins: PublicOrigins, facts: RequestOriginFacts, host: string, env: unknown): string | undefined {
-	if (trustProxyOf(env) === 'cloudflare' || declaredOrigin(origins, webSchemes, host) !== undefined) return undefined
+function forwardedHost(origins: PublicOrigins, facts: RequestOriginFacts, url: URL, env: unknown): string | undefined {
+	if (trustProxyOf(env) === 'cloudflare' || isDeclaredName(origins, url)) return undefined
 	return forwardedValue(facts.header('x-forwarded-host'), env, facts.address)
 }
 
 /**
  * The declared origin that a request is for, or `undefined` when no entry covers its host. The
- * host is that of its URL or, when the list does not declare it, {@link forwardedHost}. The scheme is
+ * host is that of its URL or, when the list does not cover its name, {@link forwardedHost}. The scheme is
  * `X-Forwarded-Proto` with `MEEKO_TRUST_PROXY`; without it, a plain connection may come from a proxy
  * that ended TLS, so the list says which one is public, and an `https:` one is what it is. A Worker
  * receives the URL that the visitor asked for, so there a plain one is public too.
@@ -138,7 +155,7 @@ export function resolvePublicOrigin(origins: PublicOrigins, facts: RequestOrigin
 	// The URL parser reads `evil.com@example.com`, `example.com/x` or a name with a tab as example.com.
 	// Without a warning: no entry of the list would admit them.
 	if (url.username || url.password || (received && !authorityPattern.test(received))) return undefined
-	const host = forwardedHost(origins, facts, url.host, env) ?? url.host
+	const host = forwardedHost(origins, facts, url, env) ?? url.host
 	const protocol = forwardedValue(facts.header('x-forwarded-proto'), env, facts.address)
 	const schemes = protocol !== undefined ? [forwardedProtocol(protocol)] : url.protocol === 'https:' || name === 'cloudflare' ? [url.protocol] : webSchemes
 	const origin = declaredOrigin(origins, schemes, host)
