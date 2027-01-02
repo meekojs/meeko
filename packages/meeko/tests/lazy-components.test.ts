@@ -179,6 +179,19 @@ const HOMES = defineLazyComponents({ a: () => import('./A.meeko') });
 test('the build reads the file of each key, and rejects a registry that it or the browser could not find', () => {
 	const from = 'import { defineLazyComponents } from "@meekojs/meeko/framework";\n'
 	assert.deepEqual(lazyRegistries(`${from}export const HOMES = defineLazyComponents({ a: () => import('./A.meeko'), 'b-c': () => import("./B.meeko") });`, 'homes.ts'), [{ name: 'HOMES', specifiers: { a: './A.meeko', 'b-c': './B.meeko' } }])
+	// What only shares the name of the import is not a use of it.
+	const renamed = 'import { defineLazyComponents as lazy } from "@meekojs/meeko/framework";\n'
+	const declared = "export const HOMES = lazy({ a: () => import('./A.meeko') });\n"
+	for (const other of [
+		'export const load = (lazy: boolean): boolean => !lazy;',
+		'export class Image { lazy = true; eager() { return !this.lazy; } }',
+		'export interface ImageOptions { lazy: boolean; }',
+		'export function size() { const lazy = 1; return { lazy }; }',
+		'export const { lazy: first } = { lazy: 1 };',
+	]) {
+		assert.deepEqual(lazyRegistries(renamed + declared + other, 'homes.ts'), [{ name: 'HOMES', specifiers: { a: './A.meeko' } }], other)
+	}
+	for (const use of ['export const tools = { lazy };', 'export default lazy;', 'export const load = (run = lazy) => run;']) assert.throws(() => lazyRegistries(renamed + declared + use, 'homes.ts'), /constante del primer nivel/, use)
 	// A function of the project with the same name is not Meeko's.
 	assert.deepEqual(lazyRegistries('import { defineLazyComponents } from "./own";\nexport default defineLazyComponents(1);', 'homes.ts'), [])
 	for (const wrong of [
