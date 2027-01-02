@@ -55,7 +55,7 @@ const immediateApis: ReadonlySet<string> = new Set(['computed', 'effect', 'untra
 const resourceComposables: ReadonlySet<string> = new Set(['useApi', 'useRpcQuery', 'useRpcMutation'])
 
 /** Methods of arrays, strings, `Map` and `Set` that run their callback before they return. */
-const callbackMethods: ReadonlySet<string> = new Set(['every', 'filter', 'find', 'findIndex', 'findLast', 'findLastIndex', 'flatMap', 'forEach', 'map', 'reduce', 'reduceRight', 'replace', 'replaceAll', 'some', 'sort', 'toSorted'])
+export const callbackMethods: ReadonlySet<string> = new Set(['every', 'filter', 'find', 'findIndex', 'findLast', 'findLastIndex', 'flatMap', 'forEach', 'map', 'reduce', 'reduceRight', 'replace', 'replaceAll', 'some', 'sort', 'toSorted'])
 
 /** The ones that an iterator (`map.values()`) runs lazily, when something consumes it. */
 const iteratorMethods: ReadonlySet<string> = new Set(['entries', 'keys', 'values', 'matchAll', 'drop', 'take'])
