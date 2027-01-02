@@ -627,14 +627,14 @@ const maxTotalRounds = 100_000
 /**
  * Runs the pending observers. In a dry render only the derived values follow a write: the effects of
  * what is mounted wait for {@link flushEffects}, since the regions they mount must be live and must not
- * take part in the discarded render. A derived value that fails there waits too: an older effect may
- * be about to release it.
+ * take part in the discarded render. A derived value that fails there waits too, unless it succeeds later
+ * in the same flush: an older effect may be about to release it.
  */
 function flush(): void {
 	if (flushing || batchDepth > 0) return
 	flushing = true
 	const dry = dryDepth > 0
-	let postponed: Observer[] | undefined
+	let postponed: Set<Observer> | undefined
 	const failures: unknown[] = []
 	try {
 		// A round is a pass in creation order; going back to an older observer starts a new one. Many
@@ -657,13 +657,15 @@ function flush(): void {
 			lastId = observer.id
 			if (observer.disposed) continue
 			if (dry && !observer.derived) {
-				;(postponed ??= []).push(observer)
+				;(postponed ??= new Set()).add(observer)
 				continue
 			}
 			try {
 				observer.run()
+				// Running it again, outside the preview, would give its readers a new object for nothing.
+				postponed?.delete(observer)
 			} catch (error) {
-				if (dry) (postponed ??= []).push(observer)
+				if (dry) (postponed ??= new Set()).add(observer)
 				else failures.push(error)
 			}
 		}

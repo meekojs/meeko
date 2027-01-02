@@ -2419,6 +2419,8 @@ interface ScriptParts {
 	defaultTexts?: ReadonlyMap<string, string>
 	/** The setup returns `__meeko_borrowed`: signals of `defineModel` or of a destructuring, which state snapshots skip. */
 	borrows: boolean
+	/** Names of `defineEmits`, `defineModel` and `defineSnippets`: a macro must be bound to a name, read or not. */
+	macroNames: ReadonlySet<string>
 }
 
 /** Type of the value a `ref:` directive publishes. */
@@ -2570,6 +2572,7 @@ function compileScript(section: SfcSection, source: string, filename: string, ho
 	const setup: string[] = []
 	const names: string[] = []
 	const constants = new Set<string>()
+	const macroNames = new Set<string>()
 	/** Destructured setup bindings, which the setup marks as borrowed. */
 	const unowned: string[] = []
 	const declarations = new Map<string, number>()
@@ -2785,6 +2788,7 @@ function compileScript(section: SfcSection, source: string, filename: string, ho
 				names.push(name)
 				declarations.set(name, section.contentStart + declaration.name.getStart(file))
 				const modelDeclaration = modelDeclarations.find((model) => model.declaration === declaration)
+				if (modelDeclaration || declaration === snippetsDeclaration?.declaration || declaration === emitsDeclaration?.declaration) macroNames.add(name)
 				if (modelDeclaration) {
 					const type = modelDeclaration.typeArgument.getText(file)
 					models.push({ name: modelDeclaration.name, type, typeOffset: section.contentStart + modelDeclaration.typeArgument.getStart(file), optional: modelDeclaration.options !== undefined })
@@ -2833,7 +2837,8 @@ function compileScript(section: SfcSection, source: string, filename: string, ho
 		throw compileError(source, filename, 'MEEK018', `Sentencia de nivel superior no admitida en el script: ${ts.SyntaxKind[statement.kind]}; ${unsupportedStatementHint(statement)}`, section.contentStart + statement.getStart(file))
 	}
 	// Values at the end of the synchronous setup, the ones it returns.
-	if (unowned.length) setup.push(`for (const __meeko_value of [${unowned.join(', ')}]) __meeko_borrowed.add(__meeko_value);`)
+	// Runtime only. In the type check it would count as a read of each destructured name, used or not.
+	if (unowned.length && !narrow) setup.push(`for (const __meeko_value of [${unowned.join(', ')}]) __meeko_borrowed.add(__meeko_value);`)
 	if (continuation.length) {
 		setup.push(`__meeko.continueInBrowser(async (__meeko_ctx: __meeko.BrowserContinuation) => {\ntry {\n${continuation.join('\n')}\n} finally { __meeko_ctx.exit(); }\n});`)
 	}
@@ -2886,7 +2891,7 @@ function compileScript(section: SfcSection, source: string, filename: string, ho
 			severity: 'warning',
 		})
 	}
-	return { borrows, imports, types, setup, names, constants, writtenLater: namesWrittenLater(file, split), declarations, propsType: propsType ?? 'Record<string, never>', propsTypeOffset, rebuildOnProps, ...(defaults ? { defaults } : {}), ...(emits ? { emits } : {}), exposed: exposeDeclaration !== undefined, usedRefs, continuationNames, models, ...(snippets ? { snippets } : {}), dataAwait, ...(propsName ? { propsName } : {}), ...(propAliases ? { propAliases } : {}), ...(defaultTexts?.size ? { defaultTexts } : {}), warnings }
+	return { borrows, macroNames, imports, types, setup, names, constants, writtenLater: namesWrittenLater(file, split), declarations, propsType: propsType ?? 'Record<string, never>', propsTypeOffset, rebuildOnProps, ...(defaults ? { defaults } : {}), ...(emits ? { emits } : {}), exposed: exposeDeclaration !== undefined, usedRefs, continuationNames, models, ...(snippets ? { snippets } : {}), dataAwait, ...(propsName ? { propsName } : {}), ...(propAliases ? { propAliases } : {}), ...(defaultTexts?.size ? { defaultTexts } : {}), warnings }
 }
 
 /**
@@ -3329,6 +3334,23 @@ function namesReadCurrent(bindings: TemplateBindings, writtenLater: ReadonlySet<
 	return read
 }
 
+/**
+ * The `names` of the setup that the render code of a component reads, with those of the compiler
+ * (`__meeko_props`, which a destructured prop reads through) and the `required` ones. A property name
+ * (`x.name`, `{ name: value }`) reads nothing; a local of the template with the same name counts as a read.
+ */
+function readByRender(names: readonly string[], required: ReadonlySet<string>, render: string): string[] {
+	const read = new Set<string>()
+	const visit = (node: ts.Node): void => {
+		if (ts.isIdentifier(node)) read.add(node.text)
+		else if (ts.isPropertyAccessExpression(node)) visit(node.expression)
+		else if (ts.isPropertyAssignment(node) && !ts.isComputedPropertyName(node.name)) visit(node.initializer)
+		else ts.forEachChild(node, visit)
+	}
+	visit(ts.createSourceFile('render.ts', extractSourceMappings(render).code, ts.ScriptTarget.Latest, false, ts.ScriptKind.TS))
+	return names.filter((name) => name.startsWith('__meeko') || required.has(name) || read.has(name))
+}
+
 /** Compila una parte tipada de .meeko para SSR e hidratación del HTML existente. */
 /** The component in the errors of its SSR state: its path from `app/` (or a layer), or its file name. */
 function stateLabel(filename: string): string {
@@ -3494,11 +3516,15 @@ export function compile(source: string, filename = 'anonymous.meeko', options: C
 	}
 	// Types of the refs the script reads, declared in the setup so a component ref can name a setup binding.
 	const refsType = usesRefs ? `type __MeekoRefs = { ${[...scriptParts.usedRefs].map(refEntry).join('; ')} };\n` : ''
+	const hydration = hydrationBody(bindingsForTemplate, context, hot)
+	// The type check returns only what the render code reads, so a declaration that neither the script
+	// nor the template reads is reported where it is written (`noUnusedLocals`).
+	const names = context.narrow ? readByRender(scriptParts.names, scriptParts.macroNames, `void (${html});\n${hydration}`) : scriptParts.names
 	// The type check destructures every name, so an `if` still narrows it inside a callback; the
 	// getter gives it the declared type, not the one it has when the setup ends.
 	// A `const` without a type annotation travels wrapped there: the returned object would widen its literal type (`'sm'` to `string`).
-	const bindings = (context.narrow ? scriptParts.names.map((name) => (scriptParts.constants.has(name) ? `${name}: { value: ${name} }` : name)) : scriptParts.names.filter((name) => !currentNames.has(name))).join(', ')
-	const returned = scriptParts.names
+	const bindings = (context.narrow ? names.map((name) => (scriptParts.constants.has(name) ? `${name}: { value: ${name} }` : name)) : names.filter((name) => !currentNames.has(name))).join(', ')
+	const returned = names
 		.map((name) => {
 			if (currentNames.has(name)) return `get ${name}() { return ${markSource(name, scriptParts.declarations.get(name)!)}; }`
 			return context.narrow && scriptParts.constants.has(name) ? `${name}: __meeko.constantBinding(${name})` : name
@@ -3549,7 +3575,7 @@ export function compile(source: string, filename = 'anonymous.meeko', options: C
 	// string stands in, so `css` is never empty for a component with a <style>.
 	const styleModule = css ? options.styleModule?.(css) : undefined
 	const cssExport = styleModule === undefined ? `export const css = ${quote(css)};\n` : `import __meeko_css from ${quote(styleModule)};\nexport const css: string = __meeko_css || ${quote(css)};\n`
-	const markedCode = `// Generated by Meeko. Edit the .meeko source instead.\nimport * as __meeko from "@meekojs/meeko/internal";\n${scriptParts.imports.join('\n')}\n${scriptParts.types.join('\n')}\n${outletProps}\nfunction __setup${G}(__props: ${setupPropsType}${usesRefs ? ', __meeko_refs: __meeko.ElementRefs' : ''}) {\n${refsType}${scriptParts.setup.join('\n')}\n${refHelpers.join('')}return { ${setupReturn} };\n}\n${exposedType}${defaultsType}${channelsType}${cssExport}${dataMarks}${hotIdExport}export function renderWithState${G}(__inputProps: __MeekoComponentProps${A}): { html: string; state: __meeko.HotState } {\nreturn __meeko.createRoot((__meeko_dispose) => {\nconst __meeko_transfer = true;\n${refsDeclaration}const __bindings = ${setupCall('null')};\nconst { ${bindings} } = __bindings;\nreturn __meeko.finishWithCleanup(() => {\nconst __meeko_html = ${html};\nconst __meeko_state = __meeko.transferState(__bindings, ${quote(stateLabel(filename))});\nreturn { html: __meeko_html, state: __meeko_state };\n}, __meeko_dispose);\n});\n}\nexport function renderToString${G}(__inputProps: __MeekoComponentProps${A}${stateParam}): string {\nreturn __meeko.createRoot((__meeko_dispose) => {\nconst __meeko_transfer = false;\n${refsDeclaration}${setupCode('null')}\nreturn __meeko.finishWithCleanup(() => ${html}, __meeko_dispose);\n});\n}\nexport function hydrate${G}(root: Element, __inputProps: __MeekoComponentProps${A}${stateParam}): () => void {\nconst __scope: __meeko.DomScope = { root };\nreturn hydrateScope${A}(${scopeForward});\n}\nexport function hydrateScope${G}(__scope: __meeko.DomScope, __inputProps: __MeekoComponentProps${A}${stateParam}${scopeHotRootParam}): __meeko.ComponentRelease<ComponentExposed${A}> {\nreturn __meeko.mountBatch(() => __meeko.createRoot((__meeko_dispose) => {\nconst __meeko_transfer = false;\nconst __mounted: Array<() => __meeko.MountedResult> = [];\n${refsDeclaration}${setupCode('__mounted')}\nconst __release = (() => { ${hydrationBody(bindingsForTemplate, context, hot)} })();\n__meeko.runMounted(__mounted);\n${releaseCode}\n}));\n}\n`
+	const markedCode = `// Generated by Meeko. Edit the .meeko source instead.\nimport * as __meeko from "@meekojs/meeko/internal";\n${scriptParts.imports.join('\n')}\n${scriptParts.types.join('\n')}\n${outletProps}\nfunction __setup${G}(__props: ${setupPropsType}${usesRefs ? ', __meeko_refs: __meeko.ElementRefs' : ''}) {\n${refsType}${scriptParts.setup.join('\n')}\n${refHelpers.join('')}return { ${setupReturn} };\n}\n${exposedType}${defaultsType}${channelsType}${cssExport}${dataMarks}${hotIdExport}export function renderWithState${G}(__inputProps: __MeekoComponentProps${A}): { html: string; state: __meeko.HotState } {\nreturn __meeko.createRoot((__meeko_dispose) => {\nconst __meeko_transfer = true;\n${refsDeclaration}const __bindings = ${setupCall('null')};\nconst { ${bindings} } = __bindings;\nreturn __meeko.finishWithCleanup(() => {\nconst __meeko_html = ${html};\nconst __meeko_state = __meeko.transferState(__bindings, ${quote(stateLabel(filename))});\nreturn { html: __meeko_html, state: __meeko_state };\n}, __meeko_dispose);\n});\n}\nexport function renderToString${G}(__inputProps: __MeekoComponentProps${A}${stateParam}): string {\nreturn __meeko.createRoot((__meeko_dispose) => {\nconst __meeko_transfer = false;\n${refsDeclaration}${setupCode('null')}\nreturn __meeko.finishWithCleanup(() => ${html}, __meeko_dispose);\n});\n}\nexport function hydrate${G}(root: Element, __inputProps: __MeekoComponentProps${A}${stateParam}): () => void {\nconst __scope: __meeko.DomScope = { root };\nreturn hydrateScope${A}(${scopeForward});\n}\nexport function hydrateScope${G}(__scope: __meeko.DomScope, __inputProps: __MeekoComponentProps${A}${stateParam}${scopeHotRootParam}): __meeko.ComponentRelease<ComponentExposed${A}> {\nreturn __meeko.mountBatch(() => __meeko.createRoot((__meeko_dispose) => {\nconst __meeko_transfer = false;\nconst __mounted: Array<() => __meeko.MountedResult> = [];\n${refsDeclaration}${setupCode('__mounted')}\nconst __release = (() => { ${hydration} })();\n__meeko.runMounted(__mounted);\n${releaseCode}\n}));\n}\n`
 	// Since 1.14 the compiler drops the import that only `load:lazy` tags read: with `verbatimModuleSyntax`
 	// the transpiler keeps it, and the module would join the page's static graph instead of its own chunk.
 	// The type check keeps it, since its tags read the name in scope.

@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { basename, join, resolve } from 'node:path'
+import { basename, join, relative, resolve } from 'node:path'
 import { promisify } from 'node:util'
 
 import type { TypeScriptScope } from '../autoimports/typescript'
@@ -13,6 +13,7 @@ import type { MeekoConfig } from './config'
 import { checkedByAnotherProject } from '../autoimports/typescript'
 import { mapRouteBlockPaths, routeBlockTypeFiles } from '../compiler/codegen/route-block-types'
 import { formatDiagnostic, hasErrors } from '../compiler/parser/sfc'
+import { isInstalledFile, isUnusedDiagnostic } from '../compiler/unused-diagnostics'
 import { tscCommand, tscMemoryFlags } from '../typescript-cli'
 import { checkApp } from './check-app'
 import { discoverConfiguredRoutes, loadMeekoConfig, resolveConfigSources } from './config'
@@ -33,7 +34,8 @@ const projectScopes = { app: 'client', server: 'server', shared: 'shared', tests
  * The output of a generated project without the diagnostics of the modules that another one checks.
  * Those modules reach the program only for their types, through `typeof import(...)` in the autoimport
  * declarations or a `.d.ts` of the project, and there the autoimports of their own side (`useHead` in
- * `app/`, `useDb` in `server/`) do not exist. Their own project reports their errors.
+ * `app/`, `useDb` in `server/`) do not exist. Their own project reports their errors. Nor what an
+ * installed package declares and does not use (`noUnusedLocals`), which is not the application's.
  */
 function withoutOtherProjects(output: string, root: string, scope: TypeScriptScope, sourceRoots: readonly string[]): string {
 	const kept: string[] = []
@@ -45,8 +47,8 @@ function withoutOtherProjects(output: string, root: string, scope: TypeScriptSco
 			continue
 		}
 		if (!line.trim() || /^Found \d+ errors?/.test(line)) continue
-		const file = /^(.+?)\(\d+,\d+\): /.exec(line)?.[1]
-		skipping = file !== undefined && checkedByAnotherProject(root, resolve(file), scope, sourceRoots)
+		const [, file, code] = /^(.+?)\(\d+,\d+\): (?:error (TS\d+))?/.exec(line) ?? []
+		skipping = file !== undefined && (checkedByAnotherProject(root, resolve(file), scope, sourceRoots) || (code !== undefined && isUnusedDiagnostic(code) && isInstalledFile(relative(root, resolve(file)))))
 		if (!skipping) kept.push(line)
 	}
 	return kept.join('\n')

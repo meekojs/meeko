@@ -27,6 +27,7 @@ import { originalOffset } from './compiler/mapping'
 import { compileError, locate, MeekoCompileError } from './compiler/parser/sfc'
 import { generatedServicesDeclaration, projectDeclarationFiles, serverRuntimeCopy, sharedCheckDeclarations } from './compiler/project-declarations'
 import { onceByRoot, projectRoot } from './compiler/project-root'
+import { isInstalledFile, isUnusedDiagnostic, isUsedGenericParameter } from './compiler/unused-diagnostics'
 import { resolveProjectAliases, resolveProjectAliasesSync } from './framework/aliases'
 import { readMeekoConfigSync } from './framework/config'
 import { modelPropName } from './shared/model-names'
@@ -720,7 +721,16 @@ async function typeCheckGraph(graph: CompiledGraph, roots: readonly GeneratedEnt
 		const file = resolve(cwd, diagnostic.file)
 		const page = serverCopies.get(file)
 		const component = graph.entries.get(file)
-		if (component) return !inRepeatedCondition(component.mappings, generatedOffset(component.code, diagnostic.line, diagnostic.column))
+		if (component) {
+			const generated = generatedOffset(component.code, diagnostic.line, diagnostic.column)
+			if (inRepeatedCondition(component.mappings, generated)) return false
+			if (!isUnusedDiagnostic(diagnostic.code)) return true
+			// Of what is declared and not used, only what the author of the application wrote: the
+			// generated code has no position in the `.meeko`, and a package is not the application's.
+			const offset = originalOffset(component.mappings, generated)
+			return offset !== undefined && !isInstalledFile(relative(rootDirectory, component.original)) && !isUsedGenericParameter(component.source, component.original, offset, diagnostic.message)
+		}
+		if (isUnusedDiagnostic(diagnostic.code) && isInstalledFile(relative(rootDirectory, file))) return false
 		if (!page) return !projects || !checkedByAnotherProject(rootDirectory, file, target, aliases.sourceRoots)
 		if (!options.withinProject && roots.includes(page)) {
 			const line = Math.max(1, diagnostic.line - page.server!.lines)
