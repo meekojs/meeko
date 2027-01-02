@@ -363,12 +363,42 @@ test('a component that awaits data mounts again whenever its request or its setu
 	}
 })
 
+test('a component that awaits data mounts again when the rest of its setup may keep an old prop', () => {
+	for (const [name, script] of [
+		['a signal that starts with it', 'const user = signal(props.q);'],
+		['untrack', 'const user = untrack(() => props.q);'],
+		['the state of the application', 'const user = useState("user", () => props.q);'],
+		['an effect', 'effect(() => { const next = props.q.trim(); user.value = next; });'],
+		['the function of an effect', 'const q = computed(() => props.q);\nfunction sync() { users.push(q.value); }\neffect(sync);'],
+		['a function inside onMounted', 'onMounted(() => { const go = async () => { await fetch(`/x?q=${props.q}`); }; void go(); });'],
+		['a function declaration inside onMounted', 'onMounted(() => { function go() { return fetch(`/x?q=${props.q}`); } void go(); });'],
+		['a listener of onMounted', 'onMounted(() => { addEventListener("focus", () => { void load(props.q); }); });'],
+		['a property that keeps a function', 'store.read = () => props.q;'],
+		['a computed that fills a map', 'const users = new Map<string, string>();\nconst size = computed(() => users.set("q", props.q).size);'],
+		['a computed that writes a module', 'const done = computed(() => { Object.assign(store, { q: props.q }); return true; });'],
+		['a computed that calls an imported setter', 'const done = computed(() => setStore(props.q));'],
+		['a handler that writes what another request reads', 'const user = signal("");\nfunction pick() { user.value = props.q; }\nconst notes = useApi("/api/notes", { query: { q: user.value } });'],
+		['a handler that writes an imported state that another request reads', 'function pick() { setStore(props.q); }\nconst notes = useApi("/api/notes", { query: { q: store.value } });'],
+		['a handler that writes what a composable of the project receives', 'const user = signal("");\nfunction pick() { user.value = props.q; }\nconst notes = useNotes(user.value);'],
+		['the result of a form', 'const form = useForm({ initial: { a: "" }, onSubmit: () => save(props.q) });\nvoid form.submit();'],
+	] as const) {
+		const { code, warnings = [] } = compile(awaitingData(`const cats = await useApi("/api/cats");\n${script}`), 'Notes.meeko')
+		assert.match(code, /__meekoReactiveProps: boolean = false;/, name)
+		assert.deepEqual(warnings, [], name)
+	}
+})
+
 test('a component that awaits data stays mounted when nothing of its request comes from a prop', () => {
 	for (const [name, script] of [
 		['props in a computed, a handler and a composable function', 'const session = await useRpcQuery("auth.me", {});\nconst title = computed(() => props.q + String(session.data.value));\nfunction save() { console.log(props.ids, title.value); }\nuseHead(() => ({ title: props.q }));'],
 		['a request on a signal of the component', 'const page = signal(1);\nconst notes = await useApi("/api/notes", () => ({ query: { page: page.value } }));\nconst label = computed(() => props.q + page.value);\nfunction next() { page.value++; }'],
 		['a model that the request does not use', 'const open = defineModel<boolean>("open");\nconst session = await useRpcQuery("auth.me", {});\nfunction close() { open.value = false; }\nonMounted(() => { open.value = true; });'],
 		['props given to what Meeko follows', 'const notes = await useApi("/api/notes");\nconst q = computed(() => props.q);\nconst related = useApi("/api/related", { query: { q } });\nconst view = { q };\nprovide(key, q);\nonCleanup(() => console.log(props.q));'],
+		['a computed with variables of its own', 'const cats = await useApi("/api/cats");\nconst total = computed(() => { const out: string[] = []; let size = 0; for (const id of props.ids) { out.push(id + props.q); size += 1; } return out.join() + size; });'],
+		['a computed that formats', 'const cats = await useApi("/api/cats");\nconst label = computed(() => format(props.q));\nconst toast = useToast();\nfunction save() { toast.show(label.value); }'],
+		['a form and a request that read the props later', 'const cats = await useApi("/api/cats");\nconst form = useForm({ initial: { a: "" }, onSubmit: () => save(props.q) });\nconst name = form.fields.a;\nconst notes = useApi("/api/notes", () => ({ query: { q: props.q } }));\nconst { data } = useApi("/api/notes", () => ({ query: { q: props.q } }));\nfunction edit() { form.reset(); }\ndefineExpose({ edit });'],
+		['a composable of the project and a computed that formats', 'const session = await useRpcQuery("auth.session");\nconst user = computed(() => session.data.value);\nconst badges = useMenuBadges(() => Boolean(user.value));\nconst label = computed(() => format(props.q) + badges.value);'],
+		['an effect and onMounted without props', 'const cats = await useApi("/api/cats");\nconst emit = defineEmits<{ ready: []; save: [q: string] }>();\nfunction save() { emit("save", props.q); }\neffect(() => { document.title = String(cats.data.value); });\nonMounted(() => { emit("ready"); });'],
 		['Promise.all without props', 'const [notes, user] = await Promise.all([useApi("/api/notes"), useRpcQuery("auth.me", {})]);\nconst label = computed(() => props.q);'],
 		['a composable of the project, with props only in computed', 'const session = await useSession();\nconst label = computed(() => props.q);'],
 		['a parameter with the name of a derived value', 'const q = computed(() => props.q);\nconst notes = await useApi("/api/notes", { query: { q: ["a"].map((q) => q.trim()).join() } });'],
