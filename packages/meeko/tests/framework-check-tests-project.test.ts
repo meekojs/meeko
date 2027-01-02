@@ -114,7 +114,7 @@ test('a .meeko outside the component folders that only a .ts of the application 
 		assert.deepEqual(await checkFrameworkProject(root), [])
 
 		await write('app/pages/index.meeko', page('3'))
-		await assert.rejects(checkFrameworkProject(root), /app\/pages\/index\.meeko.*TS2322/)
+		await assert.rejects(checkFrameworkProject(root), /app[\\/]pages[\\/]index\.meeko.*TS2322/)
 	} finally {
 		await rm(root, { recursive: true, force: true })
 	}
@@ -134,7 +134,8 @@ test('a .meeko that does not compile and only a .ts imports is reported once, wi
 			() => assert.fail('the check passed'),
 			(reason: unknown) => reason,
 		)
-		return (error as Error).message
+		// The diagnostics name the files with the separator of the system.
+		return (error as Error).message.replaceAll('\\', '/')
 	}
 	const times = (message: string, file: string): number => message.split(`/app/${file}.meeko:1:`).length - 1
 	const broken = '<template><p>{props.</p></template>\n'
