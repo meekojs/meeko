@@ -253,6 +253,7 @@ const q = signal("a");
 		assert.equal(fields()[1], plain)
 		assert.deepEqual([props.log, props.plainLog], [['mounted:a', 'mounted:a-', 'mounted:a--', 'mounted:a---'], ['mounted:a']])
 		assert.match(warned[0]!, /^\[meeko\] Parent\.meeko:\d+:\d+.*: new props \(q\) mounted this component again because its script awaits data\./)
+		assert.match(warned[0]!, /add keep-mounted to its <script>/)
 		release()
 	} finally {
 		console.warn = original
@@ -536,6 +537,67 @@ async function mountApp(modules: Record<string, TestComponent>, browser: HappyWi
 		browser: browser as unknown as Window,
 	})
 	return { app, root: root as unknown as Root }
+}
+
+for (const { name, attribute, mounted, kept, typed, warnings } of [
+	{ name: 'keep-mounted updates in place a component whose awaited request reads a prop', attribute: ' keep-mounted', mounted: ['mounted'], kept: true, typed: 'draft', warnings: 0 },
+	{ name: 'without keep-mounted the same component mounts again', attribute: '', mounted: ['mounted', 'mounted'], kept: false, typed: '', warnings: 1 },
+]) {
+	test(`${name}, after SSR and hydration`, async (t) => {
+		const data = installDataServer()
+		const list = `<script lang="ts"${attribute}>
+import { onMounted, signal } from "@meekojs/meeko";
+import { useApi } from "./data.ts";
+const props = defineProps<{ folder: string }>();
+const list = await useApi("/api/notes", () => ({ query: { q: props.folder } }));
+const clicks = signal(0);
+onMounted(() => { (globalThis as unknown as { meekoLog: string[] }).meekoLog.push("mounted"); });
+</script>
+<template><input class="field"><button class="own" on:click="() => clicks.value++">{clicks.value}</button><p class="list">{props.folder}:{list.data.value.join(",")}</p></template>`
+		const page = `<script lang="ts">
+import { signal } from "@meekojs/meeko";
+import * as List from "./List.meeko";
+const folder = signal("a");
+</script>
+<template><button class="next" on:click="() => folder.value = 'b'">b</button><List bind:folder="folder.value" /></template>`
+		const { modules, cleanup } = await load({ List: list, Home: page })
+		const warn = t.mock.method(console, 'warn', () => {})
+		const mode = process.env.NODE_ENV
+		process.env.NODE_ENV = 'development'
+		globals.meekoLog = []
+		const browser = new HappyWindow({ url: 'https://example.test/' })
+		try {
+			const { app, root } = await mountApp(modules, browser)
+			assert.equal(root.querySelector('.list')?.textContent, 'a:a1,a2')
+			assert.deepEqual(data.calls.splice(0), ['GET /api/notes?q=a'], 'the hydration reads the data of the HTML')
+			const field = root.querySelector('.field') as unknown as HTMLInputElement
+			field.value = 'draft'
+			click(root, '.own')
+
+			const open = hold(data)
+			click(root, '.next')
+			await flush()
+			if (kept) assert.equal(root.querySelector('.list')?.textContent, 'b:a1,a2', 'the previous data stays until the new one arrives')
+			open()
+			await flush()
+
+			assert.equal(root.querySelector('.list')?.textContent, 'b:b1,b2')
+			assert.deepEqual(data.calls, ['GET /api/notes?q=b'], 'one request for the new prop')
+			assert.deepEqual(globals.meekoLog, mounted)
+			assert.equal(root.querySelector('.own')?.textContent, '1')
+			const current = root.querySelector('.field') as unknown as HTMLInputElement
+			assert.equal(current === field, kept)
+			assert.equal(current.value, typed)
+			assert.equal(warn.mock.callCount(), warnings)
+			app.dispose()
+		} finally {
+			if (mode === undefined) delete process.env.NODE_ENV
+			else process.env.NODE_ENV = mode
+			delete globals.window
+			await browser.happyDOM.close()
+			await cleanup()
+		}
+	})
 }
 
 test('client navigation loads data in a dry pass: no socket, effect, onMounted or continuation runs there, and a page without data awaits skips it', async () => {

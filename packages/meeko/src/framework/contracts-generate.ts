@@ -5,7 +5,7 @@ import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import type { ApiEndpoint, RpcEndpoint } from '../server/runtime/discovery'
 
 import { discoverAutoImports } from '../autoimports/registry'
-import { autoImportCompilerHost, autoImportSourceReader } from '../autoimports/typescript'
+import { autoImportCompilerHost, autoImportSourceReader, type AutoImportSourceReader } from '../autoimports/typescript'
 import { discoverServerManifest } from '../server/api/manifest-discovery'
 import { apiDataKey, dataKeyPrefixes } from '../shared/invalidation'
 import { resolveProjectAliases, withAliasPaths } from './aliases'
@@ -33,7 +33,7 @@ type Kind = 'api' | 'rpc'
 type Imports = Map<string, { file: string; exported: string }>
 /** Imports of packages (`valibot`, `zod`…) by their local name: a composed schema can use them. */
 type PackageImports = Map<string, { specifier: string; exported: string }>
-type ReadSource = (file: string) => string | undefined
+type ReadSource = ((file: string) => string | undefined) & Partial<Pick<AutoImportSourceReader, 'collision'>>
 
 /** Folder of `.meeko/types` with the modules of the schemas composed inline in a contract. */
 const composedSchemasDirectory = 'contract-schemas'
@@ -231,7 +231,7 @@ function publicSchema(expression: ts.Expression | undefined, label: string, scop
 	const imported = local === undefined ? undefined : imports.get(local)
 	if (!imported) {
 		if (local !== undefined && !scope.packages.has(local)) {
-			throw new Error(`${file.fileName}: ${label} debe venir de shared/: ${local} no se importa de un archivo de shared/; exporte allí el schema e impórtelo en el contrato (${publicSchemasGuide})`)
+			throw notFromShared(label, `${label} debe venir de shared/: ${local} no se importa de un archivo de shared/; exporte allí el schema e impórtelo en el contrato (${publicSchemasGuide})`, scope)
 		}
 		return composedSchema(expression, label, scope)
 	}
@@ -240,6 +240,12 @@ function publicSchema(expression: ts.Expression | undefined, label: string, scop
 	standardSchemaTypes(expression, checker, schemaTypesError(`${file.fileName}: ${label}`))
 	validateSharedGraph(imported.file, sourceRoots, sharedRoots, options, new Set(), read)
 	return `typeof import(${JSON.stringify(generatedSpecifier(outputDir, imported.file))})[${JSON.stringify(exported)}]`
+}
+
+/** A name exported twice leaves the handler without imports: that, and not the missing import, is the error. */
+function notFromShared(label: string, message: string, { file, read }: SchemaScope): Error {
+	const collision = read.collision?.(file.fileName)
+	return new Error(`${file.fileName}: ${collision ? `${label}: ${collision.message}` : message}`)
 }
 
 /** A schema composed in the contract (`v.array(itemSchema)`), typed through a generated module. */
@@ -262,7 +268,7 @@ function composedSchema(expression: ts.Expression, label: string, scope: SchemaS
 		} else if (external) {
 			lines.push(importLine(name, external.exported, external.specifier))
 		} else {
-			throw new Error(`${file.fileName}: ${label} debe venir de shared/: ${name} no se importa de shared/ ni de un paquete, y una composición sólo combina schemas de shared/ con funciones de paquetes como valibot (${example}; ${publicSchemasGuide})`)
+			throw notFromShared(label, `${label} debe venir de shared/: ${name} no se importa de shared/ ni de un paquete, y una composición sólo combina schemas de shared/ con funciones de paquetes como valibot (${example}; ${publicSchemasGuide})`, scope)
 		}
 	}
 	standardSchemaTypes(expression, checker, schemaTypesError(`${file.fileName}: ${label}`))

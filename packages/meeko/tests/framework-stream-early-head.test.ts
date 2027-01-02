@@ -12,6 +12,8 @@ import type { PageHandlerOptions, PageRequestContext, PageRoute } from '../src/s
 import { definePage } from '../src/app/definitions/define-page.ts'
 import { mountClientApp } from '../src/app/runtime/client.ts'
 import { defer } from '../src/app/runtime/deferred.ts'
+import { defineLazyComponents, identifyLazyComponents } from '../src/app/runtime/lazy-components.ts'
+import { renderComponent } from '../src/app/runtime/renderer.ts'
 import { createRouteManifest } from '../src/app/runtime/router.ts'
 import { effect } from '../src/core/reactivity.ts'
 import { ApiError, createRequestContext, MemorySessionStore, SessionManager } from '../src/framework-server.ts'
@@ -582,4 +584,22 @@ test('an early document hydrates with its deferred values and its final head', a
 	assert.equal(browser.document.querySelectorAll('meta[name="viewport"]').length, 1)
 	assert.equal(browser.document.querySelectorAll('title').length, 1)
 	app.dispose()
+})
+
+test('earlyHead announces after the render the code of the components that defineLazyComponents chose', async () => {
+	const homes = defineLazyComponents({ a: async () => errorPage, b: async () => errorPage })
+	identifyLazyComponents(homes, { a: '/app/A.meeko', b: '/app/B.meeko' })
+	const render = (): string => renderComponent(0, homes.b, {})
+	const { fetch } = handler(
+		{ load: () => ({}) },
+		{
+			loadPage: async () => ({ ...errorPage, renderToString: render, renderWithState: () => ({ html: render(), state: {} }) }),
+			modulePreload: (_record, lazy = []) => ({ entry: [], route: ['/chunk-page.js', ...lazy.map((id) => `/chunk${id}.js`)] }),
+		},
+	)
+	const chunks = reader(await fetch(new Request('https://example.test/stream')))
+	assert.match((await chunks.next())!, /data-meeko-preload="\[&quot;\/chunk-page\.js&quot;\]"/)
+	const rest = await chunks.rest()
+	assert.match(rest, /data-meeko-preload="\[&quot;\/chunk\/app\/B\.meeko\.js&quot;\]"/)
+	assert.match(rest, /"lazy":\["\/app\/B\.meeko"\]/)
 })

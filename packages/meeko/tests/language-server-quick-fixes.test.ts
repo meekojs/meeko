@@ -21,6 +21,13 @@ const view = { upper };
 <template><p bind:title="view.upper">{upper} {title} {items.length} {first}</p></template>
 `
 
+const kept = `<script lang="ts" keep-mounted>
+const props = defineProps<{ id: string }>();
+const order = await useApi("/api/orders", { query: { id: props.id } });
+</script>
+<template><p>{String(order.data.value)}</p></template>
+`
+
 const parent = `<script lang="ts">
 const name = signal("Ada");
 </script>
@@ -40,6 +47,7 @@ describe('language server: quick fixes', () => {
 	before(async () => {
 		workspace = await languageProject('lsp-fixes-', {
 			'app/components/Reads.meeko': reads,
+			'app/components/Kept.meeko': kept,
 			'app/components/App/Card.meeko': '<template><div></div></template>\n',
 			'app/pages/index.meeko': parent,
 		})
@@ -71,6 +79,15 @@ describe('language server: quick fixes', () => {
 			actions.find((action) => action.title === 'Leer props.items sólo una vez con untrack'),
 		)
 		assert.match(once, /const first = untrack\(\(\) => props\.items\)\[0\];/)
+	})
+
+	test('a prop read once by an awaited request is not offered a computed, which cannot wait', { timeout: 120_000 }, async () => {
+		const context = await workspace.open('app/components/Kept.meeko')
+		const diagnostics = await componentDiagnostics(workspace.project, context.document, workspace.file('app/components/Kept.meeko'), () => undefined)
+		assert.deepEqual(
+			propsReadActions(context, diagnostics).map((action) => action.title),
+			['Leer props.id sólo una vez con untrack'],
+		)
 	})
 
 	test('an unknown component tag creates the component, with one typed prop per bind:', { timeout: 120_000 }, async () => {

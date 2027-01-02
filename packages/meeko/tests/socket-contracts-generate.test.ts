@@ -104,3 +104,20 @@ test('Socket contracts blame an import that TypeScript cannot resolve, not the t
 	await writeFile(join(root, 'tsconfig.json'), JSON.stringify({ compilerOptions: { module: 'ESNext', moduleResolution: 'Bundler', target: 'ES2022' } }))
 	assert.equal((await generateSocketContracts(root)).count, 1)
 })
+
+test('Socket contracts name both files of a schema exported twice in shared/', async (context) => {
+	const base = resolve('.meeko')
+	await mkdir(base, { recursive: true })
+	const root = await mkdtemp(join(base, 'socket-contract-test-'))
+	context.after(async () => {
+		await rm(root, { recursive: true, force: true })
+	})
+	await mkdir(join(root, 'shared', 'schemas'), { recursive: true })
+	await mkdir(join(root, 'server', 'socket'), { recursive: true })
+	await writeFile(join(root, 'tsconfig.json'), JSON.stringify({ compilerOptions: { module: 'NodeNext', moduleResolution: 'NodeNext', target: 'ES2022' } }))
+	for (const name of ['a', 'b']) {
+		await writeFile(join(root, 'shared', 'schemas', `${name}.ts`), "export const ping = { '~standard': { version: 1 as const, validate: (value: unknown) => ({ value }) } };\n")
+	}
+	await writeFile(join(root, 'server', 'socket', 'operations.ts'), 'export default defineSocketChannel({ clientToServer: { ping }, serverToClient: {} });\n')
+	await assert.rejects(generateSocketContracts(root), /operations\.ts: clientToServer\.ping: Autoimport ambiguo ping en el ámbito server: shared\/schemas\/a\.ts, shared\/schemas\/b\.ts\./)
+})

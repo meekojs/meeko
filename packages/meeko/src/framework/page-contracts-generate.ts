@@ -194,7 +194,9 @@ export async function generatePageContracts(projectRoot: string): Promise<string
 		const props = `import(${JSON.stringify(importPath(output, error))}).ComponentProps`
 		lines.push(`type __error${index} = __RequireTrue<__CheckShell<${props}, { status: number; message: string; requestId?: string }, ${file}, "Las props de la página de error">>;`)
 	}
-	lines.push('export {};', '')
+	// Exported, so that none counts as declared and not used under `noUnusedLocals`.
+	const declaredTypes = lines.flatMap((line) => /^type (\w+)/.exec(line)?.[1] ?? [])
+	lines.push(`export type { ${declaredTypes.join(', ')} };`, '')
 	const source = lines.join('\n')
 	await mkdir(dirname(output), { recursive: true })
 	let previous: string | undefined

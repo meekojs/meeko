@@ -48,22 +48,24 @@ export interface ModulePreloadLinks {
 /**
  * The `modulepreload` links of a document: those of the entry and, for a route or the error page,
  * the static imports of its hydration modules from {@link ClientAssets.modulePreload}, without
- * repeating any. Computed once per record. `inlineScripts` is that of the manifest.
+ * repeating any. Computed once per record. `lazy` are the `defineLazyComponents` components that this
+ * document rendered, whose modules follow those of the route. `inlineScripts` is that of the manifest.
  */
-export function createModulePreload(client: ClientAssets, inlineScripts = true): (record?: RouteRecord | ErrorPageRecord) => ModulePreloadLinks {
+export function createModulePreload(client: ClientAssets, inlineScripts = true): (record?: RouteRecord | ErrorPageRecord, lazy?: readonly string[]) => ModulePreloadLinks {
 	const graph = client.modulePreload
 	const entryOnly: ModulePreloadLinks = { entry: client.preload, route: [] }
 	if (!graph) return () => entryOnly
 	const cache = new WeakMap<RouteRecord | ErrorPageRecord, ModulePreloadLinks>()
 	const entry = new Set(client.preload)
-	return (record) => {
+	return (record, lazy = []) => {
 		if (!record) return entryOnly
 		let links = cache.get(record)
 		if (!links) {
 			links = { entry: client.preload, route: moduleFiles(graph, hydrationModules(record), entry), ...(inlineScripts ? {} : { inlineScripts }) }
 			cache.set(record, links)
 		}
-		return links
+		const chosen = lazy.length ? moduleFiles(graph, lazy, new Set([...entry, ...links.route])) : []
+		return chosen.length ? { ...links, route: [...links.route, ...chosen] } : links
 	}
 }
 

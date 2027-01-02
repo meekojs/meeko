@@ -44,6 +44,7 @@
 			"delete": "Delete",
 			"ordersKept": "Their orders are kept. This cannot be undone.",
 			"deleteQuestion": "Delete {name}?",
+			"deleted": "{name} deleted",
 			"send": "Send",
 			"willSend": "It will be sent to 240 people.",
 			"sendFailed": "It could not be sent. It has not reached anyone.",

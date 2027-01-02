@@ -32,7 +32,7 @@
 		})
 		if (!isRemoved) return
 		clients.value = clients.value.filter((client) => client !== name)
-		add({ status: 'success', title: `${name} eliminado` })
+		add({ status: 'success', title: t('useConfirm.demo.deleted', { name }) })
 	}
 
 	let tries = 0
