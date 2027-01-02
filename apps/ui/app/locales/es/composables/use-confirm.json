@@ -44,6 +44,7 @@
 			"delete": "Eliminar",
 			"ordersKept": "Sus pedidos se conservan. No se puede deshacer.",
 			"deleteQuestion": "¿Eliminar a {name}?",
+			"deleted": "{name} eliminado",
 			"send": "Enviar",
 			"willSend": "Se enviará a 240 personas.",
 			"sendFailed": "No se ha podido enviar. No le ha llegado a nadie.",
