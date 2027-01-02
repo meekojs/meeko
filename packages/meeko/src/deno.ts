@@ -4,12 +4,13 @@ import type { ServerPlatform } from './server/runtime/platform'
 import type { SocketSession, SocketUpgrade, SocketUpgradeClose, SocketUpgradeHandler } from './server/runtime/upgrade'
 import type { SocketPeer } from './server/socket/runtime'
 
+import { errorResponse } from './server/contract-runtime'
 import { ApiError } from './server/errors'
 import { assetLocation, assetResponse, etagMatches, findAsset } from './server/runtime/assets'
 import { setSocketAddress, trustProxyOf } from './server/runtime/env'
 import { createTrackedPlatform, fetchApp, positiveInteger, rebaseRequest, visibleHost } from './server/runtime/fetch-host'
 import { handleProcessErrors } from './server/runtime/process-errors'
-import { adapterOrigins, requestPublicOrigin } from './server/runtime/public-origins'
+import { adapterOrigins, requestPublicOrigin, targetMatchesHost } from './server/runtime/public-origins'
 import { shutdownDeadline, waitAtMost } from './server/runtime/shutdown-deadline'
 import { createSocketUpgradeHandler } from './server/runtime/upgrade'
 
@@ -232,6 +233,9 @@ export async function serveDeno(app: ServerApp, options: ServeDenoOptions = {}):
 		setSocketAddress(request, info?.remoteAddr?.hostname)
 		await ready
 		if (closing) return new Response(null, { status: 503 })
+		// Deno builds the URL on the host of an absolute request target, over the Host header.
+		const received = request.headers.get('host')
+		if (origins && received !== null && !targetMatchesHost(request.url, received)) return errorResponse(new ApiError('UNKNOWN_HOST', 421), crypto.randomUUID())
 		if (handshakeOf && request.headers.has('upgrade')) {
 			let decision: SocketUpgrade
 			try {

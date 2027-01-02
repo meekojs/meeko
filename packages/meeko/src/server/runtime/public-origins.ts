@@ -165,6 +165,18 @@ export function resolvePublicOrigin(origins: PublicOrigins, facts: RequestOrigin
 	return undefined
 }
 
+/**
+ * Whether an absolute request target (`GET http://host/path`), or the URL that a runtime built on it,
+ * names the host of the `Host` header. A proxy or a cache in front may have gone by either of them, so
+ * they must agree. For an adapter: the application receives a URL that already has the public origin.
+ */
+export function targetMatchesHost(target: string, host: string): boolean {
+	if (!URL.canParse(target)) return false
+	const url = new URL(target)
+	const received = `${url.protocol}//${host}`
+	return URL.canParse(received) && new URL(received).host === url.host
+}
+
 /** {@link resolvePublicOrigin} for a Fetch request whose connection address the adapter recorded. */
 export function requestPublicOrigin(origins: PublicOrigins, request: Request, platform: OriginPlatform): string | undefined {
 	return resolvePublicOrigin(origins, { url: request.url, address: socketAddressOf(request), header: (name) => request.headers.get(name) }, platform)

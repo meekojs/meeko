@@ -129,6 +129,23 @@ async function onEveryServer(env: Record<string, string>, check: (name: string, 
 	}
 }
 
+/** What `serveDeno` gives to `Deno.serve`, on a simulated `Deno` that the test removes at its end. */
+async function denoHandlerOf(app: ServerApp, env: Record<string, string>): Promise<(request: Request) => Promise<Response>> {
+	let served!: (request: Request) => Promise<Response>
+	const fake = {
+		env: { toObject: () => env },
+		build: { os: 'linux' },
+		upgradeWebSocket: () => ({ socket: {}, response: { status: 101 } }),
+		serve(_options: unknown, handler: (request: Request) => Promise<Response>) {
+			served = handler
+			return { addr: { hostname: '127.0.0.1', port: 8000 }, finished: Promise.resolve(), shutdown: async () => {} }
+		},
+	}
+	Object.assign(globalThis, { Deno: fake })
+	await serveDeno(app)
+	return served
+}
+
 test.beforeEach(() => {
 	resetEnvWarnings()
 	setWarningSink(() => {})
@@ -473,6 +490,32 @@ test('Node refuses an absolute request target that names another host than Host'
 	}
 })
 
+test('Deno, which builds the URL on an absolute target, refuses one that names another host than Host', async () => {
+	// Deno gives `request.url` with the host of the target and leaves the Host header as it came.
+	const cases: readonly [env: Record<string, string>, url: string, host: string, status: number, socket: number][] = [
+		[{ MEEKO_PUBLIC_ORIGINS: list }, 'http://tienda.ejemplo.app', 'TIENDA.ejemplo.app', 200, 101],
+		[{ MEEKO_PUBLIC_ORIGINS: list }, 'http://otra.ejemplo.app', 'tienda.ejemplo.app', 421, 421],
+		[{ MEEKO_PUBLIC_ORIGINS: list }, 'http://tienda.ejemplo.app', 'evil.com', 421, 421],
+		[{ MEEKO_PUBLIC_ORIGINS: list }, 'http://tienda.ejemplo.app', 'tienda.ejemplo.app:8443', 421, 421],
+		[{ MEEKO_PUBLIC_ORIGIN: shop }, 'http://otra.ejemplo.app', 'tienda.ejemplo.app', 200, 101],
+	]
+	for (const [env, url, host, status, socket] of cases) {
+		const { app } = await setup(env, env.MEEKO_PUBLIC_ORIGIN ? { publicOrigin: env.MEEKO_PUBLIC_ORIGIN } : {})
+		try {
+			const handler = await denoHandlerOf(app, env)
+			const label = `${url} ${host} ${JSON.stringify(env)}`
+			const response = await handler(new Request(`${url}/api/where`, { headers: { host } }))
+			assert.equal(response.status, status, label)
+			if (status === 421) assert.equal(await codeOf(response), 'UNKNOWN_HOST', label)
+			const origin = env.MEEKO_PUBLIC_ORIGIN ?? url.replace('http:', 'https:')
+			assert.equal((await handler(new Request(`${url}/_meeko/socket/chat`, { headers: { host, origin, upgrade: 'websocket' } }))).status, socket, `socket ${label}`)
+		} finally {
+			delete (globalThis as { Deno?: unknown }).Deno
+			await app.close()
+		}
+	}
+})
+
 test('the Socket handshake of every adapter accepts the origin of its own host and no other', async () => {
 	const cases: readonly [host: string, origin: string, status: number][] = [
 		['tienda.ejemplo.app', shop, 101],
@@ -504,19 +547,8 @@ test('the Socket handshake of every adapter accepts the origin of its own host a
 	const rooms = { idFromName: (name: string) => name, get: () => ({ fetch: async (request: Request) => ({ status: 101, url: request.url }) }) } as unknown as DurableObjectNamespaceLike
 	const edge = await setup(env, {}, { defaultSocketPubSub: new DurableObjectSocketPubSub(rooms) })
 	const worker = createWorker(edge.app)
-	const fake = {
-		env: { toObject: () => env },
-		build: { os: 'linux' },
-		upgradeWebSocket: () => ({ socket: {}, response: { status: 101 } }),
-		serve(_options: unknown, handler: (request: Request) => Promise<Response>) {
-			denoHandler = handler
-			return { addr: { hostname: '127.0.0.1', port: 8000 }, finished: Promise.resolve(), shutdown: async () => {} }
-		},
-	}
-	let denoHandler!: (request: Request) => Promise<Response>
-	Object.assign(globalThis, { Deno: fake })
 	try {
-		await serveDeno(app)
+		const denoHandler = await denoHandlerOf(app, env)
 		for (const [host, origin, status] of cases) {
 			let upgraded = false
 			const server: BunServerLike = {

@@ -7,23 +7,12 @@ import type { SocketUpgradeHandler } from './upgrade'
 
 import { observeErrorCallback } from '../errors'
 import { normalizeAddress, setSocketAddress } from './env'
-import { resolvePublicOrigin } from './public-origins'
+import { resolvePublicOrigin, targetMatchesHost } from './public-origins'
 import { createSocketUpgradeHandler, socketPathnamePrefix, socketPublicOrigin } from './upgrade'
 
 /** The origin that the connection and the `Host` header of a request tell, without checking them. */
 export function receivedOrigin({ headers, socket }: IncomingMessage, missingHost = ''): string {
 	return `${(socket as { encrypted?: boolean }).encrypted ? 'https' : 'http'}://${headers.host ?? missingHost}`
-}
-
-/**
- * Whether an absolute request target (`GET http://host/path`) names the host of the `Host` header. A
- * proxy or a cache in front may have gone by either of them, so they must agree.
- */
-function targetMatchesHost(target: string, host: string): boolean {
-	if (!URL.canParse(target)) return false
-	const url = new URL(target)
-	const received = `${url.protocol}//${host}`
-	return URL.canParse(received) && new URL(received).host === url.host
 }
 
 /** The public origin of each request of a Node server whose application declares several. */
