@@ -31,7 +31,7 @@ export function lazyDirective(node: TemplateNode, source: string, filename: stri
 	}
 	if (!component) {
 		if (!lazy) return undefined
-		if (node.tagName === 'component') fail('load:lazy no se admite en <component is>: su componente se elige en ejecución. Para cargarlo bajo demanda, usa resolveComponent o pon load:lazy en la etiqueta del componente, como <AppDialog load:lazy />', lazy.start)
+		if (node.tagName === 'component') fail('load:lazy no se admite en <component is>: su componente se elige en ejecución. Para enviar al navegador sólo el código del elegido, declara los candidatos con defineLazyComponents; para cargarlo bajo demanda, usa resolveComponent o pon load:lazy en la etiqueta del componente, como <AppDialog load:lazy />', lazy.start)
 		fail(`load:lazy sólo se usa en la etiqueta de un componente, como <AppDialog load:lazy />: <${node.tagName ?? node.nodeName}> no es un componente`, lazy.start)
 	}
 	const unknown = attributes.find((attribute) => attribute !== lazy)

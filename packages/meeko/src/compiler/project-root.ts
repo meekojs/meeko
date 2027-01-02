@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs'
+import { existsSync, realpathSync } from 'node:fs'
 import { dirname, parse, resolve, sep } from 'node:path'
 
 /**
@@ -25,6 +25,17 @@ export function projectRoot(filename: string): string {
 		if (parent === directory || directory === parse(directory).root) return tsProject ?? dirname(resolve(filename))
 		directory = parent
 	}
+}
+
+/**
+ * The folder that `path` names, with its symbolic links resolved. Vite resolves every module to its
+ * real file: under a root reached through a link, the paths relative to that root (chunk names, the
+ * id of the code) would climb out of it and name the folder of the build. A missing folder stays as
+ * asked, for the error of whoever reads it.
+ */
+export function realProjectRoot(path: string): string {
+	const absolute = resolve(path)
+	return existsSync(absolute) ? realpathSync(absolute) : absolute
 }
 
 /**

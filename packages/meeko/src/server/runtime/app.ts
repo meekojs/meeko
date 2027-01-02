@@ -80,8 +80,9 @@ export interface ClientAssets {
 	 * los índices en `files` de su chunk y de su cierre de imports estáticos, sin los de
 	 * {@link ClientAssets.preload}. El documento de cada ruta los anuncia con `modulepreload`, además
 	 * de los de la entrada, para que el navegador los pida en paralelo en lugar de descubrirlos al
-	 * ejecutar la entrada. Los imports dinámicos de un componente no se incluyen. `meeko build` lo
-	 * escribe; sin él, sólo se precargan los de la entrada.
+	 * ejecutar la entrada. Los imports dinámicos de un componente no se incluyen, salvo los de
+	 * `defineLazyComponents`: cada uno tiene su clave y sólo lo anuncia el documento que lo pinta.
+	 * `meeko build` lo escribe; sin él, sólo se precargan los de la entrada.
 	 * @since 1.13.0
 	 */
 	readonly modulePreload?: {

@@ -14,6 +14,8 @@ import type * as snippets_tsTypes from '../src/app/runtime/snippets.ts'
 import type * as reactivity_tsTypes from '../src/core/reactivity.ts'
 
 import { compile } from '../src/compiler.ts'
+import { MeekoCompileError } from '../src/compiler/parser/sfc.ts'
+import { assertRouteBlockPlacement } from '../src/compiler/transforms/route-block.ts'
 
 /** The runtime as the compiled components import it, by file URL: one instance of every module. */
 const runtimeUrl = (path: string): string => pathToFileURL(resolve(path)).href
@@ -284,6 +286,44 @@ const props = defineProps<{ items: string[] }>();
 const session = await useApi("/api/notes");
 </script><template>{props.items.length}{String(session.data.value)}</template>`
 	assert.match(compile(templateOnly, 'Notes.meeko').code, /export const __meekoReactiveProps: boolean = true;/)
+})
+
+test('keep-mounted marks reactive props despite the data await, and MEEK101 reports the props read once', () => {
+	const component = (attribute: string, request: string, rest = ''): string => `<script lang="ts"${attribute}>
+const props = defineProps<{ q: string }>();
+const notes = await useApi("/api/notes", ${request});
+${rest}</script><template>{String(notes.data.value)}</template>`
+	const tracked = '() => ({ query: { q: props.q } })'
+	const once = '{ query: { q: props.q } }'
+	for (const [name, source, reactive, codes] of [
+		['a request that follows the prop', component(' keep-mounted', tracked), true, []],
+		['a request built once', component(' keep-mounted', once), true, ['MEEK101']],
+		['a copy in the setup', component(' keep-mounted', tracked, 'const first = props.q;\n'), true, ['MEEK101']],
+		['the same copy without the option', component('', tracked, 'const first = props.q;\n'), false, []],
+	] as const) {
+		const { code, warnings = [] } = compile(source, 'Notes.meeko')
+		assert.match(code, new RegExp(`__meekoReactiveProps: boolean = ${reactive};`), name)
+		assert.deepEqual(
+			warnings.map((warning) => warning.code),
+			codes,
+			name,
+		)
+	}
+})
+
+test('keep-mounted reports MEEK163 with a value, in <script server> and where Meeko passes the props', () => {
+	const component = (attribute: string): string => `<script lang="ts" ${attribute}>\nconst x = 1;\n</script><template><p>{x}</p></template>`
+	const misplaced = (source: string) => (error: unknown) => error instanceof MeekoCompileError && error.diagnostic.code === 'MEEK163' && error.diagnostic.location.offset === source.indexOf('keep-mounted')
+	const block = (server: string, client: string): string => `<script server lang="ts"${server}>\nexport const x = 1;\n</script><script lang="ts"${client}>\n</script><template><p>{x}</p></template>`
+	for (const source of [component('keep-mounted="false"'), block(' keep-mounted', ''), block('', ' keep-mounted')]) {
+		assert.throws(() => compile(source, 'Kept.meeko'), misplaced(source), source)
+	}
+	const root = resolve('project')
+	const kept = component('keep-mounted')
+	for (const file of ['app/pages/index.meeko', 'app/pages/+layout.meeko', 'app/layouts/main.meeko', 'app/app.meeko', 'app/error.meeko']) {
+		assert.throws(() => assertRouteBlockPlacement(kept, join(root, file), [root]), misplaced(kept), file)
+	}
+	assert.doesNotThrow(() => assertRouteBlockPlacement(kept, join(root, 'app/components/list.meeko'), [root]))
 })
 
 test('the props view is read-only, tracks names and values, and applies defaults on every read', () => {

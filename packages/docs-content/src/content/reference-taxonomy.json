@@ -308,6 +308,14 @@
 					]
 				},
 				{
+					"name": "defineLazyComponents",
+					"symbols": [
+						"@meekojs/meeko/framework#defineLazyComponents",
+						"@meekojs/meeko/framework#LazyComponentLoaders",
+						"@meekojs/meeko/framework#LazyComponents"
+					]
+				},
+				{
 					"name": "useApi",
 					"symbols": [
 						"autoimport:useApi"

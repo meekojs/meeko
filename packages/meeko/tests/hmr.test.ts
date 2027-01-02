@@ -617,8 +617,15 @@ test('acceptHotModule reloads the page when an instance cannot be restored, and 
 	root.innerHTML = old.renderToString({})
 	old.hydrate(root, {})
 	const reports: unknown[] = []
+	const lines: string[] = []
 	let reloads = 0
-	const options = { reload: () => reloads++, report: (_message: string, error: unknown) => reports.push(error) }
+	const options = {
+		reload: () => reloads++,
+		report: (message: string, error: unknown) => {
+			reports.push(error)
+			lines.push(message)
+		},
+	}
 	try {
 		// The previous version is back and live: report, no reload.
 		acceptHotModule(id, broken, options)
@@ -630,10 +637,85 @@ test('acceptHotModule reloads the page when an instance cannot be restored, and 
 		acceptHotModule(id, broken, options)
 		assert.equal(reloads, 1)
 		assert.ok(reports[1] instanceof HotRecoveryError)
+		// Both causes are written on their own, with what each one was doing, before the reload: the
+		// console and Vite's forwarding to the terminal show nothing of `AggregateError.errors`.
+		assert.deepEqual(lines.slice(2), [`[meeko] Hot update of ${id}, mounting the new version threw Error: hydrate failed`, `[meeko] Hot update of ${id}, restoring the previous version threw Error: restore failed`])
+		assert.deepEqual(reports.slice(2).map(String), ['Error: hydrate failed', 'Error: restore failed'])
 	} finally {
 		window.happyDOM.abort()
 	}
 })
+
+/**
+ * A component that renders itself, as a recursive one does: the outer instance hydrates a nested one
+ * of the same module between two markers, before or after it registers, and releases it with itself.
+ */
+function recursiveComponent(id: string, label: string, childFirst: boolean, fails = false): HotComponent<{ depth: number }> {
+	const current: HotComponent<{ depth: number }> = {
+		renderToString: ({ depth }) => (depth ? `<b>${label}</b>` : `<i>${label}</i><!--s--><!--e-->`),
+		hydrate(root, props) {
+			if (fails) throw new Error('hydrate failed')
+			const [start, end] = [...root.childNodes].filter((node) => node.nodeType === 8) as Comment[]
+			const scope: DomScope = { root, start: start!, end: end! }
+			let releaseChild = () => {}
+			const mountChild = (): void => {
+				const range = root.ownerDocument.createRange()
+				range.setStartAfter(start!)
+				const child = root.ownerDocument.createElement('b')
+				child.textContent = label
+				range.insertNode(child)
+				releaseChild = current.hydrateScope!(scope, { depth: 1 })
+			}
+			if (childFirst) mountChild()
+			const release = registerHotInstance(
+				id,
+				root,
+				props,
+				current,
+				() => ({}),
+				() => releaseChild(),
+			)
+			if (!childFirst) mountChild()
+			return release
+		},
+		hydrateScope: (scope, props) =>
+			registerHotScope(
+				id,
+				scope,
+				props,
+				current,
+				() => ({}),
+				() => {},
+			),
+	}
+	return current
+}
+
+for (const { name, childFirst, fails } of [
+	// An `if` that creates the nested instance after its parent registered: the parent goes first.
+	{ name: 'replaces a component whose nested instance registered after it', childFirst: false, fails: false },
+	// The nested one is already replaced when its parent fails and releases it: there is nothing to restore.
+	{ name: 'restores a component whose replaced nested instance its failed parent released', childFirst: true, fails: true },
+]) {
+	test(`HMR ${name}`, () => {
+		const window = new Window()
+		const id = `test:hot-recursive-${childFirst}`
+		enableHotModule(id)
+		const root = window.document.createElement('main') as unknown as Element
+		const old = recursiveComponent(id, 'old', childFirst)
+		root.innerHTML = old.renderToString({ depth: 0 })
+		const release = old.hydrate(root, { depth: 0 })
+		try {
+			const replace = () => replaceHotModule(id, recursiveComponent(id, 'new', childFirst, fails))
+			if (fails) assert.throws(replace, (error: unknown) => !(error instanceof HotRecoveryError) && /hydrate failed/.test(String(error)))
+			else replace()
+			assert.equal(root.textContent, fails ? 'oldold' : 'newnew')
+		} finally {
+			release()
+			window.happyDOM.abort()
+		}
+	})
+}
 
 test('HMR mantiene la base de los id de cada fila de un each al reemplazar el módulo', () => {
 	const window = new Window()
