@@ -1379,7 +1379,7 @@ function renderNodeContent(node: TemplateNode, bindings: TemplateBindings, conte
 			tagReference,
 			markSource(`{ ${mappedProps.join(', ')} }`, position, node.end - position),
 			models.map((model) => markSource(model.expression, model.offset)),
-			snippets.map((snippet) => conditionalSnippet(`__meeko.snippet(${snippetParameters(snippet)} => ${snippet.render})`, snippet.condition && markSource(snippet.condition.expression, snippet.condition.offset))),
+			snippets.map((snippet) => conditionalSnippet(`__meeko.snippet(${snippetFunction(snippet, snippet.render, context)})`, snippet.condition && markSource(snippet.condition.expression, snippet.condition.offset))),
 		)
 		// `any`: the tag call already checked the props; inferring them here would also infer the child's type parameters.
 		return `__meeko.renderComponent<any>(${id}, ${markSource(reference, referenceOffset, referenceLength)}, ${input}, __meeko_transfer)`
@@ -1834,7 +1834,7 @@ function renderDynamicTag(node: TemplateNode, bindings: TemplateBindings, contex
 		componentVariable,
 		markSource(`{ ${mappedProps.join(', ')} }`, node.start, node.end - node.start),
 		models.map((model) => markSource(model.expression, model.offset)),
-		snippets.map((snippet) => conditionalSnippet(`__meeko.snippet(${snippetParameters(snippet)} => ${snippet.render})`, snippet.condition && markSource(snippet.condition.expression, snippet.condition.offset))),
+		snippets.map((snippet) => conditionalSnippet(`__meeko.snippet(${snippetFunction(snippet, snippet.render, context)})`, snippet.condition && markSource(snippet.condition.expression, snippet.condition.offset))),
 		isCode,
 	)
 	const elementContent = htmlContent.length ? htmlContent : fallback ? [`__meeko.renderSnippet(${contentRegion}, __meeko.snippet(() => ${fallback.render}), [])`] : []
@@ -2215,6 +2215,23 @@ function componentTagCall(entry: ComponentBinding, reference: string, props: str
 function snippetParameters(entry: SnippetBinding): string {
 	const list = `(${entry.params.join(', ')})`
 	return entry.params.length ? markSource(list, entry.paramsOffset, entry.paramsLength) : list
+}
+
+/**
+ * The function that renders a snippet. In the type check it first reads the parameters that only the
+ * event handlers of the snippet read, which only the hydration emits: the render would otherwise
+ * declare them and not use them (`noUnusedParameters`).
+ */
+function snippetFunction(snippet: SnippetBinding, render: string, context: TemplateContext): string {
+	const params = snippetParameters(snippet)
+	const handled = new Set<string>()
+	if (context.narrow && snippet.params.length) {
+		const rendered = identifiersOf(`void (${render});`)
+		visitTemplateNames(snippet.bindings, (name) => {
+			if (snippet.params.includes(name) && !rendered.has(name)) handled.add(name)
+		})
+	}
+	return handled.size ? `${params} => { ${[...handled].map((name) => `void ${name};`).join(' ')} return (${render}); }` : `${params} => ${render}`
 }
 
 /**
@@ -3084,7 +3101,7 @@ function hydrationBody(bindings: TemplateBindings, context: TemplateContext, hot
 		const condition = snippet.condition && context.narrow ? [{ code: plainExpression(snippet.condition.expression, snippet.condition.offset), names: namesOf(snippet.condition.expression) }] : []
 		// `<MeekoAwait for="items">`: its content reads `items.data.value` as loaded.
 		const narrowing = context.narrow ? (snippet.narrowing ?? []).map((item) => ({ code: markSource(rewriteLocals(item.expression, locals), item.offset, item.length), names: namesOf(item.expression) })) : []
-		return `__meeko.snippet(${snippetParameters(snippet)} => ${rewriteLocals(snippet.render, outer)}, (__meeko_args_${snippet.id}, __scope) => { ${params}${hydrationBody(snippet.bindings, context, hot, inner, unshadowed([...guards, ...condition, ...narrowing], snippet.params))} })`
+		return `__meeko.snippet(${snippetFunction(snippet, rewriteLocals(snippet.render, outer), context)}, (__meeko_args_${snippet.id}, __scope) => { ${params}${hydrationBody(snippet.bindings, context, hot, inner, unshadowed([...guards, ...condition, ...narrowing], snippet.params))} })`
 	}
 	/** The checked props, models and snippets of a component tag, read by its binding. */
 	const componentInput = (entry: ComponentBinding, reference: string): string => {
@@ -3345,11 +3362,10 @@ function namesReadCurrent(bindings: TemplateBindings, writtenLater: ReadonlySet<
 }
 
 /**
- * The `names` of the setup that the render code of a component reads, with those of the compiler
- * (`__meeko_props`, which a destructured prop reads through) and the `required` ones. A property name
- * (`x.name`, `{ name: value }`) reads nothing; a local of the template with the same name counts as a read.
+ * The names that generated code reads. A property name (`x.name`, `{ name: value }`) reads nothing;
+ * a local of the template with the same name as one of the setup counts as a read.
  */
-function readByRender(names: readonly string[], required: ReadonlySet<string>, render: string): string[] {
+function identifiersOf(code: string): ReadonlySet<string> {
 	const read = new Set<string>()
 	const visit = (node: ts.Node): void => {
 		if (ts.isIdentifier(node)) read.add(node.text)
@@ -3357,7 +3373,16 @@ function readByRender(names: readonly string[], required: ReadonlySet<string>, r
 		else if (ts.isPropertyAssignment(node) && !ts.isComputedPropertyName(node.name)) visit(node.initializer)
 		else ts.forEachChild(node, visit)
 	}
-	visit(ts.createSourceFile('render.ts', extractSourceMappings(render).code, ts.ScriptTarget.Latest, false, ts.ScriptKind.TS))
+	visit(ts.createSourceFile('render.ts', extractSourceMappings(code).code, ts.ScriptTarget.Latest, false, ts.ScriptKind.TS))
+	return read
+}
+
+/**
+ * The `names` of the setup that the render code of a component reads, with those of the compiler
+ * (`__meeko_props`, which a destructured prop reads through) and the `required` ones.
+ */
+function readByRender(names: readonly string[], required: ReadonlySet<string>, render: string): string[] {
+	const read = identifiersOf(render)
 	return names.filter((name) => name.startsWith('__meeko') || required.has(name) || read.has(name))
 }
 

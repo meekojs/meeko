@@ -112,9 +112,14 @@ function decodedSourceEnd(decoded: DecodedExpression, position: number): number 
 	return piece.end - piece.start === piece.sourceEnd - piece.sourceStart ? piece.sourceStart + position - piece.start : piece.sourceEnd
 }
 
+/** El segmento más interior que contiene un desplazamiento generado. */
+export function innermostMapping(mappings: readonly SourceMapping[], generatedOffset: number): SourceMapping | undefined {
+	return mappings.filter((entry) => generatedOffset >= entry.generatedStart && generatedOffset < entry.generatedEnd).sort((a, b) => a.generatedEnd - a.generatedStart - (b.generatedEnd - b.generatedStart))[0]
+}
+
 /** Convierte un desplazamiento generado en uno del archivo .meeko si existe origen preciso. */
 export function originalOffset(mappings: readonly SourceMapping[], generatedOffset: number): number | undefined {
-	const span = mappings.filter((entry) => generatedOffset >= entry.generatedStart && generatedOffset < entry.generatedEnd).sort((a, b) => a.generatedEnd - a.generatedStart - (b.generatedEnd - b.generatedStart))[0]
+	const span = innermostMapping(mappings, generatedOffset)
 	if (!span) return undefined
 	return span.originalStart + Math.min(generatedOffset - span.generatedStart, Math.max(0, span.originalLength - 1))
 }
