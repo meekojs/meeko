@@ -332,6 +332,54 @@ test('a previewed change that is undone gives back the object of a computed, and
 	})
 })
 
+/**
+ * A `computed` that reads another created after it and fails while that one has no record for the route.
+ * Undoing a preview runs it first, when it still fails, and again once the other one is back.
+ */
+function createLateRecord() {
+	const route = signal('/list')
+	const records = signal<Record<string, { title: string }>>({ '/list': { title: 'List' } })
+	const late = signal<{ readonly value: { title: string } | undefined } | undefined>(undefined)
+	const heading = computed(() => (late.value ? { title: late.value.value!.title } : undefined))
+	late.value = computed(() => records.value[route.value])
+	const seen: unknown[] = []
+	effect(() => void seen.push(heading.value))
+	const preview = (work: () => void): void => {
+		runDry(() =>
+			previewDry(
+				() => (route.value = '/people'),
+				() => (route.value = '/list'),
+				work,
+			),
+		)
+		flushEffects()
+	}
+	return { records, heading, seen, preview }
+}
+
+test('a computed that fails with the previewed change and recovers when it is undone keeps its object, and its effects do not run again', () => {
+	createRoot((dispose) => {
+		const { heading, seen, preview } = createLateRecord()
+		const before = heading.value
+		preview(() => {})
+		assert.equal(heading.value, before)
+		assert.deepEqual(seen, [{ title: 'List' }])
+		dispose()
+	})
+})
+
+test('a computed that fails with the previewed change and recovers with another value wakes its effects once', () => {
+	createRoot((dispose) => {
+		const { records, heading, seen, preview } = createLateRecord()
+		preview(() => (records.value = { '/list': { title: 'New list' } }))
+		assert.deepEqual(seen, [{ title: 'List' }, { title: 'New list' }])
+		assert.equal(seen[1], heading.value)
+		records.value = { '/list': { title: 'Last list' } }
+		assert.deepEqual(seen[2], { title: 'Last list' }, 'it still follows what it reads')
+		dispose()
+	})
+})
+
 test('after a previewed change every effect has seen the values it reads, and none runs when they end the same', () => {
 	// A linear congruential generator with a fixed seed: the same cases in every run.
 	let state = 1250

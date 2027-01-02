@@ -39,6 +39,7 @@ import { watchGlobalErrors } from './global-errors'
 import { BrowserHead, provideHead, withHeadLevel } from './head'
 import { withIdRoot } from './ids'
 import { browserLayoutWriter, createLayoutSlot, resolveLayoutProps, withLayoutWriter } from './layout'
+import { loadLazyComponent, loadLazyComponents } from './lazy-components'
 import { createLeaveGuards, provideLeaveGuards } from './leave-guards'
 import { mountBatch } from './lifecycle'
 import { monitoringObserver, observeVitals } from './monitoring'
@@ -764,23 +765,28 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 		if (!canReloadFirst() || !claimDocumentLoad(browser, initialUrl.href)) return undefined
 		return (reloading = requestDocument(false).then(() => void (reloading = undefined)))
 	}
-	/** `loadPage` before the page hydrates: what is missing loads the document again. If the new one does not come, the page goes on with what there is. */
-	const loadFirst = async (file: string): Promise<ClientComponent> => {
-		try {
-			return await loadPage(file, canReloadFirst)
-		} catch (error) {
-			const replaced = isMissingChunk(error) ? reloadFirst() : undefined
-			if (!replaced) throw error
-			await replaced
-			return loadPage(file, () => false)
+	/** A load before the page hydrates: what is missing loads the document again. If the new one does not come, the page goes on with what there is. */
+	const beforeHydration =
+		<M>(load: (file: string, canReload: () => boolean) => Promise<M>) =>
+		async (file: string): Promise<M> => {
+			try {
+				return await load(file, canReloadFirst)
+			} catch (error) {
+				const replaced = isMissingChunk(error) ? reloadFirst() : undefined
+				if (!replaced) throw error
+				await replaced
+				return load(file, () => false)
+			}
 		}
-	}
+	const loadFirst = beforeHydration(loadPage)
 	try {
 		// The named layout hydrates with the props the server rendered it with.
 		const initialLayout = initial ? initial.route.layout : appError!.layout
 		const initialLayouts = initial ? initial.route.layouts : appError!.layouts
 		const named: TreeLayout = { record: initialLayout, declared: payload.layoutProps ?? { ...initialLayout?.props } }
 		first = await createTree(initialLayouts, initialProps.props, loadFirst, 0, initialError ?? (clientFirst ? emptyOutlet : initial!.route.file), named)
+		// The registries of the page and its layouts exist now: hydration finds the components they chose loaded.
+		if (payload.lazy.length) await loadLazyComponents(payload.lazy, beforeHydration(createPageLoader(loadLazyComponent, stylesheets, reportDeferred)))
 		// Awaited data comes from the payload: hydration stays synchronous and never requests it again.
 		const initialData = new ResourceScope('read', payload.resources, undefined, payload.resourceErrors)
 		// onMounted callbacks run once the whole tree has hydrated. The head adopts the SSR tags once,

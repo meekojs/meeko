@@ -9,7 +9,7 @@ import { discoverAutoImports } from './autoimports/registry'
 import { checkSource, checkStandaloneSources } from './check'
 import { compile } from './compiler'
 import { formatDiagnostic, hasErrors } from './compiler/parser/sfc'
-import { onceByRoot, projectRoot } from './compiler/project-root'
+import { onceByRoot, projectRoot, realProjectRoot } from './compiler/project-root'
 import { checkApp } from './framework/check-app'
 import { checkFrameworkProject, prepareFrameworkTypes } from './framework/check-project'
 import { cleanProject, formatCleanResult } from './framework/clean'
@@ -133,7 +133,7 @@ async function assertDirectory(path: string): Promise<void> {
 async function enterProject(path: string): Promise<string> {
 	await assertDirectory(path)
 	const origin = process.cwd()
-	const absolute = resolve(path)
+	const absolute = realProjectRoot(path)
 	const index = process.argv.indexOf(path, 3)
 	if (index !== -1) process.argv[index] = absolute
 	// Node options such as `--env-file=.env.local` or `--env-file .env.local` were resolved against the original cwd.

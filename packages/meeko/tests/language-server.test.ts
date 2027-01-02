@@ -1035,6 +1035,13 @@ const text = "widget";
 		assert.equal(client.document(widget).getText(misplaced.find((item) => item.code === 'MEEK144')!.range), 'defineLayout')
 	})
 
+	test('keep-mounted in a page is MEEK163, as in meeko check', async () => {
+		const source = '<script lang="ts" keep-mounted>\nconst x = 1;\n</script>\n<template><p>{x}</p></template>\n'
+		const uri = await client.open(file('app/pages/kept.meeko'), source)
+		const diagnostics = await client.waitForDiagnostics(uri, (items) => items.some((item) => item.code === 'MEEK163'))
+		assert.equal(client.document(uri).offsetAt(diagnostics.find((item) => item.code === 'MEEK163')!.range.start), source.indexOf('keep-mounted'))
+	})
+
 	test('formatting indents script, server block, template and style only with indentSections', async () => {
 		const source = '<script server lang="ts">\nexport const route={load:()=>({ ok:true })};\n</script>\n<script lang="ts">\nconst count=signal(0);\n</script>\n<template>\n<section>\n<button  class="counter">{count.value}</button>\n<pre>a\n  b</pre>\n</section>\n</template>\n<style>.counter{color:red;}</style>\n'
 		const formatOnce = async (format: Client, uri: string, text: string): Promise<string> => {

@@ -1,0 +1,156 @@
+import { Window } from 'happy-dom'
+import assert from 'node:assert/strict'
+import test from 'node:test'
+
+import type { Component, ComponentModule } from '../src/app/runtime/renderer.ts'
+
+import { collectLazyComponents, defineLazyComponents, identifyLazyComponents, loadLazyComponents } from '../src/app/runtime/lazy-components.ts'
+import { bindDynamic, renderComponent } from '../src/app/runtime/renderer.ts'
+import { renderWithSuspense, SuspendedRenderError } from '../src/app/runtime/suspense.ts'
+import { compile } from '../src/compiler.ts'
+import { lazyRegistries } from '../src/compiler/transforms/lazy-components.ts'
+import { signal } from '../src/core/reactivity.ts'
+
+/** A component that paints `name` in a tag and counts its hydrations. */
+function component(name: string, hydrations: string[] = []): Component<object> {
+	return {
+		renderToString: () => `<b>${name}</b>`,
+		renderWithState: () => ({ html: `<b>${name}</b>`, state: {} }),
+		hydrateScope: () => {
+			hydrations.push(name)
+			return () => {}
+		},
+	}
+}
+
+const flush = async (): Promise<void> => {
+	for (let index = 0; index < 10; index++) await new Promise((done) => setTimeout(done, 0))
+}
+
+/** Runs `work` as in a browser: registries share there the modules that hydration loads. */
+async function inBrowser(work: (window: Window) => Promise<void>): Promise<void> {
+	const window = new Window()
+	const previous = Object.getOwnPropertyDescriptor(globalThis, 'document')
+	Object.defineProperty(globalThis, 'document', { value: window.document, configurable: true })
+	try {
+		await work(window)
+	} finally {
+		if (previous) Object.defineProperty(globalThis, 'document', previous)
+		else Reflect.deleteProperty(globalThis, 'document')
+		await window.happyDOM.close()
+	}
+}
+
+test('a server render waits for the component that the key chooses, loads no other and names it', async () => {
+	const loaded: string[] = []
+	const load = (name: string) => async () => {
+		loaded.push(name)
+		return component(name)
+	}
+	const homes = defineLazyComponents({ a: load('a'), b: load('b') })
+	identifyLazyComponents(homes, { a: '/app/A.meeko', b: '/app/B.meeko' })
+	const ids = new Set<string>()
+	const html = await renderWithSuspense(() => collectLazyComponents(ids, () => renderComponent(0, homes.b, {})))
+	assert.match(html, /<b>b<\/b>/)
+	assert.deepEqual(loaded, ['b'])
+	assert.deepEqual([...ids], ['/app/B.meeko'])
+})
+
+test('a render that cannot wait says so instead of painting nothing', () => {
+	const homes = defineLazyComponents({ a: async () => component('a') })
+	assert.throws(() => homes.a.renderToString({}), SuspendedRenderError)
+})
+
+test('a key that is not in the registry throws an error with the ones that are', () => {
+	const homes = defineLazyComponents({ a: async () => component('a'), b: async () => component('b') }) as unknown as Record<string, unknown>
+	for (const key of ['c', 'constructor', '__proto__']) assert.throws(() => homes[key], new RegExp(`no existe la clave "${key}"; las del registro son "a", "b"`))
+	assert.ok('a' in homes && !('c' in homes), 'in checks a key without reading it')
+})
+
+test('a failed load reaches the render, and the next one tries again', async () => {
+	let attempts = 0
+	const homes = defineLazyComponents({
+		a: async () => {
+			if (++attempts === 1) throw new Error('offline')
+			return component('a')
+		},
+	})
+	const render = (): Promise<string> => renderWithSuspense(() => renderComponent(0, homes.a, {}))
+	await assert.rejects(render(), /offline/)
+	assert.match(await render(), /<b>a<\/b>/)
+})
+
+test('the browser loads the components of the document before hydrating, also one whose registry another brings', async () => {
+	await inBrowser(async () => {
+		const inner = { registry: undefined as Record<string, ComponentModule<object>> | undefined }
+		const outer = defineLazyComponents({
+			home: async () => {
+				inner.registry = defineLazyComponents({ badge: async () => component('badge') })
+				identifyLazyComponents(inner.registry, { badge: '/nested/Badge.meeko' })
+				return component('home')
+			},
+		})
+		identifyLazyComponents(outer, { home: '/nested/Home.meeko' })
+		await loadLazyComponents(['/nested/Home.meeko', '/nested/Badge.meeko'])
+		assert.equal(outer.home.renderToString({}), '<b>home</b>')
+		assert.equal(inner.registry!.badge!.renderToString({}), '<b>badge</b>')
+		// Another registry with the same file, such as the module evaluated again by HMR, finds it loaded.
+		const again = defineLazyComponents({ other: () => Promise.reject(new Error('loaded twice')) })
+		identifyLazyComponents(again, { other: '/nested/Home.meeko' })
+		assert.equal((again.other as Component<object>).renderToString({}), '<b>home</b>')
+	})
+})
+
+test('changing the key in the browser loads the new component and mounts it', async () => {
+	await inBrowser(async (window) => {
+		const hydrations: string[] = []
+		const homes = defineLazyComponents({ a: async () => component('a', hydrations), b: async () => component('b', hydrations) })
+		identifyLazyComponents(homes, { a: '/swap/A.meeko', b: '/swap/B.meeko' })
+		await loadLazyComponents(['/swap/A.meeko'])
+		const root = window.document.createElement('div') as unknown as Element
+		root.innerHTML = renderComponent(0, homes.a, {})
+		const key = signal<'a' | 'b'>('a')
+		const element = { element: 0, content: false, svg: false, open: () => '', render: () => '', hydrate: () => () => {}, hydrateContent: () => () => {} }
+		const release = bindDynamic({ root }, 0, () => homes[key.value], 'test', element, { read: () => ({}) })
+		assert.deepEqual(hydrations, ['a'])
+		key.value = 'b'
+		await flush()
+		assert.equal(root.textContent, 'b')
+		key.value = 'a'
+		assert.equal(root.textContent, 'a', 'a loaded component mounts at once')
+		assert.deepEqual(hydrations, ['a', 'b', 'a'])
+		release()
+	})
+})
+
+test('the registry of a script goes to module level, where its type is usable and every instance shares it', () => {
+	const { code } = compile(
+		`<script lang="ts">
+const props = defineProps<{ design: keyof typeof HOMES }>();
+const HOMES = defineLazyComponents({ a: () => import('./A.meeko') });
+</script>
+<template><component is="HOMES[props.design]" /></template>`,
+		'/project/app/pages/index.meeko',
+		{},
+	)
+	const declaration = code.indexOf(`const HOMES: { readonly "a": typeof import("./A.meeko") } = defineLazyComponents({ a: () => import('./A.meeko') });`)
+	assert.ok(declaration !== -1 && declaration < code.indexOf('function __setup('), code)
+	assert.match(code, /return \{ props \};/)
+})
+
+test('the build reads the file of each key, and rejects a registry that it or the browser could not find', () => {
+	const from = 'import { defineLazyComponents } from "@meekojs/meeko/framework";\n'
+	assert.deepEqual(lazyRegistries(`${from}export const HOMES = defineLazyComponents({ a: () => import('./A.meeko'), 'b-c': () => import("./B.meeko") });`, 'homes.ts'), [{ name: 'HOMES', specifiers: { a: './A.meeko', 'b-c': './B.meeko' } }])
+	// A function of the project with the same name is not Meeko's.
+	assert.deepEqual(lazyRegistries('import { defineLazyComponents } from "./own";\nexport default defineLazyComponents(1);', 'homes.ts'), [])
+	for (const wrong of [
+		'export default defineLazyComponents({ a: () => import("./A.meeko") });',
+		'export let homes = defineLazyComponents({ a: () => import("./A.meeko") });',
+		'export const homes = () => defineLazyComponents({ a: () => import("./A.meeko") });',
+		'export const homes = defineLazyComponents({ a: () => import(path) });',
+		'export const homes = defineLazyComponents({ ...others });',
+		'export const homes = defineLazyComponents(loaders);',
+	]) {
+		assert.throws(() => lazyRegistries(from + wrong, 'homes.ts'), /homes\.ts: declara defineLazyComponents en una constante del primer nivel/, wrong)
+	}
+})

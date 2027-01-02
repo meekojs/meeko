@@ -1,12 +1,14 @@
 // Accounts service: the glue between the account store, the sessions and the login guard for the
 // flows with a password (sign up, sign in, sign out, change password) and, with `mail`, for the ones
-// by email (verify the address, reset the password). Hashing is injected so that this module stays
+// by email (verify the address, reset the password). The second factor is in
+// `account-second-factor.ts`. Hashing is injected so that this module stays
 // portable (Web APIs only): `@meekojs/meeko/password` needs `node:crypto`.
 
 import type { ServerPlatform } from '../server/runtime/platform'
 import type { SessionHandle } from '../server/runtime/sessions'
 import type { Schema } from '../shared/schema'
 import type { AccountLinkPaths, AccountMailMessage, AccountMailTemplates } from './account-mail'
+import type { SecondFactorAccounts, SecondFactorOptions, WithSecondFactor } from './account-second-factor'
 import type { AccountExtra, AccountRecord, AccountStore, PublicAccount } from './account-store'
 import type { LoginAttemptContext, LoginGuard, LoginGuardCounter } from './login-guard'
 import type { OneTimeTokenGrant, OneTimeTokens } from './one-time-tokens'
@@ -16,6 +18,7 @@ import { addressBucket, parseDuration } from '../server/runtime/env'
 import { rateLimitKey, retryAfterSeconds } from '../server/runtime/rate-limit'
 import { isWellFormedText } from '../server/runtime/well-formed'
 import { createAccountMailer } from './account-mail'
+import { secondFactorFlows } from './account-second-factor'
 import { publicAccount } from './account-store'
 import { normalizeLoginIdentifier } from './login-guard'
 
@@ -304,6 +307,21 @@ export interface AccountsOptions<X extends AccountExtra = AccountExtra, D = { us
 	 * @since 2.18.0
 	 */
 	readonly requireVerifiedEmail?: false | undefined
+	/**
+	 * La verificación en dos pasos: el emisor y la clave que cifra los secretos. Cambia lo que devuelve
+	 * `login`: véanse {@link SecondFactorOptions} y {@link SecondFactorAccounts}. Lea antes los tres
+	 * avisos de {@link AccountTotpOptions}: instancias sin actualizar, servicios sin `totp` y sesiones de
+	 * invitado.
+	 *
+	 * @since 2.19.0
+	 */
+	readonly totp?: undefined
+	/**
+	 * La guarda de los códigos del segundo factor; obligatoria con `totp`.
+	 *
+	 * @since 2.19.0
+	 */
+	readonly mfaGuard?: undefined
 }
 
 /**
@@ -713,17 +731,23 @@ function mailFlows<X extends AccountExtra, D>(options: AccountsOptions<X, D>, ma
  * Crea el servicio de cuentas con contraseña: alta, entrada, salida y cambio de contraseña, con las
  * defensas que cada proyecto suele olvidar: comparación con un hash ficticio si la cuenta no existe,
  * intentos contados por la guarda, sesión nueva al entrar (sin fijación de sesión), `subject` en la
- * sesión para «tus dispositivos» y revocación de las demás sesiones al cambiar la contraseña. No
- * pide segundo factor. Las contraseñas, los hashes y los correos no entran en ningún error.
+ * sesión para «tus dispositivos» y revocación de las demás sesiones al cambiar la contraseña. Sin
+ * `totp` no pide segundo factor. Las contraseñas, los hashes y los correos no entran en ningún error.
  *
  * Con `mail` (desde `2.18`), añade la verificación del correo, el restablecimiento de la contraseña y
  * el aviso de que cambió: la aplicación sólo envía el mensaje y pone las dos páginas de los enlaces.
+ *
+ * Con `totp` y `mfaGuard` (desde `2.19`), añade la verificación en dos pasos: el alta de una aplicación
+ * de autenticación, los códigos de recuperación y el paso entre la contraseña y la sesión. Un almacén
+ * propio no necesita columnas nuevas: usa las de {@link AccountRecord}. Sólo lo pide `login`: una sesión
+ * que la aplicación abre por su cuenta, tras OAuth o una passkey, no pasa por él.
+ *
  * Las rutas de API y RPC comprueban `Origin` y el token CSRF antes de llamar al servicio; no las
  * declare con `origin: "none"`.
  *
  * @param options Almacén, guarda, hasher y reglas.
  * @returns El servicio.
- * @throws {TypeError} Si falta el almacén, la guarda o el hasher, o, con `mail`, `tokens`, `sessions` o un `publicOrigin` válido.
+ * @throws {TypeError} Si falta el almacén, la guarda o el hasher, o, con `mail`, `tokens`, `sessions` o un `publicOrigin` válido; o, con `totp`, `mfaGuard` con `maxAttempts` o una `encryptionKey` de 32 bytes.
  * @throws {RangeError} Si `minLength` o `maxLength` no son enteros positivos, o `minLength` supera a `maxLength`; o si un límite o una duración de los correos no es válido, o `mailRateLimit.window` supera a `linkTtl.passwordReset`.
  * @throws {Error} Con `production: true` y un almacén no persistente.
  * @since 2.5.0
@@ -786,12 +810,43 @@ function mailFlows<X extends AccountExtra, D>(options: AccountsOptions<X, D>, ma
  *   },
  * });
  * ```
+ * @example
+ * ```ts
+ * // server/api/auth/login.post.ts, con verificación en dos pasos
+ * import { hashPassword, verifyPassword } from "@meekojs/meeko/password";
+ * import { createAccounts, LoginGuard } from "@meekojs/meeko/auth";
+ * import { defineApiRoute } from "@meekojs/meeko/server";
+ *
+ * declare const store: import("@meekojs/meeko/auth").AccountStore;
+ * declare const sessions: import("@meekojs/meeko/server").SessionManager;
+ * declare const loginInput: import("@meekojs/meeko/server").Schema<{ email: string; password: string }>;
+ *
+ * const accounts = createAccounts({
+ *   store,
+ *   guard: new LoginGuard({ counter: sessions }),
+ *   passwords: { hash: hashPassword, verify: verifyPassword },
+ *   totp: { issuer: "Mi app", encryptionKey: process.env.MEEKO_AUTH_SECRET_KEY },
+ *   mfaGuard: new LoginGuard({ counter: sessions, namespace: "mfa", limit: 5, maxAttempts: 10, window: "1h" }),
+ * });
+ *
+ * export default defineApiRoute({
+ *   body: loginInput,
+ *   rateLimit: { limit: 20, window: "15m" },
+ *   handler: async ({ body, context }) => {
+ *     const result = await accounts.login(context, body);
+ *     // La página del código llama después a `accounts.verifySecondFactor(context, { code })`.
+ *     return { next: "next" in result ? "/login/code" : "/" };
+ *   },
+ * });
+ * ```
  */
+export function createAccounts<X extends AccountExtra = AccountExtra, D = { user: string }>(options: WithSecondFactor<VerifiedAccountsOptions<X, D>>): SecondFactorAccounts<X, D, VerifiedAccounts<X, D>>
+export function createAccounts<X extends AccountExtra = AccountExtra, D = { user: string }>(options: WithSecondFactor<AccountsOptions<X, D>>): SecondFactorAccounts<X, D>
 export function createAccounts<X extends AccountExtra = AccountExtra, D = { user: string }>(options: VerifiedAccountsOptions<X, D>): VerifiedAccounts<X, D>
 export function createAccounts<X extends AccountExtra = AccountExtra, D = { user: string }>(options: AccountsOptions<X, D>): Accounts<X, D>
-export function createAccounts<X extends AccountExtra = AccountExtra, D = { user: string }>(given: AccountsOptions<X, D> | VerifiedAccountsOptions<X, D>): Accounts<X, D> | VerifiedAccounts<X, D> {
+export function createAccounts<X extends AccountExtra = AccountExtra, D = { user: string }>(given: AccountsOptions<X, D> | VerifiedAccountsOptions<X, D> | WithSecondFactor<AccountsOptions<X, D>> | WithSecondFactor<VerifiedAccountsOptions<X, D>>): Accounts<X, D> | VerifiedAccounts<X, D> | SecondFactorAccounts<X, D> | SecondFactorAccounts<X, D, VerifiedAccounts<X, D>> {
 	const requireVerified = given?.requireVerifiedEmail === true
-	const options = given as AccountsOptions<X, D>
+	const options = given as Omit<AccountsOptions<X, D>, keyof SecondFactorOptions>
 	if (!options || typeof options.store?.findByEmail !== 'function') throw new TypeError('createAccounts needs an AccountStore')
 	if (typeof options.guard?.attempt !== 'function') throw new TypeError('createAccounts needs a LoginGuard')
 	if (typeof options.passwords?.hash !== 'function' || typeof options.passwords.verify !== 'function') throw new TypeError('createAccounts needs passwords with hash and verify')
@@ -841,6 +896,49 @@ export function createAccounts<X extends AccountExtra = AccountExtra, D = { user
 		return visible
 	}
 
+	/**
+	 * Opens the session of an account that was just checked. The password may have changed, or the account
+	 * been disabled, meanwhile. The new session exists by now, so a change that comes later revokes it;
+	 * one that came before is seen here, and the session that it could not revoke is closed.
+	 */
+	async function openSession(context: AccountsContext<D>, account: AccountRecord<X>, passwordHash: string | null, stillValid: (latest: AccountRecord<X>) => boolean = () => true): Promise<PublicAccount<X>> {
+		const visible = await signIn(context, account)
+		const latest = await store.findById(account.id)
+		if (!latest || latest.disabledAt !== null || latest.passwordHash !== passwordHash || !stillValid(latest)) {
+			await context.session.revoke()
+			throw new ApiError('INVALID_CREDENTIALS', 401)
+		}
+		return visible
+	}
+
+	/** The account whose email and password match, throttled, with the hash that it has now. */
+	async function checkCredentials(context: AccountsContext<D>, input: AccountCredentials): Promise<{ readonly account: AccountRecord<X>; readonly passwordHash: string | null }> {
+		const password = input?.password
+		const account = await guard.attempt(context, input?.email, async (email) => {
+			const found = await store.findByEmail(email)
+			// An absent, disabled or passwordless account is compared with the stand-in hash, so the
+			// work and the answer are those of a wrong password.
+			const stored = found && found.disabledAt === null ? found.passwordHash : null
+			const hash = stored ?? (await dummyHash())
+			// Beyond the cap nothing is hashed (the guard still pads the failure to its minimum time).
+			const valid = fits(password) && (await passwords.verify(password, hash))
+			// An unverified one answers like them too: saying so would tell, after signing up with an
+			// address, whether it was free.
+			return valid && found && stored !== null && (!requireVerified || found.emailVerifiedAt !== null) ? found : undefined
+		})
+		let { passwordHash } = account
+		// Best effort: an outdated hash that cannot be replaced now will be on the next login.
+		try {
+			if (account.passwordHash && passwords.needsRehash?.(account.passwordHash) && fits(password)) {
+				const updated = await store.update(account.id, { passwordHash: await passwords.hash(password) }, { expectedUpdatedAt: account.updatedAt })
+				if (updated) passwordHash = updated.passwordHash
+			}
+		} catch {
+			// ignored on purpose
+		}
+		return { account, passwordHash }
+	}
+
 	/** Checks the current password of an account, throttled like a login on counters of its own. */
 	async function provePassword(context: AccountsContext<D>, account: AccountRecord<X>, password: unknown): Promise<void> {
 		await passwordGuard.attempt(context, account.id, async () => {
@@ -856,6 +954,13 @@ export function createAccounts<X extends AccountExtra = AccountExtra, D = { user
 		if (!current) throw new ApiError('UNAUTHENTICATED', 401)
 		if (current.subject === undefined) throw new ApiError('SESSION_SUBJECT_REQUIRED', 409)
 		return current.subject
+	}
+
+	/** The account of the session of the request: one that was deleted or disabled cannot change anything. */
+	async function currentAccount(context: AccountsContext<D>): Promise<AccountRecord<X>> {
+		const account = await store.findById(currentSubject(context))
+		if (!account || account.disabledAt !== null) throw new ApiError('UNAUTHENTICATED', 401)
+		return account
 	}
 
 	/** The mail flows, or the error that says what is missing. */
@@ -897,6 +1002,9 @@ export function createAccounts<X extends AccountExtra = AccountExtra, D = { user
 		return { pending: true }
 	}
 
+	const { totp, mfaGuard } = given
+	const secondFactor = totp || mfaGuard ? secondFactorFlows<X, D>({ totp, mfaGuard }, { store, checkCredentials, openSession, currentAccount, provePassword, publicAccount }) : undefined
+
 	const service: Accounts<X, D> = {
 		async register(context, input) {
 			const run = flows?.background(context)
@@ -910,40 +1018,8 @@ export function createAccounts<X extends AccountExtra = AccountExtra, D = { user
 		},
 
 		async login(context, input) {
-			const password = input?.password
-			const account = await guard.attempt(context, input?.email, async (email) => {
-				const found = await store.findByEmail(email)
-				// An absent, disabled or passwordless account is compared with the stand-in hash, so the
-				// work and the answer are those of a wrong password.
-				const stored = found && found.disabledAt === null ? found.passwordHash : null
-				const hash = stored ?? (await dummyHash())
-				// Beyond the cap nothing is hashed (the guard still pads the failure to its minimum time).
-				const valid = fits(password) && (await passwords.verify(password, hash))
-				// An unverified one answers like them too: saying so would tell, after signing up with an
-				// address, whether it was free.
-				return valid && found && stored !== null && (!requireVerified || found.emailVerifiedAt !== null) ? found : undefined
-			})
-			let verified = account.passwordHash
-			// Best effort: an outdated hash that cannot be replaced now will be on the next login.
-			try {
-				if (account.passwordHash && passwords.needsRehash?.(account.passwordHash) && fits(password)) {
-					const passwordHash = await passwords.hash(password)
-					const updated = await store.update(account.id, { passwordHash }, { expectedUpdatedAt: account.updatedAt })
-					if (updated) verified = updated.passwordHash
-				}
-			} catch {
-				// ignored on purpose
-			}
-			const visible = await signIn(context, account)
-			// The password may have changed, or the account been disabled, while it was being checked.
-			// The new session exists by now, so a change that comes later revokes it; one that came
-			// before is seen here, and the session that it could not revoke is closed.
-			const latest = await store.findById(account.id)
-			if (!latest || latest.disabledAt !== null || latest.passwordHash !== verified) {
-				await context.session.revoke()
-				throw new ApiError('INVALID_CREDENTIALS', 401)
-			}
-			return { account: visible }
+			const { account, passwordHash } = await checkCredentials(context, input)
+			return { account: await openSession(context, account, passwordHash) }
 		},
 
 		async logout(context, logoutOptions = {}) {
@@ -960,10 +1036,7 @@ export function createAccounts<X extends AccountExtra = AccountExtra, D = { user
 
 		async changePassword(context, input) {
 			const run = flows?.background(context)
-			const id = currentSubject(context)
-			const account = await store.findById(id)
-			// A session of a deleted or disabled account is not an account that can change anything.
-			if (!account || account.disabledAt !== null) throw new ApiError('UNAUTHENTICATED', 401)
+			const account = await currentAccount(context)
 			// A length the policy refuses says nothing about the current password: checked first, it
 			// does not spend an attempt of the guard.
 			if (!allowedLength(input?.next)) return { error: 'weak-password' }
@@ -983,8 +1056,7 @@ export function createAccounts<X extends AccountExtra = AccountExtra, D = { user
 			const { background, sendLink, throttle } = mailing()
 			assertMutation(context)
 			const run = background(context)
-			const account = await store.findById(currentSubject(context))
-			if (!account || account.disabledAt !== null) throw new ApiError('UNAUTHENTICATED', 401)
+			const account = await currentAccount(context)
 			if (account.emailVerifiedAt !== null) return { error: 'already-verified' }
 			await throttle(context, verification, account.email)
 			run((locale) => sendLink(verification, account, locale))
@@ -1058,5 +1130,6 @@ export function createAccounts<X extends AccountExtra = AccountExtra, D = { user
 			return { account: publicAccount(updated) }
 		},
 	}
-	return requireVerified ? { ...service, register: registerPending } : service
+	const base = requireVerified ? { ...service, register: registerPending } : service
+	return secondFactor ? { ...base, ...secondFactor } : base
 }

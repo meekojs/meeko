@@ -31,6 +31,7 @@ import { deferredSettle, deferredSource, extractDeferred } from '../../app/runti
 import { provideHead, withHeadLevel } from '../../app/runtime/head'
 import { withIdRoot } from '../../app/runtime/ids'
 import { definedLayoutProps, resolveLayoutProps, serverLayoutWriter, withLayoutWriter } from '../../app/runtime/layout'
+import { collectLazyComponents } from '../../app/runtime/lazy-components'
 import { fixedRoute, provideRoute, routeSnapshot } from '../../app/runtime/navigation'
 import { provideDocumentLang } from '../../app/runtime/relative-time-clock'
 import { collectStyles } from '../../app/runtime/renderer'
@@ -484,9 +485,9 @@ export interface PageHandlerOptions extends FrameworkHandlerOptions<unknown> {
 	/**
 	 * The URLs a document announces with `modulepreload`, with the nonce of its response: the entry's
 	 * static imports, in the `<head>`, and, for the route or error page it hydrates, those of its
-	 * modules, from a script after the client entry.
+	 * modules and of the `defineLazyComponents` components it rendered, from a script after the client entry.
 	 */
-	readonly modulePreload?: (record?: RouteRecord | ErrorPageRecord) => ModulePreloadLinks
+	readonly modulePreload?: (record?: RouteRecord | ErrorPageRecord, lazy?: readonly string[]) => ModulePreloadLinks
 	/** The stylesheets that a document links after its `<style>` tags, for the route or error page it shows. */
 	readonly routeStylesheets?: RouteStylesheets
 }
@@ -548,7 +549,7 @@ function payloadData({ resources, failures }: RenderedData): Record<string, unkn
 	return { ...(Object.keys(resources).length ? { resources } : {}), ...(errors.length ? { resourceErrors: Object.fromEntries(errors) } : {}) }
 }
 
-type RenderedTree = { rendered: { html: string; state: Record<string, unknown> }; store: StateStore; data: RenderedData; styles: string[]; head: HeadCollector; teleports: readonly TeleportEntry[]; renderedHtml: ReadonlyMap<string, boolean> }
+type RenderedTree = { rendered: { html: string; state: Record<string, unknown> }; store: StateStore; data: RenderedData; styles: string[]; lazy: string[]; head: HeadCollector; teleports: readonly TeleportEntry[]; renderedHtml: ReadonlyMap<string, boolean> }
 
 /** Renders written by the page with `useLayout()` that a request repeats at most. */
 const layoutRenderAttempts = 3
@@ -648,6 +649,8 @@ async function renderPageTree(
 	let store = initial
 	// The CSS of the child components of the last pass, the one whose HTML the document sends.
 	const styles = new Set<string>()
+	// Its `defineLazyComponents` components, which the browser loads before hydrating.
+	const lazy = new Set<string>()
 	// Like the CSS, the useHead entries of the last pass.
 	const head = new HeadCollector()
 	// And the values of `html` of the last pass, with whether its HTML shows them everywhere.
@@ -658,22 +661,25 @@ async function renderPageTree(
 			else baseline = initial.snapshot()
 			scope.beginPass()
 			styles.clear()
+			lazy.clear()
 			head.clear()
 			teleports.clear()
 			renderedHtml.clear()
 			return collectRenderedHtml(renderedHtml, () =>
 				collectTeleports(teleports, () =>
 					collectStyles(styles, () =>
-						withResourceScope(scope, () =>
-							withStateStore(store, () => {
-								provideRoute(routeState)
-								provideHead(head)
-								if (theme) provideServerTheme(theme)
-								provideDocumentLang(documentLang(documentConfig))
-								// Values of the app plugins, which ran for this request.
-								plugins.apply()
-								return withIdRoot(documentConfig?.idPrefix, () => module.renderWithState(input))
-							}),
+						collectLazyComponents(lazy, () =>
+							withResourceScope(scope, () =>
+								withStateStore(store, () => {
+									provideRoute(routeState)
+									provideHead(head)
+									if (theme) provideServerTheme(theme)
+									provideDocumentLang(documentLang(documentConfig))
+									// Values of the app plugins, which ran for this request.
+									plugins.apply()
+									return withIdRoot(documentConfig?.idPrefix, () => module.renderWithState(input))
+								}),
+							),
 						),
 					),
 				),
@@ -681,7 +687,7 @@ async function renderPageTree(
 		},
 		signal ? { signal } : {},
 	)
-	return { rendered, store, data: { resources: scope.usedData(), failures: scope.usedFailures() }, styles: [...styles], head, teleports: teleports.entries, renderedHtml }
+	return { rendered, store, data: { resources: scope.usedData(), failures: scope.usedFailures() }, styles: [...styles], lazy: [...lazy], head, teleports: teleports.entries, renderedHtml }
 }
 
 /** Production warnings already printed, so a missing teleport target is reported once per message. */
@@ -1432,6 +1438,7 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 				head: {},
 				...payloadData(readData),
 				...(record.layout ? { layoutProps } : {}),
+				...(tree.lazy.length ? { lazy: tree.lazy } : {}),
 				...(theme?.pinned === undefined ? {} : { theme: theme.pinned }),
 			})
 			const headRequest = request.method === 'HEAD'
@@ -1443,8 +1450,8 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 					}),
 				)
 			}
-			const host = documentParts(options.document, request, requestNonce(), options.modulePreload?.(record))
-			const styleTags = documentStyleTags(styles, host.nonceAttribute, options.routeStylesheets?.(record))
+			const host = documentParts(options.document, request, requestNonce(), options.modulePreload?.(record, tree.lazy))
+			const styleTags = documentStyleTags(styles, host.nonceAttribute, options.routeStylesheets?.(record, tree.lazy))
 			const script = options.clientEntry ? `<script type="module"${host.nonceAttribute} src="${escapeHtml(options.clientEntry)}"></script>` : ''
 			const csrfMeta = csrfMetaOf(requestContext)
 			// Titled like the error document of a matched route; hydration resolves the same title, so
@@ -1785,6 +1792,7 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 					...(deferredEntries.length ? { deferred: deferredEntries } : {}),
 					...payloadData(readData),
 					...(namedLayout ? { layoutProps } : {}),
+					...(tree.lazy.length ? { lazy: tree.lazy } : {}),
 					...(theme?.pinned === undefined ? {} : { theme: theme.pinned }),
 					...(dependencies.size ? { keys: [...dependencies] } : {}),
 				}
@@ -1805,7 +1813,8 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 				}
 				// A cacheable document is the same for every visitor and every revalidation, so it carries no
 				// nonce: Meeko's CSP allows its inline scripts and styles by their hashes.
-				const host = documentParts(options.document, request, caching ? undefined : requestNonce(), options.modulePreload?.(match.route))
+				const preload = options.modulePreload?.(match.route, tree.lazy)
+				const host = documentParts(options.document, request, caching ? undefined : requestNonce(), preload)
 				const documentPolicy = async (html: string): Promise<string | undefined> => {
 					// Without Meeko's CSP, the page's frame-ancestors alone needs no nonce nor hash.
 					if (!caching || !policy) return noncePolicy()
@@ -1814,7 +1823,7 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 				}
 				const nonceAttribute = host.nonceAttribute
 				const documentHead = (): HeadDocument => headDocument(options.document, host.nonce, collected, routeHeadInput(head), url.pathname, theme)
-				const styleTags = documentStyleTags(styles, nonceAttribute, options.routeStylesheets?.(match.route))
+				const styleTags = documentStyleTags(styles, nonceAttribute, options.routeStylesheets?.(match.route, tree.lazy))
 				const headRequest = request.method === 'HEAD'
 				if (streaming) {
 					const sentCookie = requestContext ? sessionOf(requestContext).cookieHeader : undefined
@@ -1879,7 +1888,10 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 								console.warn(message)
 							}
 						}
-						const rest = `${parts.fallback}${csrfMeta}${parts.head}${earlyHostTitles}${styleTags}</head>${parts.bodyOpen}<div id="app">${placed.app}</div>${placed.body}<script id="meeko-payload" type="application/json">${sentPayload}</script>${script}`
+						// The start announced the modules of the route; the components that the render chose go now.
+						const announced = options.modulePreload?.(match.route).route ?? []
+						const chosen = (preload?.route ?? []).filter((href) => !announced.includes(href))
+						const rest = `${parts.fallback}${csrfMeta}${parts.head}${earlyHostTitles}${styleTags}</head>${parts.bodyOpen}<div id="app">${placed.app}</div>${placed.body}<script id="meeko-payload" type="application/json">${sentPayload}</script>${script}${routePreloadScript(chosen, nonceAttribute, preload?.inlineScripts)}`
 						return early.end(body(rest, piece, closing)!)
 					}
 					const shellStart = `${parts.prefix}${csrfMeta}${parts.head}${host.head}${styleTags}</head>${parts.bodyOpen}<div id="app">`
@@ -1984,6 +1996,7 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 						head: collected,
 						teleports,
 						styles: errorStyles,
+						lazy: errorLazy,
 					} = await renderPageTree(
 						module,
 						input,
@@ -2001,7 +2014,7 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 					// The error page is not hydrated, so a missing target only keeps its teleport in place.
 					const placed = documentBody(errorRendered.html, teleports, true)
 					// Nor does its CSS arrive later: the document inlines it, as for a page.
-					const styleTags = documentStyleTags([...treeStyles, ...errorStyles], host.nonceAttribute, options.routeStylesheets?.({ file: errorFile, layouts: [] }))
+					const styleTags = documentStyleTags([...treeStyles, ...errorStyles], host.nonceAttribute, options.routeStylesheets?.({ file: errorFile, layouts: [] }, errorLazy))
 					const rest = `${styleTags}</head>${head.bodyOpen}<div id="app">${placed.app}</div>${placed.body}${host.bodyEnd}</body></html>`
 					// An early document completes its `<head>` with the error page, with status 200.
 					if (early) return early.end(`${head.fallback}${NOINDEX_META}${head.head}${earlyHostTitles}${rest}`)
