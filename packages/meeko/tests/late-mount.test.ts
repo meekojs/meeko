@@ -600,6 +600,44 @@ const folder = signal("a");
 	})
 }
 
+const folderProps = 'const props = defineProps<{ folder: string }>();'
+for (const { name, script } of [
+	{ name: 'a computed', script: `${folderProps}\nconst q = computed(() => props.folder);\nconst list = await useApi("/api/notes", { query: { q: q.value } });` },
+	{ name: 'a computed in a template literal', script: `${folderProps}\nconst q = computed(() => props.folder);\nconst list = await useApi("/api/notes", { query: { q: \`\${q.value}\` } });` },
+	{ name: 'a function', script: `${folderProps}\nfunction query() { return { q: props.folder }; }\nconst list = await useApi("/api/notes", { query: query() });` },
+	{ name: 'an arrow function', script: `${folderProps}\nconst query = () => ({ q: props.folder });\nconst list = await useApi("/api/notes", { query: query() });` },
+	{ name: 'a helper that takes the props', script: `${folderProps}\nconst pick = (from: { folder: string }) => ({ q: from.folder });\nconst query = pick(props);\nconst list = await useApi("/api/notes", { query });` },
+	{ name: 'Promise.all', script: `${folderProps}\nconst q = computed(() => props.folder);\nconst [list] = await Promise.all([useApi("/api/notes", { query: { q: q.value } })]);` },
+	{ name: 'destructured props', script: `const { folder } = defineProps<{ folder: string }>();\nconst q = computed(() => folder);\nconst list = await useApi("/api/notes", { query: { q: q.value } });` },
+]) {
+	test(`a request that depends on a prop through ${name} shows the data of the new prop, after SSR and hydration`, async () => {
+		const data = installDataServer()
+		const list = `<script lang="ts">\nimport { computed } from "@meekojs/meeko";\nimport { useApi } from "./data.ts";\n${script}\n</script>\n<template><p class="list">{${script.includes(folderProps) ? 'props.folder' : 'folder'}}:{list.data.value.join(",")}</p></template>`
+		const page = `<script lang="ts">
+import { signal } from "@meekojs/meeko";
+import * as List from "./List.meeko";
+const folder = signal("a");
+</script>
+<template><button class="next" on:click="() => folder.value = 'b'">b</button><List bind:folder="folder.value" /></template>`
+		const { modules, cleanup } = await load({ List: list, Home: page })
+		const browser = new HappyWindow({ url: 'https://example.test/' })
+		try {
+			const { app, root } = await mountApp(modules, browser)
+			assert.equal(root.querySelector('.list')?.textContent, 'a:a1,a2')
+			data.calls.length = 0
+			click(root, '.next')
+			await flush()
+			assert.equal(root.querySelector('.list')?.textContent, 'b:b1,b2')
+			assert.deepEqual(data.calls, ['GET /api/notes?q=b'])
+			app.dispose()
+		} finally {
+			delete globals.window
+			await browser.happyDOM.close()
+			await cleanup()
+		}
+	})
+}
+
 test('client navigation loads data in a dry pass: no socket, effect, onMounted or continuation runs there, and a page without data awaits skips it', async () => {
 	const data = installDataServer()
 	const { modules, cleanup } = await load({ Home: home, Live: live, Plain: plainPage })

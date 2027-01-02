@@ -18,6 +18,7 @@ import type { CompileDiagnostic, SfcSection } from './compiler/parser/sfc'
 import type { TemplateAttribute, TemplateNode } from './compiler/parser/template'
 import type { CorrelatedBind, IsLeaf } from './compiler/transforms/dynamic-tag'
 import type { LazyDirective, LazyLoadMode } from './compiler/transforms/lazy-load'
+import type { PropNames } from './compiler/transforms/props-dependencies'
 import type { ScopeCandidate, ScopeTargets } from './compiler/transforms/scope-targets'
 import type { ServerBinding } from './compiler/transforms/server-script'
 
@@ -56,6 +57,7 @@ import { isLazyRegistryStatement, lazyRegistryType } from './compiler/transforms
 import { dropLazyOnlyImports, lazyDirective, namespaceImports } from './compiler/transforms/lazy-load'
 import { nondeterministicStateHints } from './compiler/transforms/nondeterministic-state'
 import { PropAliasWriteError, rewriteLaterWrittenReads, rewritePropAliases } from './compiler/transforms/prop-aliases'
+import { indirectPropsReads, requestMayReadProps } from './compiler/transforms/props-dependencies'
 import { pageDataReadsOnce, propAliasReadsOnce, propsReadsOnce } from './compiler/transforms/props-reactivity'
 import { scopedComponentClassHints } from './compiler/transforms/scoped-component-class'
 import { scopeCss, scopedClasses, unwrapGlobalCss } from './compiler/transforms/scoped-css'
@@ -2427,7 +2429,7 @@ interface ScriptParts {
 	snippets?: { type: string; offset: number }
 	/** The synchronous setup has a data `await` (`await useApi`, `await useRpcQuery`). */
 	dataAwait: boolean
-	/** A data `await` and a prop read once in the script, without `keep-mounted`: new props must mount the component again. */
+	/** A data `await` whose request may depend on a prop, or a prop read once, without `keep-mounted`: new props must mount the component again. */
 	rebuildOnProps: boolean
 	warnings: CompileDiagnostic[]
 	/** Name of the `defineProps` binding; `__meeko_props` when the script destructures it. */
@@ -2884,20 +2886,14 @@ function compileScript(section: SfcSection, source: string, filename: string, ho
 	// value. A component with a top-level data await is still mounted again, so its reads stay fresh,
 	// unless it asks to stay mounted with `keep-mounted`.
 	const allReads = !propsName ? [] : propAliases ? [...propAliasReadsOnce(file, new Set(propAliases.keys())), ...(restName ? propsReadsOnce(file, restName) : [])].sort((left, right) => left.start - right.start) : propsReadsOnce(file, propsName)
-	const reads = dataAwait && !keepMounted ? [] : allReads
-	// A top-level data await only needs a rebuild when its request mentions a prop or the script reads one once: the requests are built from the props it rendered with.
-	const propNames = new Set<string>([...(propsName ? [propsName] : []), ...(propAliases?.keys() ?? []), ...(restName ? [restName] : [])])
-	const requestReadsProps = (): boolean => {
-		let found = false
-		const visit = (node: ts.Node): void => {
-			if (found) return
-			if (ts.isIdentifier(node) && propNames.has(node.text)) found = true
-			else ts.forEachChild(node, visit)
-		}
-		for (const site of composables.awaits.values()) if (file.statements.indexOf(site.statement) < split) visit(site.statement)
-		return found
-	}
-	const rebuildOnProps = dataAwait && !keepMounted && (allReads.length > 0 || requestReadsProps())
+	// A top-level data await takes new props in place only when its requests cannot depend on one and
+	// the setup copies none, also through other names (`computed`, functions, objects): the requests are
+	// built from the props it rendered with. `keep-mounted` takes them in place and reports those reads.
+	const requests = new Map([...composables.awaits.values()].filter((site) => file.statements.indexOf(site.statement) < split).map((site) => [site.statement, site.node]))
+	const propNames: PropNames = { objects: new Set([...(propsName && !propAliases ? [propsName] : []), ...(restName ? [restName] : [])]), aliases: new Set(propAliases?.keys()) }
+	const indirect = dataAwait && propsName ? indirectPropsReads(file, requests, propNames) : undefined
+	const rebuildOnProps = indirect !== undefined && !keepMounted && (allReads.length > 0 || indirect.reads.length > 0 || indirect.uncertain || requestMayReadProps(file, requests, propNames))
+	const reads = !dataAwait ? allReads : keepMounted ? [...allReads, ...(indirect?.reads ?? [])].sort((left, right) => left.start - right.start) : []
 	const warnings: CompileDiagnostic[] = reads.map((read): CompileDiagnostic => ({
 		code: 'MEEK101',
 		message: read.message,
@@ -3587,7 +3583,7 @@ export function compile(source: string, filename = 'anonymous.meeko', options: C
 	const children = templateChildren(bindingsForTemplate, new Set([...scriptParts.names, ...scriptParts.continuationNames.keys(), ...(scriptParts.propAliases?.keys() ?? []), ...pageData.map(({ name }) => name)]), scriptParts.propsName, scriptParts.propAliases)
 	// `__meekoReactiveProps` tells a parent's binding that this module reads its props reactively,
 	// so new props reach a mounted instance in place instead of rebuilding it. A module whose
-	// top-level data await reads a prop once is still rebuilt: its requests were built from the props
+	// top-level data await may depend on a prop is still rebuilt: its requests were built from the props
 	// it rendered with, and new props that need other data mount it again once they load. `noticeRemount` explains it
 	// in development, and `keep-mounted` opts out: the awaited resources load again in place.
 	const dataMarks = `export const hasDataAwait: boolean = ${scriptParts.dataAwait};\nexport const __meekoChildren: (() => readonly unknown[]) | null = ${children ? `() => [${children.join(', ')}]` : 'null'};\nexport const __meekoReactiveProps: boolean = ${!scriptParts.rebuildOnProps};\n`
