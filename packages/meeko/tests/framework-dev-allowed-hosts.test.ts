@@ -72,6 +72,23 @@ async function startDev(root: string, env: Record<string, string>): Promise<{ ch
 	return { child, port, output: () => output }
 }
 
+/** The status of a Socket handshake: 101 when it opens. */
+function handshake(port: number, host: string, origin: string): Promise<number> {
+	return new Promise((done, fail) => {
+		const outgoing = httpRequest({ host: '127.0.0.1', port, path: '/_meeko/socket/echo', headers: { host, origin, connection: 'Upgrade', upgrade: 'websocket', 'sec-websocket-version': '13', 'sec-websocket-key': 'dGhlIHNhbXBsZSBub25jZQ==' } })
+		outgoing.on('upgrade', (_response, socket) => {
+			socket.destroy()
+			done(101)
+		})
+		outgoing.on('response', (response) => {
+			response.resume()
+			done(response.statusCode ?? 0)
+		})
+		outgoing.on('error', fail)
+		outgoing.end()
+	})
+}
+
 async function tunnelApp(root: string): Promise<void> {
 	await writeFrameworkApp(root)
 	await mkdir(join(root, 'server', 'rpc'), { recursive: true })
@@ -129,4 +146,41 @@ test('meeko dev serves the hosts of dev.allowedHosts and MEEKO_ALLOWED_HOSTS and
 	const edited = Date.now()
 	while (!running.output().includes('Reinicia meeko dev') && Date.now() - edited < 15_000) await new Promise((done) => setTimeout(done, 25))
 	assert.match(running.output(), /Reinicia meeko dev para aplicar los cambios de `dev`/)
+})
+
+test('without dev.allowedHosts, a page on a subdomain of localhost opens its sockets and no other origin does (#1312)', { timeout: 120_000 }, async (context) => {
+	let child: ChildProcess | undefined
+	const root = await tempProject(context, 'dev-localhost-socket', () => stopChild(child))
+	await tunnelApp(root)
+	await writeFile(join(root, 'meeko.config.ts'), 'export default {};\n')
+	await mkdir(join(root, 'server', 'socket'), { recursive: true })
+	await writeFile(join(root, 'server', 'socket', 'echo.ts'), `import { defineSocketChannel } from "@meekojs/meeko/server";\nimport { echoSchema } from "../../shared/schemas/echo.js";\nexport default defineSocketChannel({ clientToServer: { message: echoSchema }, serverToClient: { message: echoSchema }, handlers: { message: ({ payload, emit }) => emit("message", payload) } });\n`)
+	const running = await startDev(root, { MEEKO_ALLOWED_HOSTS: '' })
+	child = running.child
+	const { port } = running
+	const app = `app.localhost:${port}`
+	const cases: readonly [host: string, origin: string, status: number][] = [
+		[app, `http://${app}`, 101],
+		[`APP.localhost:${port}`, `http://${app}`, 101],
+		[`a.app.localhost:${port}`, `http://a.app.localhost:${port}`, 101],
+		[`localhost:${port}`, `http://localhost:${port}`, 101],
+		[app, `http://evil.localhost:${port}`, 403],
+		[app, `http://localhost:${port}`, 403],
+		[app, `http://app.localhost:${port + 1}`, 403],
+		[app, 'http://app.localhost', 403],
+		[app, `https://${app}`, 403],
+		[app, `http://localhost.evil.com:${port}`, 403],
+		[app, 'null', 403],
+		[`localhost:${port}`, `http://${app}`, 403],
+		// Names that only look like one of localhost.
+		[`localhost.evil.com:${port}`, `http://localhost.evil.com:${port}`, 403],
+		[`evil-localhost:${port}`, `http://evil-localhost:${port}`, 403],
+		[`app.localhost.:${port}`, `http://app.localhost.:${port}`, 403],
+		[`evil.com@${app}`, `http://${app}`, 403],
+	]
+	for (const [host, origin, status] of cases) {
+		assert.equal(await handshake(port, host, origin), status, `socket ${host} ${origin}`)
+		// A mutation follows the same rule; a Host with credentials is not a URL for it.
+		if (!host.includes('@')) assert.equal((await send(port, '/_meeko/rpc/echo', { host, ...rpc(origin) })).status, status === 101 ? 200 : status, `rpc ${host} ${origin}`)
+	}
 })

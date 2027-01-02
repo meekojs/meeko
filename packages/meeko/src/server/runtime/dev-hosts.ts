@@ -111,6 +111,15 @@ export function restrictedHostName(hostHeader: string | undefined): string | und
 }
 
 /**
+ * The origin of a `Host` header that names a subdomain of `localhost`, such as `app.localhost:4173`:
+ * it always resolves to this machine, so a page opened there is the application itself. `undefined`
+ * for any other, and for one with more than a name and a port.
+ */
+export function localhostSubdomainOrigin(hostHeader: string | undefined): string | undefined {
+	return hostHeader !== undefined && /^(?:[a-z0-9_-]+\.)+localhost(?::\d{1,5})?$/i.test(hostHeader) && URL.canParse(`http://${hostHeader}`) ? new URL(`http://${hostHeader}`).origin : undefined
+}
+
+/**
  * Whether `meeko dev` serves a request with this `Host` header, with the same rules as Vite's
  * `server.allowedHosts`: IP addresses, `localhost` and `*.localhost` always pass.
  */

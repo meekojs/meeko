@@ -16,7 +16,7 @@ import type { EditorBridge } from './editor-bridge'
 import { escapeHtml } from '../core/server'
 import { attachNodeWebSocketServer, toNodeListener } from '../node'
 import { reportServerError } from '../server/errors'
-import { allowedHostsEnv, blockedDevHostMessage, isDevHostAllowed, mergeDevAllowedHosts, parseAllowedHostsEnv, restrictedHostName, viteAllowedHosts } from '../server/runtime/dev-hosts'
+import { allowedHostsEnv, blockedDevHostMessage, isDevHostAllowed, localhostSubdomainOrigin, mergeDevAllowedHosts, parseAllowedHostsEnv, restrictedHostName, viteAllowedHosts } from '../server/runtime/dev-hosts'
 import { meekoEnv } from '../server/runtime/env'
 import { visibleHost } from '../server/runtime/fetch-host'
 import { listeningMessage } from '../server/runtime/listen-address'
@@ -409,7 +409,8 @@ export async function startDevelopment(root: string, options: { readonly appType
 			devServer.middlewares(request, response, () => listener(request, response))
 		})
 		// The Socket handshake keeps the listening address as its identity; upgrade.ts accepts the
-		// other loopback names, so a page opened at the printed localhost connects too.
+		// other loopback names, so a page opened at the printed localhost connects too. One opened at a
+		// subdomain of localhost has its own origin, as in its mutations.
 		const listeningOrigin = `http://${visibleHost(host)}:${port}`
 		const attachSocket = (running: ServerApp): ReturnType<typeof attachNodeWebSocketServer> | undefined => {
 			const { origins } = adapterOrigins(running, undefined)
@@ -417,7 +418,7 @@ export async function startDevelopment(root: string, options: { readonly appType
 				? attachNodeWebSocketServer({
 						server: httpServer,
 						hub: running.socket.hub,
-						publicOrigin: origins ? nodePublicOrigin(origins, platform) : (origin ?? listeningOrigin),
+						publicOrigin: origins ? nodePublicOrigin(origins, platform) : (origin ?? ((incoming) => localhostSubdomainOrigin(incoming.headers.host) ?? listeningOrigin)),
 						pathnamePrefix: running.socket.pathnamePrefix,
 						...(running.socket.maxMessageBytes === undefined ? {} : { maxMessageBytes: running.socket.maxMessageBytes }),
 						onError: (error) => reportError(error, randomUUID()),
