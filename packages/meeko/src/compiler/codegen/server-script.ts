@@ -86,9 +86,10 @@ export function serverScriptTypes(text: string, textStart: number, script: Serve
 	const framework = JSON.stringify(frameworkModule)
 	const pageRequest = `import(${framework}).PageRequestOf<${request !== undefined ? 'typeof __meeko_request_route' : script.route ? 'typeof route' : 'undefined'}, ${JSON.stringify(routeId ?? '')}>`
 	const lines = ['']
-	if (request !== undefined) lines.push(`declare const __meeko_definePage: typeof import(${framework}).definePage;`, `const __meeko_request_route = __meeko_definePage(${request});`)
 	const locals = new Set(script.usePageImports.map((entry) => entry.local))
 	if (script.implicit.includes('usePage')) locals.add('usePage')
+	// Only `usePage()` reads the copy: without it, it would be declared and not used.
+	if (request !== undefined && locals.size) lines.push(`declare const __meeko_definePage: typeof import(${framework}).definePage;`, `const __meeko_request_route = __meeko_definePage(${request});`)
 	for (const local of locals) lines.push(`declare function ${local}(): ${pageRequest};`)
 	// `data` in the route options, the exports as the page sees them: `layoutProps: ({ data }) => …`.
 	const definePageLocals = new Set(definePages.map((entry) => entry.local))

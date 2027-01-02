@@ -23,11 +23,11 @@ import { routeBlockTypeSource } from './compiler/codegen/route-block-types'
 import { pageRouteId } from './compiler/codegen/server-script'
 import { componentImportFile } from './compiler/component-import'
 import { moduleSpecifiers, replaceModuleSpecifiers } from './compiler/import-graph'
-import { originalOffset } from './compiler/mapping'
+import { innermostMapping, originalOffset } from './compiler/mapping'
 import { compileError, locate, MeekoCompileError } from './compiler/parser/sfc'
 import { generatedServicesDeclaration, projectDeclarationFiles, serverRuntimeCopy, sharedCheckDeclarations } from './compiler/project-declarations'
 import { onceByRoot, projectRoot } from './compiler/project-root'
-import { isInstalledFile, isUnusedDiagnostic, isUsedGenericParameter } from './compiler/unused-diagnostics'
+import { isInstalledFile, isUnusedDiagnostic, isUsedGenericParameter, writesUnusedName } from './compiler/unused-diagnostics'
 import { resolveProjectAliases, resolveProjectAliasesSync } from './framework/aliases'
 import { readMeekoConfigSync } from './framework/config'
 import { modelPropName } from './shared/model-names'
@@ -727,8 +727,9 @@ async function typeCheckGraph(graph: CompiledGraph, roots: readonly GeneratedEnt
 			if (!isUnusedDiagnostic(diagnostic.code)) return true
 			// Of what is declared and not used, only what the author of the application wrote: the
 			// generated code has no position in the `.meeko`, and a package is not the application's.
-			const offset = originalOffset(component.mappings, generated)
-			return offset !== undefined && !isInstalledFile(relative(rootDirectory, component.original)) && !isUsedGenericParameter(component.source, component.original, offset, diagnostic.message)
+			const span = innermostMapping(component.mappings, generated)
+			if (!span || !writesUnusedName(component.source.slice(span.originalStart, span.originalStart + span.originalLength), diagnostic.message)) return false
+			return !isInstalledFile(relative(rootDirectory, component.original)) && !isUsedGenericParameter(component.source, component.original, originalOffset(component.mappings, generated)!, diagnostic.message)
 		}
 		if (isUnusedDiagnostic(diagnostic.code) && isInstalledFile(relative(rootDirectory, file))) return false
 		if (!page) return !projects || !checkedByAnotherProject(rootDirectory, file, target, aliases.sourceRoots)
