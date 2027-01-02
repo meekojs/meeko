@@ -121,7 +121,7 @@ test('the HEALTHCHECK of the image runs /healthz on a declared host and asks for
 		{ env: { MEEKO_PUBLIC_ORIGINS: 'http://ejemplo.app:8080', MEEKO_TRUST_PROXY: '1' }, healthy: true },
 	]
 	for (const { env, health = 200, healthy } of cases) {
-		const platform = { name: 'node', env: { MEEKO_TASKS: '0', ...env }, waitUntil() {} }
+		const platform = { name: 'node' as const, env: { MEEKO_TASKS: '0', ...env }, waitUntil() {} }
 		const app = await createServerApp({
 			manifest: { version: 1, routes: [], server: { api: [], rpc: [], socket: [], tasks: [] }, routeMiddleware: [], serverMiddleware: ['/healthz'], client: { entry: '/assets/entry.js', css: [], preload: [] } },
 			production: false,
